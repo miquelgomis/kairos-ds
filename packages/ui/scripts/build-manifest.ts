@@ -3,7 +3,7 @@
  * a shadcn-compatible registry (dist/registry/*.json) with the component
  * source inlined, so `kairos-ds add` and `shadcn add` can both install it.
  */
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ComponentMeta } from "../src/lib/meta.ts";
@@ -32,6 +32,7 @@ const libItems = [
   { name: "time", file: "lib/time.ts", target: "lib/kairos/time.ts", dependencies: [] },
   { name: "announce", file: "lib/announce.ts", target: "lib/kairos/announce.ts", dependencies: [] },
   { name: "format", file: "lib/format.ts", target: "lib/kairos/format.ts", dependencies: [] },
+  { name: "callhuman", file: "lib/callhuman.ts", target: "lib/kairos/callhuman.ts", dependencies: [] },
 ];
 
 const libByFile = new Map(libItems.map((l) => [l.file.replace(/^lib\//, "").replace(/\.tsx?$/, ""), l.name]));
@@ -146,5 +147,11 @@ await writeFile(
     2,
   )}\n`,
 );
+
+// Drop registry items for components that no longer exist (dist is rebuilt in place, not wiped).
+const keep = new Set([...registryItems.map((i) => `${i.name}.json`), "index.json"]);
+for (const file of await readdir(join(dist, "registry"))) {
+  if (!keep.has(file)) await rm(join(dist, "registry", file));
+}
 
 console.log(`manifest: ${components.length} components; registry: ${registryItems.length} items`);

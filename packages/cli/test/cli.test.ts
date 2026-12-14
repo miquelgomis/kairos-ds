@@ -65,16 +65,16 @@ describe("init and add", () => {
     await init(options);
     await add(["badge"], options);
     const path = join(cwd, "src/components/ui/badge.tsx");
-    await writeFile(path, (await readFile(path, "utf8")).replace("rounded-sm", "rounded-full"));
+    await writeFile(path, (await readFile(path, "utf8")).replace("rounded-full", "rounded-[3px]"));
     lines.length = 0;
     await add(["badge"], options);
     expect(lines.some((l) => l.includes("kept yours"))).toBe(true);
-    expect(await readFile(path, "utf8")).toContain("rounded-full");
+    expect(await readFile(path, "utf8")).toContain("rounded-[3px]");
     lines.length = 0;
     expect(await diff(["badge"], options)).toBe(1);
-    expect(lines.some((l) => l.startsWith("- ") && l.includes("rounded-full"))).toBe(true);
+    expect(lines.some((l) => l.startsWith("- ") && l.includes("rounded-[3px]"))).toBe(true);
     await add(["badge"], { ...options, overwrite: true });
-    expect(await readFile(path, "utf8")).not.toContain("rounded-full");
+    expect(await readFile(path, "utf8")).not.toContain("rounded-[3px]");
   });
 
   it("explains unknown components", async () => {
