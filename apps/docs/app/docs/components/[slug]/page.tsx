@@ -29,7 +29,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
   const c = getComponent(slug);
   if (!c) notFound();
   const href = `/docs/components/${slug}`;
-  const exports = c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n));
+  const exports = [...new Set(c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n)))];
 
   return (
     <article>

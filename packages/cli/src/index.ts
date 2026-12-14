@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { add, diff, init, list, type Options } from "./commands.ts";
+import { theme } from "./theme.ts";
 
 const help = `kairos-ds: add Kairos components to your app as source you own.
 
@@ -9,6 +10,18 @@ Usage
   npx kairos-ds add <names...>       Copy components and what they need
   npx kairos-ds list                 Show available components
   npx kairos-ds diff <names...>      Compare your copies with the registry
+  npx kairos-ds theme                Brand colour, radius, fonts, density (asks if no flags)
+
+Theme options
+  --preset <name>        kairos, cobalt, grove, signal or mono
+  --primary <#hex>       Your brand colour; Kairos builds the palettes from it
+  --neutral <tint>       tinted, warm, cool or pure greys
+  --radius <r>           none, small, medium, large, full, or rem
+  --font-sans <family>   Google Fonts family for the interface, e.g. "Inter"
+  --font-mono <family>   Google Fonts family for code, e.g. "JetBrains Mono"
+  --density <d>          compact, comfortable or spacious
+  --intensity <i>        calm, subtle or expressive
+  --force                Write colours even if they fail the contrast check
 
 Options
   --overwrite      Replace files that differ from the registry
@@ -30,6 +43,15 @@ async function main() {
       registry: { type: "string" },
       cwd: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
+      preset: { type: "string" },
+      primary: { type: "string" },
+      neutral: { type: "string" },
+      radius: { type: "string" },
+      "font-sans": { type: "string" },
+      "font-mono": { type: "string" },
+      density: { type: "string" },
+      intensity: { type: "string" },
+      force: { type: "boolean", default: false },
     },
   });
   const [command, ...rest] = positionals;
@@ -53,6 +75,21 @@ async function main() {
       return add(rest, options);
     case "list":
       return list(options);
+    case "theme":
+      return theme(
+        {
+          preset: values.preset,
+          primary: values.primary,
+          neutral: values.neutral as never,
+          radius: values.radius,
+          fontSans: values["font-sans"],
+          fontMono: values["font-mono"],
+          density: values.density,
+          intensity: values.intensity,
+          force: values.force,
+        },
+        { ...options, interactive: Boolean(process.stdin.isTTY) },
+      );
     case "diff":
       process.exitCode = (await diff(rest, options)) > 0 ? 1 : 0;
       return;

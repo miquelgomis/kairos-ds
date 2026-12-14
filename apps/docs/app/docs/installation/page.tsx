@@ -51,6 +51,25 @@ export default function Installation() {
         </p>
       </Section>
 
+      <Section id="brand" title="Your colours and fonts">
+        <p>
+          <Code>theme</Code> makes Kairos look like your product. Give it your brand colour and it builds every palette from
+          it, checks contrast for light and dark, and writes the result into your global CSS between two marked comments, so
+          running it again replaces the block instead of stacking a second one. Fonts load through <Code>next/font</Code> and
+          get wired into your root layout for you.
+        </p>
+        <CodeBlock
+          code={`npx kairos-ds theme --primary "#2f6fed" --radius medium --font-sans "IBM Plex Sans" --font-mono "JetBrains Mono"`}
+        />
+        <p>
+          Run it with no flags in a terminal and it asks instead. Other options: <Code>--preset</Code> (kairos, cobalt, grove,
+          signal, mono), <Code>--neutral</Code> (tinted, warm, cool, pure), <Code>--density</Code> and <Code>--intensity</Code>.
+          If your colours can&apos;t reach readable contrast it stops and tells you which pairs fail; <Code>--force</Code> writes
+          them anyway. To try things before touching your code, use the{" "}
+          <a className="underline underline-offset-4" href="/docs/foundations/theming">theming lab</a>.
+        </p>
+      </Section>
+
       <Section id="package" title="As a package">
         <CodeBlock code="npm install @kairos-ds/ui" />
         <p>Import the styles once, after Tailwind. They bring the tokens and tell Tailwind where the component classes are.</p>
