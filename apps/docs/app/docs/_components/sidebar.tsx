@@ -30,7 +30,7 @@ export function Sidebar() {
   for (const s of nav) if (s.family) families.set(s.family, (families.get(s.family) ?? 0) + s.items.length);
 
   return (
-    <nav ref={ref} aria-label="Documentation" className="grid gap-6 text-body-sm">
+    <nav ref={ref} aria-label="Documentation" className="grid gap-6 p-1 text-body-sm">
       <div className="relative">
         <label htmlFor={filterId} className="sr-only">Filter pages</label>
         <svg viewBox="0 0 16 16" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
