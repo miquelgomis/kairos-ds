@@ -21,30 +21,41 @@ export interface PaletteSeed {
   curve?: ChromaCurve;
 }
 
+/**
+ * The default look is "Pine & Pink" (see docs/DESIGN-LANGUAGE.md). The palette
+ * keys keep their historical names so existing overrides keep working:
+ *   kairos  = the pink: every human action (primary buttons, focus, selection, decisions)
+ *   chronos = the pine-green AI role: the agent's own work, deliberately recessive
+ *   neutral = pine-tinted paper (light) and pine night (dark)
+ *   sun     = the yellow of the parts drawings, highlights and the kits family
+ */
 export interface ColorSeed {
-  /** The kairos accent: the human's moment (decisions, primary actions, focus). Default: vermilion. */
+  /** Pink: the human's action (primary, focus, selection, decisions). */
   kairos: PaletteSeed;
-  /** Chronos: the agent's continuous work (thinking, streaming, tool calls). Default: steel. */
+  /** Pine green: the agent's own work (thinking, streaming, tool calls). */
   chronos: PaletteSeed;
-  /** Ink and bone: warm neutrals for surfaces, rules and text. */
+  /** Pine-tinted neutrals for surfaces, borders and text. */
   neutral: PaletteSeed;
   danger: PaletteSeed;
   success: PaletteSeed;
   warning: PaletteSeed;
   info: PaletteSeed;
+  /** Sun yellow: illustration, highlight marks, the kits family shape. Never text. */
+  sun: PaletteSeed;
 }
 
 export const defaultColorSeed: ColorSeed = {
-  kairos: { hue: 36, chroma: 0.2 },
-  chronos: { hue: 235, chroma: 0.035 },
-  neutral: { hue: 80, chroma: 0.009 },
-  danger: { hue: 12, chroma: 0.2 },
-  success: { hue: 150, chroma: 0.13 },
+  kairos: { hue: 354, chroma: 0.2 },
+  chronos: { hue: 165, chroma: 0.1 },
+  neutral: { hue: 166, chroma: 0.056, curve: "tinted" },
+  danger: { hue: 28, chroma: 0.19 },
+  success: { hue: 148, chroma: 0.13 },
   warning: { hue: 85, chroma: 0.15 },
-  info: { hue: 250, chroma: 0.1 },
+  info: { hue: 258, chroma: 0.12 },
+  sun: { hue: 92, chroma: 0.16, curve: "flat" },
 };
 
-export const paletteNames = ["kairos", "chronos", "neutral", "danger", "success", "warning", "info"] as const;
+export const paletteNames = ["kairos", "chronos", "neutral", "danger", "success", "warning", "info", "sun"] as const;
 export type PaletteName = (typeof paletteNames)[number];
 export type Palettes = Record<PaletteName, Scale>;
 
@@ -52,7 +63,7 @@ export function createPalettes(seed: ColorSeed = defaultColorSeed): Palettes {
   return Object.fromEntries(
     paletteNames.map((name) => [
       name,
-      createScale(seed[name].hue, seed[name].chroma, seed[name].curve ?? (name === "neutral" ? "flat" : "peak")),
+      createScale((seed[name] ?? defaultColorSeed[name]).hue, (seed[name] ?? defaultColorSeed[name]).chroma, (seed[name] ?? defaultColorSeed[name]).curve ?? (name === "neutral" ? "flat" : "peak")),
     ]),
   ) as Palettes;
 }
@@ -75,8 +86,10 @@ export const semanticGroups = {
     "warning", "warning-foreground", "info", "info-foreground",
   ],
   moment: ["moment-muted", "moment-border"],
+  brand: ["highlight", "highlight-foreground", "sun", "sun-foreground", "ink", "ink-foreground"],
   ai: ["ai", "ai-foreground", "ai-muted", "ai-border"],
   control: ["border", "input", "ring"],
+  surface: ["raised", "rule"],
   chart: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"],
   sidebar: [
     "sidebar", "sidebar-foreground", "sidebar-primary", "sidebar-primary-foreground",
@@ -99,7 +112,7 @@ export const semanticDescriptions: Record<SemanticName, string> = {
   "card-foreground": "Text on card.",
   popover: "Floating layers: menus, popovers, tooltips, dialogs.",
   "popover-foreground": "Text on popover.",
-  primary: "The kairos accent (vermilion): the human's moment. The single main action in a view, and decisions. Spend it sparingly.",
+  primary: "Pink: the human's action. The single main action in a view, decisions, selection. Raspberry in light (holds 3:1 on paper), bubblegum in dark.",
   "primary-foreground": "Text and icons on primary.",
   secondary: "Low-emphasis actions.",
   "secondary-foreground": "Text on secondary.",
@@ -115,15 +128,23 @@ export const semanticDescriptions: Record<SemanticName, string> = {
   "warning-foreground": "Text on warning.",
   info: "Neutral notices and tips. Also usable as text on background.",
   "info-foreground": "Text on info.",
-  ai: "Chronos: the agent's continuous work (thinking, streaming, tool calls). Deliberately recessive. Usable as text on background.",
+  ai: "Pine green: the agent's own work (thinking, streaming, tool calls). Deliberately recessive. Usable as text on background.",
   "moment-muted": "Surface of a moment that needs a human: approvals, decisions, confirmations.",
   "moment-border": "Outline of a moment that needs a human.",
   "ai-foreground": "Text on ai.",
   "ai-muted": "Subtle fill behind AI-generated content and agent panels.",
   "ai-border": "Outline of AI-generated content and agent panels.",
+  highlight: "Bubblegum pink fill, always with highlight-foreground text: selected chips, marks, the active nav item, copy buttons. Never text on background.",
+  "highlight-foreground": "Pine ink on highlight.",
+  sun: "Sun yellow fill: drawings, the kits family shape, a rare highlight. Never text, never an action.",
+  "sun-foreground": "Pine ink on sun.",
+  ink: "Deep pine slab: code blocks, terminal, inverted panels, the footer. The same in both themes.",
+  "ink-foreground": "Text on ink.",
   border: "Decorative dividers and container outlines. Not for form controls.",
   input: "Form control outlines. Meets 3:1 non-text contrast.",
   ring: "Focus indicator. Always drawn as an outline with an offset gap.",
+  raised: "One step of tone away from card (lighter in dark, darker in light): hovered rows, wells, active tracks. Elevation is tone first, shadow second.",
+  rule: "Strong hairline: tick marks, rulers, timelines and the rails that carry time. Decorative; never the only carrier of meaning.",
   "chart-1": "Data series 1.",
   "chart-2": "Data series 2.",
   "chart-3": "Data series 3.",
@@ -140,17 +161,17 @@ export const semanticDescriptions: Record<SemanticName, string> = {
 };
 
 export const darkTheme: SemanticMap = {
-  background: "neutral.975",
-  foreground: "neutral.150", // not pure white: reduces halation on dark backgrounds
-  card: "neutral.950",
-  "card-foreground": "neutral.150",
-  popover: "neutral.950",
-  "popover-foreground": "neutral.150",
-  primary: "kairos.500",
-  "primary-foreground": "neutral.975", // ink on vermilion, in both themes
-  secondary: "neutral.900",
+  background: "neutral.950", // pine night
+  foreground: "neutral.100",
+  card: "neutral.900",
+  "card-foreground": "neutral.100",
+  popover: "neutral.900",
+  "popover-foreground": "neutral.100",
+  primary: "kairos.400", // bubblegum
+  "primary-foreground": "neutral.950",
+  secondary: "neutral.800",
   "secondary-foreground": "neutral.100",
-  accent: "neutral.900",
+  accent: "neutral.800",
   "accent-foreground": "neutral.100",
   muted: "neutral.900",
   "muted-foreground": "neutral.400",
@@ -162,45 +183,53 @@ export const darkTheme: SemanticMap = {
   "warning-foreground": "warning.975",
   info: "info.400",
   "info-foreground": "info.975",
-  "moment-muted": "neutral.950", // the moment stands out through its rule, label and action, not an alarming fill
-  "moment-border": "kairos.500",
+  "moment-muted": "kairos.950",
+  "moment-border": "kairos.400",
   ai: "chronos.300",
   "ai-foreground": "chronos.975",
   "ai-muted": "chronos.950",
   "ai-border": "chronos.800",
-  border: "neutral.900",
-  input: "neutral.600",
-  ring: "kairos.500",
-  "chart-1": "kairos.500",
-  "chart-2": "chronos.400",
-  "chart-3": "success.400",
-  "chart-4": "warning.400",
-  "chart-5": "info.400",
-  sidebar: "neutral.975",
-  "sidebar-foreground": "neutral.150",
-  "sidebar-primary": "neutral.900",
-  "sidebar-primary-foreground": "neutral.50",
-  "sidebar-accent": "neutral.900",
+  highlight: "kairos.400",
+  "highlight-foreground": "neutral.950",
+  sun: "sun.300",
+  "sun-foreground": "neutral.950",
+  ink: "neutral.900",
+  "ink-foreground": "neutral.100",
+  border: "neutral.800",
+  input: "neutral.500",
+  ring: "kairos.400",
+  raised: "neutral.800",
+  rule: "neutral.700",
+  "chart-1": "kairos.400",
+  "chart-2": "chronos.300",
+  "chart-3": "sun.300",
+  "chart-4": "info.400",
+  "chart-5": "success.400",
+  sidebar: "neutral.950",
+  "sidebar-foreground": "neutral.100",
+  "sidebar-primary": "kairos.400",
+  "sidebar-primary-foreground": "neutral.950",
+  "sidebar-accent": "neutral.800",
   "sidebar-accent-foreground": "neutral.100",
-  "sidebar-border": "neutral.900",
-  "sidebar-ring": "kairos.500",
+  "sidebar-border": "neutral.800",
+  "sidebar-ring": "kairos.400",
 };
 
 export const lightTheme: SemanticMap = {
-  background: "neutral.50", // bone
-  foreground: "neutral.975", // ink
+  background: "neutral.50", // pine paper
+  foreground: "neutral.900", // pine ink
   card: "neutral.25",
-  "card-foreground": "neutral.975",
+  "card-foreground": "neutral.900",
   popover: "neutral.25",
-  "popover-foreground": "neutral.975",
-  primary: "kairos.500",
-  "primary-foreground": "neutral.975",
+  "popover-foreground": "neutral.900",
+  primary: "kairos.600", // raspberry: holds 3:1 on paper and carries white text
+  "primary-foreground": "white",
   secondary: "neutral.150",
   "secondary-foreground": "neutral.900",
   accent: "neutral.150",
   "accent-foreground": "neutral.900",
   muted: "neutral.150",
-  "muted-foreground": "neutral.600",
+  "muted-foreground": "neutral.700",
   destructive: "danger.600",
   "destructive-foreground": "white",
   success: "success.700",
@@ -209,24 +238,32 @@ export const lightTheme: SemanticMap = {
   "warning-foreground": "warning.975",
   info: "info.600",
   "info-foreground": "white",
-  "moment-muted": "kairos.25",
-  "moment-border": "kairos.500",
+  "moment-muted": "kairos.50",
+  "moment-border": "kairos.600",
   ai: "chronos.700",
   "ai-foreground": "white",
   "ai-muted": "chronos.50",
   "ai-border": "chronos.200",
+  highlight: "kairos.400",
+  "highlight-foreground": "neutral.950",
+  sun: "sun.300",
+  "sun-foreground": "neutral.950",
+  ink: "neutral.900",
+  "ink-foreground": "neutral.50",
   border: "neutral.200",
-  input: "neutral.500",
+  input: "neutral.600",
   ring: "kairos.600",
+  raised: "neutral.100",
+  rule: "neutral.300",
   "chart-1": "kairos.500",
-  "chart-2": "chronos.500",
-  "chart-3": "success.500",
-  "chart-4": "warning.500",
-  "chart-5": "info.500",
-  sidebar: "neutral.100",
-  "sidebar-foreground": "neutral.975",
-  "sidebar-primary": "neutral.200",
-  "sidebar-primary-foreground": "neutral.975",
+  "chart-2": "chronos.600",
+  "chart-3": "sun.400",
+  "chart-4": "info.500",
+  "chart-5": "success.500",
+  sidebar: "neutral.50",
+  "sidebar-foreground": "neutral.900",
+  "sidebar-primary": "kairos.400",
+  "sidebar-primary-foreground": "neutral.950",
   "sidebar-accent": "neutral.150",
   "sidebar-accent-foreground": "neutral.900",
   "sidebar-border": "neutral.200",
@@ -281,6 +318,9 @@ export const contrastRules: readonly ContrastRule[] = [
   text("foreground", "ai-muted"),
   text("foreground", "moment-muted"),
   ui("moment-border", "moment-muted"),
+  text("highlight-foreground", "highlight"),
+  text("sun-foreground", "sun"),
+  text("ink-foreground", "ink"),
   text("sidebar-foreground", "sidebar"),
   text("sidebar-primary-foreground", "sidebar-primary"),
   text("sidebar-accent-foreground", "sidebar-accent"),

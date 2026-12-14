@@ -135,8 +135,13 @@ export function createPrimitiveTokens(seed: ColorSeed = defaultColorSeed, radius
         $value: s.layers.map((l) => ({
           color: l.color === "black"
             ? { colorSpace: "srgb", components: [0, 0, 0], alpha: l.alpha, hex: "#000000" }
-            : `{color.${l.color === "primary" ? "kairos.500" : "chronos.300"}}`,
+            : l.color === "shade"
+              ? { colorSpace: "srgb", components: [0, 0, 0], alpha: l.alpha, hex: "#000000" }
+            : l.color === "white"
+              ? { colorSpace: "srgb", components: [1, 1, 1], alpha: l.alpha, hex: "#ffffff" }
+              : `{color.${l.color === "primary" ? "kairos.400" : "chronos.300"}}`,
           offsetX: dim(l.x, "px"), offsetY: dim(l.y, "px"), blur: dim(l.blur, "px"), spread: dim(l.spread, "px"),
+          ...(l.inset ? { inset: true } : {}),
         })),
         ...ext({ cssVar: `--shadow-${k}`, tailwind: [`shadow-${k}`], figmaStyle: "effect", ...(l0(s.layers) ? { glowAlphaScalesWithIntensity: true } : {}) }),
       }]),
@@ -179,7 +184,7 @@ export function createPrimitiveTokens(seed: ColorSeed = defaultColorSeed, radius
 }
 
 function l0(layers: { color: string }[]) {
-  return layers.some((l) => l.color !== "black");
+  return layers.some((l) => l.color === "primary" || l.color === "ai");
 }
 
 export function createSemanticTokens(theme: ThemeName) {

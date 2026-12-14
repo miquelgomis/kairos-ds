@@ -5,6 +5,8 @@
  *   data-theme      dark (default) | light | system
  *   data-motion     full | reduced | off   (reduced is automatic under prefers-reduced-motion)
  *   data-intensity  calm | subtle (default) | expressive
+ *                   calm: feedback only · subtle: + choreography, drawn rules, edge light
+ *                   expressive: + the moment's glow, glass, pausable ambient scans
  *   data-density    compact | comfortable (default) | spacious
  */
 import { STEPS, toCss } from "./color.ts";
@@ -35,12 +37,16 @@ const semanticLines = (map: SemanticMap) => semanticNames.map((n) => `--${n}: ${
 
 function shadowCss(layers: ShadowLayer[]): string {
   return layers
-    .map(({ x, y, blur: b, spread, alpha, color }) => {
+    .map(({ x, y, blur: b, spread, alpha, color, inset }) => {
       const c =
         color === "black"
           ? `oklch(0 0 0 / ${alpha})`
-          : `color-mix(in oklch, var(--${color}) calc(var(--kairos-glow) * ${Math.round(alpha * 100)}%), transparent)`;
-      return `${x}px ${y}px ${b}px ${spread}px ${c}`;
+          : color === "shade"
+            ? `color-mix(in oklch, var(--kairos-neutral-975) ${Math.round(alpha * 100)}%, transparent)`
+          : color === "white"
+            ? `oklch(1 0 0 / calc(var(--kairos-edge) * ${alpha}))`
+            : `color-mix(in oklch, var(--${color}) calc(var(--kairos-glow) * ${Math.round(alpha * 100)}%), transparent)`;
+      return `${inset ? "inset " : ""}${x}px ${y}px ${b}px ${spread}px ${c}`;
     })
     .join(", ");
 }
@@ -48,7 +54,14 @@ function shadowCss(layers: ShadowLayer[]): string {
 const motionNames = Object.keys(motion) as MotionName[];
 
 /** Animation utilities: name -> [keyframes, motion token, iteration/fill]. */
-const animations: Record<string, { keyframes: string; token: MotionName; tail: string; group: "transition" | "loading" | "ambient"; easing?: string }> = {
+/**
+ * Groups decide what survives each motion tier:
+ *   transition  enter/exit/state keyframes. Reduced: opacity-only and short. Off: none.
+ *   draw        rules drawing in, checks writing, the focus ring locking on. Reduced and off: none (instant end state).
+ *   loading     loops while work runs. Reduced and off: none.
+ *   ambient     decorative loops. Paused unless intensity is expressive. Reduced and off: none.
+ */
+const animations: Record<string, { keyframes: string; token: MotionName; tail: string; group: "transition" | "draw" | "loading" | "ambient"; easing?: string }> = {
   "enter-popover": { keyframes: "kairos-enter", token: "enter-popover", tail: "backwards", group: "transition" },
   "exit-popover": { keyframes: "kairos-exit", token: "exit-popover", tail: "forwards", group: "transition" },
   "enter-overlay": { keyframes: "kairos-enter", token: "enter-overlay", tail: "backwards", group: "transition" },
@@ -61,12 +74,21 @@ const animations: Record<string, { keyframes: string; token: MotionName; tail: s
   "scrim-in": { keyframes: "kairos-fade-in", token: "exit-overlay", tail: "backwards", group: "transition" },
   "scrim-out": { keyframes: "kairos-fade-out", token: "exit-overlay", tail: "forwards", group: "transition" },
   stream: { keyframes: "kairos-fade-in", token: "stream", tail: "backwards", group: "transition" },
+  morph: { keyframes: "kairos-morph", token: "morph", tail: "backwards", group: "transition" },
+  "snap-in": { keyframes: "kairos-snap", token: "enter-toast", tail: "backwards", group: "transition" },
+  wobble: { keyframes: "kairos-wobble", token: "release", tail: "", group: "draw" },
+  "draw-x": { keyframes: "kairos-draw-x", token: "reveal", tail: "backwards", group: "draw" },
+  "draw-y": { keyframes: "kairos-draw-y", token: "reveal", tail: "backwards", group: "draw" },
+  "draw-stroke": { keyframes: "kairos-draw-stroke", token: "reveal", tail: "backwards", group: "draw" },
+  focus: { keyframes: "kairos-focus", token: "release", tail: "backwards", group: "draw" },
   shimmer: { keyframes: "kairos-shimmer", token: "loading", tail: "infinite", group: "loading" },
   dot: { keyframes: "kairos-dot", token: "loading", tail: "infinite", group: "loading" },
   caret: { keyframes: "kairos-caret", token: "loading", tail: "infinite", group: "loading" },
   progress: { keyframes: "kairos-progress", token: "loading", tail: "infinite", group: "loading" },
   ping: { keyframes: "kairos-ping", token: "loading", tail: "infinite", group: "loading" },
   spin: { keyframes: "kairos-beam", token: "loading", tail: "infinite", group: "loading", easing: "linear" },
+  tick: { keyframes: "kairos-beam", token: "tick", tail: "infinite", group: "loading", easing: "steps(12, end)" },
+  scan: { keyframes: "kairos-scan", token: "tick", tail: "infinite var(--kairos-ambient)", group: "ambient", easing: "var(--ease-standard)" },
   aurora: { keyframes: "kairos-aurora", token: "ambient", tail: "infinite var(--kairos-ambient)", group: "ambient" },
   beam: { keyframes: "kairos-beam", token: "ambient", tail: "infinite var(--kairos-ambient)", group: "ambient" },
   "glow-pulse": { keyframes: "kairos-glow-pulse", token: "ambient", tail: "infinite var(--kairos-ambient)", group: "ambient" },
@@ -82,6 +104,10 @@ const KEYFRAMES = String.raw`/* Overlays set --kairos-from-x / --kairos-from-y (
 @keyframes kairos-exit {
   to { opacity: 0; translate: calc(var(--kairos-enter-x) + var(--kairos-enter-y) * var(--kairos-from-x, 0)) calc(var(--kairos-enter-y) * var(--kairos-from-y, 1)); scale: var(--kairos-enter-scale); }
 }
+/* Snap: a part clicks into place with a spring overshoot (use the bouncy enter-toast token). */
+@keyframes kairos-snap { from { opacity: 0; scale: calc(1 - 0.15 * var(--kairos-reveal)); rotate: calc(-6deg * var(--kairos-reveal)); } }
+/* Wobble: a small rotation acknowledging a hover or a completed action. Decorative shapes and icons only. */
+@keyframes kairos-wobble { 30% { rotate: -8deg; } 65% { rotate: 5deg; } }
 @keyframes kairos-rise { from { opacity: 0; translate: 0 calc(var(--kairos-enter-y) * 3); } }
 @keyframes kairos-fade-in { from { opacity: 0; } }
 @keyframes kairos-fade-out { to { opacity: 0; } }
@@ -92,7 +118,18 @@ const KEYFRAMES = String.raw`/* Overlays set --kairos-from-x / --kairos-from-y (
 @keyframes kairos-ping { 75%, 100% { scale: 2.2; opacity: 0; } }
 @keyframes kairos-aurora { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @keyframes kairos-beam { to { rotate: 1turn; } }
-@keyframes kairos-glow-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }`;
+@keyframes kairos-glow-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+/* State morph: the new state settles in place (no travel). */
+@keyframes kairos-morph { from { opacity: 0; scale: calc(1 - 0.015 * var(--kairos-reveal)); } }
+/* Rules and rails draw from their origin. --kairos-reveal is 0 under calm, so they simply appear. */
+@keyframes kairos-draw-x { from { scale: calc(1 - var(--kairos-reveal)) 1; } }
+@keyframes kairos-draw-y { from { scale: 1 calc(1 - var(--kairos-reveal)); } }
+/* Strokes write themselves. The path needs pathLength="1" and stroke-dasharray="1". */
+@keyframes kairos-draw-stroke { from { stroke-dashoffset: var(--kairos-reveal); } }
+/* The focus ring locks on: it contracts from a wider orbit onto its 2px gap. */
+@keyframes kairos-focus { from { outline-offset: 6px; outline-color: color-mix(in oklch, var(--ring) 0%, transparent); } }
+/* A playhead crossing a running row, left to right. */
+@keyframes kairos-scan { from { translate: -100% 0; } to { translate: 100cqw 0; } }`;
 
 function motionVars(): string[] {
   return motionNames.flatMap((name) => {
@@ -103,7 +140,7 @@ function motionVars(): string[] {
 
 /** Overrides for the reduced tier: opacity-only, short, no loops. */
 function reducedMotionLines(): string[] {
-  const lines = ["--kairos-enter-x: 0px;", "--kairos-enter-y: 0px;", "--kairos-enter-scale: 1;", "--kairos-enter-blur: 0px;"];
+  const lines = ["--kairos-enter-x: 0px;", "--kairos-enter-y: 0px;", "--kairos-enter-scale: 1;", "--kairos-enter-blur: 0px;", "--kairos-press-scale: 1;"];
   for (const name of motionNames) {
     const cat = motion[name].category;
     if (cat === "enter" || cat === "exit" || cat === "layout") {
@@ -146,11 +183,15 @@ export function createThemeCss(options: ThemeOptions = {}): string {
     `--kairos-ambient: ${i.subtle.ambient};`,
     `--kairos-glass-alpha: ${i.subtle.glassAlpha};`,
     `--kairos-glass-blur: ${i.subtle.glassBlur}px;`,
+    `--kairos-edge: ${i.subtle.edge};`,
+    `--kairos-reveal: ${i.subtle.reveal};`,
+    `--kairos-stagger: ${i.subtle.stagger}ms;`,
     "/* Motion (full tier) */",
     "--kairos-enter-x: 0px;",
     "--kairos-enter-y: 4px;",
     "--kairos-enter-scale: 0.96;",
     "--kairos-enter-blur: 0px;",
+    "--kairos-press-scale: 0.97;",
     ...motionVars(),
   ]);
 
@@ -160,6 +201,9 @@ export function createThemeCss(options: ThemeOptions = {}): string {
       `--kairos-ambient: ${i[k].ambient};`,
       `--kairos-glass-alpha: ${i[k].glassAlpha};`,
       `--kairos-glass-blur: ${i[k].glassBlur}px;`,
+      `--kairos-edge: ${i[k].edge};`,
+      `--kairos-reveal: ${i[k].reveal};`,
+      `--kairos-stagger: ${i[k].stagger}ms;`,
     ]),
   );
 
@@ -242,6 +286,49 @@ ${motionUtilities}
   backdrop-filter: blur(var(--kairos-glass-blur)) saturate(1.4);
   @media (prefers-reduced-transparency: reduce) { background-color: var(--card); backdrop-filter: none; }
   @media (prefers-contrast: more) { background-color: var(--card); backdrop-filter: none; }
+}
+
+/* Pressable: colour follows hover timing; scale dips on press and springs back (release). */
+@utility pressable {
+  transition-property: color, background-color, border-color, box-shadow, text-decoration-color, scale;
+  transition-duration: var(--motion-hover-duration), var(--motion-hover-duration), var(--motion-hover-duration), var(--motion-hover-duration), var(--motion-hover-duration), var(--motion-release-duration);
+  transition-timing-function: var(--motion-hover-easing), var(--motion-hover-easing), var(--motion-hover-easing), var(--motion-hover-easing), var(--motion-hover-easing), var(--motion-release-easing);
+  &:active:not(:disabled, [aria-disabled="true"]) { scale: var(--kairos-press-scale); transition-duration: var(--motion-press-duration); }
+}
+
+/* The focus indicator: a 2px ring with a gap that locks on as it appears. Forced-colors safe. */
+@utility focus-ring {
+  &:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; animation: var(--animate-focus); }
+  @media (forced-colors: active) { &:focus-visible { outline-color: Highlight; } }
+}
+
+/* Tick ruler: a hairline graduated every 8px, with a major tick every 64px. Use on time axes only. */
+@utility ruler {
+  background-image:
+    linear-gradient(to right, var(--rule) 0 1px, transparent 1px),
+    linear-gradient(to right, var(--border) 0 1px, transparent 1px),
+    linear-gradient(var(--rule), var(--rule));
+  background-size: calc(var(--ruler-step, 8px) * 8) 9px, var(--ruler-step, 8px) 5px, 100% 1px;
+  background-position: 0 100%, 0 100%, 0 100%;
+  background-repeat: repeat-x, repeat-x, no-repeat;
+  @media (forced-colors: active) { background-image: none; border-bottom: 1px solid CanvasText; }
+}
+
+/* Dotted leader between a label and a value, like a timetable. */
+@utility leader {
+  flex: 1 1 0%;
+  min-width: 1rem;
+  align-self: center;
+  height: 1px;
+  background-image: linear-gradient(to right, var(--rule) 0 1px, transparent 1px);
+  background-size: 4px 1px;
+  @media (forced-colors: active) { background-image: none; }
+}
+
+/* Children arrive one after another. The step is --kairos-stagger (0 under calm). */
+@utility stagger {
+${Array.from({ length: 11 }, (_, n) => `  & > :nth-child(${n + 2}) { animation-delay: calc(var(--kairos-stagger) * ${n + 1}); }`).join("\n")}
+  & > :nth-child(n + 13) { animation-delay: calc(var(--kairos-stagger) * 12); }
 }
 
 /* Shimmering text for "thinking" states. Readable in forced-colors mode. */

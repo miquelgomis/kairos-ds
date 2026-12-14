@@ -12,3 +12,4 @@ export * from "./color-system.ts";
 export * from "./foundations.ts";
 export * from "./css.ts";
 export * from "./dtcg.ts";
+export * from "./theming.ts";

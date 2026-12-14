@@ -62,7 +62,9 @@ describe("springs", () => {
 describe("theme.css", () => {
   const css = createThemeCss();
   it("uses semantic aliases into primitives", () => {
-    expect(css).toContain("--primary: var(--kairos-kairos-500);");
+    expect(css).toContain("--primary: var(--kairos-kairos-400);");
+    expect(css).toContain("--primary: var(--kairos-kairos-600);");
+    expect(css).toContain("--highlight: var(--kairos-kairos-400);");
   });
   it("exposes a shadcn-compatible semantic layer", () => {
     for (const n of ["card", "accent", "sidebar", "chart-1", "ai"]) expect(css).toContain(`--color-${n}: var(--${n});`);
@@ -93,14 +95,37 @@ describe("DTCG 2025.10", () => {
   });
   it("uses {value, unit} for dimensions and durations", () => {
     const t = createPrimitiveTokens() as any;
-    expect(t.radius.lg.$value).toEqual({ value: 0.375, unit: "rem" });
+    expect(t.radius.lg.$value).toEqual({ value: 0.75, unit: "rem" });
     expect(t.motion.hover.$value.duration).toEqual({ value: 150, unit: "ms" });
   });
   it("keeps semantic tokens as aliases with Figma metadata", () => {
     const t = createSemanticTokens("dark") as any;
     expect(Object.keys(t.color)).toEqual(semanticNames);
-    expect(t.color.primary.$value).toBe("{color.kairos.500}");
+    expect(t.color.primary.$value).toBe("{color.kairos.400}");
     expect(t.color.primary.$extensions["ui.kairos"].figma.scopes).toContain("FRAME_FILL");
     expect(t.color.foreground.$extensions["ui.kairos"].figma.scopes).toContain("TEXT_FILL");
+  });
+});
+
+describe("theming", () => {
+  it("every preset passes the contrast gate in both themes", async () => {
+    const { themePresets, isAccessibleSeed } = await import("../src/index.ts");
+    for (const [name, preset] of Object.entries(themePresets)) expect([name, isAccessibleSeed(preset.seed)]).toEqual([name, true]);
+  });
+  it("overrides only the palettes and radius that change", async () => {
+    const { createThemeOverrides } = await import("../src/index.ts");
+    const css = createThemeOverrides({ seed: { kairos: { hue: 258, chroma: 0.19 } }, radius: 0.5, selector: ".brand" });
+    expect(css.startsWith(".brand {")).toBe(true);
+    expect(css).toContain("--kairos-kairos-500:");
+    const own = css.slice(0, css.indexOf("}"));
+    expect(own).not.toContain("--kairos-neutral-");
+    expect(css).toContain(':where(.light, [data-theme="light"]) .brand');
+    expect(own).toContain("--radius-lg: 0.5rem;");
+  });
+  it("emits the v2 intensity dials and utilities", () => {
+    const css = createThemeCss();
+    for (const v of ["--kairos-edge", "--kairos-reveal", "--kairos-stagger", "--kairos-press-scale"]) expect(css).toContain(v);
+    for (const u of ["@utility pressable", "@utility focus-ring", "@utility ruler", "@utility leader", "@utility stagger"]) expect(css).toContain(u);
+    expect(css).toMatch(/\[data-intensity="calm"\] \{[^}]*--kairos-reveal: 0;/);
   });
 });

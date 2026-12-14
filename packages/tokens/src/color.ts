@@ -19,7 +19,7 @@ export type Scale = Record<Step, Oklch>;
 /** Perceptual lightness per step. 600 carries white text at AA; 400 carries 950 text at AA. */
 const LIGHTNESS: Record<Step, number> = {
   25: 0.99, 50: 0.975, 100: 0.955, 150: 0.935, 200: 0.91, 300: 0.86, 400: 0.76, 500: 0.62,
-  600: 0.52, 700: 0.45, 800: 0.37, 900: 0.27, 950: 0.19, 975: 0.145,
+  600: 0.52, 700: 0.45, 800: 0.37, 900: 0.275, 950: 0.215, 975: 0.16,
 };
 
 /** Chroma multiplier per step: colour peaks in the middle and fades at the extremes. */
@@ -29,15 +29,25 @@ const CHROMA_CURVE: Record<Step, number> = {
 };
 
 /**
- * "peak" fades chroma towards the extremes (brand and status colours).
- * "flat" keeps it constant (neutrals: a warm ink must stay warm at 975 and a bone must stay bone at 25).
+ * Chroma multiplier for "tinted" neutrals: almost grey paper at the light end,
+ * a deep coloured ink at the dark end (pine paper and pine night).
  */
-export type ChromaCurve = "peak" | "flat";
+const TINTED_CURVE: Record<Step, number> = {
+  25: 0.05, 50: 0.12, 100: 0.2, 150: 0.24, 200: 0.32, 300: 0.44, 400: 0.62, 500: 0.8, 600: 0.95,
+  700: 1, 800: 1, 900: 0.8, 950: 0.68, 975: 0.6,
+};
+
+/**
+ * "peak" fades chroma towards the extremes (brand and status colours).
+ * "flat" keeps it constant (a yellow that must stay sunny, or a grey).
+ * "tinted" is for neutrals: near-grey paper, deeply coloured ink.
+ */
+export type ChromaCurve = "peak" | "flat" | "tinted";
 
 export function createScale(hue: number, chroma: number, curve: ChromaCurve = "peak"): Scale {
   const scale = {} as Scale;
   for (const step of STEPS) {
-    const c = curve === "flat" ? chroma : chroma * CHROMA_CURVE[step];
+    const c = curve === "flat" ? chroma : chroma * (curve === "tinted" ? TINTED_CURVE : CHROMA_CURVE)[step];
     scale[step] = round(toSrgbGamut({ l: LIGHTNESS[step], c, h: hue }));
   }
   return scale;
