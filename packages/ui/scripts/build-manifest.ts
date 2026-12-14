@@ -36,10 +36,12 @@ const libItems = [
   { name: "status-page", file: "lib/status-page.ts", target: "lib/kairos/status-page.ts", dependencies: [] },
   { name: "sticky", file: "lib/sticky.ts", target: "lib/kairos/sticky.ts", dependencies: [] },
   { name: "review-jsonld", file: "lib/review-jsonld.ts", target: "lib/kairos/review-jsonld.ts", dependencies: [] },
-  { name: "emoji-data", file: "lib/emoji-data.ts", target: "lib/kairos/emoji-data.ts", dependencies: [] },
-  { name: "emoji-core", file: "lib/emoji.ts", target: "lib/kairos/emoji.ts", dependencies: [], registryDependencies: ["emoji-data"] },
   { name: "countries", file: "lib/countries.ts", target: "lib/kairos/countries.ts", dependencies: [] },
   { name: "flags", file: "lib/flags.ts", target: "lib/kairos/flags.ts", dependencies: [] },
+  { name: "email-tokens", file: "lib/email-tokens.ts", target: "lib/kairos/email-tokens.ts", dependencies: [] },
+  { name: "email-check", file: "lib/email-check.ts", target: "lib/kairos/email-check.ts", dependencies: [] },
+  { name: "emoji-data", file: "lib/emoji-data.ts", target: "lib/kairos/emoji-data.ts", dependencies: [] },
+  { name: "emoji-core", file: "lib/emoji.ts", target: "lib/kairos/emoji.ts", dependencies: [], registryDependencies: ["emoji-data"] },
 ];
 
 const libByFile = new Map(libItems.map((l) => [l.file.replace(/^lib\//, "").replace(/\.tsx?$/, ""), l.name]));

@@ -55,6 +55,8 @@ export * from "./areas/account.ts";
 export * from "./areas/booking.ts";
 export * from "./areas/editor.ts";
 export * from "./areas/celebration.ts";
+export * from "./areas/search.ts";
+export * from "./areas/email.ts";
 export * from "./areas/directory.ts";
 export * from "./areas/emoji.ts";
 export * from "./areas/geo-trust.ts";

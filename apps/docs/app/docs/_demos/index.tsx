@@ -23,9 +23,11 @@ import { demos as primitives } from "./primitives";
 import { demos as booking } from "./booking";
 import { demos as account } from "./account";
 import { demos as celebration } from "./celebration";
+import { demos as search } from "./search";
+import { demos as email } from "./email";
 import { demos as directory } from "./directory";
-import { demos as emoji } from "./emoji";
 import { demos as geo_trust } from "./geo-trust";
+import { demos as emoji } from "./emoji";
 
 /** slug → demo. `timed` demos play out over a few seconds and get a Replay control. */
 export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
@@ -78,9 +80,11 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   ...booking,
   ...account,
   ...celebration,
+  ...search,
+  ...email,
   ...directory,
-  ...emoji,
   ...geo_trust,
+  ...emoji,
 };
 
 /**
