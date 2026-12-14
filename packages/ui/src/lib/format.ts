@@ -322,7 +322,9 @@ export function relativeTimeRefreshInterval(date: Date | number, now: number = D
 /** "Nov 3 – 9, 2026", "3–9 nov 2026": shared parts are written once, via Intl formatRange. */
 export function formatDateRange(from: Date | number, to: Date | number, locale = "en", options?: DateFormatOptions | DateStyle): string {
   const dtf = new Intl.DateTimeFormat(locale, dateOptions(options, "date"));
-  return dtf.formatRange(from, to);
+  // Node and browsers disagree on the spaces around the range dash (plain vs thin vs
+  // narrow no-break), which breaks hydration. Normalise to thin spaces everywhere.
+  return dtf.formatRange(from, to).replace(/[\s\u2009\u202f]*([–-])[\s\u2009\u202f]*/g, (match, dash: string) => (/\s|\u2009|\u202f/.test(match) ? `\u2009${dash}\u2009` : dash));
 }
 
 /** "A, B, and C" (en), "A, B y C" (es), "A、B、C" (ja). */

@@ -50,3 +50,4 @@ export * from "./areas/integrations.ts";
 export * from "./areas/charts.ts";
 export * from "./areas/reviews.ts";
 export * from "./areas/status.ts";
+export * from "./areas/booking.ts";
