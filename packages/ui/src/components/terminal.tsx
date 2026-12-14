@@ -177,7 +177,7 @@ export function Terminal({
       // Terminals live on the ink slab in both themes; pinning the subtree to the
       // dark token set keeps level colours, borders and the focus ring legible on it.
       data-theme="dark"
-      className={cn("overflow-hidden rounded-xl bg-ink font-mono text-code text-ink-foreground", className)}
+      className={cn("overflow-hidden rounded-xl border border-border bg-ink font-mono text-code text-ink-foreground", className)}
       {...props}
     >
       <figcaption data-slot="terminal-header" className="flex min-h-10 items-center gap-3 border-b border-border py-1.5 pr-1.5 pl-4">

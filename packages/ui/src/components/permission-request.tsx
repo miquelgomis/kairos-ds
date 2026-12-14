@@ -181,14 +181,14 @@ export function PermissionDuration({ labels, className, ...props }: PermissionDu
   const id = React.useId();
   if (status !== "pending" || grants.length < 2) return null;
   return (
-    <div data-slot="permission-duration" className={cn("grid gap-1.5", className)} {...props}>
+    <div data-slot="permission-duration" className={cn("@container grid gap-1.5", className)} {...props}>
       <span id={id} className="text-label text-foreground">Allow for</span>
       <RadioGroupPrimitive.Root
         aria-labelledby={id}
         value={grant}
         onValueChange={(v) => setGrant(v as PermissionGrant)}
         orientation="horizontal"
-        className="flex w-fit max-w-full flex-wrap rounded-3xl bg-foreground/10 p-1"
+        className="grid w-full gap-0.5 rounded-2xl bg-foreground/10 p-1 @sm:w-fit @sm:grid-flow-col @sm:gap-0 @sm:rounded-full"
       >
         {grants.map((g) => (
           <RadioGroupPrimitive.Item
@@ -196,7 +196,7 @@ export function PermissionDuration({ labels, className, ...props }: PermissionDu
             value={g}
             data-slot="permission-duration-option"
             className={cn(
-              "h-8 rounded-full px-3.5 text-body-sm text-muted-foreground pressable",
+              "h-8 rounded-xl px-3.5 text-left text-body-sm whitespace-nowrap text-muted-foreground pressable @sm:rounded-full @sm:text-center",
               "hover:text-foreground focus-ring",
               // the segmented thumb: a raised pill, so the pink stays on Allow
               "data-[state=checked]:bg-card data-[state=checked]:font-semibold data-[state=checked]:text-foreground data-[state=checked]:shadow-sm",

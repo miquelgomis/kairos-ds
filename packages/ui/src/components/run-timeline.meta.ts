@@ -49,7 +49,7 @@ export default defineMeta({
     "run-timeline-mark: data-kind, data-status",
     "filter buttons: data-state=on|off",
   ],
-  tokens: ["foreground", "background", "muted-foreground", "input", "accent", "ai", "primary", "highlight", "highlight-foreground", "destructive", "ring", "font-display", "font-mono", "text-heading-4", "text-caption"],
+  tokens: ["foreground", "background", "muted-foreground", "input", "raised", "accent", "ai", "primary", "destructive", "ring", "font-display", "font-mono", "text-heading-4", "text-caption"],
   motion: ["stream", "press", "hover", "enter-content"],
   accessibility: {
     role: "region containing a slider and an ordered list",

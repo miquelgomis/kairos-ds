@@ -236,7 +236,7 @@ export function CodeBlock({
       // Code lives on the ink slab in both themes; pinning the subtree to the dark
       // token set keeps syntax colours, borders and the focus ring legible on it.
       data-theme="dark"
-      className={cn("group/code grid overflow-hidden rounded-xl bg-ink text-ink-foreground", className)}
+      className={cn("group/code grid overflow-hidden rounded-xl border border-border bg-ink text-ink-foreground", className)}
       {...props}
     >
       <figcaption

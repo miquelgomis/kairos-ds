@@ -211,7 +211,7 @@ function WebPreviewDemo() {
 
 function CheckpointDemo() {
   return (
-    <div className="grid w-full max-w-xl gap-0.5">
+    <div className="grid w-full max-w-xl grid-cols-[minmax(0,1fr)] gap-0.5">
       <ToolCall name="read_file" target="src/session.ts" status="success" duration={310} />
       <Checkpoint
         label="Before editing session.ts"
@@ -237,14 +237,14 @@ function PermissionRequestDemo() {
   const requestedAt = useRef(Date.now() + 1200);
   if (!done) {
     return (
-      <div className="grid w-full max-w-xl gap-0.5">
+      <div className="grid w-full max-w-xl grid-cols-[minmax(0,1fr)] gap-0.5">
         <ToolCall name="compare_offers" target="3 suppliers" status="success" duration={2400} />
         <ToolCall name="add_to_cart" target="officesupply.example" status="running" startedAt={Date.now()} />
       </div>
     );
   }
   return (
-    <div className="grid w-full max-w-xl gap-0.5">
+    <div className="grid w-full max-w-xl grid-cols-[minmax(0,1fr)] gap-0.5">
       <ToolCall name="compare_offers" target="3 suppliers" status="success" duration={2400} />
       <ToolCall name="add_to_cart" target="officesupply.example" status="success" duration={900} />
       <PermissionRequest

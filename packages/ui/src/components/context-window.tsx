@@ -144,7 +144,7 @@ function ContextWindowDetail({
         <div
           data-slot="context-window-hint"
           className={cn(
-            "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-raised px-3 py-2.5 text-body-sm text-foreground animate-snap-in",
+            "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-xl border bg-raised px-3 py-2.5 text-body-sm text-foreground animate-snap-in",
             level === "full" ? "border-destructive/50" : "border-warning/60",
           )}
         >
@@ -157,13 +157,13 @@ function ContextWindowDetail({
           >
             {level === "full" ? <OctagonAlertIcon className="size-3.5" /> : <TriangleAlertIcon className="size-3.5" />}
           </span>
-          <p className="min-w-0 flex-1 text-pretty">
+          <p className="min-w-0 text-pretty">
             {level === "full"
               ? "The context is full. The oldest turns will be dropped from what the model sees."
               : `${format(free)} tokens left. Compacting summarises older turns so the conversation can continue.`}
           </p>
           {onCompact ? (
-            <Button type="button" size="sm" variant="secondary" data-slot="context-window-compact" onClick={onCompact} className="shrink-0">
+            <Button type="button" size="sm" variant="secondary" data-slot="context-window-compact" onClick={onCompact} className="col-start-2 justify-self-start">
               Compact now
             </Button>
           ) : null}

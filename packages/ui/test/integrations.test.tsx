@@ -322,3 +322,22 @@ describe("HumanCallComposer", () => {
     expect(await axeViolations(document.body)).toEqual([]);
   });
 });
+
+describe("lib/callhuman", () => {
+  it("is a server-safe module that the components re-export unchanged", async () => {
+    const lib = await import("../src/lib/callhuman.ts");
+    const call = await import("../src/components/human-call.tsx");
+    const composer = await import("../src/components/human-call-composer.tsx");
+    for (const name of ["fromCallHuman", "redactConfidential", "splitConfidential", "maskPhone", "phoneCountry", "describeHumanCall"] as const) {
+      expect(call[name]).toBe(lib[name]);
+    }
+    for (const name of ["isE164", "wrapConfidential", "normalizePhone", "spokenLength", "optionIds", "callHumanLanguages"] as const) {
+      expect(composer[name]).toBe(lib[name]);
+    }
+    const { readFile } = await import("node:fs/promises");
+    const { join } = await import("node:path");
+    const source = await readFile(join(process.cwd(), "src/lib/callhuman.ts"), "utf8");
+    expect(source).not.toMatch(/^["']use client["']/m);
+    expect(source).not.toMatch(/from "react"/);
+  });
+});

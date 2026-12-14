@@ -43,7 +43,7 @@ function HumanCallLiveDemo() {
   const answered = status === "answered";
 
   return (
-    <div className="grid w-full max-w-xl gap-0.5">
+    <div className="grid w-full max-w-xl grid-cols-[minmax(0,1fr)] gap-0.5">
       <ToolCall name="compare_quotes" target="3 suppliers" status="success" duration={2300} />
       <ToolCall
         name="call_human"

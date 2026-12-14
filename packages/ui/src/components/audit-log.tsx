@@ -114,7 +114,7 @@ export function AuditLog({
                 })}
               </div>
             ) : null}
-            <span className="relative flex min-w-0 flex-1 items-center sm:w-48 sm:flex-none">
+            <span className="relative flex w-full min-w-0 items-center sm:w-48 sm:flex-none">
               <SearchIcon aria-hidden="true" className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
               <input
                 type="search"

@@ -291,7 +291,7 @@ function ConversationDemo() {
         </PromptInput>
       </div>
     </PromptInputDropArea>
-      <Conversation className="h-56 rounded-2xl border border-border bg-card">
+      <Conversation className="h-72 rounded-2xl border border-border bg-card">
         <ConversationContent label="New conversation">
           <ConversationEmpty
             icon={<MessagesSquare strokeWidth={1.75} />}

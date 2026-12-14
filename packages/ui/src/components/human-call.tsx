@@ -170,7 +170,7 @@ export function HumanCall({
         aria-label={hasHeading ? undefined : (props["aria-label"] ?? (recipientName ? `Phone call to ${recipientName}` : "Phone call"))}
         aria-busy={live(status) || undefined}
         className={cn(
-          "grid gap-4 rounded-2xl border bg-card p-5 text-card-foreground",
+          "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border bg-card p-5 text-card-foreground",
           "transition-[border-color,background-color] motion-morph",
           status === "in_progress" ? "border-ai-border" : "border-border",
           className,

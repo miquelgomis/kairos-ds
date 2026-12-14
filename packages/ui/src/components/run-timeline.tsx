@@ -229,14 +229,14 @@ export function RunTimeline({
                   }
                   className={cn(
                     "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-body-sm pressable focus-ring",
-                    // shown kinds are the person's selection: the highlight pill
+                    // every kind starts shown, so "on" stays quiet; hiding one is the visible change
                     on
-                      ? "border-transparent bg-highlight font-medium text-highlight-foreground"
-                      : "border-dashed border-input text-muted-foreground hover:border-foreground hover:text-foreground",
+                      ? "border-input bg-raised font-medium text-foreground hover:border-foreground"
+                      : "border-dashed border-input text-muted-foreground line-through hover:border-foreground hover:text-foreground",
                   )}
                 >
                   {kindLabel[kind]}
-                  <span className={cn("tabular-nums", on ? "text-highlight-foreground/70" : "text-muted-foreground")}>{counts(kind)}</span>
+                  <span className="tabular-nums text-muted-foreground no-underline">{counts(kind)}</span>
                 </button>
               );
             })}
@@ -374,14 +374,14 @@ export function RunTimeline({
                 aria-current={isCurrent || undefined}
                 onClick={() => seek(e.at)}
                 className={cn(
-                  "grid w-full grid-cols-[4.75rem_1rem_minmax(0,1fr)_3.5rem] items-center gap-x-2.5 rounded-lg px-2.5 py-2 text-left sm:grid-cols-[5.5rem_1rem_minmax(0,1fr)_8rem_4.5rem] sm:gap-x-3",
+                  "relative grid w-full grid-cols-[4.75rem_1rem_minmax(0,1fr)_3.5rem] items-center gap-x-2.5 rounded-lg px-2.5 py-2 text-left sm:grid-cols-[5.5rem_1rem_minmax(0,1fr)_8rem_4.5rem] sm:gap-x-3",
                   "transition-[background-color,opacity] motion-hover hover:bg-accent focus-ring",
                   state === "future" && "opacity-50",
                 )}
               >
                 <span className="font-mono text-caption tabular-nums text-muted-foreground">{formatTimecode(e.at)}</span>
                 <StatusGlyph status={status} label="" />
-                <span className={cn("min-w-0 truncate text-body-sm", status === "error" && "text-destructive", status === "waiting" && "font-medium")}>
+                <span className={cn("relative min-w-0 truncate text-body-sm", status === "error" && "text-destructive", status === "waiting" && "font-medium")}>
                   <span className={cn(e.kind === "tool" && "font-mono text-code")}>{e.label}</span>
                   {e.target ? <span className="ml-2 font-mono text-code text-muted-foreground">{e.target}</span> : null}
                   <span className="sr-only">

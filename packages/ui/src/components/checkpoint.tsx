@@ -83,7 +83,7 @@ export function Checkpoint({
       aria-labelledby={labelId}
       data-slot="checkpoint"
       data-state={state}
-      className={cn("grid gap-2 py-2", className)}
+      className={cn("grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 py-2", className)}
       onKeyDown={(event) => {
         if (event.key === "Escape" && state === "confirming") {
           event.preventDefault();
@@ -102,7 +102,7 @@ export function Checkpoint({
         <span id={labelId} className="flex min-w-0 shrink items-baseline gap-2 text-body-sm">
           <span className="shrink-0 text-caption font-semibold text-muted-foreground">Checkpoint</span>
           <span className="min-w-0 truncate font-medium">{label}</span>
-          {at !== undefined ? <span className="shrink-0 font-mono text-caption tabular-nums text-muted-foreground">{formatTimecode(at)}</span> : null}
+          {at !== undefined ? <span className="shrink-0 font-mono text-caption tabular-nums text-muted-foreground max-sm:hidden">{formatTimecode(at)}</span> : null}
         </span>
         {/* a visible track runs to the action, marking the point in the transcript */}
         <span aria-hidden="true" className="h-0.5 min-w-4 flex-1 rounded-full bg-foreground/15" />
