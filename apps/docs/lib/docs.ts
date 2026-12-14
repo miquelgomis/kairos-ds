@@ -34,7 +34,7 @@ type Group = NonNullable<ComponentMeta["group"]>;
 export const componentFamilies: { title: string; groups: Group[]; kind?: ComponentMeta["kind"] }[] = [
   {
     title: "Core components",
-    groups: ["Actions", "Inputs", "Forms", "Overlays", "Navigation", "Data display", "Feedback", "Media", "Layout", "Typography"],
+    groups: ["Actions", "Inputs", "Forms", "Editor", "Overlays", "Navigation", "Data display", "Feedback", "Media", "Layout", "Typography"],
   },
   { title: "Agent components", groups: ["Conversation", "Execution", "Trust & control"] },
   { title: "Kits", groups: ["Commerce", "Booking", "Reviews", "Marketing", "Status"] },

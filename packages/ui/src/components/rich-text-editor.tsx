@@ -1,0 +1,1619 @@
+"use client";
+
+import * as React from "react";
+import {
+  EditorContent,
+  Extension,
+  useEditor,
+  type AnyExtension,
+  type Editor,
+  type FocusPosition,
+  type JSONContent,
+} from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { CharacterCount, Placeholder } from "@tiptap/extensions";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import {
+  Table,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from "@tiptap/extension-table";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
+import {
+  Bold,
+  Clapperboard,
+  Code,
+  Heading1,
+  Heading2,
+  Heading3,
+  Heading4,
+  ImagePlus,
+  Italic,
+  Link as LinkIcon,
+  List,
+  ListOrdered,
+  ListTodo,
+  Minus,
+  Pilcrow,
+  Redo2,
+  SquareCode,
+  Strikethrough,
+  Table as TableIcon,
+  TextQuote,
+  Underline,
+  Undo2,
+} from "lucide-react";
+import { cn } from "../lib/cn.ts";
+import { proseVariants } from "./prose.tsx";
+import { EditorToolbar } from "./editor-toolbar.tsx";
+import { EditorBubbleMenu } from "./editor-bubble-menu.tsx";
+import { EditorLinkPopover } from "./link-editor.tsx";
+import {
+  SlashCommand,
+  defaultSlashCommandItems,
+  type SlashCommandItem,
+} from "./slash-command-menu.tsx";
+import {
+  createMentionExtension,
+  type MentionSource,
+} from "./mention-picker.tsx";
+import {
+  ImageBlockExtension,
+  type ImageUploadHandler,
+} from "./editor-image-block.tsx";
+import {
+  EmbedExtension,
+  parseEmbedUrl,
+  type EmbedResolver,
+} from "./embed-block.tsx";
+import { WordCount } from "./word-count.tsx";
+
+export type { Editor, JSONContent } from "@tiptap/react";
+
+/* -------------------------------------------------------------------------------------------------
+ * Features
+ * -----------------------------------------------------------------------------------------------*/
+
+export type EditorHeadingLevel = 1 | 2 | 3 | 4;
+
+/** What the writing surface allows. Everything is on by default; turn off what a field should not offer. */
+export interface EditorFeatures {
+  /** Heading levels offered. `false` for none. Default [2, 3, 4]: the title is H1. */
+  headings: readonly EditorHeadingLevel[] | false;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  strike: boolean;
+  code: boolean;
+  link: boolean;
+  bulletList: boolean;
+  orderedList: boolean;
+  taskList: boolean;
+  blockquote: boolean;
+  codeBlock: boolean;
+  horizontalRule: boolean;
+  image: boolean;
+  embed: boolean;
+  table: boolean;
+  /** Typing `# `, `- `, `1. `, `> `, ``` and `**bold**` converts to formatting. */
+  markdownShortcuts: boolean;
+  /** Plain-text paste that looks like Markdown is converted. */
+  markdownPaste: boolean;
+}
+
+export const defaultEditorFeatures: EditorFeatures = {
+  headings: [2, 3, 4],
+  bold: true,
+  italic: true,
+  underline: true,
+  strike: true,
+  code: true,
+  link: true,
+  bulletList: true,
+  orderedList: true,
+  taskList: true,
+  blockquote: true,
+  codeBlock: true,
+  horizontalRule: true,
+  image: true,
+  embed: true,
+  table: true,
+  markdownShortcuts: true,
+  markdownPaste: true,
+};
+
+/** Bold, italic, link and lists: what a comment or a short description needs. */
+export const minimalEditorFeatures: EditorFeatures = {
+  ...defaultEditorFeatures,
+  headings: false,
+  underline: false,
+  taskList: false,
+  codeBlock: false,
+  horizontalRule: false,
+  image: false,
+  embed: false,
+  table: false,
+};
+
+export function resolveFeatures(
+  features?: Partial<EditorFeatures>
+): EditorFeatures {
+  return { ...defaultEditorFeatures, ...features };
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * Per-editor handlers (link popover, image picker), reachable from commands and shortcuts
+ * -----------------------------------------------------------------------------------------------*/
+
+export interface EditorHandlers {
+  openLinkEditor?: () => void;
+  pickImage?: () => void;
+}
+
+const handlers = new WeakMap<Editor, EditorHandlers>();
+
+/** Handlers the surrounding EditorRoot registered for this editor. */
+export function getEditorHandlers(editor: Editor): EditorHandlers {
+  let h = handlers.get(editor);
+  if (!h) {
+    h = {};
+    handlers.set(editor, h);
+  }
+  return h;
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * Commands: one registry shared by the toolbar, the bubble menu and the slash menu
+ * -----------------------------------------------------------------------------------------------*/
+
+export type EditorCommandId =
+  | "paragraph"
+  | "heading1"
+  | "heading2"
+  | "heading3"
+  | "heading4"
+  | "bold"
+  | "italic"
+  | "underline"
+  | "strike"
+  | "code"
+  | "link"
+  | "bulletList"
+  | "orderedList"
+  | "taskList"
+  | "blockquote"
+  | "codeBlock"
+  | "horizontalRule"
+  | "image"
+  | "embed"
+  | "table"
+  | "undo"
+  | "redo";
+
+export interface EditorCommand {
+  id: string;
+  label: string;
+  /** One line for the slash menu. */
+  description?: string;
+  /** Any icon: lucide, an inline SVG, an icon-font span, an <img>. */
+  icon?: React.ReactNode;
+  /** Keys as written on a keyboard: ["Mod", "B"]. Mod is ⌘ on Apple, Ctrl elsewhere. */
+  shortcut?: readonly string[];
+  /** The Markdown a writer can type instead, shown in the slash menu. */
+  markdown?: string;
+  /** Extra words the slash menu matches. */
+  keywords?: readonly string[];
+  isActive?: (editor: Editor) => boolean;
+  isDisabled?: (editor: Editor) => boolean;
+  run: (editor: Editor) => void;
+}
+
+const ico = (
+  Icon: React.ComponentType<{ "aria-hidden"?: boolean; strokeWidth?: number }>
+) => <Icon aria-hidden strokeWidth={1.75} />;
+
+const headingCommand = (
+  level: EditorHeadingLevel,
+  icon: React.ReactNode
+): EditorCommand => ({
+  id: `heading${level}`,
+  label: `Heading ${level}`,
+  description:
+    level === 1
+      ? "Page title size"
+      : level === 2
+      ? "Section heading"
+      : level === 3
+      ? "Subsection heading"
+      : "Small group heading",
+  icon,
+  shortcut: ["Mod", "Alt", String(level)],
+  markdown: `${"#".repeat(level)} `,
+  keywords: ["title", "h" + level],
+  isActive: (e) => e.isActive("heading", { level }),
+  run: (e) => e.chain().focus().toggleHeading({ level }).run(),
+});
+
+/** Every built-in command, keyed by id. Reuse them in your own toolbars and menus. */
+export const editorCommands: Record<EditorCommandId, EditorCommand> = {
+  paragraph: {
+    id: "paragraph",
+    label: "Text",
+    description: "Plain paragraph",
+    icon: ico(Pilcrow),
+    shortcut: ["Mod", "Alt", "0"],
+    keywords: ["paragraph", "body", "normal"],
+    isActive: (e) => e.isActive("paragraph"),
+    run: (e) => e.chain().focus().setParagraph().run(),
+  },
+  heading1: headingCommand(1, ico(Heading1)),
+  heading2: headingCommand(2, ico(Heading2)),
+  heading3: headingCommand(3, ico(Heading3)),
+  heading4: headingCommand(4, ico(Heading4)),
+  bold: {
+    id: "bold",
+    label: "Bold",
+    icon: ico(Bold),
+    shortcut: ["Mod", "B"],
+    markdown: "**text**",
+    isActive: (e) => e.isActive("bold"),
+    isDisabled: (e) => !e.can().chain().focus().toggleBold().run(),
+    run: (e) => e.chain().focus().toggleBold().run(),
+  },
+  italic: {
+    id: "italic",
+    label: "Italic",
+    icon: ico(Italic),
+    shortcut: ["Mod", "I"],
+    markdown: "_text_",
+    isActive: (e) => e.isActive("italic"),
+    isDisabled: (e) => !e.can().chain().focus().toggleItalic().run(),
+    run: (e) => e.chain().focus().toggleItalic().run(),
+  },
+  underline: {
+    id: "underline",
+    label: "Underline",
+    icon: ico(Underline),
+    shortcut: ["Mod", "U"],
+    isActive: (e) => e.isActive("underline"),
+    isDisabled: (e) => !e.can().chain().focus().toggleUnderline().run(),
+    run: (e) => e.chain().focus().toggleUnderline().run(),
+  },
+  strike: {
+    id: "strike",
+    label: "Strikethrough",
+    icon: ico(Strikethrough),
+    shortcut: ["Mod", "Shift", "S"],
+    markdown: "~~text~~",
+    isActive: (e) => e.isActive("strike"),
+    isDisabled: (e) => !e.can().chain().focus().toggleStrike().run(),
+    run: (e) => e.chain().focus().toggleStrike().run(),
+  },
+  code: {
+    id: "code",
+    label: "Inline code",
+    icon: ico(Code),
+    shortcut: ["Mod", "E"],
+    markdown: "`code`",
+    isActive: (e) => e.isActive("code"),
+    isDisabled: (e) => !e.can().chain().focus().toggleCode().run(),
+    run: (e) => e.chain().focus().toggleCode().run(),
+  },
+  link: {
+    id: "link",
+    label: "Link",
+    description: "Add a web address",
+    icon: ico(LinkIcon),
+    shortcut: ["Mod", "K"],
+    keywords: ["url", "href", "anchor"],
+    isActive: (e) => e.isActive("link"),
+    run: (e) => {
+      const open = getEditorHandlers(e).openLinkEditor;
+      if (open) open();
+      else {
+        const url =
+          typeof window !== "undefined"
+            ? window.prompt(
+                "Link address",
+                e.getAttributes("link").href ?? "https://"
+              )
+            : null;
+        if (url)
+          e.chain()
+            .focus()
+            .extendMarkRange("link")
+            .setLink({ href: url })
+            .run();
+      }
+    },
+  },
+  bulletList: {
+    id: "bulletList",
+    label: "Bulleted list",
+    description: "A simple list",
+    icon: ico(List),
+    shortcut: ["Mod", "Shift", "8"],
+    markdown: "- ",
+    keywords: ["unordered", "bullets", "ul"],
+    isActive: (e) => e.isActive("bulletList"),
+    run: (e) => e.chain().focus().toggleBulletList().run(),
+  },
+  orderedList: {
+    id: "orderedList",
+    label: "Numbered list",
+    description: "Steps in order",
+    icon: ico(ListOrdered),
+    shortcut: ["Mod", "Shift", "7"],
+    markdown: "1. ",
+    keywords: ["ordered", "numbers", "ol"],
+    isActive: (e) => e.isActive("orderedList"),
+    run: (e) => e.chain().focus().toggleOrderedList().run(),
+  },
+  taskList: {
+    id: "taskList",
+    label: "Checklist",
+    description: "Tasks with checkboxes",
+    icon: ico(ListTodo),
+    shortcut: ["Mod", "Shift", "9"],
+    markdown: "[ ] ",
+    keywords: ["todo", "task", "checkbox"],
+    isActive: (e) => e.isActive("taskList"),
+    run: (e) => e.chain().focus().toggleTaskList().run(),
+  },
+  blockquote: {
+    id: "blockquote",
+    label: "Quote",
+    description: "Set a passage apart",
+    icon: ico(TextQuote),
+    shortcut: ["Mod", "Shift", "B"],
+    markdown: "> ",
+    keywords: ["blockquote", "citation"],
+    isActive: (e) => e.isActive("blockquote"),
+    run: (e) => e.chain().focus().toggleBlockquote().run(),
+  },
+  codeBlock: {
+    id: "codeBlock",
+    label: "Code block",
+    description: "Monospaced, keeps spacing",
+    icon: ico(SquareCode),
+    shortcut: ["Mod", "Alt", "C"],
+    markdown: "```",
+    keywords: ["snippet", "pre", "fence"],
+    isActive: (e) => e.isActive("codeBlock"),
+    run: (e) => e.chain().focus().toggleCodeBlock().run(),
+  },
+  horizontalRule: {
+    id: "horizontalRule",
+    label: "Divider",
+    description: "A break between sections",
+    icon: ico(Minus),
+    markdown: "---",
+    keywords: ["hr", "separator", "line", "break"],
+    run: (e) => e.chain().focus().setHorizontalRule().run(),
+  },
+  image: {
+    id: "image",
+    label: "Image",
+    description: "Upload or link a picture",
+    icon: ico(ImagePlus),
+    keywords: ["picture", "photo", "upload", "media"],
+    run: (e) => {
+      const pick = getEditorHandlers(e).pickImage;
+      if (pick) pick();
+      else
+        e.chain()
+          .focus()
+          .insertContent({ type: "imageBlock", attrs: { src: null } })
+          .run();
+    },
+  },
+  embed: {
+    id: "embed",
+    label: "Embed",
+    description: "YouTube, Vimeo, X or any link",
+    icon: ico(Clapperboard),
+    keywords: ["video", "youtube", "vimeo", "tweet", "x", "bookmark", "oembed"],
+    run: (e) =>
+      e
+        .chain()
+        .focus()
+        .insertContent({ type: "embed", attrs: { url: null } })
+        .run(),
+  },
+  table: {
+    id: "table",
+    label: "Table",
+    description: "Rows and columns",
+    icon: ico(TableIcon),
+    keywords: ["grid", "rows", "columns"],
+    isActive: (e) => e.isActive("table"),
+    isDisabled: (e) => e.isActive("table"),
+    run: (e) =>
+      e
+        .chain()
+        .focus()
+        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+        .run(),
+  },
+  undo: {
+    id: "undo",
+    label: "Undo",
+    icon: ico(Undo2),
+    shortcut: ["Mod", "Z"],
+    isDisabled: (e) => !e.can().undo(),
+    run: (e) => e.chain().focus().undo().run(),
+  },
+  redo: {
+    id: "redo",
+    label: "Redo",
+    icon: ico(Redo2),
+    shortcut: ["Mod", "Shift", "Z"],
+    isDisabled: (e) => !e.can().redo(),
+    run: (e) => e.chain().focus().redo().run(),
+  },
+};
+
+/** Is this command allowed by the editor's features? */
+export function commandAllowed(id: string, f: EditorFeatures): boolean {
+  if (id.startsWith("heading"))
+    return (
+      f.headings !== false &&
+      f.headings.includes(Number(id.slice(7)) as EditorHeadingLevel)
+    );
+  const key = id as keyof EditorFeatures;
+  return key in f ? Boolean(f[key]) : true;
+}
+
+function isApple(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+}
+
+/** "⌘B" on Apple keyboards, "Ctrl+B" elsewhere. */
+export function formatShortcut(keys: readonly string[]): string {
+  const apple = isApple();
+  const map: Record<string, string> = apple
+    ? { Mod: "⌘", Alt: "⌥", Shift: "⇧", Ctrl: "⌃", Enter: "↵" }
+    : { Mod: "Ctrl", Alt: "Alt", Shift: "Shift", Ctrl: "Ctrl", Enter: "Enter" };
+  const parts = keys.map((k) => map[k] ?? k);
+  return apple ? parts.join("") : parts.join("+");
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * Markdown in and out (no extra dependency)
+ * -----------------------------------------------------------------------------------------------*/
+
+const escapeHtml = (s: string) =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+/** Allows http(s), mailto, tel, relative and fragment URLs; refuses javascript: and friends. */
+export function sanitizeUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const value = url.trim();
+  if (/^(https?:|mailto:|tel:)/i.test(value)) return value;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return null;
+  return value;
+}
+
+function inlineMarkdownToHtml(text: string): string {
+  const slots: string[] = [];
+  const keep = (html: string) => `\u0000${slots.push(html) - 1}\u0000`;
+  let s = text.replace(/\\([\\`*_{}[\]()#+\-.!~|>])/g, (_, c: string) =>
+    keep(escapeHtml(c))
+  );
+  s = s.replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (_, _t, code: string) =>
+    keep(`<code>${escapeHtml(code.trim())}</code>`)
+  );
+  s = escapeHtml(s);
+  s = s.replace(
+    /!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/g,
+    (_, alt: string, src: string, title?: string) => {
+      const safe = sanitizeUrl(src);
+      return safe
+        ? keep(
+            `<img src="${safe}" alt="${alt}"${
+              title ? ` title="${title}"` : ""
+            }>`
+          )
+        : alt;
+    }
+  );
+  s = s.replace(
+    /\[([^\]]+)\]\(([^)\s]+)\)/g,
+    (_, label: string, href: string) => {
+      const safe = sanitizeUrl(href);
+      return safe ? `<a href="${safe}">${label}</a>` : label;
+    }
+  );
+  s = s.replace(
+    /(^|[\s(])(https?:\/\/[^\s<]+[^\s<.,:;"')\]])/g,
+    (_, pre: string, url: string) => `${pre}<a href="${url}">${url}</a>`
+  );
+  s = s.replace(
+    /\*\*(?=\S)([\s\S]*?\S)\*\*|__(?=\S)([\s\S]*?\S)__/g,
+    (_, a?: string, b?: string) => `<strong>${a ?? b}</strong>`
+  );
+  s = s.replace(
+    /\*(?=\S)([\s\S]*?\S)\*|(^|[^\w])_(?=\S)([\s\S]*?\S)_(?!\w)/g,
+    (_, a?: string, pre?: string, b?: string) =>
+      a !== undefined ? `<em>${a}</em>` : `${pre}<em>${b}</em>`
+  );
+  s = s.replace(/~~(?=\S)([\s\S]*?\S)~~/g, "<s>$1</s>");
+  s = s.replace(/ {2,}\n|\\\n/g, "<br>").replace(/\n/g, " ");
+  return s.replace(
+    /\u0000(\d+)\u0000/g,
+    (_, i: string) => slots[Number(i)] ?? ""
+  );
+}
+
+const LIST_ITEM = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+const FENCE = /^\s*(```|~~~)\s*([\w+-]*)/;
+const TABLE_SEP = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
+
+function splitRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((c) => c.trim());
+}
+
+function isBlockStart(line: string): boolean {
+  return (
+    /^\s*(#{1,6}\s|>|```|~~~)/.test(line) ||
+    LIST_ITEM.test(line) ||
+    /^\s*(\*{3,}|-{3,}|_{3,})\s*$/.test(line)
+  );
+}
+
+function blocksToHtml(lines: string[]): string {
+  const out: string[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i]!;
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+    const fence = FENCE.exec(line);
+    if (fence) {
+      const body: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i]!.trim().startsWith(fence[1]!))
+        body.push(lines[i++]!);
+      i++;
+      out.push(
+        `<pre><code${
+          fence[2]! ? ` class="language-${escapeHtml(fence[2]!)}"` : ""
+        }>${escapeHtml(body.join("\n"))}</code></pre>`
+      );
+      continue;
+    }
+    const heading = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
+    if (heading) {
+      const level = Math.min(heading[1]!.length, 6);
+      out.push(`<h${level}>${inlineMarkdownToHtml(heading[2]!)}</h${level}>`);
+      i++;
+      continue;
+    }
+    if (/^\s*(\*{3,}|-{3,}|_{3,})\s*$/.test(line)) {
+      out.push("<hr>");
+      i++;
+      continue;
+    }
+    if (/^\s*>/.test(line)) {
+      const body: string[] = [];
+      while (i < lines.length && lines[i]!.trim() && /^\s*>/.test(lines[i]!))
+        body.push(lines[i++]!.replace(/^\s*> ?/, ""));
+      out.push(`<blockquote>${blocksToHtml(body)}</blockquote>`);
+      continue;
+    }
+    const item = LIST_ITEM.exec(line);
+    if (item) {
+      const base = item[1]!.length;
+      const ordered = /\d/.test(item[2]!);
+      const items: { checked: boolean | null; lines: string[] }[] = [];
+      while (i < lines.length) {
+        const m = LIST_ITEM.exec(lines[i]!);
+        if (m && m[1]!.length === base && /\d/.test(m[2]!) === ordered) {
+          const task = /^\[([ xX])\]\s+(.*)$/.exec(m[3]!);
+          items.push({
+            checked: task ? task[1]! !== " " : null,
+            lines: [task ? task[2]! : m[3]!],
+          });
+          i++;
+          continue;
+        }
+        if (
+          lines[i]!.trim() &&
+          (lines[i]!.search(/\S/) > base ||
+            (!m && !isBlockStart(lines[i]!) && items.length))
+        ) {
+          items[items.length - 1]!.lines.push(
+            lines[i]!.slice(Math.min(lines[i]!.search(/\S/), base + 2))
+          );
+          i++;
+          continue;
+        }
+        if (
+          !lines[i]!.trim() &&
+          i + 1 < lines.length &&
+          lines[i + 1]!.search(/\S/) > base
+        ) {
+          i++;
+          continue;
+        }
+        break;
+      }
+      // A list that mixes tasks and plain items becomes consecutive lists:
+      // the editor's schema can't hold both kinds in one.
+      let start = ordered ? Number.parseInt(item[2]!, 10) : 1;
+      for (let r = 0; r < items.length; ) {
+        const task = items[r]!.checked !== null;
+        const run: typeof items = [];
+        while (r < items.length && (items[r]!.checked !== null) === task)
+          run.push(items[r++]!);
+        const tag = ordered && !task ? "ol" : "ul";
+        const open = task
+          ? `<ul data-type="taskList">`
+          : tag === "ol" && start !== 1
+          ? `<ol start="${start}">`
+          : `<${tag}>`;
+        const body = run
+          .map((it) => {
+            const inner = blocksToHtml(it.lines) || "<p></p>";
+            return task
+              ? `<li data-type="taskItem" data-checked="${
+                  it.checked ? "true" : "false"
+                }">${inner}</li>`
+              : `<li>${inner}</li>`;
+          })
+          .join("");
+        out.push(`${open}${body}</${tag}>`);
+        start += run.length;
+      }
+      continue;
+    }
+    if (
+      line.includes("|") &&
+      i + 1 < lines.length &&
+      TABLE_SEP.test(lines[i + 1]!)
+    ) {
+      const head = splitRow(line);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i]!.includes("|") && lines[i]!.trim())
+        rows.push(splitRow(lines[i++]!));
+      const th = head
+        .map((c) => `<th><p>${inlineMarkdownToHtml(c)}</p></th>`)
+        .join("");
+      const tr = rows
+        .map(
+          (r) =>
+            `<tr>${head
+              .map(
+                (_, k) => `<td><p>${inlineMarkdownToHtml(r[k] ?? "")}</p></td>`
+              )
+              .join("")}</tr>`
+        )
+        .join("");
+      out.push(`<table><tbody><tr>${th}</tr>${tr}</tbody></table>`);
+      continue;
+    }
+    const bare = /^\s*(https?:\/\/\S+)\s*$/.exec(line);
+    if (bare && parseEmbedUrl(bare[1]!).provider !== "link") {
+      out.push(
+        `<div data-type="embed" data-url="${escapeHtml(bare[1]!)}"></div>`
+      );
+      i++;
+      continue;
+    }
+    const image = /^\s*!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$/.exec(
+      line
+    );
+    if (image) {
+      const src = sanitizeUrl(image[2]!);
+      if (src) {
+        out.push(
+          `<figure data-type="image-block"><img src="${escapeHtml(
+            src
+          )}" alt="${escapeHtml(image[1]!)}">${
+            image[3]! ? `<figcaption>${escapeHtml(image[3]!)}</figcaption>` : ""
+          }</figure>`
+        );
+        i++;
+        continue;
+      }
+    }
+    const para: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i]!.trim() &&
+      (para.length === 0 || !isBlockStart(lines[i]!))
+    ) {
+      if (
+        lines[i]!.includes("|") &&
+        i + 1 < lines.length &&
+        TABLE_SEP.test(lines[i + 1]!)
+      )
+        break;
+      para.push(lines[i++]!);
+    }
+    out.push(`<p>${inlineMarkdownToHtml(para.join("\n"))}</p>`);
+  }
+  return out.join("");
+}
+
+/** CommonMark-ish Markdown (GFM tables, task lists, strikethrough) to HTML the editor understands. Raw HTML is escaped. */
+export function markdownToHtml(markdown: string): string {
+  return blocksToHtml(markdown.replace(/\r\n?/g, "\n").split("\n"));
+}
+
+const escapeMd = (s: string) => s.replace(/([\\`*_[\]~])/g, "\\$1");
+
+function marksToMarkdown(node: JSONContent): string {
+  if (node.type === "hardBreak") return "  \n";
+  if (node.type === "mention")
+    return `${node.attrs?.mentionSuggestionChar ?? "@"}${
+      node.attrs?.label ?? node.attrs?.id ?? ""
+    }`;
+  if (node.type !== "text") return inlineToMarkdown(node.content);
+  const marks = node.marks ?? [];
+  const isCode = marks.some((m) => m.type === "code");
+  let text = isCode ? `\`${node.text ?? ""}\`` : escapeMd(node.text ?? "");
+  for (const m of marks) {
+    if (m.type === "bold") text = `**${text}**`;
+    else if (m.type === "italic") text = `_${text}_`;
+    else if (m.type === "strike") text = `~~${text}~~`;
+  }
+  const link = marks.find((m) => m.type === "link");
+  if (link) text = `[${text}](${link.attrs?.href ?? ""})`;
+  return text;
+}
+
+function inlineToMarkdown(content: JSONContent[] | undefined): string {
+  return (content ?? []).map(marksToMarkdown).join("");
+}
+
+function blockToMarkdown(node: JSONContent, indent = ""): string {
+  const kids = node.content ?? [];
+  switch (node.type) {
+    case "doc":
+      return kids
+        .map((n) => blockToMarkdown(n))
+        .filter((s) => s !== "")
+        .join("\n\n");
+    case "paragraph":
+      return indent + inlineToMarkdown(kids);
+    case "heading":
+      return `${"#".repeat(Number(node.attrs?.level ?? 2))} ${inlineToMarkdown(
+        kids
+      )}`;
+    case "blockquote":
+      return kids
+        .map((n) => blockToMarkdown(n))
+        .join("\n\n")
+        .split("\n")
+        .map((l) => (l ? `> ${l}` : ">"))
+        .join("\n");
+    case "codeBlock":
+      return `\`\`\`${node.attrs?.language ?? ""}\n${kids
+        .map((t) => t.text ?? "")
+        .join("")}\n\`\`\``;
+    case "horizontalRule":
+      return "---";
+    case "bulletList":
+    case "orderedList":
+    case "taskList": {
+      const start = Number(node.attrs?.start ?? 1);
+      return kids
+        .map((item, k) => {
+          const marker =
+            node.type === "orderedList"
+              ? `${start + k}. `
+              : node.type === "taskList"
+              ? `- [${item.attrs?.checked ? "x" : " "}] `
+              : "- ";
+          const pad = " ".repeat(marker.length);
+          const body = (item.content ?? [])
+            .map((n) => blockToMarkdown(n))
+            .join("\n")
+            .split("\n");
+          return [
+            indent + marker + body[0],
+            ...body.slice(1).map((l) => (l ? indent + pad + l : l)),
+          ].join("\n");
+        })
+        .join("\n");
+    }
+    case "imageBlock":
+    case "image": {
+      const { src, alt, caption } = node.attrs ?? {};
+      return src
+        ? `![${alt ?? ""}](${src}${
+            caption ? ` "${String(caption).replace(/"/g, "'")}"` : ""
+          })`
+        : "";
+    }
+    case "embed":
+      return node.attrs?.url ?? "";
+    case "table": {
+      const rows = kids.map((row) =>
+        (row.content ?? []).map((cell) =>
+          (cell.content ?? [])
+            .map((p) => inlineToMarkdown(p.content))
+            .join(" ")
+            .replace(/\|/g, "\\|")
+        )
+      );
+      if (!rows.length) return "";
+      const width = Math.max(...rows.map((r) => r.length));
+      const fmt = (r: string[]) =>
+        `| ${Array.from({ length: width }, (_, k) => r[k] ?? "").join(
+          " | "
+        )} |`;
+      return [
+        fmt(rows[0]!),
+        `| ${Array.from({ length: width }, () => "---").join(" | ")} |`,
+        ...rows.slice(1).map(fmt),
+      ].join("\n");
+    }
+    default:
+      return kids.length
+        ? kids.map((n) => blockToMarkdown(n, indent)).join("\n\n")
+        : "";
+  }
+}
+
+/** Serialise editor JSON (or an editor) to GitHub-flavoured Markdown. Underline has no Markdown form and is dropped. */
+export function editorToMarkdown(source: Editor | JSONContent): string {
+  const json =
+    "getJSON" in source && typeof source.getJSON === "function"
+      ? source.getJSON()
+      : (source as JSONContent);
+  return blockToMarkdown(json)
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** Text of a JSON document, block by block, for counts and diffs. */
+export function editorJsonToText(json: JSONContent): string {
+  const walk = (n: JSONContent): string => {
+    if (n.type === "text") return n.text ?? "";
+    if (n.type === "mention") return `@${n.attrs?.label ?? n.attrs?.id ?? ""}`;
+    if (n.type === "hardBreak") return "\n";
+    const inner = (n.content ?? []).map(walk);
+    const block = [
+      "paragraph",
+      "heading",
+      "codeBlock",
+      "listItem",
+      "taskItem",
+      "tableRow",
+      "blockquote",
+    ].includes(n.type ?? "");
+    return block
+      ? inner.join(n.type === "tableRow" ? "\t" : "") + "\n"
+      : inner.join("");
+  };
+  return walk(json)
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * Extensions
+ * -----------------------------------------------------------------------------------------------*/
+
+const looksLikeMarkdown = (text: string) =>
+  /^(#{1,6}\s|[-*+]\s|\d+[.)]\s|>\s|```|\|.*\|)/m.test(text) ||
+  /\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\)|^---$/m.test(text);
+
+/** Plain-text paste that looks like Markdown is converted; HTML paste is left to ProseMirror. */
+const MarkdownPaste = Extension.create({
+  name: "kairosMarkdownPaste",
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+    return [
+      new Plugin({
+        key: new PluginKey("kairosMarkdownPaste"),
+        props: {
+          handlePaste(_view, event) {
+            const data = event.clipboardData;
+            if (!data || data.types.includes("text/html") || data.files.length)
+              return false;
+            const text = data.getData("text/plain");
+            if (
+              !text ||
+              editor.isActive("codeBlock") ||
+              !looksLikeMarkdown(text)
+            )
+              return false;
+            editor.chain().focus().insertContent(markdownToHtml(text)).run();
+            return true;
+          },
+        },
+      }),
+    ];
+  },
+});
+
+/** Mod-K opens the link editor; Escape leaves the editor so the page's Tab order continues. */
+const KairosKeys = Extension.create({
+  name: "kairosKeys",
+  addKeyboardShortcuts() {
+    return {
+      "Mod-k": () => {
+        const open = getEditorHandlers(this.editor).openLinkEditor;
+        if (!open) return false;
+        open();
+        return true;
+      },
+    };
+  },
+});
+
+export interface CreateEditorExtensionsOptions {
+  features?: Partial<EditorFeatures>;
+  placeholder?: string;
+  characterLimit?: number;
+  slashCommands?: boolean | readonly SlashCommandItem[];
+  mentions?: readonly MentionSource[];
+  onImageUpload?: ImageUploadHandler;
+  resolveEmbed?: EmbedResolver;
+}
+
+/** The Kairos extension set, configured from features. Pass the result to your own `useEditor` if you need full control. */
+export function createEditorExtensions(
+  options: CreateEditorExtensionsOptions = {}
+): AnyExtension[] {
+  const f = resolveFeatures(options.features);
+  const list: AnyExtension[] = [
+    StarterKit.configure({
+      heading: f.headings === false ? false : { levels: [...f.headings] },
+      bold: f.bold ? {} : false,
+      italic: f.italic ? {} : false,
+      underline: f.underline ? {} : false,
+      strike: f.strike ? {} : false,
+      code: f.code ? {} : false,
+      bulletList: f.bulletList ? {} : false,
+      orderedList: f.orderedList ? {} : false,
+      blockquote: f.blockquote ? {} : false,
+      codeBlock: f.codeBlock
+        ? { HTMLAttributes: { spellcheck: "false" } }
+        : false,
+      horizontalRule: f.horizontalRule ? {} : false,
+      dropcursor: { color: false, width: 2, class: "kairos-dropcursor" },
+      link: f.link
+        ? {
+            openOnClick: false,
+            autolink: true,
+            linkOnPaste: true,
+            defaultProtocol: "https",
+            isAllowedUri: (url, ctx) =>
+              ctx.defaultValidate(url) && sanitizeUrl(url) !== null,
+            HTMLAttributes: {
+              rel: "noopener noreferrer nofollow",
+              target: null,
+            },
+          }
+        : false,
+    }),
+    Placeholder.configure({
+      placeholder: ({ node, pos }) => {
+        if (node.type.name === "heading") return `Heading ${node.attrs.level}`;
+        return pos === 0
+          ? options.placeholder ?? ""
+          : (options.slashCommands ?? true) !== false
+          ? "Type / for blocks"
+          : "";
+      },
+      showOnlyCurrent: true,
+      includeChildren: false,
+    }),
+    CharacterCount.configure({ limit: options.characterLimit ?? null }),
+    KairosKeys,
+  ];
+  if (f.taskList) list.push(TaskList, TaskItem.configure({ nested: true }));
+  if (f.table)
+    list.push(
+      Table.configure({
+        resizable: false,
+        HTMLAttributes: { class: "kairos-table" },
+      }),
+      TableRow,
+      TableHeader,
+      TableCell
+    );
+  if (f.image)
+    list.push(
+      ImageBlockExtension.configure({ upload: options.onImageUpload ?? null })
+    );
+  if (f.embed)
+    list.push(
+      EmbedExtension.configure({ resolve: options.resolveEmbed ?? null })
+    );
+  if (f.markdownPaste) list.push(MarkdownPaste);
+  if (options.slashCommands !== false) {
+    const items = Array.isArray(options.slashCommands)
+      ? options.slashCommands
+      : defaultSlashCommandItems(f);
+    list.push(SlashCommand.configure({ items }));
+  }
+  if (options.mentions?.length)
+    list.push(createMentionExtension(options.mentions));
+  return list;
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * The hook
+ * -----------------------------------------------------------------------------------------------*/
+
+export type EditorValueFormat = "html" | "json" | "markdown";
+export type EditorValue = string | JSONContent;
+
+export interface UseRichTextEditorOptions
+  extends CreateEditorExtensionsOptions {
+  /** Controlled value in `format`. */
+  value?: EditorValue;
+  defaultValue?: EditorValue;
+  /** Called on every change with the value in `format`. */
+  onValueChange?: (value: EditorValue, editor: Editor) => void;
+  /** Shape of `value`, `defaultValue` and `onValueChange`. Default "html". */
+  format?: EditorValueFormat;
+  readOnly?: boolean;
+  autofocus?: FocusPosition;
+  /** Accessible name of the writing surface. */
+  label?: string;
+  /** Id of the element that describes the surface (help text, error). */
+  describedBy?: string;
+  /** Extra Tiptap extensions, appended. */
+  extensions?: readonly AnyExtension[];
+  /** Class on the contenteditable element. */
+  editorClassName?: string;
+  onFocus?: (editor: Editor) => void;
+  onBlur?: (editor: Editor) => void;
+}
+
+function parseValue(
+  value: EditorValue | undefined,
+  format: EditorValueFormat
+): string | JSONContent {
+  if (value === undefined || value === "") return "";
+  if (format === "markdown" && typeof value === "string")
+    return markdownToHtml(value);
+  return value;
+}
+
+function serialize(editor: Editor, format: EditorValueFormat): EditorValue {
+  if (format === "json") return editor.getJSON();
+  if (format === "markdown") return editorToMarkdown(editor);
+  return editor.isEmpty ? "" : editor.getHTML();
+}
+
+const valueKey = (v: EditorValue | undefined) =>
+  v === undefined ? undefined : typeof v === "string" ? v : JSON.stringify(v);
+
+/** Classes for the contenteditable surface: prose rhythm plus editor-only states. */
+export const editorSurfaceClasses = cn(
+  proseVariants({ measure: false }),
+  "min-h-full outline-none [&_:is(h1,h2,h3,h4):not(.not-prose_*)]:font-display [&>:first-child]:mt-0 [&>:last-child]:mb-0",
+  // placeholder on the empty block that holds the caret
+  "[&_.is-empty]:before:pointer-events-none [&_.is-empty]:before:float-left [&_.is-empty]:before:h-0 [&_.is-empty]:before:text-muted-foreground [&_.is-empty]:before:content-[attr(data-placeholder)]",
+  // quotes stay sans (the design language has no serif)
+  "[&_blockquote:not(.not-prose_*)]:font-sans [&_blockquote:not(.not-prose_*)]:text-[1.0625em] [&_blockquote:not(.not-prose_*)]:border-foreground/25",
+  // code blocks on the ink slab
+  "[&_pre:not(.not-prose_*)]:rounded-xl [&_pre:not(.not-prose_*)]:border [&_pre:not(.not-prose_*)]:border-foreground/10 [&_pre:not(.not-prose_*)]:bg-ink [&_pre:not(.not-prose_*)]:text-ink-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0",
+  "[&_:not(pre)>code:not(.not-prose_*)]:bg-foreground/10",
+  // task lists
+  "[&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:pl-0",
+  "[&_li[data-checked]]:flex [&_li[data-checked]]:items-start [&_li[data-checked]]:gap-2 [&_li[data-checked]]:pl-0",
+  "[&_li[data-checked]>label]:mt-[0.3em] [&_li[data-checked]>label]:inline-flex [&_li[data-checked]>label]:shrink-0 [&_li[data-checked]>div]:min-w-0 [&_li[data-checked]>div]:flex-1",
+  "[&_li[data-checked]_input]:size-4 [&_li[data-checked]_input]:cursor-pointer [&_li[data-checked]_input]:accent-primary",
+  "[&_li[data-checked=true]>div]:text-muted-foreground [&_li[data-checked=true]>div]:line-through",
+  // tables: scroll sideways instead of overflowing a phone
+  "[&_.tableWrapper]:my-[1.25em] [&_.tableWrapper]:overflow-x-auto [&_table]:min-w-[28rem] [&_table]:table-fixed",
+  "[&_:is(td,th)]:relative [&_:is(td,th)]:border [&_:is(td,th)]:border-border [&_:is(td,th)]:px-2.5 [&_:is(td,th)]:py-1.5 [&_th]:bg-foreground/5 [&_:is(td,th)>p]:m-0",
+  "[&_.selectedCell]:after:pointer-events-none [&_.selectedCell]:after:absolute [&_.selectedCell]:after:inset-0 [&_.selectedCell]:after:bg-primary/15 [&_.selectedCell]:after:content-['']",
+  // links: clear in the editor even before hover
+  "[&_a:not(.not-prose_*)]:decoration-primary [&_a:not(.not-prose_*)]:decoration-2",
+  // selected nodes (images, embeds, dividers)
+  "[&_.ProseMirror-selectednode]:outline-2 [&_.ProseMirror-selectednode]:outline-offset-2 [&_.ProseMirror-selectednode]:outline-ring [&_hr.ProseMirror-selectednode]:rounded-full",
+  "[&_hr]:my-[2em] [&_hr]:border-t-2 [&_hr]:border-foreground/15",
+  // mentions as quiet chips (pink is reserved for actions)
+  "[&_[data-type=mention]]:rounded-full [&_[data-type=mention]]:bg-foreground/10 [&_[data-type=mention]]:px-1.5 [&_[data-type=mention]]:py-px [&_[data-type=mention]]:font-medium [&_[data-type=mention]]:whitespace-nowrap",
+  // the slash and mention query while typing
+  "[&_.kairos-suggestion]:rounded-xs [&_.kairos-suggestion]:bg-foreground/10 [&_.kairos-suggestion]:px-0.5",
+  "[&_.ProseMirror-gapcursor]:relative [&_.ProseMirror-gapcursor]:after:absolute [&_.ProseMirror-gapcursor]:after:-top-0.5 [&_.ProseMirror-gapcursor]:after:block [&_.ProseMirror-gapcursor]:after:h-5 [&_.ProseMirror-gapcursor]:after:w-px [&_.ProseMirror-gapcursor]:after:bg-foreground [&_.ProseMirror-gapcursor]:after:content-['']"
+);
+
+/**
+ * Creates a Kairos-configured Tiptap editor: SSR-safe (`immediatelyRender:
+ * false`), controlled or uncontrolled, in HTML, JSON or Markdown. Returns null
+ * until the editor exists on the client.
+ */
+export function useRichTextEditor(
+  options: UseRichTextEditorOptions = {}
+): Editor | null {
+  const {
+    value,
+    defaultValue,
+    onValueChange,
+    format = "html",
+    readOnly = false,
+    autofocus = false,
+    label,
+    describedBy,
+    extensions: extra,
+    editorClassName,
+    onFocus,
+    onBlur,
+    ...extOptions
+  } = options;
+  const lastEmitted = React.useRef<string | undefined>(
+    valueKey(value ?? defaultValue)
+  );
+  const onChangeRef = React.useRef(onValueChange);
+  onChangeRef.current = onValueChange;
+  const focusRef = React.useRef({ onFocus, onBlur });
+  focusRef.current = { onFocus, onBlur };
+  const f = resolveFeatures(extOptions.features);
+
+  const editor = useEditor(
+    {
+      immediatelyRender: false,
+      shouldRerenderOnTransaction: false,
+      editable: !readOnly,
+      autofocus,
+      enableInputRules: f.markdownShortcuts,
+      enablePasteRules: f.markdownShortcuts,
+      extensions: [...createEditorExtensions(extOptions), ...(extra ?? [])],
+      content: parseValue(value ?? defaultValue, format),
+      editorProps: {
+        attributes: {
+          role: "textbox",
+          "aria-multiline": "true",
+          ...(label ? { "aria-label": label } : {}),
+          ...(describedBy ? { "aria-describedby": describedBy } : {}),
+          "data-slot": "rich-text-editor-surface",
+          class: cn(editorSurfaceClasses, editorClassName),
+        },
+      },
+      onUpdate: ({ editor: e }) => {
+        const next = serialize(e, format);
+        lastEmitted.current = valueKey(next);
+        onChangeRef.current?.(next, e);
+      },
+      onFocus: ({ editor: e }) => focusRef.current.onFocus?.(e),
+      onBlur: ({ editor: e }) => focusRef.current.onBlur?.(e),
+    },
+    // Rebuild only when the schema changes.
+    [
+      JSON.stringify(f),
+      Boolean(extOptions.mentions?.length),
+      extOptions.slashCommands === false,
+    ]
+  );
+
+  // Controlled value: apply outside changes without echoing them back.
+  React.useEffect(() => {
+    if (!editor || value === undefined) return;
+    const key = valueKey(value);
+    if (key === lastEmitted.current) return;
+    lastEmitted.current = key;
+    editor.commands.setContent(parseValue(value, format), {
+      emitUpdate: false,
+    });
+  }, [editor, value, format]);
+
+  React.useEffect(() => {
+    if (!editor) return;
+    editor.setEditable(!readOnly, false);
+    editor.view.dom.setAttribute("aria-readonly", String(readOnly));
+  }, [editor, readOnly]);
+
+  React.useEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom;
+    if (label) dom.setAttribute("aria-label", label);
+    if (describedBy) dom.setAttribute("aria-describedby", describedBy);
+    else dom.removeAttribute("aria-describedby");
+  }, [editor, label, describedBy]);
+
+  return editor;
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * Context and root
+ * -----------------------------------------------------------------------------------------------*/
+
+export interface RichTextEditorContextValue {
+  editor: Editor | null;
+  features: EditorFeatures;
+  readOnly: boolean;
+  linkEditorOpen: boolean;
+  setLinkEditorOpen: (open: boolean) => void;
+}
+
+const RichTextEditorContext =
+  React.createContext<RichTextEditorContextValue | null>(null);
+
+/** The editor and settings of the nearest EditorRoot (or RichTextEditor). */
+export function useRichTextEditorContext(): RichTextEditorContextValue {
+  const ctx = React.useContext(RichTextEditorContext);
+  if (!ctx)
+    return {
+      editor: null,
+      features: defaultEditorFeatures,
+      readOnly: false,
+      linkEditorOpen: false,
+      setLinkEditorOpen: () => {},
+    };
+  return ctx;
+}
+
+/** The editor passed as a prop, or the one from context. */
+export function useEditorFromProps(editor?: Editor | null): Editor | null {
+  const ctx = React.useContext(RichTextEditorContext);
+  return editor ?? ctx?.editor ?? null;
+}
+
+/** Re-render when the selection or content changes, returning `selector(editor)`. Safe with a null editor; skips renders when the result is unchanged. */
+export function useEditorSelector<T>(
+  editor: Editor | null,
+  selector: (editor: Editor) => T,
+  fallback: T
+): T {
+  const selectorRef = React.useRef(selector);
+  selectorRef.current = selector;
+  const fallbackRef = React.useRef(fallback);
+  const cache = React.useRef<{ editor: Editor; key: string; value: T } | null>(
+    null
+  );
+  const subscribe = React.useCallback(
+    (onChange: () => void) => {
+      if (!editor) return () => {};
+      editor.on("transaction", onChange);
+      editor.on("update", onChange);
+      return () => {
+        editor.off("transaction", onChange);
+        editor.off("update", onChange);
+      };
+    },
+    [editor]
+  );
+  const getSnapshot = () => {
+    if (!editor || editor.isDestroyed) return fallbackRef.current;
+    const value = selectorRef.current(editor);
+    const key = JSON.stringify(value);
+    if (
+      cache.current &&
+      cache.current.editor === editor &&
+      cache.current.key === key
+    )
+      return cache.current.value;
+    cache.current = { editor, key, value };
+    return value;
+  };
+  return React.useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    () => fallbackRef.current
+  );
+}
+
+export interface EditorRootProps {
+  editor: Editor | null;
+  features?: Partial<EditorFeatures>;
+  readOnly?: boolean;
+  /** Called with the picked file when the image command runs. Without it, an empty image block asks for a URL. */
+  onImageUpload?: ImageUploadHandler;
+  children?: React.ReactNode;
+}
+
+/**
+ * Shares an editor with its toolbar, bubble menu, link editor and outline,
+ * wherever they sit in the layout. Mounts the link popover (Mod+K) and the
+ * hidden file picker the image command uses.
+ */
+export function EditorRoot({
+  editor,
+  features,
+  readOnly = false,
+  onImageUpload,
+  children,
+}: EditorRootProps) {
+  const [linkEditorOpen, setLinkEditorOpen] = React.useState(false);
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const f = React.useMemo(() => resolveFeatures(features), [features]);
+
+  React.useEffect(() => {
+    if (!editor) return;
+    const h = getEditorHandlers(editor);
+    h.openLinkEditor =
+      f.link && !readOnly ? () => setLinkEditorOpen(true) : undefined;
+    h.pickImage = onImageUpload ? () => fileRef.current?.click() : undefined;
+    return () => {
+      h.openLinkEditor = undefined;
+      h.pickImage = undefined;
+    };
+  }, [editor, f.link, readOnly, onImageUpload]);
+
+  const value = React.useMemo(
+    () => ({
+      editor,
+      features: f,
+      readOnly,
+      linkEditorOpen,
+      setLinkEditorOpen,
+    }),
+    [editor, f, readOnly, linkEditorOpen]
+  );
+
+  return (
+    <RichTextEditorContext.Provider value={value}>
+      {children}
+      {editor && f.link && !readOnly ? (
+        <EditorLinkPopover
+          editor={editor}
+          open={linkEditorOpen}
+          onOpenChange={setLinkEditorOpen}
+        />
+      ) : null}
+      {onImageUpload ? (
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          hidden
+          tabIndex={-1}
+          aria-hidden="true"
+          data-slot="rich-text-editor-file-input"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file && editor)
+              editor
+                .chain()
+                .focus()
+                .insertContent({
+                  type: "imageBlock",
+                  attrs: { src: null, uploadId: queueUpload(editor, file) },
+                })
+                .run();
+          }}
+        />
+      ) : null}
+    </RichTextEditorContext.Provider>
+  );
+}
+
+const pendingFiles = new Map<string, File>();
+let uploadSeq = 0;
+
+/** Hands a file to the image block that will upload it. */
+export function queueUpload(_editor: Editor, file: File): string {
+  const id = `upload-${++uploadSeq}`;
+  pendingFiles.set(id, file);
+  return id;
+}
+
+/** The file queued for an image block, removed from the queue. */
+export function takeQueuedUpload(id: string): File | undefined {
+  const file = pendingFiles.get(id);
+  pendingFiles.delete(id);
+  return file;
+}
+
+/** The contenteditable area. Height limits come from its scroll container. */
+export function EditorSurface({
+  editor,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"div">, "children"> & { editor?: Editor | null }) {
+  const e = useEditorFromProps(editor);
+  return (
+    <EditorContent
+      data-slot="editor-surface"
+      editor={e}
+      className={cn("min-h-full", className)}
+      {...props}
+    />
+  );
+}
+
+/* -------------------------------------------------------------------------------------------------
+ * RichTextEditor: everything wired
+ * -----------------------------------------------------------------------------------------------*/
+
+export interface RichTextEditorProps
+  extends Omit<
+      React.ComponentProps<"div">,
+      "defaultValue" | "onChange" | "onFocus" | "onBlur" | "children"
+    >,
+    UseRichTextEditorOptions {
+  /** "outline" is a framed field; "plain" is a borderless writing canvas (post editors). */
+  variant?: "outline" | "plain";
+  /** Minimum height of the writing area (CSS length or px). Default 10rem. */
+  minHeight?: number | string;
+  /** Maximum height before the writing area scrolls. */
+  maxHeight?: number | string;
+  /** `true` for the default toolbar, a node for your own, `false` for none. Default true. */
+  toolbar?: boolean | React.ReactNode;
+  /** Formatting popup over a selection. Default true. */
+  bubbleMenu?: boolean | React.ReactNode;
+  /** Word count, character limit and anything you add. `true` for the default counter. Default true when there is a character limit. */
+  footer?: boolean | React.ReactNode;
+  /** Gets the editor once it exists (null again when it is destroyed). */
+  onEditorReady?: (editor: Editor | null) => void;
+  /** Rendered inside the editor context, after the frame: outlines, side panels. */
+  children?: React.ReactNode;
+}
+
+const cssLength = (v: number | string | undefined) =>
+  typeof v === "number" ? `${v}px` : v;
+
+/**
+ * A WYSIWYG writing surface on Tiptap: headings, marks, lists, checklists,
+ * quotes, code, links, images, embeds, tables, Markdown shortcuts and paste,
+ * a slash menu, mentions and a character limit. Every pixel is Kairos.
+ */
+export function RichTextEditor({
+  value,
+  defaultValue,
+  onValueChange,
+  format,
+  placeholder,
+  readOnly = false,
+  autofocus,
+  label,
+  describedBy,
+  characterLimit,
+  features,
+  slashCommands,
+  mentions,
+  onImageUpload,
+  resolveEmbed,
+  extensions,
+  editorClassName,
+  onFocus,
+  onBlur,
+  variant = "outline",
+  minHeight = "10rem",
+  maxHeight,
+  toolbar = true,
+  bubbleMenu = true,
+  footer,
+  onEditorReady,
+  className,
+  style,
+  children,
+  "aria-label": ariaLabel,
+  ...props
+}: RichTextEditorProps) {
+  const editor = useRichTextEditor({
+    value,
+    defaultValue,
+    onValueChange,
+    format,
+    placeholder,
+    readOnly,
+    autofocus,
+    label: label ?? ariaLabel ?? "Editor",
+    describedBy,
+    characterLimit,
+    features,
+    slashCommands,
+    mentions,
+    onImageUpload,
+    resolveEmbed,
+    extensions,
+    editorClassName,
+    onFocus,
+    onBlur,
+  });
+  const readyRef = React.useRef(onEditorReady);
+  readyRef.current = onEditorReady;
+  React.useEffect(() => {
+    readyRef.current?.(editor);
+    return () => readyRef.current?.(null);
+  }, [editor]);
+
+  const showFooter = footer ?? characterLimit !== undefined;
+  const plain = variant === "plain";
+
+  return (
+    <EditorRoot
+      editor={editor}
+      features={features}
+      readOnly={readOnly}
+      onImageUpload={onImageUpload}
+    >
+      <div
+        data-slot="rich-text-editor"
+        data-variant={variant}
+        data-readonly={readOnly || undefined}
+        className={cn(
+          "group/editor relative flex min-w-0 flex-col text-foreground",
+          !plain && [
+            "rounded-lg border border-input bg-card shadow-xs transition-[border-color] motion-hover",
+            "has-[[data-slot=rich-text-editor-surface]:focus-visible]:border-ring has-[[data-slot=rich-text-editor-surface]:focus-visible]:outline-2 has-[[data-slot=rich-text-editor-surface]:focus-visible]:outline-offset-2 has-[[data-slot=rich-text-editor-surface]:focus-visible]:outline-ring",
+            readOnly && "bg-transparent shadow-none",
+          ],
+          className
+        )}
+        style={style}
+        {...props}
+      >
+        {toolbar && !readOnly ? (
+          toolbar === true ? (
+            <EditorToolbar
+              editor={editor}
+              className={cn(
+                "sticky top-0 z-10",
+                plain
+                  ? "border-b border-border bg-background pb-2"
+                  : "rounded-t-lg border-b border-border bg-card px-1.5 py-1.5"
+              )}
+            />
+          ) : (
+            toolbar
+          )
+        ) : null}
+        <div
+          data-slot="rich-text-editor-content"
+          className={cn(
+            "min-h-0 flex-1 cursor-text overflow-y-auto",
+            plain ? "py-4" : "px-4 py-3"
+          )}
+          style={{
+            minHeight: cssLength(minHeight),
+            maxHeight: cssLength(maxHeight),
+          }}
+          onMouseDown={(event) => {
+            // A click in the padding below the text puts the caret at the end.
+            if (editor && event.target === event.currentTarget) {
+              event.preventDefault();
+              editor.commands.focus("end");
+            }
+          }}
+        >
+          <EditorSurface editor={editor} />
+        </div>
+        {showFooter ? (
+          <div
+            data-slot="rich-text-editor-footer"
+            className={cn(
+              "flex min-h-9 flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground",
+              plain ? "pt-2" : "border-t border-border px-3 py-1.5"
+            )}
+          >
+            {showFooter === true ? (
+              <WordCount
+                editor={editor}
+                limit={characterLimit}
+                variant="inline"
+              />
+            ) : (
+              showFooter
+            )}
+          </div>
+        ) : null}
+        {bubbleMenu && !readOnly ? (
+          bubbleMenu === true ? (
+            <EditorBubbleMenu editor={editor} />
+          ) : (
+            bubbleMenu
+          )
+        ) : null}
+      </div>
+      {children}
+    </EditorRoot>
+  );
+}
