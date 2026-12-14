@@ -60,7 +60,7 @@ export default defineMeta({
       "Drag and drop is a pointer shortcut; the Attach button and paste cover keyboard users.",
     ],
   },
-  registryDependencies: ["utils", "button", "icons", "announce", "attachment", "popover"],
+  registryDependencies: ["utils", "button", "icons", "announce", "attachment", "popover", "icon"],
   dependencies: [],
   example: `<PromptInputDropArea className="flex h-[32rem] flex-col">
   <Conversation className="flex-1">…</Conversation>

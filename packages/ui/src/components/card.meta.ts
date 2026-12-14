@@ -53,7 +53,7 @@ export default defineMeta({
       "With CardMedia fill, the scrim keeps overlaid text at AA; check contrast if you turn it off.",
     ],
   },
-  registryDependencies: ["utils", "slot"],
+  registryDependencies: ["utils", "slot", "icon"],
   dependencies: ["class-variance-authority"],
   example: `<Card variant="elevated" interactive asChild>
   <a href="/products/field-notebook">

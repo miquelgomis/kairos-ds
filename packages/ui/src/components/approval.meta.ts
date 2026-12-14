@@ -46,7 +46,7 @@ export default defineMeta({
       "The title is a question that Approve answers completely: \"Apply 3 changes to auth.ts?\"",
     ],
   },
-  registryDependencies: ["utils", "icons", "status", "time", "announce", "button", "elapsed"],
+  registryDependencies: ["utils", "icons", "status", "time", "announce", "button", "elapsed", "icon"],
   dependencies: ["radix-ui"],
   example: `<Approval status={status} requestedAt={askedAt} decidedAt={answeredAt} decidedBy="you" onDecision={answer}>\n  <ApprovalHeader />\n  <ApprovalTitle>Apply 3 changes to auth.ts?</ApprovalTitle>\n  <ApprovalDescription>Tests run after. Nothing is pushed.</ApprovalDescription>\n  <ApprovalDetails label="Show changes" openLabel="Hide changes"><DiffView … /></ApprovalDetails>\n  <ApprovalActions>\n    <ApprovalApprove>Apply changes</ApprovalApprove>\n    <ApprovalReject />\n  </ApprovalActions>\n</Approval>`,
 });

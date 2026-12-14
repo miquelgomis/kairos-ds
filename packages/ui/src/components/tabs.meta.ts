@@ -35,7 +35,7 @@ export default defineMeta({
     ],
     notes: ["Icon-only tabs need aria-label on the TabsTrigger; startIcon is aria-hidden."],
   },
-  registryDependencies: ["utils"],
+  registryDependencies: ["utils", "icon"],
   dependencies: ["radix-ui"],
   example: `<Tabs defaultValue="preview">\n  <TabsList><TabsTrigger value="preview">Preview</TabsTrigger><TabsTrigger value="diff">Diff</TabsTrigger></TabsList>\n  <TabsContent value="preview">…</TabsContent>\n  <TabsContent value="diff">…</TabsContent>\n</Tabs>`,
 });

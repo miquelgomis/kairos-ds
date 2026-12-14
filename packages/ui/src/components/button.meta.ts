@@ -37,7 +37,7 @@ export default defineMeta({
       "pending keeps the button focusable and announces busy instead of disabling it.",
     ],
   },
-  registryDependencies: ["utils", "slot"],
-  dependencies: ["class-variance-authority"],
+  registryDependencies: ["utils", "slot", "icon"],
+  dependencies: ["class-variance-authority", "radix-ui"],
   example: `import { Rocket, ChevronDown, X } from "lucide-react";\n\n<Button startIcon={<Rocket />}>Deploy</Button>\n<Button variant="outline" endIcon={<ChevronDown />}>Branch</Button>\n<Button size="icon" variant="ghost" aria-label="Close"><X /></Button>\n<Button>Deploy</Button>\n<Button variant="outline" pending>Saving</Button>`,
 });

@@ -223,6 +223,8 @@ export function SkeletonRegion({ loading, label, doneLabel, announceAfter = 600,
       data-slot="skeleton-region"
       data-state={loading ? "loading" : "ready"}
       aria-busy={loading || undefined}
+      // A name needs a role: while loading the region is a named group ("Loading orders").
+      role={loading && label ? "group" : undefined}
       aria-label={loading ? label : undefined}
       className={className}
       {...props}

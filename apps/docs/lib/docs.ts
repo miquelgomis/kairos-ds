@@ -76,6 +76,7 @@ export const nav: NavSection[] = [
       { title: "Colour", href: "/docs/foundations/color", summary: "Palettes, semantic roles and the contrast gate." },
       { title: "Typography", href: "/docs/foundations/typography", summary: "Three faces: display, interface and mono." },
       { title: "Motion", href: "/docs/foundations/motion", summary: "Springs, semantic motion tokens, choreography and motion tiers." },
+      { title: "Icons", href: "/docs/foundations/icons", summary: "Bring your own icons: lucide, heroicons, an icon font or an image, sized and labelled for you." },
       { title: "Layout", href: "/docs/foundations/layout", summary: "Breakpoints, the 12-column grid and the spacing scale." },
       { title: "Elevation", href: "/docs/foundations/elevation", summary: "Tone, borders and printed shadows: four levels of depth." },
       { title: "Theming", href: "/docs/foundations/theming", summary: "Brand colour, radius, density and intensity: make Kairos yours." },

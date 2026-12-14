@@ -42,7 +42,7 @@ export default defineMeta({
     ],
     notes: ["Inside a Field, the trigger is labelled and described automatically.", "Item icons are aria-hidden; the option is named by its text."],
   },
-  registryDependencies: ["utils", "icons", "surface", "field", "input"],
+  registryDependencies: ["utils", "icons", "surface", "field", "input", "icon"],
   dependencies: ["radix-ui"],
   example: `<Select defaultValue="sonnet">\n  <SelectTrigger><SelectValue placeholder="Model" /></SelectTrigger>\n  <SelectContent>\n    <SelectItem value="sonnet">Sonnet</SelectItem>\n    <SelectItem value="opus">Opus</SelectItem>\n  </SelectContent>\n</Select>`,
 });

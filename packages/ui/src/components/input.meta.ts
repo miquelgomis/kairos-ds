@@ -23,7 +23,7 @@ export default defineMeta({
   tokens: ["input", "ring", "foreground", "muted-foreground", "destructive", "card", "shadow-xs", "radius-lg"],
   motion: ["hover", "release"],
   accessibility: { role: "textbox", keyboard: [], notes: ["Inside a Field it gets its id, aria-describedby and aria-invalid automatically.", "Set autoComplete for personal data.", "Adornment icons are aria-hidden and ignore the pointer, so clicks reach the input."] },
-  registryDependencies: ["utils", "field"],
+  registryDependencies: ["utils", "field", "icon"],
   dependencies: [],
   example: `import { Search } from "lucide-react";\n\n<Input type="search" startIcon={<Search />} placeholder="Orders, customers…" aria-label="Search" />`,
 });

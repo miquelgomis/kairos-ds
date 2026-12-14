@@ -212,7 +212,9 @@ export function hasReadableText(node: React.ReactNode): boolean {
  * Call it during render: it needs no hooks, so server components can use it.
  */
 export function warnIfUnnamed(component: string, props: { children?: React.ReactNode; "aria-label"?: string; "aria-labelledby"?: string; title?: string }): void {
-  if (typeof process === "undefined" || process.env?.NODE_ENV === "production") return;
+  // Read NODE_ENV without assuming Node types: bundlers inline it, and it is simply absent elsewhere.
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.NODE_ENV;
+  if (env === undefined || env === "production") return;
   if (props["aria-label"] || props["aria-labelledby"] || props.title) return;
   if (hasReadableText(props.children)) return;
   const message = `[kairos] ${component} is icon-only and has no accessible name. Add aria-label="…" (or visually hidden text) so screen readers can say what it does.`;

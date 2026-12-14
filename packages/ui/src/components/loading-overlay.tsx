@@ -1,0 +1,68 @@
+"use client";
+
+import * as React from "react";
+import { announce } from "../lib/announce.ts";
+import { cn } from "../lib/cn.ts";
+
+export interface LoadingOverlayProps extends React.ComponentProps<"div"> {
+  /** While true the content is covered, inert and aria-busy. */
+  loading: boolean;
+  /** What is happening, shown and spoken once: "Refreshing orders". Default "Loading". */
+  label?: string;
+  /** Known progress 0–1; otherwise a moving bar. */
+  progress?: number;
+  /** ms before the overlay appears, so quick work doesn't flash. Default 150. */
+  delay?: number;
+}
+
+/**
+ * Covers a region (a card, a form, a table) while it is busy: a quiet veil,
+ * a moving bar with a label, interaction blocked and the region marked busy.
+ */
+export function LoadingOverlay({ loading, label = "Loading", progress, delay = 150, className, children, ...props }: LoadingOverlayProps) {
+  const [visible, setVisible] = React.useState(false);
+  React.useEffect(() => {
+    if (!loading) {
+      setVisible(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setVisible(true);
+      announce(label);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [loading, delay, label]);
+
+  const determinate = progress !== undefined;
+  return (
+    <div data-slot="loading-overlay" data-state={loading ? "loading" : "idle"} aria-busy={loading || undefined} className={cn("relative", className)} {...props}>
+      <div data-slot="loading-overlay-content" inert={loading || undefined} className="contents">
+        {children}
+      </div>
+      {loading && visible ? (
+        <div
+          data-slot="loading-overlay-veil"
+          className="absolute inset-0 z-10 grid place-items-center rounded-[inherit] bg-background/70 animate-fade-in"
+        >
+          <div className="grid w-40 max-w-[70%] justify-items-center gap-2 text-center">
+            <div
+              role="progressbar"
+              aria-label={label}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={determinate ? Math.round(Math.max(0, Math.min(1, progress)) * 100) : undefined}
+              className="relative h-1 w-full overflow-hidden rounded-full bg-foreground/15"
+            >
+              {determinate ? (
+                <div className="h-full origin-left rounded-full bg-foreground transition-[scale] motion-layout rtl:origin-right" style={{ scale: `${Math.max(0, Math.min(1, progress))} 1` }} />
+              ) : (
+                <div className="absolute inset-y-0 left-0 w-1/3 rounded-full bg-foreground animate-progress" />
+              )}
+            </div>
+            <span className="text-caption font-medium text-foreground">{label}</span>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

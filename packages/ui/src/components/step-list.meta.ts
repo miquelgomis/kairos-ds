@@ -24,7 +24,7 @@ export default defineMeta({
     keyboard: [],
     notes: ["The running or waiting step has aria-current=\"step\".", "Each glyph has a text status for screen readers."],
   },
-  registryDependencies: ["utils", "status"],
+  registryDependencies: ["utils", "status", "icon"],
   dependencies: [],
   example: `<StepList>\n  <Step status="success"><StepTitle>Read the auth module</StepTitle></Step>\n  <Step status="running"><StepTitle>Write the migration</StepTitle></Step>\n  <Step status="pending"><StepTitle>Run tests</StepTitle></Step>\n</StepList>`,
 });

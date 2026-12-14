@@ -19,9 +19,11 @@ export default defineMeta({
     { name: "ToastDescription", slot: "toast-description", description: "Detail line." },
     { name: "ToastAction", slot: "toast-action", description: "One optional action." },
     { name: "ToastClose", slot: "toast-close", description: "Dismiss button." },
+    { name: "(icon)", slot: "toast-icon", description: "The optional title icon." },
   ],
   variants: [{ name: "tone", values: ["neutral", "success", "danger", "ai"], default: "neutral" }],
   props: [
+    { name: "icon", type: "React.ReactNode", description: "Icon before the title, from any source; replaces the tone dot and takes the tone colour. Decorative." },
     { name: "duration", type: "number", default: "5000", description: "ms before closing; pauses on hover and focus." },
     { name: "action", type: "{ label, altText, onClick }", description: "One action; altText describes the alternative path." },
     { name: "priority", type: "\"foreground\" | \"background\"", default: "\"background\"", description: "Assertive or polite announcement." },
@@ -37,7 +39,7 @@ export default defineMeta({
     ],
     notes: ["Timers pause while hovered or focused.", "Never put the only path to an action inside a toast."],
   },
-  registryDependencies: ["utils", "icons"],
+  registryDependencies: ["utils", "icons", "icon"],
   dependencies: ["radix-ui"],
   example: `toast("Copied", { description: "npx kairos-ds init" })`,
 });

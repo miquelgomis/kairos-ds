@@ -41,7 +41,7 @@ export default defineMeta({
     ],
     notes: ["Destructive items say what they destroy: \"Delete run\", not \"Delete\".", "Row icons are decorative; the item text names the action."],
   },
-  registryDependencies: ["utils", "icons", "surface"],
+  registryDependencies: ["utils", "icons", "surface", "icon"],
   dependencies: ["radix-ui"],
   example: `<DropdownMenu>\n  <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Run actions">⋯</Button></DropdownMenuTrigger>\n  <DropdownMenuContent align="end">\n    <DropdownMenuItem>Rerun</DropdownMenuItem>\n    <DropdownMenuSeparator />\n    <DropdownMenuItem variant="destructive">Delete run</DropdownMenuItem>\n  </DropdownMenuContent>\n</DropdownMenu>`,
 });

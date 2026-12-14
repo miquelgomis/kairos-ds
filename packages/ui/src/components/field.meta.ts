@@ -27,7 +27,7 @@ export default defineMeta({
       "Errors say what to do next, not only what went wrong.",
     ],
   },
-  registryDependencies: ["utils"],
+  registryDependencies: ["utils", "icon"],
   dependencies: ["radix-ui"],
   example: `<Field invalid={!!error}>\n  <FieldLabel>Repository</FieldLabel>\n  <Input placeholder="owner/name" />\n  <FieldDescription>The agent gets read access only.</FieldDescription>\n  <FieldError>{error}</FieldError>\n</Field>`,
 });

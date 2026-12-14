@@ -24,7 +24,7 @@ export default defineMeta({
     keyboard: [{ keys: "Focus", action: "Opens" }, { keys: "Escape", action: "Closes" }],
     notes: ["Not reachable on touch: never hide essential information in a tooltip."],
   },
-  registryDependencies: ["utils", "surface"],
+  registryDependencies: ["utils", "surface", "icon"],
   dependencies: ["radix-ui"],
   example: `<Tooltip>\n  <TooltipTrigger asChild><Button size="icon" variant="ghost" aria-label="Stop">■</Button></TooltipTrigger>\n  <TooltipContent>Stop the agent</TooltipContent>\n</Tooltip>`,
 });

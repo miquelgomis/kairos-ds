@@ -60,6 +60,7 @@ import {
   TooltipTrigger,
   toast,
 } from "@kairos-ds/ui";
+import { ChevronDown, FileDiff, Link2, RotateCw, Rocket, ScrollText, Search, Sparkles, Trash2, X } from "lucide-react";
 import { useState } from "react";
 
 export function ButtonDemo() {
@@ -76,10 +77,14 @@ export function ButtonDemo() {
         {pending ? "Deploying…" : "Deploy"}
       </Button>
       <Button variant="secondary">Preview</Button>
-      <Button variant="outline">Compare</Button>
+      <Button variant="outline" endIcon={<ChevronDown />}>Compare</Button>
       <Button variant="ghost">Cancel</Button>
       <Button variant="destructive">Delete run</Button>
       <Button variant="link">View logs</Button>
+      <Button variant="outline" startIcon={<Rocket />}>Ship</Button>
+      <Button size="icon" variant="ghost" aria-label="Close">
+        <X />
+      </Button>
     </div>
   );
 }
@@ -89,7 +94,7 @@ export function BadgeDemo() {
     <div className="flex flex-wrap items-center gap-2">
       <Badge>Draft</Badge>
       <Badge variant="outline">v0.1</Badge>
-      <Badge variant="ai">Generated</Badge>
+      <Badge variant="ai" startIcon={<Sparkles />}>Generated</Badge>
       <Badge variant="success">Passing</Badge>
       <Badge variant="warning">Flaky</Badge>
       <Badge variant="danger">Failing</Badge>
@@ -137,6 +142,7 @@ export function InputDemo() {
   return (
     <div className="grid w-full max-w-sm gap-3">
       <Input type="url" placeholder="https://" aria-label="URL" />
+      <Input type="search" placeholder="Search runs" aria-label="Search runs" startIcon={<Search />} />
       <Input disabled placeholder="Disabled" aria-label="Disabled example" />
     </div>
   );
@@ -257,11 +263,11 @@ export function SelectDemo() {
         <SelectContent>
           <SelectGroup>
             <SelectLabel>Fast</SelectLabel>
-            <SelectItem value="haiku">Haiku</SelectItem>
+            <SelectItem value="haiku" startIcon={<Rocket />}>Haiku</SelectItem>
           </SelectGroup>
           <SelectGroup>
             <SelectLabel>Balanced</SelectLabel>
-            <SelectItem value="sonnet">Sonnet</SelectItem>
+            <SelectItem value="sonnet" startIcon={<Sparkles />}>Sonnet</SelectItem>
           </SelectGroup>
           <SelectGroup>
             <SelectLabel>Deep</SelectLabel>
@@ -346,15 +352,15 @@ export function DropdownMenuDemo() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
         <DropdownMenuLabel>Run 42</DropdownMenuLabel>
-        <DropdownMenuItem>
+        <DropdownMenuItem startIcon={<RotateCw />}>
           Rerun <DropdownMenuShortcut>⌘R</DropdownMenuShortcut>
         </DropdownMenuItem>
-        <DropdownMenuItem>Copy link</DropdownMenuItem>
+        <DropdownMenuItem startIcon={<Link2 />}>Copy link</DropdownMenuItem>
         <DropdownMenuCheckboxItem checked={verbose} onCheckedChange={setVerbose}>
           Verbose log
         </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive">Delete run</DropdownMenuItem>
+        <DropdownMenuItem variant="destructive" startIcon={<Trash2 />}>Delete run</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -365,8 +371,8 @@ export function TabsDemo() {
     <Tabs defaultValue="summary" className="w-full max-w-md">
       <TabsList aria-label="Run views">
         <TabsTrigger value="summary">Summary</TabsTrigger>
-        <TabsTrigger value="diff">Diff</TabsTrigger>
-        <TabsTrigger value="log">Log</TabsTrigger>
+        <TabsTrigger value="diff" startIcon={<FileDiff />}>Diff</TabsTrigger>
+        <TabsTrigger value="log" startIcon={<ScrollText />}>Log</TabsTrigger>
       </TabsList>
       <TabsContent value="summary" className="text-body-sm text-muted-foreground">
         Moved session handling into one helper.

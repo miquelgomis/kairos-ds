@@ -22,7 +22,7 @@ export default defineMeta({
   tokens: ["muted", "foreground", "border", "ai", "ai-muted", "ai-border", "success", "success-foreground", "warning", "warning-foreground", "destructive", "destructive-foreground", "highlight", "highlight-foreground"],
   motion: [],
   accessibility: { keyboard: [], notes: ["Colour is never the only signal: the text carries the meaning.", "Icons are aria-hidden; svgs and [data-icon] children (icon fonts, images) are sized to 12px."] },
-  registryDependencies: ["utils", "slot"],
-  dependencies: ["class-variance-authority"],
+  registryDependencies: ["utils", "slot", "icon"],
+  dependencies: ["class-variance-authority", "radix-ui"],
   example: `import { Sparkles } from "lucide-react";\n\n<Badge variant="ai" startIcon={<Sparkles />}>Generated</Badge>`,
 });

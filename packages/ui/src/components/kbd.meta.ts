@@ -18,7 +18,7 @@ export default defineMeta({
   tokens: ["card", "foreground", "input"],
   motion: [],
   accessibility: { keyboard: [], notes: ["Write the key name for screen readers when the glyph is ambiguous: <Kbd aria-label=\"Command\">⌘</Kbd>."] },
-  registryDependencies: ["utils"],
+  registryDependencies: ["utils", "icon"],
   dependencies: [],
   example: `<KbdGroup><Kbd aria-label="Command">⌘</Kbd><Kbd>K</Kbd></KbdGroup>`,
 });

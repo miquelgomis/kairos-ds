@@ -31,7 +31,7 @@ export default defineMeta({
       "A sending message is aria-busy; attachments inside it render with MessageAttachments.",
     ],
   },
-  registryDependencies: ["utils"],
+  registryDependencies: ["utils", "icon"],
   dependencies: ["class-variance-authority"],
   example: `<Message from="user"><MessageContent>Make the login page accessible.</MessageContent></Message>`,
 });
