@@ -8,7 +8,7 @@
  *      (and agents trained on it) works unchanged.
  *   3. Component — per-component aliases, declared in each component's meta file.
  */
-import { apcaContrast, contrastRatio, createScale, type Oklch, type Scale, type Step } from "./color.ts";
+import { apcaContrast, contrastRatio, createScale, type ChromaCurve, type Oklch, type Scale, type Step } from "./color.ts";
 
 /* -------------------------------------------------------------------------- */
 /* Seed and palettes                                                           */
@@ -17,6 +17,8 @@ import { apcaContrast, contrastRatio, createScale, type Oklch, type Scale, type 
 export interface PaletteSeed {
   hue: number;
   chroma: number;
+  /** Defaults to "flat" for neutral and "peak" for every other palette. */
+  curve?: ChromaCurve;
 }
 
 export interface ColorSeed {
@@ -35,7 +37,7 @@ export interface ColorSeed {
 export const defaultColorSeed: ColorSeed = {
   kairos: { hue: 36, chroma: 0.2 },
   chronos: { hue: 235, chroma: 0.035 },
-  neutral: { hue: 80, chroma: 0.008 },
+  neutral: { hue: 80, chroma: 0.009 },
   danger: { hue: 12, chroma: 0.2 },
   success: { hue: 150, chroma: 0.13 },
   warning: { hue: 85, chroma: 0.15 },
@@ -48,7 +50,10 @@ export type Palettes = Record<PaletteName, Scale>;
 
 export function createPalettes(seed: ColorSeed = defaultColorSeed): Palettes {
   return Object.fromEntries(
-    paletteNames.map((name) => [name, createScale(seed[name].hue, seed[name].chroma)]),
+    paletteNames.map((name) => [
+      name,
+      createScale(seed[name].hue, seed[name].chroma, seed[name].curve ?? (name === "neutral" ? "flat" : "peak")),
+    ]),
   ) as Palettes;
 }
 
@@ -157,7 +162,7 @@ export const darkTheme: SemanticMap = {
   "warning-foreground": "warning.975",
   info: "info.400",
   "info-foreground": "info.975",
-  "moment-muted": "kairos.975",
+  "moment-muted": "neutral.950", // the moment stands out through its rule, label and action, not an alarming fill
   "moment-border": "kairos.500",
   ai: "chronos.300",
   "ai-foreground": "chronos.975",

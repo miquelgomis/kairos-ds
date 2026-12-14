@@ -28,10 +28,17 @@ const CHROMA_CURVE: Record<Step, number> = {
   700: 0.9, 800: 0.76, 900: 0.6, 950: 0.45, 975: 0.36,
 };
 
-export function createScale(hue: number, chroma: number): Scale {
+/**
+ * "peak" fades chroma towards the extremes (brand and status colours).
+ * "flat" keeps it constant (neutrals: a warm ink must stay warm at 975 and a bone must stay bone at 25).
+ */
+export type ChromaCurve = "peak" | "flat";
+
+export function createScale(hue: number, chroma: number, curve: ChromaCurve = "peak"): Scale {
   const scale = {} as Scale;
   for (const step of STEPS) {
-    scale[step] = round(toSrgbGamut({ l: LIGHTNESS[step], c: chroma * CHROMA_CURVE[step], h: hue }));
+    const c = curve === "flat" ? chroma : chroma * CHROMA_CURVE[step];
+    scale[step] = round(toSrgbGamut({ l: LIGHTNESS[step], c, h: hue }));
   }
   return scale;
 }
