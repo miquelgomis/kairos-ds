@@ -3,6 +3,21 @@
   "version": "0.1.0",
   "description": "The Kairos CLI: add Kairos components to a Next.js app as source you own.",
   "license": "MIT",
+  "homepage": "https://kairos.miquelgomis.es",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miquelgomis/kairos-ds.git",
+    "directory": "packages/cli"
+  },
+  "bugs": "https://github.com/miquelgomis/kairos-ds/issues",
+  "keywords": [
+    "kairos",
+    "design-system",
+    "cli",
+    "shadcn",
+    "nextjs",
+    "design-system"
+  ],
   "type": "module",
   "bin": {
     "kairos-ds": "./dist/index.js"
@@ -20,5 +35,8 @@
   },
   "devDependencies": {
     "@kairos-ds/ui": "workspace:*"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

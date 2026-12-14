@@ -3,6 +3,21 @@
   "version": "0.1.0",
   "description": "Kairos design tokens: OKLCH palettes, semantic themes, motion and effects. Outputs Tailwind v4 CSS and W3C DTCG JSON.",
   "license": "MIT",
+  "homepage": "https://kairos.miquelgomis.es",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miquelgomis/kairos-ds.git",
+    "directory": "packages/tokens"
+  },
+  "bugs": "https://github.com/miquelgomis/kairos-ds/issues",
+  "keywords": [
+    "kairos",
+    "design-system",
+    "design-tokens",
+    "oklch",
+    "tailwindcss",
+    "dtcg"
+  ],
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -27,5 +42,8 @@
   },
   "devDependencies": {
     "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -3,6 +3,24 @@
   "version": "0.1.0",
   "description": "Kairos components: a shadcn-compatible core plus agent-activity and human-decision components. Readable by people and by agents.",
   "license": "MIT",
+  "homepage": "https://kairos.miquelgomis.es",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miquelgomis/kairos-ds.git",
+    "directory": "packages/ui"
+  },
+  "bugs": "https://github.com/miquelgomis/kairos-ds/issues",
+  "keywords": [
+    "kairos",
+    "design-system",
+    "react",
+    "nextjs",
+    "tailwindcss",
+    "radix",
+    "shadcn",
+    "ai",
+    "agents"
+  ],
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -58,5 +76,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
