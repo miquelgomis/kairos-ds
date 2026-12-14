@@ -24,6 +24,7 @@ import { demos as booking } from "./booking";
 import { demos as account } from "./account";
 import { demos as celebration } from "./celebration";
 import { demos as directory } from "./directory";
+import { demos as emoji } from "./emoji";
 
 /** slug → demo. `timed` demos play out over a few seconds and get a Replay control. */
 export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
@@ -77,6 +78,7 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   ...account,
   ...celebration,
   ...directory,
+  ...emoji,
 };
 
 /**

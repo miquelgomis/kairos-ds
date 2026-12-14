@@ -8,6 +8,7 @@
 
 /* Let Tailwind see the classes used inside the compiled components. */
 @source "./dist";
+@source not "./dist/lib/emoji-data.js";
 
 @layer base {
   /* Selecting text is a human act: it is marked with the pink highlight, in ink, like a marker pen. */

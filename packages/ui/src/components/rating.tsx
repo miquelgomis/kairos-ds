@@ -16,8 +16,16 @@ export interface RatingProps extends Omit<React.ComponentProps<"div">, "defaultV
   min?: number;
   /** 1 for whole stars, 0.5 for halves. Default 1. Numeric scales always use whole steps when giving a score. */
   step?: 0.5 | 1;
-  /** "stars" (default) or "numeric": a 0–10 score. Read-only numeric renders a score tile ("8.7"); interactive renders a row of numbers. */
-  variant?: "stars" | "numeric";
+  /**
+   * "stars" (default), "numeric" (a 0–10 score: a score tile read-only, a row of numbers interactive) or
+   * "emoji": a row of faces, one per value, for "Was this helpful?" and CSAT. Only the chosen face lights up.
+   */
+  variant?: "stars" | "numeric" | "emoji";
+  /**
+   * Emoji variant: the faces, lowest first. Their number sets `max`. Default 😞 🙁 😐 🙂 😍 (5) or
+   * 🙁 😐 😍 when max is 3. Any ReactNode works too (an <img>, a custom SVG face).
+   */
+  emojis?: readonly React.ReactNode[];
   /** Display only: no focus, no input, read as an image with its value. */
   readOnly?: boolean;
   disabled?: boolean;
@@ -111,6 +119,18 @@ function useLabelledBy(id: string | undefined, enabled: boolean) {
   return labelId;
 }
 
+const defaultEmojis = { 3: ["🙁", "😐", "😍"], 5: ["😞", "🙁", "😐", "🙂", "😍"] } as const;
+const defaultEmojiLabels = { 3: ["Not helpful", "Okay", "Very helpful"], 5: ["Very unhappy", "Unhappy", "Neutral", "Happy", "Very happy"] } as const;
+const emojiFont =
+  "[font-family:var(--font-kairos-emoji,'Apple_Color_Emoji','Segoe_UI_Emoji','Noto_Color_Emoji','Twemoji_Mozilla',sans-serif)]";
+const emojiSizes = {
+  xs: "size-7 text-body-sm",
+  sm: "size-8 text-body",
+  md: "size-10 text-heading-3",
+  lg: "size-12 text-heading-2",
+  xl: "size-16 text-heading-1",
+} as const;
+
 const defaultValueText = (value: number, max: number) => `${value} out of ${max} ${max === 1 ? "star" : "stars"}`;
 const numericValueText = (value: number, max: number) => `${value} out of ${max}`;
 
@@ -131,7 +151,8 @@ export function Rating({
   defaultValue,
   onValueChange,
   variant = "stars",
-  max = variant === "numeric" ? 10 : 5,
+  emojis: emojisProp,
+  max: maxProp,
   min = 0,
   step = 1,
   readOnly = false,
@@ -140,7 +161,7 @@ export function Rating({
   tone,
   showValue = false,
   count,
-  labels,
+  labels: labelsProp,
   showLabel = false,
   getValueText,
   name,
@@ -151,6 +172,13 @@ export function Rating({
   ...props
 }: RatingProps) {
   const numeric = variant === "numeric";
+  const isEmoji = variant === "emoji";
+  const faces: readonly React.ReactNode[] | undefined = isEmoji
+    ? (emojisProp ?? (maxProp === 3 ? defaultEmojis[3] : defaultEmojis[5]))
+    : undefined;
+  const max = faces ? faces.length : (maxProp ?? (numeric ? 10 : 5));
+  const labels =
+    labelsProp ?? (isEmoji && !emojisProp ? (max === 3 ? defaultEmojiLabels[3] : defaultEmojiLabels[5]) : undefined);
   const floor = numeric ? min : 0;
   const field = useFieldControl(props);
   const { locale } = useLocale();
@@ -162,7 +190,7 @@ export function Rating({
   const shown = hover ?? value;
   const interactive = !readOnly && !disabled;
   const fillTone = (tone ?? (interactive ? "accent" : "ink")) === "accent" ? "text-primary" : "text-foreground";
-  const stepSize = numeric && interactive ? 1 : step;
+  const stepSize = (numeric && interactive) || isEmoji ? 1 : step;
   const invalid = field["aria-invalid"] === true || field["aria-invalid"] === "true" || props["aria-invalid"] === true || props["aria-invalid"] === "true";
 
   const set = (next: number) => {
@@ -182,8 +210,8 @@ export function Rating({
   const format = (n: number) =>
     formatNumber(n, locale, { minimumFractionDigits: numeric || step < 1 || !Number.isInteger(n) ? 1 : 0, maximumFractionDigits: 1 });
   const word = labelFor(labels, value, numeric ? floor : 1);
-  const baseText = (getValueText ?? (numeric ? numericValueText : defaultValueText))(Math.max(value, 0), max);
-  const label = !hasValue && interactive ? (numeric ? "No score" : `No rating, out of ${max} stars`) : word && !getValueText ? `${baseText}, ${word}` : baseText;
+  const baseText = (getValueText ?? (numeric || isEmoji ? numericValueText : defaultValueText))(Math.max(value, 0), max);
+  const label = !hasValue && interactive ? (numeric ? "No score" : isEmoji ? "No rating" : `No rating, out of ${max} stars`) : word && !getValueText ? `${baseText}, ${word}` : baseText;
   const shownWord = labelFor(labels, shown, numeric ? floor : 1);
 
   const onKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -192,7 +220,7 @@ export function Rating({
     const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
     const forward = rtl ? "ArrowLeft" : "ArrowRight";
     const back = rtl ? "ArrowRight" : "ArrowLeft";
-    const from = hasValue ? value : floor - stepSize;
+    const from = hasValue ? value : isEmoji ? 0 : floor - stepSize;
     let next: number | undefined;
     if (event.key === forward || event.key === "ArrowUp") next = from + stepSize;
     else if (event.key === back || event.key === "ArrowDown") next = from - stepSize;
@@ -205,7 +233,52 @@ export function Rating({
   };
 
   let marks: React.ReactNode;
-  if (numeric && interactive) {
+  if (faces) {
+    marks = faces.map((face, i) => {
+      const n = i + 1;
+      const selected = hasValue && n === value;
+      const previewed = interactive && hover === n;
+      return (
+        <span
+          key={n}
+          data-slot="rating-item"
+          data-state={selected ? "on" : "off"}
+          onPointerEnter={interactive ? () => setHover(n) : undefined}
+          onPointerDown={
+            interactive
+              ? (event) => {
+                  event.preventDefault();
+                  (event.currentTarget.parentElement as HTMLElement | null)?.focus();
+                  // Picking the chosen face again clears it.
+                  set(n === value ? 0 : n);
+                }
+              : undefined
+          }
+          className={cn(
+            "flex shrink-0 items-center justify-center rounded-full leading-none select-none",
+            emojiFont,
+            emojiSizes[size],
+            "[&_img]:size-[1em] [&_img]:object-contain [&_svg]:size-[1em]",
+            "transition-[scale,filter,opacity,background-color] motion-hover",
+            interactive && "cursor-pointer motion-press active:scale-90",
+            // the chosen face is the person's selection: the highlight disc, in full colour
+            selected
+              ? "bg-highlight scale-110"
+              : previewed
+                ? "bg-accent"
+                : hasValue || !interactive
+                  ? "opacity-45 grayscale"
+                  : "opacity-80 grayscale-[0.6]",
+            invalid && !hasValue && "ring-1 ring-destructive",
+          )}
+        >
+          <span aria-hidden="true" className={cn("transition-[scale] motion-hover", previewed && !selected && "scale-115")}>
+            {face}
+          </span>
+        </span>
+      );
+    });
+  } else if (numeric && interactive) {
     marks = Array.from({ length: max - floor + 1 }, (_, i) => {
       const n = floor + i;
       const selected = hasValue && n === value;
@@ -300,7 +373,7 @@ export function Rating({
           onKeyDown={onKey}
           className={cn(
             "inline-flex items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-            numeric ? "w-full gap-1" : "-m-0.5",
+            numeric ? "w-full gap-1" : isEmoji ? "gap-1" : "-m-0.5",
           )}
           {...props}
           {...field}
@@ -308,7 +381,7 @@ export function Rating({
           {marks}
         </div>
       ) : (
-        <div role="img" aria-label={label} data-slot="rating-control" className="inline-flex items-center" {...props}>
+        <div role="img" aria-label={label} data-slot="rating-control" className={cn("inline-flex items-center", isEmoji && "gap-1")} {...props}>
           {marks}
         </div>
       )}
@@ -320,7 +393,7 @@ export function Rating({
       )}
       {showLabel && (
         <span data-slot="rating-label" aria-hidden={interactive || undefined} className="text-label text-foreground">
-          {shownWord ?? (interactive ? <span className="text-muted-foreground">{numeric ? "Pick a number" : "Tap a star"}</span> : null)}
+          {shownWord ?? (interactive ? <span className="text-muted-foreground">{numeric ? "Pick a number" : isEmoji ? "Pick a face" : "Tap a star"}</span> : null)}
         </span>
       )}
       {name && <input type="hidden" name={name} value={hasValue ? value : ""} />}
