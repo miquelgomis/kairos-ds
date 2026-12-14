@@ -62,6 +62,11 @@ Kairos is a complete design system, compatible with shadcn/ui (token names, regi
 | 2026-12-14 | Code is the source of truth; no Figma today. Tokens and manifests carry the metadata needed to generate a Figma library later. |
 | 2026-12-14 | Everything in English. |
 | 2026-12-14 | Creative direction: Chronos / Kairos, as described in this document. Replaces the earlier violet-and-cyan "futuristic" palette. |
+| 2026-12-14 | The CLI ships as the unscoped `kairos-ds` package (`npx kairos-ds`): `kairos` and `kairos-cli` are taken on npm. Libraries stay under `@kairos-ds/*`. |
+| 2026-12-14 | Each component has a `*.meta.ts` file. The manifest, the registry, the docs pages, their Markdown twins and llms.txt are all generated from it, so they cannot drift. |
+| 2026-12-14 | Copied helpers live under `lib/kairos/*` in the app, so they never collide with a project's own `lib/time` or `lib/icons`. Only `cn()` goes to the shared `lib/utils`. |
+| 2026-12-14 | Agent components never move focus. Requests and finished answers are announced once, through one shared polite live region. |
+| 2026-12-14 | Icons are inlined (six glyphs) instead of depending on an icon library. |
 
 ## 7. Open verification items
 
