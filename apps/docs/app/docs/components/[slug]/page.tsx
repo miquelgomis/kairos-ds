@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CopyButton } from "../../../_components/copy-button";
 import { components, getComponent, SITE } from "../../../../lib/docs";
-import { demos } from "../../_demos";
-import { CodeBlock, Preview } from "../../_components/preview";
+import { ComponentDemo } from "../../_demos";
+import { CodeBlock } from "../../_components/preview";
 import { Code, DataTable, PageHeader, Pager, Section } from "../../_components/prose";
 
 export function generateStaticParams() {
@@ -28,7 +28,6 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
   const { slug } = await params;
   const c = getComponent(slug);
   if (!c) notFound();
-  const demo = demos[slug];
   const href = `/docs/components/${slug}`;
   const exports = c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n));
 
@@ -46,13 +45,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
         </a>
       </PageHeader>
 
-      {demo ? (
-        <div className="mt-10">
-          <Preview code={c.example} timed={demo.timed} label={c.name}>
-            <demo.Demo />
-          </Preview>
-        </div>
-      ) : null}
+      <ComponentDemo slug={slug} code={c.example} label={c.name} />
 
       <Section id="when" title="When to use it">
         <div className="grid gap-8 sm:grid-cols-2">
