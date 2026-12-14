@@ -84,7 +84,57 @@ export const layoutTables = {
   align: { "base": "[align-items:var(--k-align)]", "sm": "sm:[align-items:var(--k-align-sm)]", "md": "md:[align-items:var(--k-align-md)]", "lg": "lg:[align-items:var(--k-align-lg)]", "xl": "xl:[align-items:var(--k-align-xl)]", "2xl": "2xl:[align-items:var(--k-align-2xl)]", "@sm": "@sm:[align-items:var(--k-align-csm)]", "@md": "@md:[align-items:var(--k-align-cmd)]", "@lg": "@lg:[align-items:var(--k-align-clg)]", "@xl": "@xl:[align-items:var(--k-align-cxl)]", "@2xl": "@2xl:[align-items:var(--k-align-c2xl)]" },
   justify: { "base": "[justify-content:var(--k-justify)]", "sm": "sm:[justify-content:var(--k-justify-sm)]", "md": "md:[justify-content:var(--k-justify-md)]", "lg": "lg:[justify-content:var(--k-justify-lg)]", "xl": "xl:[justify-content:var(--k-justify-xl)]", "2xl": "2xl:[justify-content:var(--k-justify-2xl)]", "@sm": "@sm:[justify-content:var(--k-justify-csm)]", "@md": "@md:[justify-content:var(--k-justify-cmd)]", "@lg": "@lg:[justify-content:var(--k-justify-clg)]", "@xl": "@xl:[justify-content:var(--k-justify-cxl)]", "@2xl": "@2xl:[justify-content:var(--k-justify-c2xl)]" },
   wrap: { "base": "[flex-wrap:var(--k-wrap)]", "sm": "sm:[flex-wrap:var(--k-wrap-sm)]", "md": "md:[flex-wrap:var(--k-wrap-md)]", "lg": "lg:[flex-wrap:var(--k-wrap-lg)]", "xl": "xl:[flex-wrap:var(--k-wrap-xl)]", "2xl": "2xl:[flex-wrap:var(--k-wrap-2xl)]", "@sm": "@sm:[flex-wrap:var(--k-wrap-csm)]", "@md": "@md:[flex-wrap:var(--k-wrap-cmd)]", "@lg": "@lg:[flex-wrap:var(--k-wrap-clg)]", "@xl": "@xl:[flex-wrap:var(--k-wrap-cxl)]", "@2xl": "@2xl:[flex-wrap:var(--k-wrap-c2xl)]" },
+  position: { "base": "[position:var(--k-pos)]", "sm": "sm:[position:var(--k-pos-sm)]", "md": "md:[position:var(--k-pos-md)]", "lg": "lg:[position:var(--k-pos-lg)]", "xl": "xl:[position:var(--k-pos-xl)]", "2xl": "2xl:[position:var(--k-pos-2xl)]", "@sm": "@sm:[position:var(--k-pos-csm)]", "@md": "@md:[position:var(--k-pos-cmd)]", "@lg": "@lg:[position:var(--k-pos-clg)]", "@xl": "@xl:[position:var(--k-pos-cxl)]", "@2xl": "@2xl:[position:var(--k-pos-c2xl)]" },
+  maxHeight: { "base": "[max-height:var(--k-maxh)]", "sm": "sm:[max-height:var(--k-maxh-sm)]", "md": "md:[max-height:var(--k-maxh-md)]", "lg": "lg:[max-height:var(--k-maxh-lg)]", "xl": "xl:[max-height:var(--k-maxh-xl)]", "2xl": "2xl:[max-height:var(--k-maxh-2xl)]", "@sm": "@sm:[max-height:var(--k-maxh-csm)]", "@md": "@md:[max-height:var(--k-maxh-cmd)]", "@lg": "@lg:[max-height:var(--k-maxh-clg)]", "@xl": "@xl:[max-height:var(--k-maxh-cxl)]", "@2xl": "@2xl:[max-height:var(--k-maxh-c2xl)]" },
+  overflowY: { "base": "[overflow-y:var(--k-ovy)]", "sm": "sm:[overflow-y:var(--k-ovy-sm)]", "md": "md:[overflow-y:var(--k-ovy-md)]", "lg": "lg:[overflow-y:var(--k-ovy-lg)]", "xl": "xl:[overflow-y:var(--k-ovy-xl)]", "2xl": "2xl:[overflow-y:var(--k-ovy-2xl)]", "@sm": "@sm:[overflow-y:var(--k-ovy-csm)]", "@md": "@md:[overflow-y:var(--k-ovy-cmd)]", "@lg": "@lg:[overflow-y:var(--k-ovy-clg)]", "@xl": "@xl:[overflow-y:var(--k-ovy-cxl)]", "@2xl": "@2xl:[overflow-y:var(--k-ovy-c2xl)]" },
+  alignSelf: { "base": "[align-self:var(--k-self)]", "sm": "sm:[align-self:var(--k-self-sm)]", "md": "md:[align-self:var(--k-self-md)]", "lg": "lg:[align-self:var(--k-self-lg)]", "xl": "xl:[align-self:var(--k-self-xl)]", "2xl": "2xl:[align-self:var(--k-self-2xl)]", "@sm": "@sm:[align-self:var(--k-self-csm)]", "@md": "@md:[align-self:var(--k-self-cmd)]", "@lg": "@lg:[align-self:var(--k-self-clg)]", "@xl": "@xl:[align-self:var(--k-self-cxl)]", "@2xl": "@2xl:[align-self:var(--k-self-c2xl)]" },
 } as const satisfies Record<string, ResponsiveTable>;
+
+/* -------------------------------------------------------------------------- */
+/* Sticky children                                                             */
+/* -------------------------------------------------------------------------- */
+
+/** The offset a sticky child adds to its own top: the sticky header's height, or nothing. */
+export type StickyOffset = "header" | "none";
+
+/** Props that make a layout child (a GridItem, a Sticky) stick while its siblings scroll. */
+export interface StickyChildProps {
+  /**
+   * Stick while the rest of the layout scrolls. Responsive, so a side column
+   * can stick only where it sits beside the main column: `sticky={{ base: false, lg: true }}`.
+   * While sticky the item aligns to the start of its row, so it is only as tall as its content.
+   */
+  sticky?: Responsive<boolean>;
+  /** Distance from the top of the scroll area, a spacing step or any CSS length. Default 0. */
+  top?: Space;
+  /** Add the sticky header's height (--kairos-header-height, set by SiteHeader and AppShell) to `top`. Default "header". */
+  offset?: StickyOffset;
+  /** Cap the item at the visible height and let it scroll on its own when it is taller (long tables of contents, filters). */
+  stickyScroll?: boolean;
+}
+
+/** The CSS top of a sticky child: the header height (when offset is "header") plus `top`. */
+export function stickyTop(top: Space = 0, offset: StickyOffset = "header"): string {
+  const own = spaceValue(top);
+  return offset === "header" ? `calc(var(--kairos-header-height, 0px) + ${own})` : own;
+}
+
+/** Responsive sticky props → classes and CSS variables (position, align-self, top, max-height). */
+export function stickyLayout({ sticky, top, offset, stickyScroll }: StickyChildProps) {
+  if (sticky === undefined || sticky === false) return { className: [] as string[], style: {} as Record<string, string> };
+  const pos = responsiveLayout(sticky, "pos", layoutTables.position, (on) => (on ? "sticky" : "relative"));
+  const self = responsiveLayout(sticky, "self", layoutTables.alignSelf, (on) => (on ? "start" : "auto"));
+  const style: Record<string, string> = { ...pos.style, ...self.style, "--k-top": stickyTop(top, offset) };
+  const className = [...pos.className, ...self.className, "top-(--k-top)"];
+  if (stickyScroll) {
+    // only where it sticks: a stacked column on a phone keeps its full height
+    const maxh = responsiveLayout(sticky, "maxh", layoutTables.maxHeight, (on) => (on ? "calc(100dvh - var(--k-top))" : "none"));
+    const ovy = responsiveLayout(sticky, "ovy", layoutTables.overflowY, (on) => (on ? "auto" : "visible"));
+    Object.assign(style, maxh.style, ovy.style);
+    className.push(...maxh.className, ...ovy.className, "overscroll-contain");
+  }
+  return { className, style };
+}
 
 export type FlexAlign = "start" | "center" | "end" | "stretch" | "baseline";
 export type FlexJustify = "start" | "center" | "end" | "between" | "around" | "evenly";
@@ -120,7 +170,7 @@ export function spacingStyles({ p, px, py }: SpacingProps) {
 /* Box                                                                         */
 /* -------------------------------------------------------------------------- */
 
-export type BoxSurface = "none" | "background" | "card" | "muted" | "raised";
+export type BoxSurface = "none" | "background" | "card" | "muted" | "raised" | "ink";
 
 const surfaceClass: Record<BoxSurface, string> = {
   none: "",
@@ -128,9 +178,20 @@ const surfaceClass: Record<BoxSurface, string> = {
   card: "bg-card text-card-foreground",
   muted: "bg-muted text-foreground",
   raised: "bg-raised text-foreground",
+  /** The deep pine slab: code, terminals, inverted panels. The same in both themes. */
+  ink: "bg-ink text-ink-foreground",
 };
 
-const roundedClass = { none: "rounded-none", sm: "rounded-sm", md: "rounded-md", lg: "rounded-lg", xl: "rounded-xl" } as const;
+const roundedClass = {
+  none: "rounded-none",
+  sm: "rounded-sm",
+  md: "rounded-md",
+  lg: "rounded-lg",
+  xl: "rounded-xl",
+  "2xl": "rounded-2xl",
+  "3xl": "rounded-3xl",
+  full: "rounded-full",
+} as const;
 
 export interface BoxProps extends Omit<React.ComponentProps<"div">, "color">, SpacingProps {
   /** The element to render. Default "div". Use it for semantics: section, article, aside, ul, nav. */
@@ -139,7 +200,7 @@ export interface BoxProps extends Omit<React.ComponentProps<"div">, "color">, Sp
   asChild?: boolean;
   /** Background and text colour pair. Default "none". */
   surface?: BoxSurface;
-  /** Hairline border in the border token. */
+  /** 1px border in the border token. */
   border?: boolean;
   /** Corner radius from the radius scale. */
   rounded?: keyof typeof roundedClass;

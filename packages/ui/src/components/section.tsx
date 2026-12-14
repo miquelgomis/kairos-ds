@@ -21,6 +21,8 @@ export const sectionVariants = cva("relative w-full", {
       default: "",
       muted: "bg-muted text-foreground",
       card: "bg-card text-card-foreground",
+      /** The deep pine slab, the same in both themes: a closing band, a footer-like section. */
+      ink: "bg-ink text-ink-foreground",
     },
     rule: {
       none: "",
@@ -64,6 +66,8 @@ export function Section({
       data-slot="section"
       data-spacing={spacing ?? "lg"}
       data-tone={tone ?? "default"}
+      // the ink slab always reads as the dark theme, so every token inside keeps its contrast
+      data-theme={tone === "ink" ? "dark" : undefined}
       className={cn(sectionVariants({ spacing, tone, rule }), className)}
       {...props}
     >

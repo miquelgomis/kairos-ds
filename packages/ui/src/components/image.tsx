@@ -15,7 +15,16 @@ const positionClass = {
   center: "object-center", top: "object-top", bottom: "object-bottom", left: "object-left", right: "object-right",
   "top-left": "object-top-left", "top-right": "object-top-right", "bottom-left": "object-bottom-left", "bottom-right": "object-bottom-right",
 } as const;
-const roundedClass = { none: "rounded-none", sm: "rounded-sm", md: "rounded-md", lg: "rounded-lg", xl: "rounded-xl", full: "rounded-full" } as const;
+const roundedClass = {
+  none: "rounded-none",
+  sm: "rounded-sm",
+  md: "rounded-md",
+  lg: "rounded-lg",
+  xl: "rounded-xl",
+  "2xl": "rounded-2xl",
+  "3xl": "rounded-3xl",
+  full: "rounded-full",
+} as const;
 
 export interface ImageProps extends Omit<React.ComponentProps<"img">, "placeholder"> {
   /** Describes the image; "" for purely decorative images. Required unless asChild (then set it on the child). */
@@ -56,7 +65,7 @@ export function Image({
   ratio,
   fit,
   position = "center",
-  rounded = "md",
+  rounded = "lg",
   placeholder = "skeleton",
   blurDataURL,
   fallback,
@@ -166,7 +175,7 @@ export function Image({
           role={alt ? "img" : undefined}
           aria-label={alt || undefined}
           aria-hidden={alt ? undefined : true}
-          className="absolute inset-0 grid place-content-center justify-items-center gap-2 bg-muted p-4 text-center text-caption text-muted-foreground"
+          className="absolute inset-0 grid place-content-center justify-items-center gap-2 bg-raised p-4 text-center text-caption text-muted-foreground [&_svg]:shrink-0"
         >
           {fallback ?? (
             <>

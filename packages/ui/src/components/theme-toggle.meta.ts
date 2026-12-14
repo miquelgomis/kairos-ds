@@ -22,6 +22,8 @@ export default defineMeta({
     { name: "value / onValueChange", type: '"light" | "dark" | "system"', description: "Controlled; you apply it (call setTheme)." },
     { name: "defaultValue", type: "ThemePreference", default: '"system"', description: "Until a stored or current preference is read." },
     { name: "storageKey", type: "string | null", default: '"kairos-theme"', description: "localStorage key; null to not persist." },
+    { name: "storageField", type: "string", description: "Store the theme as one field of a JSON object under storageKey, e.g. storageKey=\"kairos-display\" storageField=\"theme\". themeScript and useTheme take the same argument." },
+    { name: "icons", type: "Partial<Record<\"light\" | \"dark\" | \"system\", ReactNode>>", description: "Replace the built-in icons with your own set." },
     { name: "showLabels", type: "boolean", default: "false", description: "Text next to icons (segmented)." },
     { name: "labels", type: "Partial<Record<ThemePreference, string>>", description: "Translations." },
   ],

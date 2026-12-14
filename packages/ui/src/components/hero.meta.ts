@@ -16,7 +16,7 @@ export default defineMeta({
     { name: "Hero", slot: "hero", description: "Section and size container." },
     { name: "HeroContent", slot: "hero-content", description: "Copy column." },
     { name: "HeroEyebrow", slot: "hero-eyebrow", description: "Overline above the title; a link with asChild." },
-    { name: "HeroTitle", slot: "hero-title", description: "The h1. voice=\"serif\" for an editorial statement." },
+    { name: "HeroTitle", slot: "hero-title", description: "The h1. Display face at large sizes; wrap a word in <mark> for a pink block." },
     { name: "HeroDescription", slot: "hero-description", description: "One or two sentences." },
     { name: "HeroActions", slot: "hero-actions", description: "Buttons; stack full width on narrow widths." },
     { name: "HeroNote", slot: "hero-note", description: "Reassurance under the actions." },
@@ -25,14 +25,15 @@ export default defineMeta({
   variants: [
     { name: "variant", values: ["centered", "split", "media"], default: "centered" },
     { name: "size", values: ["sm", "md", "lg"], default: "md", description: "Vertical padding." },
-    { name: "HeroTitle.voice", values: ["grotesk", "serif"], default: "grotesk" },
+    { name: "tone", values: ["plain", "highlight", "ink"], default: "plain", description: "highlight is a pink panel (the primary button inverts to ink); ink is a dark slab that carries data-theme=dark." },
+    { name: "HeroTitle.voice", values: ["grotesk", "serif"], default: "grotesk", description: "serif is kept for compatibility and renders as display semibold." },
   ],
   props: [
     { name: "contained", type: "boolean", default: "true", description: "Constrain content to max-w-7xl." },
     { name: "HeroMedia.scrim", type: "50 | 70 | 85", default: "70", description: "Scrim opacity over background media, for legible text." },
   ],
-  states: ["data-variant", "data-voice"],
-  tokens: ["background", "foreground", "muted-foreground", "border", "muted", "font-serif", "font-mono", "text-display", "text-heading-1", "text-body-lg"],
+  states: ["data-variant", "data-tone", "data-voice"],
+  tokens: ["background", "foreground", "muted-foreground", "border", "muted", "highlight", "highlight-foreground", "ink", "ink-foreground", "font-display", "text-display", "text-heading-1", "text-body-lg"],
   motion: [],
   accessibility: {
     role: "region (section); the title is the page's h1",

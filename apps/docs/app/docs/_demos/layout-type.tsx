@@ -53,12 +53,19 @@ import {
   PageHeaderTitle,
   Prose,
   Section,
+  SiteHeader,
+  SiteHeaderActions,
+  SiteHeaderBrand,
   Spacer,
   SplitView,
   SplitViewBack,
   SplitViewDetail,
   SplitViewList,
   Stack,
+  Sticky,
+  StickySidebarLayout,
+  StickySidebarLayoutAside,
+  StickySidebarLayoutMain,
   Tabs,
   TabsList,
   TabsTrigger,
@@ -94,7 +101,29 @@ import {
   SlidersIcon,
   UploadIcon,
 } from "@kairos-ds/ui/lib/icons";
-import { useState, type ComponentType } from "react";
+import { useRef, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
+
+/*
+ * Icons from lucide (ISC), inlined at lucide's own 24px paths and stroke: the
+ * docs app does not depend on lucide-react. In your app,
+ * `import { Sun } from "lucide-react"` drops in unchanged.
+ */
+function lucide(children: ReactNode) {
+  return function LucideIcon(props: SVGProps<SVGSVGElement>) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+        {children}
+      </svg>
+    );
+  };
+}
+const Sun = lucide(<><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></>);
+const Moon = lucide(<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />);
+const Laptop = lucide(<><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16" /></>);
+const ListFilter = lucide(<><path d="M3 6h18" /><path d="M7 12h10" /><path d="M10 18h4" /></>);
+const Tag = lucide(<><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></>);
+const ListTree = lucide(<><path d="M21 12h-8" /><path d="M21 6H8" /><path d="M21 18h-8" /><path d="M3 6v4c0 1.1.9 2 2 2h3" /><path d="M3 10v6c0 1.1.9 2 2 2h3" /></>);
+const Truck = lucide(<><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></>);
 import { demoVideo, missingImage, photo } from "./media";
 
 
@@ -136,7 +165,7 @@ function ContainerDemo() {
 
 function FlexDemo() {
   return (
-    <Flex direction={{ base: "column", sm: "row" }} align={{ sm: "center" }} gap={4} p={4} className="w-full max-w-xl rounded-lg border border-border">
+    <Flex direction={{ base: "column", sm: "row" }} align={{ sm: "center" }} gap={4} p={4} className="w-full max-w-xl rounded-2xl border border-border">
       <FlexItem shrink={false}>
         <Image src={photo("mug", 160, 160)} alt="Stoneware mug, matte glaze" ratio="1:1" className="w-16" frameClassName="w-16" />
       </FlexItem>
@@ -158,7 +187,7 @@ function StackDemo() {
     { label: "Weekly report", value: "Off" },
   ];
   return (
-    <Stack gap={4} divider className="w-full max-w-md rounded-lg border border-border p-4">
+    <Stack gap={4} divider className="w-full max-w-md rounded-2xl border border-border p-4">
       {rows.map((row) => (
         <HStack key={row.label} gap={3}>
           <Text size="sm">{row.label}</Text>
@@ -206,7 +235,7 @@ function GridDemo() {
     <Stack gap={4} className="w-full">
       <Grid as="ul" cols={{ base: 1, sm: 2, lg: 4 }} gap={3} aria-label="Last 30 days">
         {kpis.map((k) => (
-          <li key={k.label} className="rounded-lg border border-border p-4">
+          <li key={k.label} className="rounded-2xl border border-border p-4">
             <Text size="overline" tone="muted">{k.label}</Text>
             <Text className="mt-2 text-heading-3" tabular>{k.value}</Text>
             <Text size="xs" tone="muted" tabular>{k.delta} vs previous 30 days</Text>
@@ -214,15 +243,15 @@ function GridDemo() {
         ))}
       </Grid>
       <Grid cols={12} gap={3}>
-        <GridItem span={{ base: "full", lg: 8 }} className="rounded-lg border border-border p-4">
+        <GridItem span={{ base: "full", lg: 8 }} className="rounded-2xl border border-border p-4">
           <Text size="sm" weight="medium">Revenue by day</Text>
           <div aria-hidden="true" className="mt-4 flex h-32 items-end gap-1">
             {[42, 55, 38, 61, 70, 48, 66, 74, 58, 81, 77, 64, 88, 92].map((h, i) => (
-              <span key={i} className="flex-1 rounded-t-xs bg-muted" style={{ height: `${h}%` }} />
+              <span key={i} className={`flex-1 rounded-t-xs ${i === 13 ? "bg-foreground" : "bg-foreground/25"}`} style={{ height: `${h}%` }} />
             ))}
           </div>
         </GridItem>
-        <GridItem span={{ base: "full", lg: 4 }} className="rounded-lg border border-border p-4">
+        <GridItem span={{ base: "full", lg: 4 }} className="rounded-2xl border border-border p-4">
           <Text size="sm" weight="medium">Top products</Text>
           <TypographyDescriptionList layout="leader" className="mt-4">
             {[["Linen overshirt", "312"], ["Stoneware mug", "248"], ["Oak tray", "131"]].map(([name, n]) => (
@@ -234,6 +263,24 @@ function GridDemo() {
           </TypographyDescriptionList>
         </GridItem>
       </Grid>
+      {/* a sticky side column: it sticks only where it sits beside the main column (@lg of this frame) */}
+      <div className="@container h-72 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-background p-4">
+        <Grid cols={{ base: 1, "@lg": 12 }} gap={4}>
+          <GridItem span={{ base: "full", "@lg": 8 }} className="grid gap-3">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="rounded-xl border border-border p-3">
+                <Text size="sm" weight="medium">Order #{1042 - i}</Text>
+                <Text size="xs" tone="muted">2 items · ships in 2 days</Text>
+              </div>
+            ))}
+          </GridItem>
+          <GridItem span={{ base: "full", "@lg": 4 }} sticky={{ base: false, "@lg": true }} top={0} offset="none" className="order-first rounded-2xl bg-raised p-4 @lg:order-none">
+            <Text size="sm" weight="semibold">Today</Text>
+            <Text className="mt-1 font-display text-heading-2" tabular>€1,204</Text>
+            <Text size="xs" tone="muted">Sticky while the orders scroll</Text>
+          </GridItem>
+        </Grid>
+      </div>
     </Stack>
   );
 }
@@ -255,7 +302,7 @@ function CenterDemo() {
 
 function SectionDemo() {
   return (
-    <div className="w-full overflow-hidden rounded-lg border border-border">
+    <div className="w-full overflow-hidden rounded-2xl border border-border">
       <Section aria-labelledby="demo-hero" spacing="md" container="md">
         <Stack gap={3} align="start">
           <Text size="overline" tone="muted">Spring collection</Text>
@@ -277,7 +324,7 @@ function SectionDemo() {
 
 function SpacerDemo() {
   return (
-    <HStack gap={2} className="w-full max-w-lg rounded-lg border border-border px-3 py-2">
+    <HStack gap={2} className="w-full max-w-lg rounded-2xl border border-border px-3 py-2">
       <Text size="sm" weight="medium">Cart</Text>
       <Badge variant="outline">3</Badge>
       <Spacer />
@@ -347,7 +394,7 @@ function ToolbarDemo() {
     <Toolbar aria-label="Formatting" variant="outline" className="w-full max-w-xl">
       <ToolbarToggleGroup type="multiple" aria-label="Text style" defaultValue={["bold"]}>
         <ToolbarToggleItem value="bold" icon aria-label="Bold"><span className="font-bold">B</span></ToolbarToggleItem>
-        <ToolbarToggleItem value="italic" icon aria-label="Italic"><span className="font-serif italic">I</span></ToolbarToggleItem>
+        <ToolbarToggleItem value="italic" icon aria-label="Italic"><span className="italic">I</span></ToolbarToggleItem>
         <ToolbarToggleItem value="code" icon aria-label="Code"><span className="font-mono text-caption">{"</>"}</span></ToolbarToggleItem>
       </ToolbarToggleGroup>
       <ToolbarSeparator />
@@ -363,18 +410,18 @@ function ToolbarDemo() {
 function AppShellDemo() {
   const nav = ["Overview", "Orders", "Products", "Customers", "Settings"];
   return (
-    <div className="w-full overflow-hidden rounded-lg border border-border">
+    <div className="w-full overflow-hidden rounded-2xl border border-border">
       <AppShell header="inset" height="28rem" sidebarWidth="13rem" asideWidth="15rem" className="h-[28rem] overflow-y-auto">
         <AppShellSkipLink href="#demo-shell-main" />
         <AppShellSidebar>
-          <div className="flex h-14 items-center px-4 font-mono text-overline uppercase">Atelier</div>
+          <div className="flex h-14 items-center px-4 font-display text-heading-4 font-bold">Atelier</div>
           <nav aria-label="Store" className="grid gap-0.5 px-2">
             {nav.map((item, i) => (
               <a
                 key={item}
                 href="#"
                 aria-current={i === 1 ? "page" : undefined}
-                className="rounded-md px-2.5 py-1.5 text-body-sm text-muted-foreground hover:bg-sidebar-accent hover:text-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground"
+                className="rounded-full px-3 py-1.5 text-body-sm text-muted-foreground hover:bg-sidebar-accent hover:text-foreground focus-ring aria-[current=page]:bg-highlight aria-[current=page]:font-semibold aria-[current=page]:text-highlight-foreground"
               >
                 {item}
               </a>
@@ -389,16 +436,22 @@ function AppShellDemo() {
           <Button size="icon" variant="ghost" aria-label="Notifications"><BellIcon /></Button>
         </AppShellHeader>
         <AppShellMain id="demo-shell-main" className="p-4 md:p-6">
+          {/* sits under the shell header on its own: AppShell publishes --kairos-header-height */}
+          <Sticky top={2} className="mb-4 flex w-fit items-center gap-1 rounded-full border border-border bg-background p-1 data-stuck:shadow-sm">
+            {["All", "Unpaid", "To ship"].map((f, i) => (
+              <Button key={f} size="sm" variant={i === 0 ? "secondary" : "ghost"} aria-pressed={i === 0}>{f}</Button>
+            ))}
+          </Sticky>
           <Grid cols={{ base: 1, sm: 2 }} gap={3}>
             {kpis.map((k) => (
-              <div key={k.label} className="rounded-lg border border-border p-3">
+              <div key={k.label} className="rounded-xl border border-border p-3">
                 <Text size="overline" tone="muted">{k.label}</Text>
                 <Text weight="medium" tabular>{k.value}</Text>
               </div>
             ))}
           </Grid>
-          <Stack gap={0} divider className="mt-4 rounded-lg border border-border">
-            {["#1042 · Marta Ruiz", "#1041 · Jonas Weber", "#1040 · Aiko Tanaka", "#1039 · Sam Okafor"].map((o) => (
+          <Stack gap={0} divider className="mt-4 rounded-2xl border border-border">
+            {["#1042 · Marta Ruiz", "#1041 · Jonas Weber", "#1040 · Aiko Tanaka", "#1039 · Sam Okafor", "#1038 · Lena Fischer", "#1037 · Tomás Rey", "#1036 · Ana López", "#1035 · Priya Natarajan"].map((o) => (
               <HStack key={o} className="px-3 py-2.5">
                 <Text size="sm">{o}</Text>
                 <Spacer />
@@ -407,7 +460,7 @@ function AppShellDemo() {
             ))}
           </Stack>
         </AppShellMain>
-        <AppShellAside showFrom="xl" className="p-4">
+        <AppShellAside showFrom="2xl" className="p-4">
           <Text size="overline" tone="muted">Activity</Text>
           <Text size="sm" className="mt-3">Order #1042 paid</Text>
           <Text size="xs" tone="muted">2 min ago</Text>
@@ -428,7 +481,7 @@ function SplitViewDemo() {
   const [open, setOpen] = useState(false);
   const ticket = tickets.find((t) => t.id === selected)!;
   return (
-    <SplitView detailOpen={open} onDetailOpenChange={setOpen} listWidth="16rem" className="h-80 w-full overflow-hidden rounded-lg border border-border">
+    <SplitView detailOpen={open} onDetailOpenChange={setOpen} listWidth="16rem" className="h-80 w-full overflow-hidden rounded-2xl border border-border">
       <SplitViewList aria-label="Tickets">
         <ul className="divide-y divide-border">
           {tickets.map((t) => (
@@ -637,7 +690,7 @@ function FigureDemo() {
   return (
     <Figure className="max-w-md">
       <Image src={photo("studio", 1200, 800)} alt="The glazing table in the studio, with twelve mugs drying" ratio="3:2" />
-      <FigureCaption label="Fig. 2">Mugs dry for two days before the second firing.</FigureCaption>
+      <FigureCaption label="The studio">Mugs dry for two days before the second firing.</FigureCaption>
     </Figure>
   );
 }
@@ -698,10 +751,11 @@ function VideoDemo() {
     <Video
       frameClassName="w-full max-w-xl"
       src={demoVideo.src}
+      poster={demoVideo.poster}
       crossOrigin="anonymous"
-      title="Friday"
+      title="Refund approval, start to finish"
       tracks={[{ src: demoVideo.captions, srclang: "en", label: "English" }]}
-      caption="A short clip with English captions. Try Space, M, C and the arrow keys."
+      caption="Six seconds: the agent works, stops at a refund, a person approves. English captions; try Space, M, C and the arrow keys."
     />
   );
 }
@@ -747,14 +801,135 @@ function IconDemo() {
 }
 
 function ThemeToggleDemo() {
+  // these docs keep the theme inside a JSON settings object: storageField writes just that field
   return (
     <Stack gap={4} align="center">
-      <ThemeToggle storageKey={null} showLabels />
+      <ThemeToggle storageKey="kairos-display" storageField="theme" showLabels />
       <HStack gap={3}>
-        <ThemeToggle storageKey={null} />
-        <ThemeToggle storageKey={null} variant="cycle" />
+        <ThemeToggle storageKey="kairos-display" storageField="theme" icons={{ light: <Sun />, dark: <Moon />, system: <Laptop /> }} />
+        <ThemeToggle storageKey="kairos-display" storageField="theme" variant="cycle" />
       </HStack>
     </Stack>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sticky                                                                      */
+/* -------------------------------------------------------------------------- */
+
+const orders = Array.from({ length: 18 }, (_, i) => ({
+  id: `#${1042 - i}`,
+  name: ["Marta Ruiz", "Jonas Weber", "Aiko Tanaka", "Sam Okafor", "Lena Fischer", "Tomás Rey"][i % 6]!,
+  total: `€${(48 + ((i * 37) % 160)).toFixed(2)}`,
+}));
+
+function StickyDemo() {
+  const frame = useRef<HTMLDivElement | null>(null);
+  const [filter, setFilter] = useState("All");
+  return (
+    <div className="grid w-full gap-2">
+      <div ref={frame} className="relative h-96 w-full overflow-y-auto overscroll-contain rounded-2xl border border-border bg-background">
+        {/* the header publishes its height on the frame; it hides on the way down */}
+        <SiteHeader scrollContainer={frame} hideOnScroll contained={false}>
+          <SiteHeaderBrand href="#" onClick={(e) => e.preventDefault()}>Atelier</SiteHeaderBrand>
+          <SiteHeaderActions>
+            <Button size="sm" variant="outline">Sign in</Button>
+          </SiteHeaderActions>
+        </SiteHeader>
+        <div className="grid gap-3 px-4 pt-4">
+          <Heading level={3} size="h3">Orders</Heading>
+          <Text size="sm" tone="muted">Scroll the frame. The filter bar sticks under the header, moves up when the header hides, and lifts with a shadow while it is pinned.</Text>
+        </div>
+        <Sticky
+          top={2}
+          className="mx-4 mt-3 flex w-fit max-w-[calc(100%-2rem)] items-center gap-1 overflow-x-auto rounded-full border border-border bg-background p-1 data-stuck:border-input data-stuck:shadow-sm"
+        >
+          <ListFilter className="mx-2 size-4 shrink-0 text-muted-foreground" />
+          {["All", "Unpaid", "To ship", "Returned"].map((f) => (
+            <Button key={f} size="sm" variant={filter === f ? "secondary" : "ghost"} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {f}
+            </Button>
+          ))}
+        </Sticky>
+        <ul className="mt-3 divide-y divide-border px-4">
+          {orders.map((o) => (
+            <li key={o.id} className="flex items-center gap-3 py-3 text-body-sm">
+              <span className="font-mono text-caption text-muted-foreground">{o.id}</span>
+              <span className="min-w-0 flex-1 truncate">{o.name}</span>
+              <span className="tabular-nums">{o.total}</span>
+            </li>
+          ))}
+        </ul>
+        <Sticky side="bottom" offset="none" className="flex items-center justify-between gap-3 border-t border-border bg-background px-4 py-3">
+          <Text size="sm" tabular><strong>3</strong> selected · €212.00</Text>
+          <Button size="sm"><Truck />Ship 3 orders</Button>
+        </Sticky>
+      </div>
+    </div>
+  );
+}
+
+const sections = [
+  { id: "sizes", title: "Sizes and fit", body: "The overshirt is cut boxy. If you are between sizes, take the smaller one; the linen relaxes after the first wash." },
+  { id: "care", title: "Care", body: "Wash at 40°C with a mild detergent and no softener. Dry on a line. Iron while damp, or not at all." },
+  { id: "shipping", title: "Shipping", body: "Orders placed before 14:00 leave the studio the same day. Delivery in Portugal and Spain takes two working days." },
+  { id: "returns", title: "Returns", body: "Thirty days, free, from any post office. Print the label from your order page and keep the receipt until the refund lands." },
+  { id: "repairs", title: "Repairs", body: "We mend anything we made, for life. Send it back with a note; we pay the postage both ways." },
+];
+
+function StickySidebarLayoutDemo() {
+  const frame = useRef<HTMLDivElement | null>(null);
+  const [collapse, setCollapse] = useState<"above" | "below" | "sheet">("sheet");
+  const [side, setSide] = useState<"left" | "right">("left");
+  return (
+    <div className="grid w-full gap-3">
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <div role="group" aria-label="Side" className="flex gap-1">
+          {(["left", "right"] as const).map((v) => (
+            <Button key={v} size="sm" variant={side === v ? "secondary" : "ghost"} aria-pressed={side === v} onClick={() => setSide(v)} className="capitalize">{v}</Button>
+          ))}
+        </div>
+        <div role="group" aria-label="On narrow widths" className="flex gap-1">
+          {(["sheet", "above", "below"] as const).map((v) => (
+            <Button key={v} size="sm" variant={collapse === v ? "secondary" : "ghost"} aria-pressed={collapse === v} onClick={() => setCollapse(v)} className="capitalize">{v}</Button>
+          ))}
+        </div>
+      </div>
+      <div ref={frame} className="relative h-[28rem] w-full overflow-y-auto overscroll-contain rounded-2xl border border-border bg-background p-4 sm:p-6">
+        <StickySidebarLayout side={side} collapse={collapse} breakpoint="sm" asideSpan={4} gap={8} top={0} offset="none" label="On this page">
+          <StickySidebarLayoutAside triggerIcon={<ListTree />}>
+            <nav aria-label="Sections" className="grid gap-0.5 border-s-2 border-border">
+              {sections.map((sec, i) => (
+                <a
+                  key={sec.id}
+                  href={`#demo-${sec.id}`}
+                  aria-current={i === 0 ? "location" : undefined}
+                  className="-ms-0.5 border-s-2 border-transparent py-1 ps-3 text-body-sm text-muted-foreground hover:text-foreground focus-ring aria-[current=location]:border-highlight aria-[current=location]:font-semibold aria-[current=location]:text-foreground"
+                >
+                  {sec.title}
+                </a>
+              ))}
+            </nav>
+            <div className="mt-6 grid gap-2 rounded-2xl bg-raised p-4">
+              <Text size="sm" weight="semibold" className="inline-flex items-center gap-1.5"><Tag className="size-4" />Linen overshirt</Text>
+              <Text className="font-display text-heading-3" tabular>€128.00</Text>
+              <Button size="sm">Add to bag</Button>
+            </div>
+          </StickySidebarLayoutAside>
+          <StickySidebarLayoutMain as="article">
+            <Heading level={3} size="h2">Linen overshirt</Heading>
+            <Text tone="muted" className="mt-2 max-w-[60ch]">Washed oak, horn buttons, a box pleat at the back. Everything you need to know before it arrives.</Text>
+            {sections.map((sec) => (
+              <section key={sec.id} id={`demo-${sec.id}`} className="mt-8 scroll-mt-4">
+                <Heading level={4} size="h4">{sec.title}</Heading>
+                <Text size="sm" tone="subtle" className="mt-2 max-w-[60ch]">{sec.body}</Text>
+                <Text size="sm" tone="subtle" className="mt-2 max-w-[60ch]">{sec.body}</Text>
+              </section>
+            ))}
+          </StickySidebarLayoutMain>
+        </StickySidebarLayout>
+      </div>
+    </div>
   );
 }
 
@@ -789,4 +964,6 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   video: { Demo: VideoDemo },
   icon: { Demo: IconDemo },
   "theme-toggle": { Demo: ThemeToggleDemo },
+  sticky: { Demo: StickyDemo },
+  "sticky-sidebar-layout": { Demo: StickySidebarLayoutDemo },
 };

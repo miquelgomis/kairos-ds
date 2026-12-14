@@ -27,8 +27,9 @@ export function Toolbar({ variant = "plain", size = "sm", orientation = "horizon
       className={cn(
         "group/toolbar flex min-w-0 gap-1",
         orientation === "vertical" ? "w-fit flex-col items-stretch" : "items-center",
-        variant === "outline" && "rounded-lg border border-border bg-background p-1",
-        variant === "raised" && "rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md",
+        variant === "outline" && "rounded-xl border border-border bg-background p-1",
+        variant === "raised" && "rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-md",
+        "[&_[data-icon]]:pointer-events-none [&_[data-icon]]:shrink-0",
         className,
       )}
       {...props}
@@ -77,8 +78,9 @@ export function ToolbarLink({ className, ...props }: React.ComponentProps<typeof
     <ToolbarPrimitive.Link
       data-slot="toolbar-link"
       className={cn(
-        "inline-flex h-8 items-center rounded-md px-2.5 text-body-sm text-muted-foreground underline-offset-4",
-        "transition-colors motion-hover hover:text-foreground hover:underline focus-ring",
+        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-body-sm font-medium text-muted-foreground underline-offset-4",
+        "decoration-primary decoration-2 transition-colors motion-hover hover:text-foreground hover:underline focus-ring",
+        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0",
         className,
       )}
       {...props}

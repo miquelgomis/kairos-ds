@@ -37,7 +37,7 @@ export default defineMeta({
     { name: "PricingComparison.plans / sections / highlight", type: "ReactNode[] / {title?, rows: {label, values}[]}[] / number", description: "Columns, grouped rows (true, false or text per plan), highlighted column." },
   ],
   states: ["data-period", "data-highlighted", "data-included", "data-state=checked (toggle items)"],
-  tokens: ["card", "card-foreground", "border", "foreground", "muted", "muted-foreground", "moment-muted", "moment-border", "success", "background", "font-mono", "text-heading-1"],
+  tokens: ["card", "card-foreground", "border", "foreground", "muted", "muted-foreground", "moment-muted", "moment-border", "success", "background", "highlight", "highlight-foreground", "font-display", "text-figure"],
   motion: ["press", "hover"],
   accessibility: {
     role: "region; the toggle is a radiogroup; the comparison is a table with row and column headers",

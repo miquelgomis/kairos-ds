@@ -16,7 +16,7 @@ export default defineMeta({
   variants: [
     { name: "align", values: ["start", "center", "end"], default: "center" },
     { name: "orientation", values: ["horizontal", "vertical"], default: "horizontal" },
-    { name: "variant", values: ["default", "mono"], default: "default", description: "mono speaks in the machine voice (overline)." },
+    { name: "variant", values: ["default", "mono"], default: "default", description: "mono is kept for compatibility and renders as the overline style." },
   ],
   props: [],
   states: ["data-orientation", "data-align"],

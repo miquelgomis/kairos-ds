@@ -31,6 +31,8 @@
     font-optical-sizing: auto;
     /* The sticky header is 4rem tall: anchors land below it. */
     scroll-padding-top: 5rem;
+    /* Height of the sticky site header, for Kairos <Sticky offset="header"> and friends. */
+    --kairos-header-height: 4rem;
   }
   /* clip, not hidden: the full-bleed header background must not create a scroll container. */
   html, body {

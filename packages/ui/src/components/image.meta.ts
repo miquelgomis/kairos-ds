@@ -18,7 +18,7 @@ export default defineMeta({
   variants: [
     { name: "fit", values: ["cover", "contain", "fill", "none", "scale-down"], default: "cover with a ratio" },
     { name: "position", values: ["center", "top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right"], default: "center" },
-    { name: "rounded", values: ["none", "sm", "md", "lg", "xl", "full"], default: "md" },
+    { name: "rounded", values: ["none", "sm", "md", "lg", "xl", "2xl", "3xl", "full"], default: "lg" },
     { name: "placeholder", values: ["skeleton", "blur", "none"], default: "skeleton" },
   ],
   props: [

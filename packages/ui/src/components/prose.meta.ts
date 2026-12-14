@@ -18,7 +18,7 @@ export default defineMeta({
     { name: "asChild", type: "boolean", default: "false", description: "Merge onto the single child." },
   ],
   states: ["data-size"],
-  tokens: ["foreground", "muted-foreground", "muted", "card", "border", "rule", "primary", "ring", "text-heading-1", "text-heading-2", "text-heading-3", "text-heading-4", "text-code", "text-caption", "font-serif", "font-mono"],
+  tokens: ["foreground", "muted-foreground", "muted", "card", "border", "rule", "primary", "ring", "text-heading-1", "text-heading-2", "text-heading-3", "text-heading-4", "text-code", "text-caption", "highlight", "ink", "font-display", "font-mono"],
   motion: [],
   accessibility: {
     keyboard: [],

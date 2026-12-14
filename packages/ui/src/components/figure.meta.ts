@@ -5,7 +5,7 @@ export default defineMeta({
   slug: "figure",
   kind: "core",
   group: "Media",
-  summary: "Self-contained content (an image, chart, code sample, quote) with its caption, and an optional reference label in the machine voice.",
+  summary: "Self-contained content (an image, chart, code sample, quote) with its caption, and an optional reference label in semibold.",
   use: ["Captioned images and charts in articles", "Numbered figures in reports (label=\"Fig. 3\")", "Code samples with an explanation"],
   avoid: ["Decorative images without a caption: use Image", "Quotes with attribution: Blockquote does this for you"],
   parts: [

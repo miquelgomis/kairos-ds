@@ -2,12 +2,12 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 
 const toneClass = {
-  /** The human's mark: a tint of the accent, the same as a text selection. */
-  default: "bg-primary/20 text-foreground",
-  /** Something the agent pointed at: a cited passage, a changed value. */
-  ai: "bg-ai-muted text-foreground shadow-[inset_0_-1px_0_var(--ai-border)]",
+  /** The human's mark: pink as a fill, the same in both themes. */
+  default: "bg-highlight text-highlight-foreground",
+  /** Something the agent pointed at: a cited passage, a changed value. Quiet green, never pink. */
+  ai: "border-b border-ai-border bg-ai-muted text-foreground",
   /** Neutral emphasis, e.g. search matches in a dense list. */
-  muted: "bg-muted text-foreground",
+  muted: "bg-foreground/15 text-foreground",
 } as const;
 
 export interface HighlightProps extends React.ComponentProps<"mark"> {

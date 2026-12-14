@@ -5,7 +5,7 @@ export default defineMeta({
   slug: "blockquote",
   kind: "core",
   group: "Typography",
-  summary: "A quotation in the human voice (serif): ruled in running text or as a large pull quote, with an optional attribution in a figure.",
+  summary: "A quotation: ruled in running text or as a large pull quote, with an optional attribution in a figure.",
   use: ["Quotes in articles", "Customer testimonials (variant=\"pull\")", "Quoting what a person wrote to an agent"],
   avoid: ["Callouts and notes: use Alert", "Indenting text for layout"],
   parts: [
@@ -19,7 +19,7 @@ export default defineMeta({
     { name: "cite", type: "string", description: "Source URL (native attribute)." },
   ],
   states: ["data-variant"],
-  tokens: ["foreground", "muted-foreground", "rule", "font-serif", "text-statement", "text-body-lg"],
+  tokens: ["foreground", "muted-foreground", "font-display", "text-statement", "text-body-lg"],
   motion: [],
   accessibility: { keyboard: [], notes: ["Attribution is outside the <blockquote>, in a <figcaption>, as the HTML spec recommends."] },
   registryDependencies: ["utils"],

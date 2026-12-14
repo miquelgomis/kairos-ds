@@ -6,6 +6,8 @@ import { componentFamilies, components, getComponent, groupOf, SITE } from "../.
 import { ComponentDemo } from "../../_demos";
 import { CodeBlock } from "../../_components/preview";
 import { Chip, Code, DataTable, PageHeader, Pager, Section } from "../../_components/prose";
+import { formatDate, lastUpdated } from "../../../../lib/history";
+import { authorJsonLd, breadcrumbs, jsonLd, pageMetadata } from "../../../../lib/seo";
 
 export function generateStaticParams() {
   return components.map((c) => ({ slug: c.slug }));
@@ -15,14 +17,34 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const c = getComponent(slug);
   if (!c) return {};
-  return {
-    title: c.name,
-    description: c.summary,
-    alternates: {
-      canonical: `/docs/components/${slug}`,
-      types: { "text/markdown": `/docs/components/${slug}.md` },
+  return pageMetadata({ title: c.name, description: c.summary, path: `/docs/components/${slug}`, markdown: `/docs/components/${slug}.md` });
+}
+
+/** TechArticle + breadcrumbs for a component page. */
+function componentJsonLd(c: NonNullable<ReturnType<typeof getComponent>>, familyTitle: string, group: string, modified: string) {
+  const url = `${SITE}/docs/components/${c.slug}`;
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      headline: `${c.name} component`,
+      description: c.summary,
+      url,
+      inLanguage: "en",
+      dateModified: modified,
+      author: authorJsonLd,
+      publisher: { "@id": authorJsonLd["@id"] },
+      isPartOf: { "@id": `${SITE}/#website` },
+      about: { "@id": `${SITE}/#code` },
+      articleSection: `${familyTitle} · ${group}`,
+      dependencies: "@kairos-ds/ui",
+      image: `${url}/opengraph-image/card`,
     },
-  };
+    breadcrumbs([
+      { name: "Docs", path: "/docs" },
+      { name: c.name, path: `/docs/components/${c.slug}` },
+    ]),
+  ];
 }
 
 export default async function ComponentPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -34,6 +56,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
   const group = groupOf(c);
   const familyTitle = componentFamilies.find((f) => (f.groups as string[]).includes(group))?.title ?? (c.kind === "agent" ? "Agent components" : "Core components");
   const family: Family = familyOf[familyTitle] ?? "core";
+  const modified = lastUpdated(`packages/ui/src/components/${slug}.tsx`, `packages/ui/src/components/${slug}.meta.ts`);
   const toc = [
     { id: "when", label: "When to use it" },
     { id: "install", label: "Install" },
@@ -155,8 +178,8 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
           ) : null}
           {c.accessibility.keyboard.length ? (
             <ul className="grid gap-2">
-              {c.accessibility.keyboard.map((k) => (
-                <li key={k.keys} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border px-4 py-3">
+              {c.accessibility.keyboard.map((k, i) => (
+                <li key={`${k.keys}-${i}`} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border px-4 py-3">
                   <kbd className="rounded-lg border-2 border-foreground bg-card px-2 py-0.5 font-mono text-code font-medium text-foreground shadow-[0_2px_0_0_var(--foreground)]">{k.keys}</kbd>
                   <span className="text-body-sm text-foreground">{k.action}</span>
                 </li>
@@ -195,7 +218,11 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
           ) : null}
         </Section>
 
+        <p className="mt-16 text-caption text-muted-foreground">
+          Last updated <time dateTime={modified}>{formatDate(modified)}</time>
+        </p>
         <Pager href={href} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(componentJsonLd(c, familyTitle, group, modified))} />
       </article>
 
       <nav aria-label="On this page" className="max-xl:hidden">

@@ -17,7 +17,7 @@ export default defineMeta({
     { name: "FeatureList", slot: "feature-list", description: "The list; owns the layout." },
     { name: "Feature", slot: "feature", description: "One list item." },
     { name: "FeatureIcon", slot: "feature-icon", description: "Decorative icon in a hairline frame." },
-    { name: "FeatureIndex", slot: "feature-index", description: "01, 02, 03 in the mono voice instead of an icon." },
+    { name: "FeatureIndex", slot: "feature-index", description: "01, 02, 03 as a large display numeral instead of an icon." },
     { name: "FeatureTitle", slot: "feature-title", description: "The h3." },
     { name: "FeatureDescription", slot: "feature-description", description: "One or two sentences." },
   ],
@@ -28,7 +28,7 @@ export default defineMeta({
   ],
   props: [{ name: "contained", type: "boolean", default: "true", description: "Constrain content to max-w-7xl." }],
   states: ["data-layout", "data-align"],
-  tokens: ["foreground", "muted-foreground", "border", "card", "background", "font-mono", "text-heading-1", "text-heading-2", "text-heading-4"],
+  tokens: ["foreground", "muted-foreground", "border", "card", "background", "font-display", "text-heading-1", "text-heading-2", "text-heading-4"],
   motion: [],
   accessibility: {
     role: "region (section) with a list of features",

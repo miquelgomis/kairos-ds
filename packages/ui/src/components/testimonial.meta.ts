@@ -5,12 +5,12 @@ export default defineMeta({
   slug: "testimonial",
   kind: "core",
   group: "Marketing",
-  summary: "What a real person said, in the serif human voice, with their name, job title and portrait; alone, as a statement, or in a carousel.",
+  summary: "What a real person said, in the display face, with their name, job title and portrait; alone, as a statement, or in a carousel.",
   use: ["Social proof beside a feature or pricing", "One large quote that carries a section (size=\"statement\")", "Several quotes in little space (TestimonialCarousel)"],
   avoid: ["Invented or anonymous quotes", "Auto-advancing carousels: people read at their own pace", "Star ratings for products: use Rating"],
   parts: [
     { name: "Testimonial", slot: "testimonial", description: "The figure." },
-    { name: "TestimonialQuote", slot: "testimonial-quote", description: "Blockquote in the serif, with typographic quote marks." },
+    { name: "TestimonialQuote", slot: "testimonial-quote", description: "Blockquote in the display face, with typographic quote marks." },
     { name: "TestimonialAuthor", slot: "testimonial-author", description: "Figcaption: avatar, name (cite), job title." },
     { name: "TestimonialCarousel", slot: "testimonial-carousel", description: "Carousel of testimonials with previous/next and a counter." },
   ],
@@ -25,7 +25,7 @@ export default defineMeta({
     { name: "TestimonialCarousel.label", type: "string", default: "\"Testimonials\"", description: "Accessible name." },
   ],
   states: ["data-size", "data-state=active|inactive (carousel slides)"],
-  tokens: ["card", "card-foreground", "border", "foreground", "muted-foreground", "muted", "font-serif", "text-statement", "text-body-lg"],
+  tokens: ["card", "card-foreground", "border", "foreground", "muted-foreground", "muted", "font-display", "text-statement", "text-body-lg"],
   motion: ["layout"],
   accessibility: {
     role: "figure with blockquote and figcaption; the carousel is a labelled region (aria-roledescription=carousel)",

@@ -19,7 +19,7 @@ export default defineMeta({
   parts: [{ name: "Box", slot: "box", description: "The element. Renders `as` (default div) or its child with asChild." }],
   variants: [
     { name: "surface", values: ["none", "background", "card", "muted", "raised"], default: "none", description: "Background and text colour pair." },
-    { name: "rounded", values: ["none", "sm", "md", "lg", "xl"], default: "none" },
+    { name: "rounded", values: ["none", "sm", "md", "lg", "xl", "2xl", "3xl", "full"], default: "none" },
   ],
   props: [
     { name: "as", type: "React.ElementType", default: '"div"', description: "Element to render." },

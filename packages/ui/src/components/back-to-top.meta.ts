@@ -14,6 +14,7 @@ export default defineMeta({
   ],
   variants: [{ name: "position", values: ["fixed", "inline"], default: "fixed" }],
   props: [
+    { name: "icon", type: "ReactNode", description: "Replace the arrow with an icon from any set." },
     { name: "threshold", type: "number", description: "Pixels scrolled before it appears. Default: one viewport." },
     { name: "scrollContainer", type: "RefObject<HTMLElement | null>", description: "Watch and scroll this element instead of the window." },
     { name: "showProgress", type: "boolean", default: "true", description: "Draw the reading-progress ring." },

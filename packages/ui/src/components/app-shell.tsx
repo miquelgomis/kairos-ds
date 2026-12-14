@@ -14,7 +14,10 @@ export interface AppShellProps extends React.ComponentProps<"div"> {
   sidebarWidth?: string;
   /** Aside width. Default "20rem". */
   asideWidth?: string;
-  /** Header height, used to place the sticky sidebar under it. Default "3.5rem". */
+  /**
+   * Header height, used to place the sticky sidebar under it. Also published as
+   * --kairos-header-height, so Sticky and sticky grid items inside the shell sit under the header. Default "3.5rem".
+   */
   headerHeight?: string;
   /**
    * The height the shell fills and its sticky regions measure against. Default "100dvh".
@@ -66,6 +69,7 @@ export function AppShell({
           "--app-shell-sidebar-width": sidebarWidth,
           "--app-shell-aside-width": asideWidth,
           "--app-shell-header-height": headerHeight,
+          "--kairos-header-height": headerHeight,
           "--app-shell-height": height,
           ...style,
         } as React.CSSProperties
@@ -82,8 +86,8 @@ export function AppShellSkipLink({ href = "#main", className, children = "Skip t
       data-slot="app-shell-skip-link"
       href={href}
       className={cn(
-        "sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-(--z-tooltip) focus:rounded-md focus:bg-popover focus:px-3 focus:py-2",
-        "focus:text-body-sm focus:text-popover-foreground focus:shadow-md focus-ring",
+        "sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-(--z-tooltip) focus:rounded-full focus:bg-highlight focus:px-4 focus:py-2",
+        "focus:text-label focus:text-highlight-foreground focus:shadow-md focus-ring",
         className,
       )}
       {...props}
@@ -98,14 +102,18 @@ interface RegionProps extends React.ComponentProps<"div"> {
   asChild?: boolean;
 }
 
-/** Sticky top bar. Put the mobile navigation trigger here: the sidebar is hidden below the breakpoint. */
+/**
+ * Sticky top bar on the page colour, over a 1px rule (solid: no blur glass).
+ * Put the mobile navigation trigger here: the sidebar is hidden below the breakpoint.
+ */
 export function AppShellHeader({ asChild = false, className, ...props }: RegionProps) {
   const Comp = asChild ? Slot : "header";
   return (
     <Comp
       data-slot="app-shell-header"
       className={cn(
-        "[grid-area:header] sticky top-0 z-(--z-header) flex h-(--app-shell-header-height) min-w-0 items-center gap-3 border-b border-border px-4 glass",
+        "[grid-area:header] sticky top-0 z-(--z-header) flex h-(--app-shell-header-height) min-w-0 items-center gap-3 border-b border-border bg-background px-4",
+        "[&_[data-icon]]:shrink-0",
         className,
       )}
       {...props}

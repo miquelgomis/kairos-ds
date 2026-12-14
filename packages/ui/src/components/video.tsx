@@ -40,12 +40,12 @@ export interface VideoProps extends Omit<React.ComponentProps<"video">, "control
   title?: string;
   /** Wraps the player in a <figure> with this caption. */
   caption?: React.ReactNode;
-  rounded?: "none" | "md" | "lg" | "xl";
+  rounded?: "none" | "md" | "lg" | "xl" | "2xl" | "3xl";
   /** Classes for the outer element. `className` goes to the <video>. */
   frameClassName?: string;
 }
 
-const roundedClass = { none: "rounded-none", md: "rounded-md", lg: "rounded-lg", xl: "rounded-xl" } as const;
+const roundedClass = { none: "rounded-none", md: "rounded-md", lg: "rounded-lg", xl: "rounded-xl", "2xl": "rounded-2xl", "3xl": "rounded-3xl" } as const;
 
 /** "1:05" or "1:02:05": the media clock (not the agent's T+ timecode). */
 function clock(seconds: number): string {
@@ -62,6 +62,8 @@ function clock(seconds: number): string {
  * media clock, captions, mute and full screen. Autoplay is always muted and
  * is skipped entirely when the user asks for reduced motion.
  */
+const finite = (n: number) => (Number.isFinite(n) ? n : 0);
+
 export function Video({
   src,
   sources,
@@ -71,7 +73,7 @@ export function Video({
   controls = "custom",
   title,
   caption,
-  rounded = "lg",
+  rounded = "2xl",
   autoPlay = false,
   muted: mutedProp,
   frameClassName,
@@ -80,6 +82,7 @@ export function Video({
   onPause,
   onTimeUpdate,
   onLoadedMetadata,
+  onDurationChange,
   onVolumeChange,
   onEnded,
   ref,
@@ -106,6 +109,12 @@ export function Video({
   );
 
   // Autoplay never has sound, and never runs when the user asked for less motion.
+  // Metadata can arrive before hydration attaches onLoadedMetadata: read it once on mount.
+  React.useEffect(() => {
+    const video = videoRef.current;
+    if (video && video.readyState >= 1) setDuration(finite(video.duration));
+  }, []);
+
   React.useEffect(() => {
     const video = videoRef.current;
     if (!autoPlay || !video) return;
@@ -192,7 +201,7 @@ export function Video({
     >
       <div
         data-slot="video-stage"
-        className={cn("relative bg-muted", fullscreen && "min-h-0 flex-1")}
+        className={cn("relative bg-ink", fullscreen && "min-h-0 flex-1")}
         style={fullscreen ? undefined : { aspectRatio: String(resolveAspectRatio(ratio)) }}
       >
         <video
@@ -218,8 +227,12 @@ export function Video({
             onTimeUpdate?.(e);
           }}
           onLoadedMetadata={(e) => {
-            setDuration(e.currentTarget.duration);
+            setDuration(finite(e.currentTarget.duration));
             onLoadedMetadata?.(e);
+          }}
+          onDurationChange={(e) => {
+            setDuration(finite(e.currentTarget.duration));
+            onDurationChange?.(e);
           }}
           onVolumeChange={(e) => {
             setMuted(e.currentTarget.muted);
@@ -255,7 +268,7 @@ export function Video({
           <VideoButton label={playing ? "Pause" : "Play"} onClick={toggle}>
             {playing ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
           </VideoButton>
-          <span data-slot="video-time" className="shrink-0 px-1 font-mono text-overline text-muted-foreground tabular-nums" aria-hidden="true">
+          <span data-slot="video-time" className="shrink-0 px-1 font-mono text-caption text-muted-foreground tabular-nums" aria-hidden="true">
             <span className="text-foreground">{clock(time)}</span> / {clock(duration)}
           </span>
           <input
@@ -278,7 +291,8 @@ export function Video({
             )}
             style={
               {
-                "--video-track": `linear-gradient(to right, var(--foreground) ${progress}%, var(--border) ${progress}%)`,
+                // unfilled track at foreground/15 so it stays visible on card in the dark theme
+                "--video-track": `linear-gradient(to right, var(--foreground) ${progress}%, color-mix(in oklab, var(--foreground) 15%, transparent) ${progress}%)`,
               } as React.CSSProperties
             }
           />
@@ -316,7 +330,8 @@ function VideoButton({ label, pressed, ...props }: React.ComponentProps<"button"
       data-slot="video-button"
       data-state={pressed === undefined ? undefined : pressed ? "on" : "off"}
       className={cn(
-        "grid size-8 shrink-0 place-content-center rounded-md text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring",
+        "grid size-8 shrink-0 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring",
+        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0",
         "data-[state=on]:bg-accent data-[state=on]:text-foreground",
       )}
       {...props}

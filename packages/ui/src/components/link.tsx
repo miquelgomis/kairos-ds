@@ -7,13 +7,13 @@ import { ExternalLinkIcon } from "../lib/icons.tsx";
 export const linkVariants = cva(
   [
     "rounded-xs underline-offset-4 transition-[color,text-decoration-color] motion-hover focus-ring",
-    "[&_svg]:pointer-events-none [&_svg]:shrink-0",
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[0.9em] [&_[data-icon]]:shrink-0",
   ],
   {
     variants: {
       variant: {
-        /** In running text: foreground with a quiet underline that firms up on hover. */
-        inline: "text-foreground decoration-rule hover:decoration-foreground",
+        /** In running text: foreground over a pink underline that thickens on hover. */
+        inline: "text-foreground decoration-primary decoration-2 hover:decoration-[3px]",
         /** On its own line (a "Read more", a footer link): medium weight. */
         standalone: "inline-flex items-center gap-1 font-medium text-foreground decoration-foreground/40",
         /** Metadata and secondary navigation: muted until hovered. */

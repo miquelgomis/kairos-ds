@@ -26,7 +26,8 @@ export function DividerWithLabel({ align = "center", orientation = "horizontal",
       className={cn(
         "flex items-center gap-3",
         vertical ? "h-full flex-col self-stretch" : "w-full",
-        variant === "mono" ? "font-mono text-overline uppercase text-muted-foreground" : "text-caption text-muted-foreground",
+        // "mono" is kept for compatibility: labels are never mono, so it renders a firmer sentence-case tag
+        variant === "mono" ? "text-overline text-foreground" : "text-caption text-muted-foreground",
         className,
       )}
       {...props}

@@ -14,7 +14,7 @@ export default defineMeta({
   ],
   variants: [
     { name: "spacing", values: ["none", "sm", "md", "lg", "xl"], default: "lg", description: "Block padding; each step grows at md (lg: 64 → 96px)." },
-    { name: "tone", values: ["default", "muted", "card"], default: "default" },
+    { name: "tone", values: ["default", "muted", "card", "ink"], default: "default", description: "ink is a dark band that carries data-theme=dark." },
     { name: "rule", values: ["none", "top", "bottom", "both"], default: "none", description: "Hairlines between bands instead of tones." },
   ],
   props: [

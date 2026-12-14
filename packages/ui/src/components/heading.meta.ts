@@ -5,12 +5,12 @@ export default defineMeta({
   slug: "heading",
   kind: "core",
   group: "Typography",
-  summary: "A heading whose outline level (h1–h6) and visual size are set separately, mapped to the type-scale tokens; display and statement sizes speak in the human (serif) voice.",
+  summary: "A heading whose outline level (h1–h6) and visual size are set separately, mapped to the type-scale tokens; display through h4 use the display face.",
   use: ["Every page and section title", "A visually large heading that is low in the outline (level 3, size display)", "A display line that is not a heading at all (as=\"p\")"],
   avoid: ["Page titles in app pages: PageHeaderTitle already renders the h1", "Bold body text as a fake heading: use a real level"],
   parts: [{ name: "Heading", slot: "heading", description: "The heading element. Exposes data-level and data-size." }],
   variants: [
-    { name: "size", values: ["display", "statement", "h1", "h2", "h3", "h4", "h5", "h6"], default: "the level's size", description: "display (serif, 64px, steps to 36px on phones), statement (serif, 26px), h1–h4 heading tokens, h5/h6 body sizes in semibold." },
+    { name: "size", values: ["display", "statement", "h1", "h2", "h3", "h4", "h5", "h6"], default: "the level's size", description: "display (64px, steps down on phones), statement (26px), h1–h4 heading tokens, all in the display face;, h5/h6 body sizes in semibold." },
     { name: "tone", values: ["default", "muted"], default: "default" },
     { name: "wrap", values: ["balance", "pretty", "none"], default: "balance" },
   ],
@@ -21,7 +21,7 @@ export default defineMeta({
     { name: "truncate", type: "boolean", default: "false", description: "One line with an ellipsis." },
   ],
   states: ["data-level", "data-size"],
-  tokens: ["foreground", "muted-foreground", "text-display", "text-statement", "text-heading-1", "text-heading-2", "text-heading-3", "text-heading-4", "font-serif"],
+  tokens: ["foreground", "muted-foreground", "text-display", "text-statement", "text-heading-1", "text-heading-2", "text-heading-3", "text-heading-4", "font-display"],
   motion: [],
   accessibility: {
     role: "heading",

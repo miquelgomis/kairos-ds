@@ -5,7 +5,7 @@ export default defineMeta({
   slug: "cta-section",
   kind: "core",
   group: "Marketing",
-  summary: "The closing ask of a page: one sentence and one primary action, plain, framed or inverted.",
+  summary: "The closing ask of a page: one sentence and one primary action, plain, framed, highlight or inverted.",
   use: ["The end of a landing page", "Between long sections, once"],
   avoid: ["Several on one page", "Announcements: use AnnouncementBar"],
   parts: [
@@ -16,7 +16,7 @@ export default defineMeta({
     { name: "CtaSectionActions", slot: "cta-section-actions", description: "Buttons; stack on narrow widths." },
   ],
   variants: [
-    { name: "variant", values: ["plain", "framed", "inverted"], default: "framed" },
+    { name: "variant", values: ["plain", "framed", "highlight", "inverted"], default: "framed" },
     { name: "align", values: ["center", "split"], default: "center" },
   ],
   props: [{ name: "contained", type: "boolean", default: "true", description: "Constrain to max-w-7xl." }],
@@ -26,7 +26,7 @@ export default defineMeta({
   accessibility: {
     role: "region (section) labelled by its heading when you add aria-labelledby",
     keyboard: [{ keys: "Tab", action: "Reaches the actions" }],
-    notes: ["In the inverted variant use a secondary button for contrast, or keep the primary if it is the page's one ask."],
+    notes: ["In the highlight variant the primary button inverts to ink so it still reads as the one action.", "inverted is an ink slab with data-theme=dark; tokens inside keep their contrast.", "In the inverted variant use a secondary button for contrast, or keep the primary if it is the page's one ask."],
   },
   registryDependencies: ["utils"],
   dependencies: ["class-variance-authority"],

@@ -5,7 +5,7 @@ export default defineMeta({
   slug: "error-page",
   kind: "core",
   group: "Marketing",
-  summary: "The 404 / 500 template: the status code in the machine voice, a plain explanation, what to do next, and a reference for support.",
+  summary: "The 404 / 500 template: a large display status code, a plain explanation, what to do next, and a reference for support.",
   use: ["not-found and error routes", "Access denied, rate limited, maintenance responses"],
   avoid: ["Inline failures inside a page: use Alert or ErrorRecovery", "Jokes or broken-robot illustrations at the visitor's expense"],
   parts: [

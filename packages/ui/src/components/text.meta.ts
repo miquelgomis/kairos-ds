@@ -10,10 +10,10 @@ export default defineMeta({
   avoid: ["Headings: use Heading", "Long CMS content: use Prose", "Code: use InlineCode"],
   parts: [{ name: "Text", slot: "text", description: "The element. Exposes data-size and data-tone." }],
   variants: [
-    { name: "size", values: ["lg", "md", "sm", "xs", "label", "overline", "inherit"], default: "md", description: "body-lg, body, body-sm, caption, label, overline (mono, uppercase)." },
+    { name: "size", values: ["lg", "md", "sm", "xs", "label", "overline", "inherit"], default: "md", description: "body-lg, body, body-sm, caption, label, overline (small semibold, sentence case)." },
     { name: "tone", values: ["default", "subtle", "muted", "danger", "success", "info", "inherit"], default: "default" },
     { name: "weight", values: ["regular", "medium", "semibold", "bold"], default: "the size's weight" },
-    { name: "font", values: ["sans", "mono", "serif"], default: "sans", description: "The three voices: interface, machine, human." },
+    { name: "font", values: ["sans", "display", "mono", "serif"], default: "sans", description: "sans for the interface, display for headlines, mono for machine text. serif is kept for compatibility and renders as display." },
     { name: "align", values: ["start", "center", "end"], default: "start" },
     { name: "wrap", values: ["balance", "pretty", "nowrap"], default: "normal" },
   ],

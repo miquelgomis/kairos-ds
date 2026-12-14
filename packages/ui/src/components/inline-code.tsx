@@ -14,7 +14,7 @@ export function InlineCode({ variant = "default", className, ...props }: InlineC
       data-variant={variant}
       className={cn(
         "font-mono text-[0.875em] text-foreground [overflow-wrap:anywhere]",
-        variant === "default" && "rounded-xs bg-muted px-[0.35em] py-[0.15em] [box-decoration-break:clone]",
+        variant === "default" && "rounded-xs bg-foreground/10 px-[0.35em] py-[0.15em] [box-decoration-break:clone]",
         className,
       )}
       {...props}

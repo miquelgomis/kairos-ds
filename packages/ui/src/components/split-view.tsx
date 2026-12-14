@@ -156,7 +156,7 @@ export function SplitViewBack({ className, children = "Back", onClick, ...props 
         if (!event.defaultPrevented) setDetailOpen(false);
       }}
       className={cn(
-        "inline-flex h-8 w-fit items-center gap-1 rounded-md pr-2.5 pl-1.5 text-body-sm text-muted-foreground",
+        "inline-flex h-8 w-fit items-center gap-1 rounded-full pr-3 pl-2 text-body-sm font-medium text-muted-foreground",
         "pressable hover:bg-accent hover:text-foreground focus-ring",
         breakpoint === "md" ? "md:hidden" : "lg:hidden",
         className,

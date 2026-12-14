@@ -145,12 +145,12 @@ export function Gallery({
                   setAnnouncement("");
                   setActive(index);
                 }}
-                className="group/gallery-trigger block w-full cursor-zoom-in overflow-hidden rounded-md focus-ring"
+                className="group/gallery-trigger block w-full cursor-zoom-in overflow-hidden rounded-xl focus-ring"
               >
                 <span className="block transition-[scale,opacity] motion-hover group-hover/gallery-trigger:opacity-90">{media(image, index, "thumbnail")}</span>
               </button>
             ) : (
-              <div className="overflow-hidden rounded-md">{media(image, index, "thumbnail")}</div>
+              <div className="overflow-hidden rounded-xl">{media(image, index, "thumbnail")}</div>
             )}
           </li>
         ))}
@@ -196,8 +196,8 @@ export function Gallery({
               ) : null}
             </div>
             <div data-slot="gallery-bar" className="flex min-h-12 items-center gap-3 border-t border-border px-3 py-2">
-              <span className="shrink-0 font-mono text-overline text-muted-foreground tabular-nums" aria-hidden="true">
-                {active !== null ? `${String(active + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}` : null}
+              <span className="shrink-0 text-caption font-semibold text-muted-foreground tabular-nums" aria-hidden="true">
+                {active !== null ? `${active + 1} / ${count}` : null}
               </span>
               <div data-slot="gallery-caption" className="min-w-0 flex-1 truncate text-body-sm text-foreground">
                 {current?.caption}
@@ -231,7 +231,7 @@ function GalleryNav({ label, ...props }: React.ComponentProps<"button"> & { labe
       type="button"
       aria-label={label}
       data-slot="gallery-nav"
-      className="grid size-8 place-content-center rounded-md text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-40"
+      className="grid size-9 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-40"
       {...props}
     />
   );

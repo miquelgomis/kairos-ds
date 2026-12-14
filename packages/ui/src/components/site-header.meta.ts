@@ -21,7 +21,7 @@ export default defineMeta({
     { name: "SiteHeader", slot: "site-header", description: "The header landmark and size container. Owns sticky, hide-on-scroll and the transparent variant." },
     { name: "SiteHeaderBrand", slot: "site-header-brand", description: "Logo and name, linking home. asChild for router links." },
     { name: "SiteHeaderNav", slot: "site-header-nav", description: "Desktop navigation (NavigationMenu). Hidden below collapseBelow." },
-    { name: "SiteHeaderLink", slot: "site-header-link", description: "A top-level link. active sets aria-current=\"page\" and draws a hairline under it." },
+    { name: "SiteHeaderLink", slot: "site-header-link", description: "A top-level link. active sets aria-current=\"page\" and fills it as a pink pill." },
     { name: "SiteHeaderMenu", slot: "site-header-menu", description: "A dropdown or mega menu: trigger plus a panel of 1–3 columns and an optional aside." },
     { name: "SiteHeaderMenuItem", slot: "site-header-menu-item", description: "A destination in a menu panel: icon, title, one-line description." },
     { name: "SiteHeaderSearch", slot: "site-header-search", description: "Search landmark slot for a field or command-palette button." },

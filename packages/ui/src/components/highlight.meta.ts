@@ -12,7 +12,7 @@ export default defineMeta({
     { name: "Highlight", slot: "highlight", description: "The <mark>. Exposes data-tone." },
     { name: "HighlightText", slot: "highlight-text", description: "A string with every match of query wrapped in Highlight." },
   ],
-  variants: [{ name: "tone", values: ["default", "ai", "muted"], default: "default", description: "default is the accent tint (like a selection), ai is steel, muted is neutral." }],
+  variants: [{ name: "tone", values: ["default", "ai", "muted"], default: "default", description: "default is the pink highlight, ai an underlined AI tint, muted a neutral tint." }],
   props: [
     { name: "HighlightText text", type: "string", description: "The full text." },
     { name: "HighlightText query", type: "string | string[]", description: "Term or terms to mark; regex characters are escaped." },

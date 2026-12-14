@@ -26,7 +26,7 @@ export function FigureCaption({ label, align = "start", className, children, ...
       {...props}
     >
       {label ? (
-        <span data-slot="figure-caption-label" className="mr-2 font-mono text-overline uppercase text-foreground">
+        <span data-slot="figure-caption-label" className="mr-2 font-semibold text-foreground">
           {label}
         </span>
       ) : null}

@@ -20,7 +20,7 @@ export default defineMeta({
   ],
   variants: [
     { name: "controls", values: ["custom", "native", "none"], default: "custom" },
-    { name: "rounded", values: ["none", "md", "lg", "xl"], default: "lg" },
+    { name: "rounded", values: ["none", "md", "lg", "xl", "2xl", "3xl"], default: "2xl" },
   ],
   props: [
     { name: "src / sources", type: "string / { src, type? }[]", description: "One source or several formats." },
@@ -33,7 +33,7 @@ export default defineMeta({
     { name: "frameClassName", type: "string", description: "Classes for the player; className goes to the <video>." },
   ],
   states: ["data-state", "data-controls"],
-  tokens: ["card", "muted", "popover", "border", "foreground", "muted-foreground", "accent", "ring", "font-mono", "text-overline"],
+  tokens: ["card", "muted", "popover", "border", "foreground", "muted-foreground", "accent", "ring", "ink", "font-mono"],
   motion: ["press", "hover"],
   accessibility: {
     role: "group",

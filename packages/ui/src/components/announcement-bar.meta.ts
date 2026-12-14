@@ -22,7 +22,7 @@ export default defineMeta({
     { name: "dismissLabel", type: "string", default: "\"Dismiss announcement\"", description: "Close button name." },
   ],
   states: ["data-variant"],
-  tokens: ["muted", "foreground", "background", "border", "moment-muted", "moment-border", "ring", "font-mono"],
+  tokens: ["muted", "foreground", "background", "border", "moment-muted", "moment-border", "ring", "raised", "ink"],
   motion: ["hover", "press"],
   accessibility: {
     role: "region named \"Announcement\"",

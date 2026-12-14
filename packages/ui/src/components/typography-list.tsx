@@ -30,7 +30,7 @@ export function TypographyList({ variant = "disc", spacing = "md", size = "md", 
         sizeClass[size],
         spacingClass[spacing],
         variant === "disc" && "list-disc pl-[1.5em] marker:text-muted-foreground",
-        variant === "decimal" && "list-decimal pl-[1.75em] marker:font-mono marker:text-[0.85em] marker:text-muted-foreground",
+        variant === "decimal" && "list-decimal pl-[1.75em] marker:font-semibold marker:tabular-nums marker:text-muted-foreground",
         variant === "dash" && "list-['–__'] pl-[1.25em] marker:text-muted-foreground",
         (variant === "icon" || variant === "none") && "list-none pl-0",
         className,
@@ -54,7 +54,7 @@ export function TypographyListItem({ icon, className, children, ...props }: Typo
       <span
         data-slot="typography-list-icon"
         aria-hidden="true"
-        className="flex h-[1lh] shrink-0 items-center text-muted-foreground [&_svg]:size-[1em]"
+        className="flex h-[1lh] shrink-0 items-center text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[1em] [&_[data-icon]]:shrink-0"
       >
         {icon}
       </span>

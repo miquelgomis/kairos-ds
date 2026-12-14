@@ -8,12 +8,14 @@ import {
   layoutTables,
   spaceValue,
   spacingStyles,
+  stickyLayout,
   toBreakpoints,
   type Breakpoint,
   type Responsive,
   type ResponsiveTable,
   type Space,
   type SpacingProps,
+  type StickyChildProps,
 } from "./box.tsx";
 
 /** Literal classes for every breakpoint; values arrive as CSS variables. */
@@ -129,7 +131,7 @@ export function Grid({
 export type GridSpan = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | "full" | "auto";
 export type GridLine = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | "auto";
 
-export interface GridItemProps extends React.ComponentProps<"div"> {
+export interface GridItemProps extends React.ComponentProps<"div">, StickyChildProps {
   as?: React.ElementType;
   asChild?: boolean;
   /** Columns to span per breakpoint: `span={{ base: "full", lg: 8 }}`. "full" spans every column. */
@@ -170,12 +172,39 @@ function line(span: GridSpan | number | "full" | undefined, start: GridLine | nu
   return from === undefined ? `span ${span} / span ${span}` : `${from} / span ${span}`;
 }
 
-/** A cell that spans or starts at a column, per breakpoint. Any element works as a grid child; use GridItem to place it. */
-export function GridItem({ as: Tag = "div", asChild = false, span, start, rowSpan, rowStart, className, style, ...props }: GridItemProps) {
+/**
+ * A cell that spans or starts at a column, per breakpoint. Any element works
+ * as a grid child; use GridItem to place it, or to make it stick (`sticky`,
+ * `top`) while the other columns scroll: a table of contents, filters, an order summary.
+ */
+export function GridItem({
+  as: Tag = "div",
+  asChild = false,
+  span,
+  start,
+  rowSpan,
+  rowStart,
+  sticky,
+  top,
+  offset,
+  stickyScroll,
+  className,
+  style,
+  ...props
+}: GridItemProps) {
   const r = collectLayout([
     responsiveLayout(placement(span, start, line), "col", gridTables.col, (v) => v),
     responsiveLayout(placement(rowSpan, rowStart, line), "row", gridTables.row, (v) => v),
+    stickyLayout({ sticky, top, offset, stickyScroll }),
   ]);
   const Comp = asChild ? Slot : Tag;
-  return <Comp data-slot="grid-item" className={cn("min-w-0", r.className, className)} style={{ ...r.style, ...style }} {...props} />;
+  return (
+    <Comp
+      data-slot="grid-item"
+      data-sticky={sticky === undefined || sticky === false ? undefined : ""}
+      className={cn("min-w-0", r.className, className)}
+      style={{ ...r.style, ...style }}
+      {...props}
+    />
+  );
 }

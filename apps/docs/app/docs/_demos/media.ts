@@ -48,4 +48,4 @@ export function photo(seed: string, w = 800, h = 1000): string {
 /** A local path that does not exist: used on purpose to show an image's error fallback. */
 export const missingImage = "/demo/this-image-does-not-exist.jpg";
 
-export const demoVideo = { src: "/demo/kairos-loop.webm", captions: "/demo/kairos-loop.vtt" } as const;
+export const demoVideo = { src: "/demo/kairos-loop.webm", captions: "/demo/kairos-loop.vtt", poster: "/demo/kairos-loop-poster.webp" } as const;

@@ -235,7 +235,7 @@ describe("Typography", () => {
     render(<Heading level={3} size="display">Moment</Heading>);
     const h = screen.getByRole("heading", { level: 3, name: "Moment" });
     expect(h).toHaveAttribute("data-size", "display");
-    expect(h.className).toContain("font-serif");
+    expect(h.className).toContain("font-display");
   });
 
   it("Heading renders another element with as", () => {
