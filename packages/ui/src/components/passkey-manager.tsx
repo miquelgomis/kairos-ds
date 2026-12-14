@@ -1,0 +1,212 @@
+"use client";
+
+import * as React from "react";
+import { announce } from "../lib/announce.ts";
+import { cn } from "../lib/cn.ts";
+import { formatDate, formatRelativeTime } from "../lib/format.ts";
+import { KeyIcon, PasskeyIcon, PlusIcon } from "../lib/icons.tsx";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "./alert-dialog.tsx";
+import { Button } from "./button.tsx";
+import { Input } from "./input.tsx";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface Passkey {
+  id: string;
+  /** "iCloud Keychain", "YubiKey 5C", or the name the person gave it. */
+  name: string;
+  kind?: "passkey" | "security-key";
+  createdAt: Date;
+  lastUsedAt?: Date | null;
+  /** Where it syncs: "Synced with iCloud Keychain". */
+  syncedVia?: string;
+  icon?: React.ReactNode;
+}
+
+export interface PasskeyManagerProps extends Omit<React.ComponentProps<"div">, "children"> {
+  passkeys: readonly Passkey[];
+  /** Run navigator.credentials.create (or your library). Return a string to show an error. */
+  onAdd?: () => void | string | Promise<void | string>;
+  onRename?: (id: string, name: string) => void | Promise<void>;
+  /** Asks first. */
+  onRemove?: (id: string) => void | Promise<void>;
+  /** Removing the last passkey would leave no way in: pass false to block it. Default true. */
+  canRemoveLast?: boolean;
+}
+
+/** Passkeys and security keys on an account: add, rename, remove, with created and last-used dates. */
+export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveLast = true, className, ...props }: PasskeyManagerProps) {
+  const { locale } = useLocale();
+  const [adding, setAdding] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const [editing, setEditing] = React.useState<string | null>(null);
+  const [draft, setDraft] = React.useState("");
+  const [removing, setRemoving] = React.useState<Passkey | null>(null);
+  const renameRefs = React.useRef(new Map<string, HTMLButtonElement | null>());
+
+  const add = async () => {
+    setAdding(true);
+    setError(null);
+    try {
+      const result = await onAdd?.();
+      if (typeof result === "string" && result) {
+        setError(result);
+        announce(result, "assertive");
+      }
+    } catch (cause) {
+      if (!(cause instanceof DOMException && cause.name === "NotAllowedError")) setError("Couldn't add the passkey. Try again.");
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const finishRename = async (key: Passkey, save: boolean) => {
+    const name = draft.trim();
+    setEditing(null);
+    if (save && name && name !== key.name) {
+      await onRename?.(key.id, name);
+      announce(`Renamed to ${name}.`);
+    }
+    requestAnimationFrame(() => renameRefs.current.get(key.id)?.focus());
+  };
+
+  return (
+    <div data-slot="passkey-manager" className={cn("grid gap-3", className)} {...props}>
+      {passkeys.length === 0 ? (
+        <div className="grid justify-items-center gap-2 rounded-2xl border-2 border-dashed border-border p-6 text-center">
+          <PasskeyIcon className="size-6 text-muted-foreground" />
+          <p className="text-label">No passkeys yet</p>
+          <p className="max-w-sm text-body-sm text-pretty text-muted-foreground">
+            Sign in with your fingerprint, face or screen lock instead of a password. Passkeys can't be phished.
+          </p>
+        </div>
+      ) : (
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+          {passkeys.map((key) => {
+            const last = passkeys.length === 1 && !canRemoveLast;
+            return (
+              <li key={key.id} data-slot="passkey" data-state={editing === key.id ? "editing" : "idle"} className="flex flex-wrap items-center gap-3 p-4">
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-foreground/10 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5">
+                  {key.icon ?? (key.kind === "security-key" ? <KeyIcon /> : <PasskeyIcon />)}
+                </span>
+                {editing === key.id ? (
+                  <form
+                    className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void finishRename(key, true);
+                    }}
+                  >
+                    <Input
+                      aria-label="Passkey name"
+                      autoFocus
+                      value={draft}
+                      maxLength={64}
+                      onChange={(e) => setDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") {
+                          e.preventDefault();
+                          void finishRename(key, false);
+                        }
+                      }}
+                      className="min-w-40 flex-1"
+                    />
+                    <Button type="submit" size="sm">Save</Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => void finishRename(key, false)}>Cancel</Button>
+                  </form>
+                ) : (
+                  <>
+                    <div className="grid min-w-0 flex-1 gap-0.5">
+                      <span className="truncate text-label">{key.name}</span>
+                      <span className="text-caption text-muted-foreground" suppressHydrationWarning>
+                        {[
+                          key.syncedVia,
+                          `Added ${formatDate(key.createdAt, locale)}`,
+                          key.lastUsedAt ? `last used ${formatRelativeTime(key.lastUsedAt, locale)}` : "never used",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </div>
+                    <div className="flex gap-1">
+                      {onRename ? (
+                        <Button
+                          ref={(el: HTMLButtonElement | null) => {
+                            renameRefs.current.set(key.id, el);
+                          }}
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Rename ${key.name}`}
+                          onClick={() => {
+                            setDraft(key.name);
+                            setEditing(key.id);
+                          }}
+                        >
+                          Rename
+                        </Button>
+                      ) : null}
+                      {onRemove ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={last}
+                          title={last ? "Add another passkey or a password before removing this one." : undefined}
+                          aria-label={`Remove ${key.name}`}
+                          onClick={() => setRemoving(key)}
+                        >
+                          Remove
+                        </Button>
+                      ) : null}
+                    </div>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {error ? <p role="alert" className="text-body-sm text-destructive">{error}</p> : null}
+      {onAdd ? (
+        <div>
+          <Button type="button" variant="secondary" pending={adding} onClick={() => void add()}>
+            <PlusIcon />
+            Add a passkey
+          </Button>
+        </div>
+      ) : null}
+      <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {removing?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You won't be able to sign in with it. The passkey stays on the device until you delete it there too.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={async () => {
+                if (!removing) return;
+                await onRemove?.(removing.id);
+                announce(`${removing.name} removed.`);
+              }}
+            >
+              Remove passkey
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

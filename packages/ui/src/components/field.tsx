@@ -82,7 +82,7 @@ export function Label({ className, ...props }: React.ComponentProps<typeof Label
       className={cn(
         "flex items-center gap-2 text-label select-none",
         iconHost,
-        "peer-disabled:cursor-not-allowed peer-disabled:opacity-50 group-has-disabled/field:opacity-50",
+        "peer-disabled:cursor-not-allowed peer-disabled:opacity-50 group-has-[:disabled:not(option)]/field:opacity-50",
         className,
       )}
       {...props}

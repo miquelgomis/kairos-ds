@@ -1,0 +1,116 @@
+"use client";
+
+import * as React from "react";
+import { announce } from "../lib/announce.ts";
+import { cn } from "../lib/cn.ts";
+import { PasskeyIcon } from "../lib/icons.tsx";
+import { Button, type ButtonProps } from "./button.tsx";
+
+export interface PasskeySupport {
+  /** WebAuthn exists in this browser. null until checked on the client. */
+  supported: boolean | null;
+  /** The browser can offer passkeys from the username field's autofill (conditional UI). */
+  conditional: boolean;
+}
+
+/** Detects WebAuthn and conditional mediation on the client. */
+export function usePasskeySupport(): PasskeySupport {
+  const [support, setSupport] = React.useState<PasskeySupport>({ supported: null, conditional: false });
+  React.useEffect(() => {
+    const PKC = (globalThis as { PublicKeyCredential?: { isConditionalMediationAvailable?: () => Promise<boolean> } }).PublicKeyCredential;
+    if (!PKC) {
+      setSupport({ supported: false, conditional: false });
+      return;
+    }
+    let live = true;
+    setSupport({ supported: true, conditional: false });
+    PKC.isConditionalMediationAvailable?.()
+      .then((conditional) => live && setSupport({ supported: true, conditional }))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  return support;
+}
+
+export interface PasskeyButtonProps extends Omit<ButtonProps, "onClick" | "children"> {
+  /** "sign-in" (default) or "register" (add a passkey to this account). */
+  mode?: "sign-in" | "register";
+  /**
+   * Run the WebAuthn ceremony (navigator.credentials.get or .create, or your
+   * library's wrapper). Return a string to show it as an error.
+   */
+  onPasskey?: () => void | string | Promise<void | string>;
+  /** Show the "pick a passkey from the email field" hint when the browser supports it. Default true for sign-in. */
+  conditionalHint?: boolean;
+  /** Replace the passkey glyph. */
+  icon?: React.ReactNode;
+  children?: React.ReactNode;
+}
+
+/**
+ * "Sign in with a passkey" or "Add a passkey", with WebAuthn detection: it
+ * explains itself instead of failing when the browser can't use passkeys.
+ */
+export function PasskeyButton({
+  mode = "sign-in",
+  onPasskey,
+  conditionalHint,
+  icon,
+  variant = "outline",
+  size = "lg",
+  className,
+  children,
+  disabled,
+  ...props
+}: PasskeyButtonProps) {
+  const { supported, conditional } = usePasskeySupport();
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const hintId = React.useId();
+  const showHint = (conditionalHint ?? mode === "sign-in") && conditional;
+
+  const run = async () => {
+    setPending(true);
+    setError(null);
+    try {
+      const result = await onPasskey?.();
+      if (typeof result === "string" && result) {
+        setError(result);
+        announce(result, "assertive");
+      }
+    } catch (cause) {
+      // NotAllowedError is the person cancelling the browser sheet: not worth an error.
+      if (!(cause instanceof DOMException && cause.name === "NotAllowedError")) {
+        const message = "That passkey didn't work. Try again or use another method.";
+        setError(message);
+        announce(message, "assertive");
+      }
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <div data-slot="passkey-button" data-supported={supported === null ? undefined : String(supported)} className={cn("grid gap-1.5", className)}>
+      <Button
+        type="button"
+        variant={variant}
+        size={size}
+        pending={pending}
+        disabled={disabled || supported === false}
+        aria-describedby={supported === false || showHint || error ? hintId : undefined}
+        onClick={() => void run()}
+        className="w-full"
+        {...props}
+      >
+        {icon ?? <PasskeyIcon />}
+        {children ?? (mode === "sign-in" ? "Sign in with a passkey" : "Add a passkey")}
+      </Button>
+      <p id={hintId} className={cn("text-center text-caption text-muted-foreground", error && "text-destructive")} hidden={!(supported === false || showHint || error)}>
+        {error ?? (supported === false ? "This browser can't use passkeys. Try another sign-in method." : "Or pick a passkey from the suggestions in the email field.")}
+      </p>
+    </div>
+  );
+}

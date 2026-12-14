@@ -1,0 +1,211 @@
+"use client";
+
+import * as React from "react";
+import { announce } from "../lib/announce.ts";
+import { cn } from "../lib/cn.ts";
+import { formatDate } from "../lib/format.ts";
+import { ClockIcon } from "../lib/icons.tsx";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "./alert-dialog.tsx";
+import { Button } from "./button.tsx";
+import { Field, FieldLabel } from "./field.tsx";
+import { Input } from "./input.tsx";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface DangerZoneProps extends Omit<React.ComponentProps<"section">, "title"> {
+  /** Default "Danger zone". */
+  title?: React.ReactNode;
+}
+
+/** The destructive block at the end of settings: a framed list of irreversible actions. */
+export function DangerZone({ title = "Danger zone", className, children, ...props }: DangerZoneProps) {
+  const id = React.useId();
+  return (
+    <section data-slot="danger-zone" aria-labelledby={id} className={cn("grid gap-3", className)} {...props}>
+      <h2 id={id} className="font-display text-heading-4">{title}</h2>
+      <div className="divide-y divide-border rounded-2xl border border-destructive/50 bg-card">{children}</div>
+    </section>
+  );
+}
+
+export interface DangerZoneItemProps extends Omit<React.ComponentProps<"div">, "title"> {
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  /** The button, usually a DangerConfirm. */
+  action?: React.ReactNode;
+}
+
+export function DangerZoneItem({ title, description, action, className, children, ...props }: DangerZoneItemProps) {
+  return (
+    <div data-slot="danger-zone-item" className={cn("flex flex-wrap items-center gap-x-6 gap-y-3 p-4 sm:p-5", className)} {...props}>
+      <div className="grid min-w-0 flex-1 basis-64 gap-0.5">
+        <p className="text-label">{title}</p>
+        {description ? <p className="text-body-sm text-pretty text-muted-foreground">{description}</p> : null}
+        {children}
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </div>
+  );
+}
+
+export interface DangerConfirmProps {
+  /** Trigger button text: "Delete account". */
+  label: string;
+  /** Dialog title: "Delete your account?". */
+  title: string;
+  description?: React.ReactNode;
+  /** What will happen, one line each. */
+  consequences?: readonly string[];
+  /** Type this to enable the button: the account email, the workspace slug, "DELETE". */
+  confirmText?: string;
+  /** Button inside the dialog. Default = label. */
+  confirmLabel?: string;
+  /** Shown above the consequences, e.g. a "Download your data first" link. */
+  before?: React.ReactNode;
+  onConfirm?: () => void | Promise<void>;
+  /** "destructive" (delete) or "outline" (deactivate, transfer). Default "destructive". */
+  variant?: "destructive" | "outline";
+  /** Your own trigger element. */
+  trigger?: React.ReactNode;
+  disabled?: boolean;
+}
+
+/**
+ * A destructive action behind a dialog that lists the consequences and,
+ * for the worst ones, asks the person to type a word before the button
+ * works.
+ */
+export function DangerConfirm({
+  label,
+  title,
+  description,
+  consequences,
+  confirmText,
+  confirmLabel = label,
+  before,
+  onConfirm,
+  variant = "destructive",
+  trigger,
+  disabled,
+}: DangerConfirmProps) {
+  const [open, setOpen] = React.useState(false);
+  const [typed, setTyped] = React.useState("");
+  const [pending, setPending] = React.useState(false);
+  const matches = !confirmText || typed.trim() === confirmText;
+
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (pending) return;
+        setOpen(next);
+        if (!next) setTyped("");
+      }}
+    >
+      <AlertDialogTrigger asChild>
+        {trigger ?? (
+          <Button type="button" variant="outline" disabled={disabled} className={cn(variant === "destructive" && "border-destructive/60 text-destructive hover:border-destructive hover:bg-destructive hover:text-destructive-foreground")}>
+            {label}
+          </Button>
+        )}
+      </AlertDialogTrigger>
+      <AlertDialogContent data-slot="danger-confirm">
+        <form
+          className="grid gap-5"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!matches || pending) return;
+            setPending(true);
+            try {
+              await onConfirm?.();
+              announce(`${confirmLabel}: done.`);
+              setOpen(false);
+              setTyped("");
+            } finally {
+              setPending(false);
+            }
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{title}</AlertDialogTitle>
+            {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
+          </AlertDialogHeader>
+          {before}
+          {consequences?.length ? (
+            <ul data-slot="danger-confirm-consequences" className="grid gap-1.5 text-body-sm">
+              {consequences.map((c) => (
+                <li key={c} className="flex gap-2.5">
+                  <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-destructive" />
+                  <span className="text-pretty">{c}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {confirmText ? (
+            <Field>
+              <FieldLabel className="block font-normal text-body-sm">
+                Type <strong className="font-mono font-semibold break-all select-all">{confirmText}</strong> to confirm
+              </FieldLabel>
+              <Input autoComplete="off" autoCapitalize="none" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
+            </Field>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <Button type="submit" variant={variant === "destructive" ? "destructive" : "primary"} disabled={!matches} pending={pending}>
+              {confirmLabel}
+            </Button>
+          </AlertDialogFooter>
+        </form>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+export interface PendingDeletionProps extends React.ComponentProps<"div"> {
+  /** When the deletion happens. */
+  date: Date;
+  onCancel?: () => void | Promise<void>;
+  /** What is being deleted. Default "Your account". */
+  subject?: string;
+}
+
+/** The grace period: "Your account will be deleted on 14 Jan 2027 · Cancel deletion". */
+export function PendingDeletion({ date, onCancel, subject = "Your account", className, ...props }: PendingDeletionProps) {
+  const { locale } = useLocale();
+  const [pending, setPending] = React.useState(false);
+  return (
+    <div data-slot="pending-deletion" role="status" className={cn("flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/50 bg-card p-4", className)} {...props}>
+      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-destructive text-destructive-foreground"><ClockIcon /></span>
+      <p className="min-w-0 flex-1 basis-56 text-body-sm text-pretty">
+        <strong className="font-semibold">{subject} will be deleted on {formatDate(date, locale, { dateStyle: "long" })}.</strong>{" "}
+        <span className="text-muted-foreground">Until then you can change your mind and keep everything.</span>
+      </p>
+      {onCancel ? (
+        <Button
+          type="button"
+          variant="outline"
+          pending={pending}
+          onClick={async () => {
+            setPending(true);
+            try {
+              await onCancel();
+              announce("Deletion cancelled.");
+            } finally {
+              setPending(false);
+            }
+          }}
+        >
+          Cancel deletion
+        </Button>
+      ) : null}
+    </div>
+  );
+}

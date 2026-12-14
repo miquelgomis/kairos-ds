@@ -21,6 +21,7 @@ import { demos as status } from "./status";
 import { demos as booking } from "./booking";
 import { demos as primitives } from "./primitives";
 import { demos as editor } from "./editor";
+import { demos as account } from "./account";
 
 /** slug → demo. `timed` demos play out over a few seconds and get a Replay control. */
 export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
@@ -71,6 +72,7 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   ...booking,
   ...primitives,
   ...editor,
+  ...account,
 };
 
 /**

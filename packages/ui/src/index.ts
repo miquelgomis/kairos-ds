@@ -53,3 +53,4 @@ export * from "./areas/status.ts";
 export * from "./areas/booking.ts";
 export * from "./areas/primitives.ts";
 export * from "./areas/editor.ts";
+export * from "./areas/account.ts";

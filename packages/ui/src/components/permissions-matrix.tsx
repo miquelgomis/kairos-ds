@@ -1,0 +1,214 @@
+"use client";
+
+import * as React from "react";
+import { announce } from "../lib/announce.ts";
+import { cn } from "../lib/cn.ts";
+import { formatList } from "../lib/format.ts";
+import { Button } from "./button.tsx";
+import { CheckboxMatrix, type CheckboxMatrixValue } from "./checkbox-matrix.tsx";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface PermissionRole {
+  id: string;
+  label: string;
+  description?: string;
+  /** Has every permission and can't be edited (Owner). */
+  locked?: boolean;
+  /** Gets everything this other role has: "member". */
+  inherits?: string;
+}
+
+export interface Permission {
+  id: string;
+  label: string;
+  description?: React.ReactNode;
+}
+
+export interface PermissionGroup {
+  /** The resource: "Orders", "Billing". */
+  id: string;
+  label: string;
+  description?: React.ReactNode;
+  permissions: readonly Permission[];
+}
+
+export interface PermissionChange {
+  permission: string;
+  role: string;
+  granted: boolean;
+}
+
+export interface PermissionsMatrixProps extends Omit<React.ComponentProps<"div">, "defaultValue"> {
+  roles: readonly PermissionRole[];
+  groups: readonly PermissionGroup[];
+  /** Roles granted per permission id: { "orders.export": ["admin"] }. */
+  value?: CheckboxMatrixValue;
+  defaultValue?: CheckboxMatrixValue;
+  onValueChange?: (value: CheckboxMatrixValue) => void;
+  /** The saved state the diff compares against. Default: the first value. */
+  savedValue?: CheckboxMatrixValue;
+  /** Save the changes. Shown in a review bar with the list of changes. */
+  onSave?: (value: CheckboxMatrixValue, changes: readonly PermissionChange[]) => void | Promise<void>;
+  onDiscard?: () => void;
+}
+
+/** Every permission a role gets, including what it inherits. */
+function grantsOf(value: CheckboxMatrixValue, roles: readonly PermissionRole[], roleId: string, seen = new Set<string>()): Set<string> {
+  const out = new Set<string>();
+  if (seen.has(roleId)) return out;
+  seen.add(roleId);
+  for (const [perm, rs] of Object.entries(value)) if (rs.includes(roleId)) out.add(perm);
+  const parent = roles.find((r) => r.id === roleId)?.inherits;
+  if (parent) for (const p of grantsOf(value, roles, parent, seen)) out.add(p);
+  return out;
+}
+
+export function diffPermissions(before: CheckboxMatrixValue, after: CheckboxMatrixValue): PermissionChange[] {
+  const changes: PermissionChange[] = [];
+  for (const permission of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    const a = new Set(before[permission] ?? []);
+    const b = new Set(after[permission] ?? []);
+    for (const role of b) if (!a.has(role)) changes.push({ permission, role, granted: true });
+    for (const role of a) if (!b.has(role)) changes.push({ permission, role, granted: false });
+  }
+  return changes;
+}
+
+/**
+ * Roles × permissions grouped by resource: locked roles (Owner), inherited
+ * grants shown as such, select-all per resource and role, and a review of
+ * exactly what changes before saving.
+ */
+export function PermissionsMatrix({
+  roles,
+  groups,
+  value: valueProp,
+  defaultValue = {},
+  onValueChange,
+  savedValue,
+  onSave,
+  onDiscard,
+  className,
+  ...props
+}: PermissionsMatrixProps) {
+  const { locale } = useLocale();
+  const [internal, setInternal] = React.useState<CheckboxMatrixValue>(defaultValue);
+  const value = valueProp ?? internal;
+  const [baseline, setBaseline] = React.useState<CheckboxMatrixValue>(savedValue ?? value);
+  const [saving, setSaving] = React.useState(false);
+  React.useEffect(() => {
+    if (savedValue) setBaseline(savedValue);
+  }, [savedValue]);
+
+  const permissionLabel = React.useMemo(() => new Map(groups.flatMap((g) => g.permissions.map((p) => [p.id, `${g.label}: ${p.label}`] as const))), [groups]);
+  const roleLabel = React.useMemo(() => new Map(roles.map((r) => [r.id, r.label] as const)), [roles]);
+  const changes = diffPermissions(baseline, value).filter((c) => !roles.find((r) => r.id === c.role)?.locked);
+
+  const commit = (next: CheckboxMatrixValue) => {
+    if (valueProp === undefined) setInternal(next);
+    onValueChange?.(next);
+  };
+
+  const inheritedFrom = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const role of roles) {
+      if (!role.inherits) continue;
+      const parentLabel = roleLabel.get(role.inherits) ?? role.inherits;
+      for (const p of grantsOf(value, roles, role.inherits)) map.set(`${p}:${role.id}`, parentLabel);
+    }
+    return map;
+  }, [value, roles, roleLabel]);
+
+  return (
+    <div data-slot="permissions-matrix" data-dirty={changes.length > 0 || undefined} className={cn("grid gap-4", className)} {...props}>
+      <div className="overflow-x-auto">
+        <CheckboxMatrix
+          caption="Role permissions"
+          cornerLabel="Permission"
+          columnToggles={false}
+          columns={roles.map((r) => ({ id: r.id, label: r.label, description: r.description }))}
+          groups={groups.map((g) => ({ id: g.id, label: g.label, description: g.description, rows: g.permissions.map((p) => ({ id: p.id, label: p.label, description: p.description })) }))}
+          value={Object.fromEntries(
+            groups.flatMap((g) => g.permissions).map((p) => [p.id, [...(value[p.id] ?? []), ...roles.filter((r) => r.locked).map((r) => r.id)]]),
+          )}
+          onValueChange={(next) => {
+            const locked = new Set(roles.filter((r) => r.locked).map((r) => r.id));
+            commit(Object.fromEntries(Object.entries(next).map(([k, rs]) => [k, rs.filter((r) => !locked.has(r))])));
+          }}
+          getCell={(perm, role) => {
+            const r = roles.find((x) => x.id === role);
+            if (r?.locked) return { locked: true, reason: `${r.label} always has every permission` };
+            const from = inheritedFrom.get(`${perm}:${role}`);
+            if (from && !(value[perm] ?? []).includes(role)) return { inherited: from, reason: `Inherited from ${from}` };
+            return undefined;
+          }}
+        />
+      </div>
+      {onSave && changes.length > 0 ? (
+        <div data-slot="permissions-matrix-review" className="grid animate-snap-in gap-3 rounded-2xl border border-border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-label" aria-live="polite">
+              {changes.length === 1 ? "1 change to review" : `${changes.length} changes to review`}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={saving}
+                onClick={() => {
+                  commit(baseline);
+                  onDiscard?.();
+                  announce("Changes discarded.");
+                }}
+              >
+                Discard
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                pending={saving}
+                onClick={async () => {
+                  setSaving(true);
+                  try {
+                    await onSave(value, changes);
+                    setBaseline(value);
+                    announce("Permissions saved.");
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              >
+                Save permissions
+              </Button>
+            </div>
+          </div>
+          <ul className="grid gap-1 text-body-sm">
+            {groupChanges(changes).map(({ role, granted, permissions }) => (
+              <li key={`${role}-${granted}`} className="flex gap-2">
+                <span aria-hidden="true" className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded-full font-mono text-caption leading-none", granted ? "bg-success text-success-foreground" : "bg-destructive text-destructive-foreground")}>
+                  {granted ? "+" : "−"}
+                </span>
+                <span className="text-pretty">
+                  <strong className="font-semibold">{roleLabel.get(role) ?? role}</strong> {granted ? "gains" : "loses"}{" "}
+                  {formatList(permissions.map((p) => permissionLabel.get(p) ?? p), locale)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function groupChanges(changes: readonly PermissionChange[]) {
+  const map = new Map<string, { role: string; granted: boolean; permissions: string[] }>();
+  for (const c of changes) {
+    const key = `${c.role}:${c.granted}`;
+    const entry = map.get(key) ?? { role: c.role, granted: c.granted, permissions: [] };
+    entry.permissions.push(c.permission);
+    map.set(key, entry);
+  }
+  return [...map.values()];
+}
