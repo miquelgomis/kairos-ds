@@ -7,7 +7,7 @@ import { ComponentDemo } from "../../_demos";
 import { CodeBlock } from "../../_components/preview";
 import { Chip, Code, DataTable, PageHeader, Pager, Section } from "../../_components/prose";
 import { formatDate, lastUpdated } from "../../../../lib/history";
-import { authorJsonLd, breadcrumbs, jsonLd, pageMetadata } from "../../../../lib/seo";
+import { authorJsonLd, breadcrumbs, componentDescription, jsonLd, pageMetadata } from "../../../../lib/seo";
 
 export function generateStaticParams() {
   return components.map((c) => ({ slug: c.slug }));
@@ -17,7 +17,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const c = getComponent(slug);
   if (!c) return {};
-  return pageMetadata({ title: c.name, description: c.summary, path: `/docs/components/${slug}`, markdown: `/docs/components/${slug}.md` });
+  const group = groupOf(c);
+  const family = componentFamilies.find((f) => (f.groups as string[]).includes(group))?.title ?? (c.kind === "agent" ? "Agent components" : "Core components");
+  const description = componentDescription(c.summary, c.name, family.replace(/ components$/, ""));
+  return pageMetadata({ title: c.name, description, path: `/docs/components/${slug}`, markdown: `/docs/components/${slug}.md` });
 }
 
 /** TechArticle + breadcrumbs for a component page. */

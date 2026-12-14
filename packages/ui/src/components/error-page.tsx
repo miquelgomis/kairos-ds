@@ -62,8 +62,11 @@ export function ErrorPageCode({ className, ...props }: React.ComponentProps<"p">
   );
 }
 
-export function ErrorPageTitle({ className, ...props }: React.ComponentProps<"h1">) {
-  return <h1 data-slot="error-page-title" className={cn("font-display text-heading-2 tracking-[-0.04em] text-balance", className)} {...props} />;
+export function ErrorPageTitle({ as: Tag = "h1", className, ...props }: React.ComponentProps<"h1"> & {
+  /** Heading level. h1 on a real error page; h2 or lower when it sits inside another page. */
+  as?: "h1" | "h2" | "h3";
+}) {
+  return <Tag data-slot="error-page-title" className={cn("font-display text-heading-2 tracking-[-0.04em] text-balance", className)} {...props} />;
 }
 
 export function ErrorPageDescription({ className, ...props }: React.ComponentProps<"p">) {

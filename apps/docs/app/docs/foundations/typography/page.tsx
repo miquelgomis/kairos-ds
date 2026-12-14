@@ -1,8 +1,9 @@
 import { typeScale } from "@kairos-ds/tokens";
 import type { Metadata } from "next";
+import { metadataFor } from "../../../../lib/seo";
 import { Code, Pager, PageHeader, Section } from "../../_components/prose";
 
-export const metadata: Metadata = { title: "Typography", alternates: { canonical: "/docs/foundations/typography" } };
+export const metadata: Metadata = metadataFor("/docs/foundations/typography");
 
 const sample: Record<string, string> = {
   display: "The moment that matters.",

@@ -1,10 +1,11 @@
 import { compileSpring, intensity, motion, resolveMotion, springs } from "@kairos-ds/tokens";
 import type { Metadata } from "next";
+import { metadataFor } from "../../../../lib/seo";
 import { Code, DataTable, Pager, PageHeader, Section } from "../../_components/prose";
 import { FeedbackBench, IntensityBench } from "./motion-bench";
 import { SpringLab } from "./spring-lab";
 
-export const metadata: Metadata = { title: "Motion", alternates: { canonical: "/docs/foundations/motion" } };
+export const metadata: Metadata = metadataFor("/docs/foundations/motion");
 
 const usedBy: Record<string, string> = {
   snappy: "Menus, popovers, tooltips, checkmarks. Arrives fast, no overshoot you can see.",

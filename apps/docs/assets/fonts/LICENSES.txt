@@ -1,0 +1,6 @@
+Fonts used to render the social cards (app/_og/card.tsx), downloaded from Google Fonts.
+All three are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+
+Funnel Display: https://fonts.google.com/specimen/Funnel+Display
+Funnel Sans:    https://fonts.google.com/specimen/Funnel+Sans
+DM Mono:        https://fonts.google.com/specimen/DM+Mono

@@ -68,6 +68,8 @@ export const nav: NavSection[] = [
       { title: "Introduction", href: "/docs", summary: "What Kairos is and the idea behind it." },
       { title: "Installation", href: "/docs/installation", summary: "Add Kairos to a Next.js app with the CLI or npm." },
       { title: "For agents", href: "/docs/agents", summary: "Manifest, llms.txt, registry and Markdown for coding agents." },
+      { title: "Contributing", href: "/docs/contributing", summary: "How components are reviewed, the testing bar, and how to report a problem." },
+      { title: "Brand", href: "/docs/brand", summary: "The K mark, lockups, colours, clear space and logo downloads." },
     ],
   },
   {

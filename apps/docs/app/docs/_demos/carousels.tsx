@@ -233,7 +233,7 @@ function CarouselThumbnailsDemo() {
         <SegmentedControlItem value="bottom">Below</SegmentedControlItem>
         <SegmentedControlItem value="left">Beside</SegmentedControlItem>
       </SegmentedControl>
-      <Carousel key={side} label="Meridian Field Watch 38, images" className={side === "left" ? "flex gap-3" : undefined}>
+      <Carousel key={side} label="Meridian Field Watch 38, images" className={side === "left" ? "flex min-w-0 gap-3" : "min-w-0"}>
         {side === "left" ? (
           <>
             {strip}
@@ -378,7 +378,7 @@ function CarouselDotsDemo() {
   return (
     <div className="grid w-full max-w-sm gap-10">
       {(["dots", "numbers", "progress"] as const).map((variant) => (
-        <Carousel key={variant} label={`Plans (${variant})`}>
+        <Carousel key={variant} label={`Plans (${variant})`} className="min-w-0">
           <CarouselContent>
             {plans.map((plan, i) => (
               <CarouselItem key={plan.name} index={i}>
@@ -545,6 +545,8 @@ function StoryViewerDemo() {
           {stories.map((s) => (
             <StoryViewerItem key={s.kicker}>
               <img src={s.art} alt="" className="absolute inset-0 -z-10 size-full object-cover" draggable={false} />
+              {/* a top scrim keeps the segments and the author legible on light pictures */}
+              <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-28 bg-linear-to-b from-background/85 to-transparent" />
               <div className="flex h-full flex-col justify-end gap-1 bg-linear-to-t from-background/85 via-background/20 to-transparent p-4 pb-16">
                 <p className="text-overline text-muted-foreground">{s.kicker}</p>
                 <p className="font-display text-heading-4 text-balance">{s.text}</p>
@@ -627,8 +629,8 @@ function VerticalCarouselDemo() {
       <VerticalCarouselContent height="h-72">
         {walkthrough.map((w, i) => (
           <VerticalCarouselItem key={w.step} index={i}>
-            <div className="grid h-full grid-cols-[auto_1fr] items-center gap-4 rounded-2xl border border-border bg-card p-5 sm:gap-6 sm:p-6">
-              <svg viewBox="0 0 24 24" className="size-16 text-muted-foreground" fill="none" stroke="currentColor" strokeWidth={1.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <div className="grid h-full items-center gap-4 rounded-2xl border border-border bg-card p-5 sm:grid-cols-[auto_1fr] sm:gap-6 sm:p-6">
+              <svg viewBox="0 0 24 24" className="size-16 text-muted-foreground max-sm:hidden" fill="none" stroke="currentColor" strokeWidth={1.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="11" opacity=".4" />
                 <path d={w.glyph} />
               </svg>

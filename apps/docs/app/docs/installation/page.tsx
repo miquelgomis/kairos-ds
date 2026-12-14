@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { metadataFor } from "../../../lib/seo";
 import { CodeBlock } from "../_components/preview";
 import { Code, Pager, PageHeader, Section } from "../_components/prose";
 
-export const metadata: Metadata = { title: "Installation", alternates: { canonical: "/docs/installation" } };
+export const metadata: Metadata = metadataFor("/docs/installation");
 
 const css = `@import "tailwindcss";
 @import "@kairos-ds/ui/styles.css";`;

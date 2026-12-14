@@ -860,7 +860,7 @@ function ErrorPageDemo() {
       </div>
       <ErrorPage as="section" code={code} className="min-h-0 rounded-2xl border border-border bg-background py-12">
         <ErrorPageCode>{code}</ErrorPageCode>
-        <ErrorPageTitle>{code === 404 ? "This page does not exist" : "Something went wrong on our side"}</ErrorPageTitle>
+        <ErrorPageTitle as="h2">{code === 404 ? "This page does not exist" : "Something went wrong on our side"}</ErrorPageTitle>
         <ErrorPageDescription>
           {code === 404
             ? "The link may be broken, or the page may have moved. Check the address or start from the home page."

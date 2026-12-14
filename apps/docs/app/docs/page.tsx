@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { metadataFor } from "../../lib/seo";
 import Link from "next/link";
 import { agentComponents, components, coreComponents } from "../../lib/docs";
 import { Pager, PageHeader, Section } from "./_components/prose";
 
-export const metadata: Metadata = { title: "Introduction", alternates: { canonical: "/docs" } };
+export const metadata: Metadata = metadataFor("/docs");
 
 export default function Introduction() {
   return (

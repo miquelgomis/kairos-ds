@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { metadataFor } from "../../../../lib/seo";
 import Link from "next/link";
 import { HumanCall } from "@kairos-ds/ui";
 import { REPO, SITE } from "../../../../lib/docs";
@@ -9,12 +10,7 @@ const PATH = "/docs/integrations/callhuman";
 const DESCRIPTION =
   "Phone a person from an AI agent with CallHuman and show the call in your UI with Kairos HumanCall: setup, MCP, REST, webhooks and status mapping.";
 
-export const metadata: Metadata = {
-  title: { absolute: "CallHuman integration · Kairos" },
-  description: DESCRIPTION,
-  alternates: { canonical: PATH },
-  openGraph: { title: "CallHuman integration · Kairos", description: DESCRIPTION, url: `${SITE}${PATH}`, type: "article" },
-};
+export const metadata: Metadata = metadataFor("/docs/integrations/callhuman");
 
 const jsonLd = {
   "@context": "https://schema.org",

@@ -12,6 +12,7 @@ export function GET() {
     "",
     "Install: `npx kairos-ds init`, then `npx kairos-ds add <component>`. Or `npm i @kairos-ds/ui` and import `@kairos-ds/ui/styles.css` after Tailwind.",
     "Rules for generated UI: use semantic tokens (bg-primary, text-muted-foreground), never palette primitives; one primary action per view; use Approval for any irreversible agent action; never move focus on the user's behalf.",
+    `Made by Miquel Gomis (https://www.miquelgomis.es). MIT licence. About: ${SITE}/about. Changelog: ${SITE}/changelog.`,
     "",
     "## Docs",
     ...pages.map((p) => `- [${p.title}](${SITE}${p.href}): ${p.summary}`),

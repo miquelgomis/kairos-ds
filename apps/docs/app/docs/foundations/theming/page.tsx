@@ -1,10 +1,11 @@
 import { createRadius, density, intensity, themePresets } from "@kairos-ds/tokens";
 import type { Metadata } from "next";
+import { metadataFor } from "../../../../lib/seo";
 import { CodeBlock } from "../../_components/preview";
 import { Code, DataTable, Pager, PageHeader, Section } from "../../_components/prose";
 import { ThemeLab } from "./theme-lab";
 
-export const metadata: Metadata = { title: "Theming", alternates: { canonical: "/docs/foundations/theming" } };
+export const metadata: Metadata = metadataFor("/docs/foundations/theming");
 
 export default function ThemingPage() {
   const radius = createRadius();

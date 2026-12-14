@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { metadataFor } from "../../../../lib/seo";
 import { CodeBlock } from "../../_components/preview";
 import { Code, DataTable, Pager, PageHeader, Section } from "../../_components/prose";
 
-export const metadata: Metadata = { title: "Tokens", alternates: { canonical: "/docs/foundations/tokens" } };
+export const metadata: Metadata = metadataFor("/docs/foundations/tokens");
 
 const files = [
   ["primitives.tokens.json", "Palettes, radii, durations, springs, type: the raw values."],

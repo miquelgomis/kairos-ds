@@ -1,3 +1,5 @@
+<p align="center"><a href="https://kairos.miquelgomis.es"><img src="https://kairos.miquelgomis.es/brand/social/readme-header-on-dark-1280x320.png" alt="Kairos, a design system for products of every kind, by Miquel Gomis" width="100%"></a></p>
+
 # @kairos-ds/ui
 
 The components of [Kairos](https://kairos.miquelgomis.es): 19 shadcn-compatible core components on Radix, and 11 components for agent activity and human decisions (Approval, ToolCall, StepList, Thinking, StreamingText, Message, PromptInput, DiffView, Citation, UsageMeter, Elapsed).

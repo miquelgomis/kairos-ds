@@ -1,3 +1,5 @@
+<p align="center"><a href="https://kairos.miquelgomis.es"><img src="https://kairos.miquelgomis.es/brand/social/readme-header-on-dark-1280x320.png" alt="Kairos, a design system for products of every kind, by Miquel Gomis" width="100%"></a></p>
+
 # @kairos-ds/tokens
 
 The design tokens of [Kairos](https://kairos.miquelgomis.es): OKLCH palettes fitted to sRGB, semantic light and dark themes checked by a build-time contrast gate, springs compiled to CSS `linear()`, and motion tiers.

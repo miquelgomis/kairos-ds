@@ -996,7 +996,7 @@ function ReviewListDemo() {
         average={4.7}
         count={128}
         distribution={{ 5: 98, 4: 21, 3: 6, 2: 2, 1: 1 }}
-        onSelect={(s) => setStars(stars === s ? undefined : s)}
+        onSelect={(s: number) => setStars(stars === s ? undefined : s)}
         selected={stars}
       />
       <ReviewList>

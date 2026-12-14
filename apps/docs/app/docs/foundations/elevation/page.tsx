@@ -1,8 +1,9 @@
 import { shadows } from "@kairos-ds/tokens";
 import type { Metadata } from "next";
+import { metadataFor } from "../../../../lib/seo";
 import { Code, DataTable, Pager, PageHeader, Section } from "../../_components/prose";
 
-export const metadata: Metadata = { title: "Elevation", alternates: { canonical: "/docs/foundations/elevation" } };
+export const metadata: Metadata = metadataFor("/docs/foundations/elevation");
 
 const levels = [
   { n: 0, name: "Canvas", cls: "bg-background", recipe: "background", use: "The page." },

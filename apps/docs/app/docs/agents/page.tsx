@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { metadataFor } from "../../../lib/seo";
 import Link from "next/link";
 import { components, SITE } from "../../../lib/docs";
 import { CodeBlock } from "../_components/preview";
 import { Code, DataTable, Pager, PageHeader, Section } from "../_components/prose";
 
-export const metadata: Metadata = { title: "For agents", alternates: { canonical: "/docs/agents" } };
+export const metadata: Metadata = metadataFor("/docs/agents");
 
 const agentsMd = `## UI: Kairos design system
 

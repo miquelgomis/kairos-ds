@@ -12,9 +12,10 @@ import {
   toHex,
 } from "@kairos-ds/tokens";
 import type { Metadata } from "next";
+import { metadataFor } from "../../../../lib/seo";
 import { Code, DataTable, Pager, PageHeader, Section } from "../../_components/prose";
 
-export const metadata: Metadata = { title: "Colour", alternates: { canonical: "/docs/foundations/color" } };
+export const metadata: Metadata = metadataFor("/docs/foundations/color");
 
 const palettes = createPalettes();
 const contrast = checkContrast(palettes);
