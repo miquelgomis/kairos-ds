@@ -135,7 +135,7 @@ export function createPrimitiveTokens(seed: ColorSeed = defaultColorSeed, radius
         $value: s.layers.map((l) => ({
           color: l.color === "black"
             ? { colorSpace: "srgb", components: [0, 0, 0], alpha: l.alpha, hex: "#000000" }
-            : `{color.${l.color === "primary" ? "plasma.400" : "signal.400"}}`,
+            : `{color.${l.color === "primary" ? "kairos.500" : "chronos.300"}}`,
           offsetX: dim(l.x, "px"), offsetY: dim(l.y, "px"), blur: dim(l.blur, "px"), spread: dim(l.spread, "px"),
         })),
         ...ext({ cssVar: `--shadow-${k}`, tailwind: [`shadow-${k}`], figmaStyle: "effect", ...(l0(s.layers) ? { glowAlphaScalesWithIntensity: true } : {}) }),

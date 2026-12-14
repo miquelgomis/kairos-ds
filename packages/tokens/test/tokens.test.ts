@@ -31,7 +31,7 @@ describe("contrast policy (WCAG 2.2 AA)", () => {
     const failures: string[] = [];
     for (let hue = 0; hue < 360; hue += 10) {
       for (const chroma of [0.1, 0.18, 0.26]) {
-        const p = createPalettes({ ...defaultColorSeed, plasma: { hue, chroma }, signal: { hue: (hue + 270) % 360, chroma } });
+        const p = createPalettes({ ...defaultColorSeed, kairos: { hue, chroma }, chronos: { hue: (hue + 200) % 360, chroma: chroma / 4 } });
         for (const r of checkContrast(p)) if (!r.pass) failures.push(`h${hue} c${chroma} ${r.theme} ${r.fg}/${r.bg} ${r.ratio}`);
       }
     }
@@ -62,13 +62,13 @@ describe("springs", () => {
 describe("theme.css", () => {
   const css = createThemeCss();
   it("uses semantic aliases into primitives", () => {
-    expect(css).toContain("--primary: var(--kairos-plasma-400);");
+    expect(css).toContain("--primary: var(--kairos-kairos-500);");
   });
   it("exposes a shadcn-compatible semantic layer", () => {
     for (const n of ["card", "accent", "sidebar", "chart-1", "ai"]) expect(css).toContain(`--color-${n}: var(--${n});`);
   });
   it("does not expose primitives as Tailwind colours", () => {
-    expect(css).not.toMatch(/--color-plasma-/);
+    expect(css).not.toMatch(/--color-kairos-/);
   });
   it("enforces reduced motion globally and supports motion=off", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
@@ -88,18 +88,18 @@ describe("theme.css", () => {
 describe("DTCG 2025.10", () => {
   it("uses structured colour values", () => {
     const t = createPrimitiveTokens() as any;
-    expect(t.color.plasma["400"].$value).toMatchObject({ colorSpace: "oklch", alpha: 1 });
-    expect(t.color.plasma["400"].$value.hex).toMatch(/^#[0-9a-f]{6}$/);
+    expect(t.color.kairos["500"].$value).toMatchObject({ colorSpace: "oklch", alpha: 1 });
+    expect(t.color.kairos["500"].$value.hex).toMatch(/^#[0-9a-f]{6}$/);
   });
   it("uses {value, unit} for dimensions and durations", () => {
     const t = createPrimitiveTokens() as any;
-    expect(t.radius.lg.$value).toEqual({ value: 0.625, unit: "rem" });
+    expect(t.radius.lg.$value).toEqual({ value: 0.375, unit: "rem" });
     expect(t.motion.hover.$value.duration).toEqual({ value: 150, unit: "ms" });
   });
   it("keeps semantic tokens as aliases with Figma metadata", () => {
     const t = createSemanticTokens("dark") as any;
     expect(Object.keys(t.color)).toEqual(semanticNames);
-    expect(t.color.primary.$value).toBe("{color.plasma.400}");
+    expect(t.color.primary.$value).toBe("{color.kairos.500}");
     expect(t.color.primary.$extensions["ui.kairos"].figma.scopes).toContain("FRAME_FILL");
     expect(t.color.foreground.$extensions["ui.kairos"].figma.scopes).toContain("TEXT_FILL");
   });

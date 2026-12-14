@@ -18,7 +18,7 @@ export type Scale = Record<Step, Oklch>;
 
 /** Perceptual lightness per step. 600 carries white text at AA; 400 carries 950 text at AA. */
 const LIGHTNESS: Record<Step, number> = {
-  25: 0.99, 50: 0.975, 100: 0.955, 150: 0.935, 200: 0.91, 300: 0.86, 400: 0.76, 500: 0.64,
+  25: 0.99, 50: 0.975, 100: 0.955, 150: 0.935, 200: 0.91, 300: 0.86, 400: 0.76, 500: 0.62,
   600: 0.52, 700: 0.45, 800: 0.37, 900: 0.27, 950: 0.19, 975: 0.145,
 };
 

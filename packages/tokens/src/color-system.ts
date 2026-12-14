@@ -1,7 +1,7 @@
 /**
  * Kairos's colour system: three tiers.
  *
- *   1. Primitives — OKLCH palettes generated from a seed (`--kairos-plasma-400`).
+ *   1. Primitives — OKLCH palettes generated from a seed (`--kairos-kairos-500`).
  *      Never used directly in components.
  *   2. Semantic — role-based aliases that switch per theme (`--primary`).
  *      Names are a superset of shadcn/ui's, so code written for shadcn
@@ -20,11 +20,11 @@ export interface PaletteSeed {
 }
 
 export interface ColorSeed {
-  /** Brand energy: primary actions, focus. Default: electric violet. */
-  plasma: PaletteSeed;
-  /** AI activity: thinking, streaming, generated content. Default: cyan. */
-  signal: PaletteSeed;
-  /** Tinted neutrals: surfaces, borders, text. */
+  /** The kairos accent: the human's moment (decisions, primary actions, focus). Default: vermilion. */
+  kairos: PaletteSeed;
+  /** Chronos: the agent's continuous work (thinking, streaming, tool calls). Default: steel. */
+  chronos: PaletteSeed;
+  /** Ink and bone: warm neutrals for surfaces, rules and text. */
   neutral: PaletteSeed;
   danger: PaletteSeed;
   success: PaletteSeed;
@@ -33,16 +33,16 @@ export interface ColorSeed {
 }
 
 export const defaultColorSeed: ColorSeed = {
-  plasma: { hue: 292, chroma: 0.22 },
-  signal: { hue: 205, chroma: 0.15 },
-  neutral: { hue: 275, chroma: 0.016 },
-  danger: { hue: 25, chroma: 0.2 },
-  success: { hue: 155, chroma: 0.16 },
-  warning: { hue: 75, chroma: 0.16 },
-  info: { hue: 245, chroma: 0.15 },
+  kairos: { hue: 36, chroma: 0.2 },
+  chronos: { hue: 235, chroma: 0.035 },
+  neutral: { hue: 80, chroma: 0.008 },
+  danger: { hue: 12, chroma: 0.2 },
+  success: { hue: 150, chroma: 0.13 },
+  warning: { hue: 85, chroma: 0.15 },
+  info: { hue: 250, chroma: 0.1 },
 };
 
-export const paletteNames = ["plasma", "signal", "neutral", "danger", "success", "warning", "info"] as const;
+export const paletteNames = ["kairos", "chronos", "neutral", "danger", "success", "warning", "info"] as const;
 export type PaletteName = (typeof paletteNames)[number];
 export type Palettes = Record<PaletteName, Scale>;
 
@@ -69,6 +69,7 @@ export const semanticGroups = {
     "destructive", "destructive-foreground", "success", "success-foreground",
     "warning", "warning-foreground", "info", "info-foreground",
   ],
+  moment: ["moment-muted", "moment-border"],
   ai: ["ai", "ai-foreground", "ai-muted", "ai-border"],
   control: ["border", "input", "ring"],
   chart: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"],
@@ -93,7 +94,7 @@ export const semanticDescriptions: Record<SemanticName, string> = {
   "card-foreground": "Text on card.",
   popover: "Floating layers: menus, popovers, tooltips, dialogs.",
   "popover-foreground": "Text on popover.",
-  primary: "The main call to action and brand energy (plasma). One per view.",
+  primary: "The kairos accent (vermilion): the human's moment. The single main action in a view, and decisions. Spend it sparingly.",
   "primary-foreground": "Text and icons on primary.",
   secondary: "Low-emphasis actions.",
   "secondary-foreground": "Text on secondary.",
@@ -109,7 +110,9 @@ export const semanticDescriptions: Record<SemanticName, string> = {
   "warning-foreground": "Text on warning.",
   info: "Neutral notices and tips. Also usable as text on background.",
   "info-foreground": "Text on info.",
-  ai: "AI activity: thinking, streaming, generated content, agent presence (signal). Usable as text on background.",
+  ai: "Chronos: the agent's continuous work (thinking, streaming, tool calls). Deliberately recessive. Usable as text on background.",
+  "moment-muted": "Surface of a moment that needs a human: approvals, decisions, confirmations.",
+  "moment-border": "Outline of a moment that needs a human.",
   "ai-foreground": "Text on ai.",
   "ai-muted": "Subtle fill behind AI-generated content and agent panels.",
   "ai-border": "Outline of AI-generated content and agent panels.",
@@ -138,8 +141,8 @@ export const darkTheme: SemanticMap = {
   "card-foreground": "neutral.150",
   popover: "neutral.950",
   "popover-foreground": "neutral.150",
-  primary: "plasma.400",
-  "primary-foreground": "plasma.975",
+  primary: "kairos.500",
+  "primary-foreground": "neutral.975", // ink on vermilion, in both themes
   secondary: "neutral.900",
   "secondary-foreground": "neutral.100",
   accent: "neutral.900",
@@ -154,42 +157,44 @@ export const darkTheme: SemanticMap = {
   "warning-foreground": "warning.975",
   info: "info.400",
   "info-foreground": "info.975",
-  ai: "signal.400",
-  "ai-foreground": "signal.975",
-  "ai-muted": "signal.975",
-  "ai-border": "signal.800",
+  "moment-muted": "kairos.975",
+  "moment-border": "kairos.500",
+  ai: "chronos.300",
+  "ai-foreground": "chronos.975",
+  "ai-muted": "chronos.950",
+  "ai-border": "chronos.800",
   border: "neutral.900",
   input: "neutral.600",
-  ring: "plasma.400",
-  "chart-1": "plasma.400",
-  "chart-2": "signal.400",
+  ring: "kairos.500",
+  "chart-1": "kairos.500",
+  "chart-2": "chronos.400",
   "chart-3": "success.400",
   "chart-4": "warning.400",
-  "chart-5": "danger.400",
+  "chart-5": "info.400",
   sidebar: "neutral.975",
   "sidebar-foreground": "neutral.150",
-  "sidebar-primary": "plasma.400",
-  "sidebar-primary-foreground": "plasma.975",
+  "sidebar-primary": "neutral.900",
+  "sidebar-primary-foreground": "neutral.50",
   "sidebar-accent": "neutral.900",
   "sidebar-accent-foreground": "neutral.100",
   "sidebar-border": "neutral.900",
-  "sidebar-ring": "plasma.400",
+  "sidebar-ring": "kairos.500",
 };
 
 export const lightTheme: SemanticMap = {
-  background: "neutral.25",
-  foreground: "neutral.950",
-  card: "white",
-  "card-foreground": "neutral.950",
-  popover: "white",
-  "popover-foreground": "neutral.950",
-  primary: "plasma.600",
-  "primary-foreground": "white",
-  secondary: "neutral.100",
+  background: "neutral.50", // bone
+  foreground: "neutral.975", // ink
+  card: "neutral.25",
+  "card-foreground": "neutral.975",
+  popover: "neutral.25",
+  "popover-foreground": "neutral.975",
+  primary: "kairos.500",
+  "primary-foreground": "neutral.975",
+  secondary: "neutral.150",
   "secondary-foreground": "neutral.900",
-  accent: "neutral.100",
+  accent: "neutral.150",
   "accent-foreground": "neutral.900",
-  muted: "neutral.100",
+  muted: "neutral.150",
   "muted-foreground": "neutral.600",
   destructive: "danger.600",
   "destructive-foreground": "white",
@@ -199,26 +204,28 @@ export const lightTheme: SemanticMap = {
   "warning-foreground": "warning.975",
   info: "info.600",
   "info-foreground": "white",
-  ai: "signal.700",
+  "moment-muted": "kairos.25",
+  "moment-border": "kairos.500",
+  ai: "chronos.700",
   "ai-foreground": "white",
-  "ai-muted": "signal.25",
-  "ai-border": "signal.200",
-  border: "neutral.150",
+  "ai-muted": "chronos.50",
+  "ai-border": "chronos.200",
+  border: "neutral.200",
   input: "neutral.500",
-  ring: "plasma.600",
-  "chart-1": "plasma.500",
-  "chart-2": "signal.500",
+  ring: "kairos.600",
+  "chart-1": "kairos.500",
+  "chart-2": "chronos.500",
   "chart-3": "success.500",
   "chart-4": "warning.500",
-  "chart-5": "danger.500",
-  sidebar: "neutral.50",
-  "sidebar-foreground": "neutral.950",
-  "sidebar-primary": "plasma.600",
-  "sidebar-primary-foreground": "white",
-  "sidebar-accent": "neutral.100",
+  "chart-5": "info.500",
+  sidebar: "neutral.100",
+  "sidebar-foreground": "neutral.975",
+  "sidebar-primary": "neutral.200",
+  "sidebar-primary-foreground": "neutral.975",
+  "sidebar-accent": "neutral.150",
   "sidebar-accent-foreground": "neutral.900",
-  "sidebar-border": "neutral.150",
-  "sidebar-ring": "plasma.600",
+  "sidebar-border": "neutral.200",
+  "sidebar-ring": "kairos.600",
 };
 
 export const themes: Record<ThemeName, SemanticMap> = { dark: darkTheme, light: lightTheme };
@@ -267,6 +274,8 @@ export const contrastRules: readonly ContrastRule[] = [
   text("ai", "background"),
   text("ai", "ai-muted"),
   text("foreground", "ai-muted"),
+  text("foreground", "moment-muted"),
+  ui("moment-border", "moment-muted"),
   text("sidebar-foreground", "sidebar"),
   text("sidebar-primary-foreground", "sidebar-primary"),
   text("sidebar-accent-foreground", "sidebar-accent"),

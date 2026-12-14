@@ -8,10 +8,17 @@ import { compileSpring, springs, type SpringName } from "./spring.ts";
 /* Typography                                                                  */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Three voices (see docs/VISION.md):
+ *   sans  — the interface. Schibsted Grotesk.
+ *   mono  — the machine: logs, timecodes, tool calls. Martian Mono.
+ *   serif — the human moment and editorial statements. Newsreader. Use sparingly.
+ * Consumers load the faces (e.g. with next/font) and set the --font-kairos-* variables.
+ */
 export const fontFamilies = {
-  sans: ["var(--font-geist-sans)", "Geist", "ui-sans-serif", "system-ui", "sans-serif"],
-  mono: ["var(--font-geist-mono)", "Geist Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
-  display: ["var(--font-display)", "var(--font-geist-sans)", "Geist", "ui-sans-serif", "system-ui", "sans-serif"],
+  sans: ["var(--font-kairos-sans)", "Schibsted Grotesk", "ui-sans-serif", "system-ui", "sans-serif"],
+  mono: ["var(--font-kairos-mono)", "Martian Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+  serif: ["var(--font-kairos-serif)", "Newsreader", "ui-serif", "Georgia", "serif"],
 } as const;
 
 export interface TypeStyle {
@@ -27,8 +34,9 @@ export interface TypeStyle {
 
 /** Semantic type scale. Use `text-heading-1` etc. Tailwind's own `text-sm…9xl` stay available. */
 export const typeScale = {
-  display: { family: "display", size: 3.5, lineHeight: 1.05, weight: 600, tracking: -0.03, description: "Hero headlines. One per page." },
-  "heading-1": { family: "display", size: 2.25, lineHeight: 1.15, weight: 600, tracking: -0.025, description: "Page titles." },
+  display: { family: "serif", size: 4, lineHeight: 1, weight: 400, tracking: -0.025, description: "Editorial headlines in the human voice. One per page." },
+  statement: { family: "serif", size: 1.625, lineHeight: 1.3, weight: 400, tracking: -0.01, description: "The question at a moment of decision; pull quotes." },
+  "heading-1": { family: "sans", size: 2.25, lineHeight: 1.1, weight: 600, tracking: -0.03, description: "Page titles." },
   "heading-2": { family: "sans", size: 1.75, lineHeight: 1.2, weight: 600, tracking: -0.02, description: "Section titles." },
   "heading-3": { family: "sans", size: 1.375, lineHeight: 1.3, weight: 600, tracking: -0.015, description: "Sub-section and card titles." },
   "heading-4": { family: "sans", size: 1.125, lineHeight: 1.4, weight: 600, tracking: -0.01, description: "Small group titles." },
@@ -37,15 +45,16 @@ export const typeScale = {
   "body-sm": { family: "sans", size: 0.875, lineHeight: 1.5, weight: 400, tracking: 0, description: "Dense UI text: tables, forms, menus." },
   label: { family: "sans", size: 0.875, lineHeight: 1.25, weight: 500, tracking: 0, description: "Form labels and buttons." },
   caption: { family: "sans", size: 0.75, lineHeight: 1.4, weight: 500, tracking: 0.01, description: "Metadata, timestamps, helper text." },
-  overline: { family: "mono", size: 0.6875, lineHeight: 1.3, weight: 500, tracking: 0.12, description: "Uppercase eyebrow labels and system tags." },
-  code: { family: "mono", size: 0.875, lineHeight: 1.6, weight: 400, tracking: 0, description: "Inline code, code blocks, tool-call payloads." },
+  overline: { family: "mono", size: 0.6875, lineHeight: 1.3, weight: 400, tracking: 0.04, description: "Uppercase machine labels: section markers, system tags, timecodes." },
+  code: { family: "mono", size: 0.8125, lineHeight: 1.65, weight: 400, tracking: 0, description: "Inline code, code blocks, logs, tool-call payloads." },
 } as const satisfies Record<string, TypeStyle>;
 
 /* -------------------------------------------------------------------------- */
 /* Shape, elevation, blur, layers                                              */
 /* -------------------------------------------------------------------------- */
 
-export const baseRadius = 0.625;
+/** Small radii: precision instruments and printed matter, not bubbles. */
+export const baseRadius = 0.375;
 
 export function createRadius(base = baseRadius) {
   const r = (m: number) => +(base * m).toFixed(4);
@@ -121,8 +130,8 @@ export type Density = keyof typeof density;
 
 export const intensity = {
   calm: { glow: 0, ambient: "paused", glassAlpha: 1, glassBlur: 0, description: "Production-sober: no glow, no ambient motion, opaque surfaces." },
-  subtle: { glow: 0.5, ambient: "paused", glassAlpha: 0.9, glassBlur: 12, description: "Default. Meaningful motion and soft glow; ambient effects only where opted in." },
-  expressive: { glow: 1, ambient: "running", glassAlpha: 0.76, glassBlur: 20, description: "Marketing and showcase surfaces: full glow, glass and ambient motion." },
+  subtle: { glow: 0, ambient: "paused", glassAlpha: 1, glassBlur: 0, description: "Default. All meaningful motion; no glow, no glass, no ambient loops." },
+  expressive: { glow: 0.7, ambient: "running", glassAlpha: 0.76, glassBlur: 20, description: "Marketing and showcase surfaces: full glow, glass and ambient motion." },
 } as const;
 export type Intensity = keyof typeof intensity;
 
