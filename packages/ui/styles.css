@@ -1,0 +1,10 @@
+/*
+ * @kairos-ds/ui styles.
+ * Import once, after Tailwind:
+ *   @import "tailwindcss";
+ *   @import "@kairos-ds/ui/styles.css";
+ */
+@import "@kairos-ds/tokens/theme.css";
+
+/* Let Tailwind see the classes used inside the compiled components. */
+@source "./dist";
