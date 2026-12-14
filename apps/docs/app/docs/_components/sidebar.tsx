@@ -31,6 +31,8 @@ export function Sidebar() {
 
   return (
     <nav ref={ref} aria-label="Documentation" className="grid gap-6 p-1 text-body-sm">
+      {/* stays in view while the long list scrolls: under the site header on phones, at the top of the sidebar on desktop */}
+      <div data-slot="docs-filter" className="sticky top-16 z-10 -mx-1 -mt-2 bg-background px-1 pt-2 pb-3 lg:top-0 lg:-mt-1 lg:pt-8">
       <div className="relative">
         <label htmlFor={filterId} className="sr-only">Filter pages</label>
         <svg viewBox="0 0 16 16" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
@@ -46,6 +48,7 @@ export function Sidebar() {
           autoComplete="off"
           className="h-9 w-full rounded-full border border-input bg-background pr-3 pl-9 text-body-sm shadow-xs outline-none placeholder:text-muted-foreground focus-ring"
         />
+      </div>
       </div>
       {matches ? (
         <div>
