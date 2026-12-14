@@ -26,7 +26,16 @@ for (const file of metaFiles) {
 const libItems = [
   { name: "utils", file: "lib/cn.ts", target: "lib/utils.ts", dependencies: ["clsx", "tailwind-merge"] },
   { name: "slot", file: "lib/slot.tsx", target: "lib/slot.tsx", dependencies: ["radix-ui"] },
+  { name: "icons", file: "lib/icons.tsx", target: "lib/icons.tsx", dependencies: [] },
+  { name: "surface", file: "lib/surface.ts", target: "lib/surface.ts", dependencies: [] },
 ];
+
+const known = new Set([...libItems.map((l) => l.name), ...components.map((c) => c.slug)]);
+for (const meta of components) {
+  for (const dep of meta.registryDependencies) {
+    if (!known.has(dep)) throw new Error(`${meta.slug}: unknown registry dependency "${dep}"`);
+  }
+}
 
 const manifest = {
   $schema: "https://kairos.miquelgomis.es/schema/manifest.json",

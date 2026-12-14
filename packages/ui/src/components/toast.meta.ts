@@ -1,0 +1,42 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Toast",
+  slug: "toast",
+  kind: "core",
+  summary: "A brief, non-blocking message about something that just happened.",
+  use: ["Confirming a background result: saved, copied, run finished"],
+  avoid: [
+    "Anything the user must act on: use Approval or Dialog",
+    "Errors in a form: put them on the field",
+    "Long-running progress: show it where the work is",
+  ],
+  parts: [
+    { name: "Toaster", slot: "toast-viewport", description: "The stack. Mount once." },
+    { name: "toast()", slot: "toast", description: "Imperative call that shows one toast." },
+    { name: "ToastTitle", slot: "toast-title", description: "The message." },
+    { name: "ToastDescription", slot: "toast-description", description: "Detail line." },
+    { name: "ToastAction", slot: "toast-action", description: "One optional action." },
+    { name: "ToastClose", slot: "toast-close", description: "Dismiss button." },
+  ],
+  variants: [{ name: "tone", values: ["neutral", "success", "danger", "ai"], default: "neutral" }],
+  props: [
+    { name: "duration", type: "number", default: "5000", description: "ms before closing; pauses on hover and focus." },
+    { name: "action", type: "{ label, altText, onClick }", description: "One action; altText describes the alternative path." },
+    { name: "priority", type: "\"foreground\" | \"background\"", default: "\"background\"", description: "Assertive or polite announcement." },
+  ],
+  states: ["data-state=open|closed", "data-swipe", "data-tone"],
+  tokens: ["popover", "popover-foreground", "border", "success", "destructive", "ai", "muted-foreground", "shadow-lg"],
+  motion: ["enter-toast", "exit-toast"],
+  accessibility: {
+    role: "status",
+    keyboard: [
+      { keys: "F8", action: "Moves focus to the toast stack" },
+      { keys: "Escape", action: "Dismisses the focused toast" },
+    ],
+    notes: ["Timers pause while hovered or focused.", "Never put the only path to an action inside a toast."],
+  },
+  registryDependencies: ["utils", "icons"],
+  dependencies: ["radix-ui"],
+  example: `toast("Copied", { description: "npx kairos init" })`,
+});

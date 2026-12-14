@@ -71,14 +71,15 @@ const animations: Record<string, { keyframes: string; token: MotionName; tail: s
   "glow-pulse": { keyframes: "kairos-glow-pulse", token: "ambient", tail: "infinite var(--kairos-ambient)", group: "ambient" },
 };
 
-const KEYFRAMES = String.raw`@keyframes kairos-enter {
-  from { opacity: 0; translate: var(--kairos-enter-x) var(--kairos-enter-y); scale: var(--kairos-enter-scale); filter: blur(var(--kairos-enter-blur)); }
+const KEYFRAMES = String.raw`/* Overlays set --kairos-from-x / --kairos-from-y (-1, 0, 1) so they enter from the side of their anchor. */
+@keyframes kairos-enter {
+  from { opacity: 0; translate: calc(var(--kairos-enter-x) + var(--kairos-enter-y) * var(--kairos-from-x, 0)) calc(var(--kairos-enter-y) * var(--kairos-from-y, 1)); scale: var(--kairos-enter-scale); filter: blur(var(--kairos-enter-blur)); }
 }
 @keyframes kairos-enter-up {
   from { opacity: 0; translate: 0 calc(var(--kairos-enter-y) * 4); scale: var(--kairos-enter-scale); }
 }
 @keyframes kairos-exit {
-  to { opacity: 0; translate: var(--kairos-enter-x) var(--kairos-enter-y); scale: var(--kairos-enter-scale); }
+  to { opacity: 0; translate: calc(var(--kairos-enter-x) + var(--kairos-enter-y) * var(--kairos-from-x, 0)) calc(var(--kairos-enter-y) * var(--kairos-from-y, 1)); scale: var(--kairos-enter-scale); }
 }
 @keyframes kairos-rise { from { opacity: 0; translate: 0 calc(var(--kairos-enter-y) * 3); } }
 @keyframes kairos-fade-in { from { opacity: 0; } }
