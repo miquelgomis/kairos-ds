@@ -32,6 +32,8 @@ const aliases: Record<string, string[]> = {
   sidepanel: ["sheet"],
   offcanvas: ["sheet"],
   hamburger: ["mobile nav", "navbar", "menu"],
+  konami: ["secret code", "easter egg"],
+  "cheat code": ["secret code", "easter egg"],
   burger: ["mobile nav", "menu"],
   navbar: ["header", "nav", "navigation"],
   topbar: ["header", "navbar"],

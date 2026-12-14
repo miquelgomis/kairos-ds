@@ -61,3 +61,4 @@ export * from "./areas/directory.ts";
 export * from "./areas/emoji.ts";
 export * from "./areas/geo-trust.ts";
 export * from "./areas/forms-admin.ts";
+export * from "./areas/easter-egg.ts";

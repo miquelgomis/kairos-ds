@@ -90,10 +90,73 @@ function matchesCombo(event: KeyboardEvent, combo: string): boolean {
   return metaOk && ctrlOk && event.altKey === want.alt && shiftOk && (pressed === key || (key === "space" && pressed === " ") || (key === "esc" && pressed === "escape"));
 }
 
-function typingInto(target: EventTarget | null): boolean {
+/** True when a key press lands in a text field, select or contenteditable, where plain keys are typing. */
+export function isTypingTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
-  if (!el) return false;
+  if (!el || typeof el.tagName !== "string") return false;
   return el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName);
+}
+
+/** True for a press of a modifier key on its own (Shift, Control, Alt, Meta…). */
+export function isModifierKey(key: string): boolean {
+  return ["shift", "control", "alt", "meta", "altgraph", "capslock", "fn", "os"].includes(key.toLowerCase());
+}
+
+export interface SequenceMatcher<I> {
+  /** Steps matched so far, 0 to the sequence length. */
+  readonly progress: number;
+  /**
+   * Feed one input (a key event, a key name, a swipe…). On a match progress
+   * restarts at 0 and `matched` is true. A wrong input does not always start
+   * over: ↑ ↑ ↑ still counts as the first two steps of ↑ ↑ ↓.
+   */
+  push(input: I, at?: number): { progress: number; matched: boolean };
+  reset(): void;
+}
+
+/**
+ * A sequence matcher with no DOM: steps of any type, an equality test, and a
+ * timeout between inputs (0 for none). On a wrong input it keeps the longest
+ * tail of what was typed that is still a start of the sequence.
+ */
+export function createSequenceMatcher<S, I>(
+  steps: readonly S[],
+  matches: (input: I, step: S) => boolean,
+  { timeout = 1000 }: { timeout?: number } = {},
+): SequenceMatcher<I> {
+  let buffer: I[] = [];
+  let last = -Infinity;
+  const longestStart = () => {
+    for (let k = Math.min(buffer.length, steps.length); k > 0; k--) {
+      const offset = buffer.length - k;
+      let ok = true;
+      for (let j = 0; j < k && ok; j++) ok = matches(buffer[offset + j]!, steps[j]!);
+      if (ok) return k;
+    }
+    return 0;
+  };
+  return {
+    get progress() {
+      return buffer.length;
+    },
+    push(input, at = Date.now()) {
+      if (timeout > 0 && at - last > timeout) buffer = [];
+      last = at;
+      buffer.push(input);
+      const progress = longestStart();
+      if (steps.length > 0 && progress === steps.length) {
+        buffer = [];
+        return { progress, matched: true };
+      }
+      // Only the tail that still starts the sequence matters from here on.
+      buffer = progress ? buffer.slice(-progress) : [];
+      return { progress, matched: false };
+    },
+    reset() {
+      buffer = [];
+      last = -Infinity;
+    },
+  };
 }
 
 /**
@@ -106,31 +169,19 @@ export function useHotkey(keys: string, handler: (event: KeyboardEvent) => void,
   React.useEffect(() => {
     if (!enabled) return;
     const steps = keys.trim().toLowerCase().split(/\s+/);
-    let position = 0;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const matcher = createSequenceMatcher<string, KeyboardEvent>(steps, matchesCombo, { timeout: 1000 });
     const onKey = (event: KeyboardEvent) => {
-      const step = steps[position]!;
+      if (isModifierKey(event.key)) return;
+      const step = steps[matcher.progress]!;
       const hasModifier = /(mod|ctrl|alt|meta)\+/.test(step);
-      if (!hasModifier && typingInto(event.target)) return;
-      if (matchesCombo(event, step)) {
-        if (position === steps.length - 1) {
-          position = 0;
-          event.preventDefault();
-          handlerRef.current(event);
-        } else {
-          position++;
-          clearTimeout(timer);
-          timer = setTimeout(() => (position = 0), 1000);
-        }
-      } else if (!["shift", "control", "alt", "meta"].includes(event.key.toLowerCase())) {
-        position = matchesCombo(event, steps[0]!) && steps.length > 1 ? 1 : 0;
+      if (!hasModifier && isTypingTarget(event.target)) return;
+      if (matcher.push(event).matched) {
+        event.preventDefault();
+        handlerRef.current(event);
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      clearTimeout(timer);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [keys, enabled]);
 }
 

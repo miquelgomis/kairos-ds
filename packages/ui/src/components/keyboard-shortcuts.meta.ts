@@ -25,6 +25,8 @@ export default defineMeta({
     { name: "searchable", type: "boolean", default: "more than 8 shortcuts", description: "" },
     { name: "useHotkey(keys, handler, { enabled })", type: "hook", description: "Ignores plain keys while typing in a field." },
     { name: "keyLabel(key)", type: "function", description: "Display and spoken names." },
+    { name: "createSequenceMatcher(steps, matches, { timeout })", type: "function", description: "The DOM-free sequence matcher behind useHotkey and useKeySequence. A wrong input keeps the longest tail that still starts the sequence (g g i still matches \"g i\")." },
+    { name: "isTypingTarget(target) / isModifierKey(key)", type: "function", description: "Helpers for your own key handlers." },
   ],
   states: ["data-state"],
   tokens: ["popover", "border", "foreground", "muted-foreground", "input"],

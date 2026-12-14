@@ -29,6 +29,7 @@ import { demos as directory } from "./directory";
 import { demos as geo_trust } from "./geo-trust";
 import { demos as emoji } from "./emoji";
 import { demos as forms_admin } from "./forms-admin";
+import { demos as easter_egg } from "./easter-egg";
 
 /** slug → demo. `timed` demos play out over a few seconds and get a Replay control. */
 export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
@@ -87,6 +88,7 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   ...geo_trust,
   ...emoji,
   ...forms_admin,
+  ...easter_egg,
 };
 
 /**
