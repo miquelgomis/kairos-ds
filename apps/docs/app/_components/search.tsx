@@ -3,23 +3,8 @@
 import { Dialog, DialogContent, DialogTitle, Kbd, KbdGroup, cn } from "@kairos-ds/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
-import { allPages, nav } from "../../lib/docs";
-
-const sectionOf = new Map(nav.flatMap((s) => s.items.map((i) => [i.href, s.title] as const)));
-
-function score(query: string, title: string, summary: string): number {
-  const q = query.toLowerCase().trim();
-  if (!q) return 1;
-  const t = title.toLowerCase();
-  if (t === q) return 100;
-  if (t.startsWith(q)) return 50;
-  if (t.includes(q)) return 30;
-  if (summary.toLowerCase().includes(q)) return 10;
-  // loose subsequence match on the title: "drm" finds DropdownMenu
-  let i = 0;
-  for (const ch of t) if (ch === q[i]) i++;
-  return i === q.length ? 5 : 0;
-}
+import { allPages } from "../../lib/docs";
+import { searchDocs } from "../../lib/search";
 
 /** ⌘K / Ctrl+K page search. A combobox inside a dialog. */
 export function Search() {
@@ -46,12 +31,7 @@ export function Search() {
   }, [open]);
 
   const results = useMemo(
-    () =>
-      allPages
-        .map((p) => ({ ...p, score: score(query, p.title, p.summary) }))
-        .filter((p) => p.score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 12),
+    () => (query.trim() ? searchDocs(query, 40) : allPages.slice(0, 12).map((p) => ({ ...p, section: "Start here" }))),
     [query],
   );
 
@@ -66,9 +46,11 @@ export function Search() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex h-8 items-center gap-3 rounded-md border border-border pr-1.5 pl-3 text-body-sm text-muted-foreground transition-colors motion-hover hover:border-input hover:text-foreground"
+        aria-label="Search the docs"
+        className="flex h-9 items-center gap-3 rounded-full border border-border pr-2 pl-3.5 text-body-sm text-muted-foreground transition-colors motion-hover focus-ring hover:border-foreground hover:text-foreground"
       >
-        <span>Search</span>
+        <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        <span className="max-sm:sr-only">Search</span>
         <KbdGroup className="max-sm:hidden" aria-hidden="true">
           <Kbd>⌘</Kbd>
           <Kbd>K</Kbd>
@@ -91,7 +73,7 @@ export function Search() {
             aria-autocomplete="list"
             aria-activedescendant={results[active] ? `${listId}-${active}` : undefined}
             aria-label="Search pages"
-            placeholder="Search components, foundations, guides…"
+            placeholder="Search 250+ components and guides…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -109,8 +91,9 @@ export function Search() {
                 go(results[active].href);
               }
             }}
-            className="h-14 w-full border-b border-border bg-transparent px-5 text-body outline-none placeholder:text-muted-foreground"
+            className="h-16 w-full border-b border-border bg-transparent px-6 font-display text-heading-4 outline-none placeholder:font-sans placeholder:text-body placeholder:text-muted-foreground"
           />
+          <p className="sr-only" aria-live="polite">{query.trim() ? `${results.length} results` : ""}</p>
           <ul id={listId} role="listbox" aria-label="Pages" className="max-h-[50vh] overflow-y-auto p-2">
             {results.length === 0 ? (
               <li className="px-3 py-6 text-center text-body-sm text-muted-foreground">Nothing matches “{query}”.</li>
@@ -124,18 +107,18 @@ export function Search() {
                   onPointerMove={() => setActive(i)}
                   onClick={() => go(r.href)}
                   className={cn(
-                    "grid cursor-pointer grid-cols-[1fr_auto] gap-x-4 rounded-md px-3 py-2",
-                    i === active && "bg-accent text-accent-foreground",
+                    "grid cursor-pointer grid-cols-[1fr_auto] gap-x-4 rounded-xl px-3 py-2.5",
+                    i === active && "bg-highlight text-highlight-foreground [&_.text-muted-foreground]:text-highlight-foreground/75",
                   )}
                 >
                   <span className="text-label">{r.title}</span>
-                  <span className="font-mono text-overline uppercase text-muted-foreground">{sectionOf.get(r.href)}</span>
+                  <span className="text-caption text-muted-foreground">{r.section}</span>
                   <span className="col-span-2 truncate text-body-sm text-muted-foreground">{r.summary}</span>
                 </li>
               ))
             )}
           </ul>
-          <p className="flex gap-4 border-t border-border px-5 py-2.5 font-mono text-overline text-muted-foreground" aria-hidden="true">
+          <p className="flex gap-4 border-t border-border px-6 py-3 text-caption text-muted-foreground" aria-hidden="true">
             <span><Kbd>↑</Kbd> <Kbd>↓</Kbd> move</span>
             <span><Kbd>↵</Kbd> open</span>
             <span><Kbd>esc</Kbd> close</span>

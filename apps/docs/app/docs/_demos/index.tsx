@@ -12,6 +12,9 @@ import { demos as execution_trust } from "./execution-trust";
 import { demos as layout_type } from "./layout-type";
 import { demos as commerce } from "./commerce";
 import { demos as site_kit } from "./site-kit";
+import { demos as dnd_files } from "./dnd-files";
+import { demos as carousels } from "./carousels";
+import { demos as integrations } from "./integrations";
 
 /** slug → demo. `timed` demos play out over a few seconds and get a Replay control. */
 export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
@@ -53,6 +56,9 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   ...layout_type,
   ...commerce,
   ...site_kit,
+  ...dnd_files,
+  ...carousels,
+  ...integrations,
 };
 
 /**

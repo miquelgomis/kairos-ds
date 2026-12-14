@@ -31,12 +31,12 @@ export default function ForAgents() {
           caption="Machine-readable resources"
           head={["Resource", "What it is"]}
           rows={[
-            [<Link key="l" className="underline underline-offset-4" href="/llms.txt">/llms.txt</Link>, "Index of every page and component, with a one-line summary and the rules for generated UI."],
-            [<Link key="l" className="underline underline-offset-4" href="/llms-full.txt">/llms-full.txt</Link>, "The complete component reference in one Markdown file."],
+            [<Link key="l" className="link-fill text-foreground" href="/llms.txt">/llms.txt</Link>, "Index of every page and component, with a one-line summary and the rules for generated UI."],
+            [<Link key="l" className="link-fill text-foreground" href="/llms-full.txt">/llms-full.txt</Link>, "The complete component reference in one Markdown file."],
             [<Code key="c">/docs/components/&lt;name&gt;.md</Code>, "Each component page as Markdown: when to use it, anatomy, props, keyboard, tokens."],
-            [<Link key="l" className="underline underline-offset-4" href="/kairos.manifest.json">/kairos.manifest.json</Link>, "Structured metadata for every component: parts, variants, states, tokens, accessibility."],
-            [<Link key="l" className="underline underline-offset-4" href="/r/index.json">/r/index.json</Link>, "A shadcn-compatible registry. Each item carries its source, dependencies and helpers."],
-            [<Link key="l" className="underline underline-offset-4" href="/docs/foundations/tokens">Design tokens</Link>, "DTCG 2025.10 JSON with CSS variable names, Tailwind utilities and Figma scopes."],
+            [<Link key="l" className="link-fill text-foreground" href="/kairos.manifest.json">/kairos.manifest.json</Link>, "Structured metadata for every component: parts, variants, states, tokens, accessibility."],
+            [<Link key="l" className="link-fill text-foreground" href="/r/index.json">/r/index.json</Link>, "A shadcn-compatible registry. Each item carries its source, dependencies and helpers."],
+            [<Link key="l" className="link-fill text-foreground" href="/docs/foundations/tokens">Design tokens</Link>, "DTCG 2025.10 JSON with CSS variable names, Tailwind utilities and Figma scopes."],
           ]}
         />
       </Section>

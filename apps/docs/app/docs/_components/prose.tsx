@@ -1,13 +1,38 @@
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@kairos-ds/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { allPages } from "../../../lib/docs";
+import { Shape, type Family } from "../../_components/parts";
 
-export function PageHeader({ overline, title, lead, children }: { overline: string; title: string; lead: ReactNode; children?: ReactNode }) {
+const tile: Record<Family, string> = { core: "bg-tile", agent: "bg-highlight", kits: "bg-sun" };
+
+/** Page title block. `overline` is a small sentence-case tag (a breadcrumb-like context), never uppercase. */
+export function PageHeader({
+  overline,
+  title,
+  lead,
+  family,
+  children,
+}: {
+  overline: string;
+  title: string;
+  lead: ReactNode;
+  /** Show the family tile (component pages). */
+  family?: Family;
+  children?: ReactNode;
+}) {
   return (
-    <header className="max-w-[46rem]">
-      <p className="font-mono text-overline uppercase text-muted-foreground">{overline}</p>
-      <h1 className="mt-3 text-heading-1 text-balance">{title}</h1>
-      <p className="mt-4 text-body-lg text-muted-foreground text-pretty">{lead}</p>
+    <header className="max-w-[48rem]">
+      <p className="text-body-sm text-muted-foreground">{overline}</p>
+      <div className="mt-4 flex items-center gap-4">
+        {family ? (
+          <span className={`grid size-14 shrink-0 place-items-center rounded-2xl ${tile[family]}`} aria-hidden="true">
+            <Shape kind={family} className="size-7" color={family === "core" ? "var(--highlight)" : "var(--highlight-foreground)"} />
+          </span>
+        ) : null}
+        <h1 className="font-display text-[clamp(2.5rem,5.5vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.045em] text-balance">{title}</h1>
+      </div>
+      <p className="mt-5 max-w-[60ch] text-body-lg text-pretty text-muted-foreground">{lead}</p>
       {children ? <div className="mt-6 flex flex-wrap items-center gap-2">{children}</div> : null}
     </header>
   );
@@ -15,21 +40,22 @@ export function PageHeader({ overline, title, lead, children }: { overline: stri
 
 export function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="mt-16 max-w-[46rem] scroll-mt-8">
-      <h2 id={id} className="text-heading-3">
-        <a href={`#${id}`} className="rounded-xs hover:underline hover:decoration-border hover:underline-offset-4">
+    <section aria-labelledby={id} className="mt-16 max-w-[48rem] scroll-mt-8">
+      <h2 id={id} className="font-display text-heading-2">
+        <a href={`#${id}`} className="rounded-md focus-ring hover:text-primary">
           {title}
         </a>
       </h2>
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 text-body text-muted-foreground [&_strong]:font-medium [&_strong]:text-foreground">{children}</div>
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 text-body text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground">{children}</div>
     </section>
   );
 }
 
+/** A docs table: rounded card, Kairos Table inside, sentence-case headers. */
 export function DataTable({ head, rows, caption, widths }: { head: string[]; rows: ReactNode[][]; caption?: string; widths?: string[] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className={`w-full min-w-[34rem] border-collapse text-left text-body-sm ${widths ? "table-fixed" : ""}`}>
+    <div className="overflow-x-auto rounded-2xl border border-border bg-card px-2">
+      <Table className={`min-w-[34rem] ${widths ? "table-fixed" : ""}`}>
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         {widths ? (
           <colgroup>
@@ -38,33 +64,40 @@ export function DataTable({ head, rows, caption, widths }: { head: string[]; row
             ))}
           </colgroup>
         ) : null}
-        <thead>
-          <tr className="border-b border-border">
+        <TableHeader>
+          <TableRow>
             {head.map((h) => (
-              <th key={h} scope="col" className="py-2 pr-6 font-mono text-overline font-normal uppercase text-muted-foreground">
-                {h}
-              </th>
+              <TableHead key={h} scope="col">{h}</TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {rows.map((row, i) => (
-            <tr key={i} className="border-b border-border align-baseline">
+            <TableRow key={i}>
               {row.map((cell, j) => (
-                <td key={j} className={`py-2.5 pr-6 ${j === 0 ? "text-foreground" : "text-muted-foreground"}`}>
+                <TableCell key={j} className={`align-top whitespace-normal ${j === 0 ? "text-foreground" : "text-muted-foreground"}`}>
                   {cell}
-                </td>
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
 
 export function Code({ children }: { children: ReactNode }) {
-  return <code className="rounded-xs bg-muted px-1 py-0.5 font-mono text-[0.8125em] text-foreground [overflow-wrap:anywhere]">{children}</code>;
+  return <code className="rounded-xs bg-muted px-1.5 py-0.5 font-mono text-[0.8125em] text-foreground [overflow-wrap:anywhere]">{children}</code>;
+}
+
+/** A value chip for props tables: pink for defaults. */
+export function Chip({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
+  return (
+    <code className={`inline-block rounded-md px-1.5 py-0.5 font-mono text-[0.75rem] ${strong ? "bg-highlight text-highlight-foreground" : "bg-muted text-foreground"}`}>
+      {children}
+    </code>
+  );
 }
 
 export function Pager({ href }: { href: string }) {
@@ -72,19 +105,19 @@ export function Pager({ href }: { href: string }) {
   const prev = index > 0 ? allPages[index - 1] : undefined;
   const next = index >= 0 && index < allPages.length - 1 ? allPages[index + 1] : undefined;
   return (
-    <nav aria-label="Pagination" className="mt-24 grid max-w-[46rem] grid-cols-2 gap-4 border-t border-border pt-6">
+    <nav aria-label="Pagination" className="mt-24 grid max-w-[48rem] grid-cols-2 gap-3">
       {prev ? (
-        <Link href={prev.href} className="group grid rounded-xs">
-          <span className="font-mono text-overline uppercase text-muted-foreground">Previous</span>
-          <span className="mt-1 text-body group-hover:underline group-hover:underline-offset-4">{prev.title}</span>
+        <Link href={prev.href} className="group grid rounded-2xl border border-border p-4 transition-[translate,box-shadow,border-color] motion-hover focus-ring hover:-translate-y-0.5 hover:border-foreground hover:shadow-md">
+          <span className="text-caption text-muted-foreground">Previous</span>
+          <span className="mt-1 font-display text-heading-4">{prev.title}</span>
         </Link>
       ) : (
         <span />
       )}
       {next ? (
-        <Link href={next.href} className="group grid justify-items-end rounded-xs text-right">
-          <span className="font-mono text-overline uppercase text-muted-foreground">Next</span>
-          <span className="mt-1 text-body group-hover:underline group-hover:underline-offset-4">{next.title}</span>
+        <Link href={next.href} className="group grid justify-items-end rounded-2xl border border-border p-4 text-right transition-[translate,box-shadow,border-color] motion-hover focus-ring hover:-translate-y-0.5 hover:border-foreground hover:shadow-md">
+          <span className="text-caption text-muted-foreground">Next</span>
+          <span className="mt-1 font-display text-heading-4">{next.title}</span>
         </Link>
       ) : null}
     </nav>

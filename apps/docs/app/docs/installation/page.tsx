@@ -7,13 +7,13 @@ export const metadata: Metadata = { title: "Installation", alternates: { canonic
 const css = `@import "tailwindcss";
 @import "@kairos-ds/ui/styles.css";`;
 
-const layout = `import { Martian_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
+const layout = `import { DM_Mono, Funnel_Display, Funnel_Sans } from "next/font/google";
 import { Toaster, TooltipProvider } from "@kairos-ds/ui";
 import "./globals.css";
 
-const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-kairos-sans" });
-const mono = Martian_Mono({ subsets: ["latin"], variable: "--font-kairos-mono", axes: ["wdth"] });
-const serif = Newsreader({ subsets: ["latin"], variable: "--font-kairos-serif", style: ["normal", "italic"] });
+const display = Funnel_Display({ subsets: ["latin"], variable: "--font-kairos-display" });
+const sans = Funnel_Sans({ subsets: ["latin"], variable: "--font-kairos-sans" });
+const mono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-kairos-mono" });
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       data-theme="dark"
       data-intensity="subtle"
-      className={\`\${sans.variable} \${mono.variable} \${serif.variable}\`}
+      className={\`\${display.variable} \${sans.variable} \${mono.variable}\`}
     >
       <body className="bg-background text-foreground font-sans antialiased">
         <TooltipProvider>{children}</TooltipProvider>
@@ -66,7 +66,7 @@ export default function Installation() {
           signal, mono), <Code>--neutral</Code> (tinted, warm, cool, pure), <Code>--density</Code> and <Code>--intensity</Code>.
           If your colours can&apos;t reach readable contrast it stops and tells you which pairs fail; <Code>--force</Code> writes
           them anyway. To try things before touching your code, use the{" "}
-          <a className="underline underline-offset-4" href="/docs/foundations/theming">theming lab</a>.
+          <a className="link-fill text-foreground" href="/docs/foundations/theming">theming lab</a>.
         </p>
       </Section>
 
@@ -78,8 +78,8 @@ export default function Installation() {
 
       <Section id="layout" title="Fonts and providers">
         <p>
-          Kairos speaks in three voices: a grotesk for the interface, a condensed mono for the machine, a serif for the
-          person. Load them with <Code>next/font</Code> under the variable names the tokens expect, and mount the tooltip
+          Kairos uses three faces from one family of ideas: Funnel Display for headings, Funnel Sans for the interface and
+          DM Mono for code and numbers. Load them with <Code>next/font</Code> under the variable names the tokens expect, and mount the tooltip
           provider and the toaster once.
         </p>
         <CodeBlock code={layout} label="Copy layout" />
@@ -88,9 +88,9 @@ export default function Installation() {
       <Section id="settings" title="Theme, intensity, motion">
         <p>Three attributes on <Code>&lt;html&gt;</Code>, or on any subtree, change the whole system at runtime:</p>
         <ul className="grid list-none gap-2">
-          <li className="border-l border-border pl-3"><Code>data-theme</Code>: <Code>dark</Code>, <Code>light</Code> or <Code>system</Code>.</li>
-          <li className="border-l border-border pl-3"><Code>data-intensity</Code>: <Code>calm</Code>, <Code>subtle</Code> or <Code>expressive</Code>. Glow, glass and ambient motion only appear at expressive.</li>
-          <li className="border-l border-border pl-3"><Code>data-motion</Code>: <Code>full</Code>, <Code>reduced</Code> or <Code>off</Code>. Without it, Kairos follows <Code>prefers-reduced-motion</Code>.</li>
+          <li className="rounded-xl bg-muted px-4 py-3"><Code>data-theme</Code>: <Code>dark</Code>, <Code>light</Code> or <Code>system</Code>.</li>
+          <li className="rounded-xl bg-muted px-4 py-3"><Code>data-intensity</Code>: <Code>calm</Code>, <Code>subtle</Code> or <Code>expressive</Code>. Expressive adds wider, bouncier choreography; components never depend on it.</li>
+          <li className="rounded-xl bg-muted px-4 py-3"><Code>data-motion</Code>: <Code>full</Code>, <Code>reduced</Code> or <Code>off</Code>. Without it, Kairos follows <Code>prefers-reduced-motion</Code>.</li>
         </ul>
       </Section>
 

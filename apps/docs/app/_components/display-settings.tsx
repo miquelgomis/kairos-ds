@@ -47,12 +47,12 @@ export function DisplaySettings({ compact = false }: { compact?: boolean }) {
     <div className="grid gap-3">
       {(Object.keys(groups) as Key[]).map((key) => (
         <fieldset key={key} className={compact ? "grid gap-1.5" : "grid grid-cols-[5.5rem_auto] items-center gap-3"}>
-          <legend className={`${compact ? "mb-1.5 " : "float-left "}font-mono text-overline uppercase text-muted-foreground`}>{groups[key].label}</legend>
-          <div className={compact ? "-ml-2 flex flex-wrap gap-0.5" : "flex flex-wrap gap-1"}>
+          <legend className={`${compact ? "mb-1.5 " : "float-left "}text-caption font-semibold text-muted-foreground`}>{groups[key].label}</legend>
+          <div className={compact ? "-ml-1 flex flex-wrap gap-1" : "flex flex-wrap gap-1"}>
             {groups[key].options.map((option) => (
               <label
                 key={option}
-                className="cursor-pointer rounded-xs border border-transparent px-2 py-1 font-mono text-caption text-muted-foreground transition-colors motion-hover hover:text-foreground has-checked:border-input has-checked:text-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+                className="cursor-pointer rounded-full px-2.5 py-1 text-caption font-medium text-muted-foreground transition-colors motion-hover hover:bg-accent hover:text-foreground has-checked:bg-highlight has-checked:text-highlight-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
               >
                 <input
                   type="radio"
@@ -62,7 +62,7 @@ export function DisplaySettings({ compact = false }: { compact?: boolean }) {
                   onChange={() => update(key, option as Settings[typeof key])}
                   className="sr-only"
                 />
-                {option}
+                {option[0]!.toUpperCase() + option.slice(1)}
               </label>
             ))}
           </div>

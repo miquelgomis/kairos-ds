@@ -20,13 +20,14 @@ const palettes = createPalettes();
 const contrast = checkContrast(palettes);
 
 const paletteRole: Record<(typeof paletteNames)[number], string> = {
-  kairos: "The decision. Primary actions and the moment a person is needed.",
-  chronos: "The agent. Activity, provenance, citations.",
-  neutral: "Ink and bone. Text, surfaces, borders.",
+  kairos: "Pink. What a person does: the primary action, selection, focus, the decision.",
+  chronos: "Green. The agent: activity, provenance, citations.",
+  neutral: "Pine. Text, surfaces and borders, tinted green all the way down.",
   danger: "Destructive actions and errors.",
   success: "Completed and passing.",
   warning: "Attention without urgency.",
   info: "Neutral notices.",
+  sun: "Yellow. Illustration and the odd highlight, never a control.",
 };
 
 export default function ColorPage() {
@@ -36,14 +37,20 @@ export default function ColorPage() {
       <PageHeader
         overline="Foundations"
         title="Colour"
-        lead="Seven palettes generated in OKLCH from a hue and a chroma each, mapped to semantic roles for dark and light. Components only ever use the roles."
+        lead="Eight palettes generated in OKLCH from a hue and a chroma each, mapped to semantic roles for dark and light. Components only ever use the roles."
       />
 
       <Section id="budget" title="Colour as a budget">
         <p>
-          Vermilion, the <strong>kairos</strong> palette, is reserved for the moment a person must act: the primary button,
-          the focus ring, the edge of an Approval. Agent activity uses the desaturated steel of <strong>chronos</strong>.
-          Everything else is warm neutral. If a screen has two vermilion things on it, one of them is wrong.
+          Kairos is <strong>Pine &amp; Pink</strong>. Pine, the tinted <strong>neutral</strong> palette, carries every surface,
+          text colour and border. Pink, the <strong>kairos</strong> palette, marks what a person does: the primary button, a
+          checked box, the focus ring, the Approval an agent waits on. Agent activity is the quieter green of{" "}
+          <strong>chronos</strong>. A little <strong>sun</strong> yellow lives in drawings and highlights, never in controls.
+        </p>
+        <p>
+          In dark, the primary is bubblegum with pine text. In light it deepens to raspberry with white text, because
+          bubblegum on a pale page fails the 3:1 control contrast; bubblegum stays available everywhere as{" "}
+          <Code>highlight</Code>, for marks that are not controls.
         </p>
       </Section>
 
@@ -56,10 +63,10 @@ export default function ColorPage() {
           {paletteNames.map((name) => (
             <figure key={name} className="grid gap-2">
               <figcaption className="flex items-baseline justify-between gap-4">
-                <span className="font-mono text-overline uppercase text-foreground">{name}</span>
+                <span className="font-display text-heading-4 text-foreground">{name}</span>
                 <span className="text-body-sm">{paletteRole[name]}</span>
               </figcaption>
-              <ol className="grid grid-cols-14 overflow-hidden rounded-md border border-border" aria-label={`${name} palette`}>
+              <ol className="grid grid-cols-14 overflow-hidden rounded-xl border border-border" aria-label={`${name} palette`}>
                 {STEPS.map((step) => (
                   <li
                     key={step}
@@ -73,7 +80,7 @@ export default function ColorPage() {
               </ol>
             </figure>
           ))}
-          <ol aria-hidden="true" className="grid grid-cols-14 font-mono text-overline text-muted-foreground">
+          <ol aria-hidden="true" className="grid grid-cols-14 font-mono text-caption text-muted-foreground">
             {STEPS.map((s) => (
               <li key={s} className="text-center">{s}</li>
             ))}
@@ -84,10 +91,11 @@ export default function ColorPage() {
       <Section id="roles" title="Semantic roles">
         <p>
           The names are a superset of shadcn/ui&apos;s, so existing components keep working, plus roles for agents
-          (<Code>ai</Code>) and for the decision moment (<Code>moment-*</Code>). Use them as Tailwind utilities:{" "}
+          (<Code>ai</Code>), the decision moment (<Code>moment-*</Code>) and the brand marks (<Code>highlight</Code>,{" "}
+          <Code>sun</Code>, <Code>ink</Code>). Use them as Tailwind utilities:{" "}
           <Code>bg-primary</Code>, <Code>text-muted-foreground</Code>, <Code>border-ai-border</Code>.
         </p>
-        {(["base", "action", "status", "moment", "ai", "control"] as const).map((group) => (
+        {(["base", "action", "status", "moment", "brand", "ai", "control"] as const).map((group) => (
           <DataTable
             key={group}
             caption={`${group} roles`}
@@ -111,7 +119,7 @@ export default function ColorPage() {
         </p>
         <p>
           Today: <strong>{contrast.length} pairs checked, {failing} failing.</strong> The full report is published as{" "}
-          <a className="text-foreground underline underline-offset-4" href="/tokens/contrast-report.json">contrast-report.json</a>.
+          <a className="link-fill text-foreground" href="/tokens/contrast-report.json">contrast-report.json</a>.
         </p>
         <DataTable
           caption="Contrast of key pairs"
@@ -137,8 +145,8 @@ export default function ColorPage() {
 function Swatch({ color, label }: { color: string; label: string }) {
   return (
     <span className="flex items-center gap-2">
-      <span aria-hidden="true" className="size-4 shrink-0 rounded-xs border border-border" style={{ background: color }} />
-      <span className="font-mono text-overline">{label}</span>
+      <span aria-hidden="true" className="size-4 shrink-0 rounded-full border border-border" style={{ background: color }} />
+      <span className="font-mono text-caption">{label}</span>
     </span>
   );
 }

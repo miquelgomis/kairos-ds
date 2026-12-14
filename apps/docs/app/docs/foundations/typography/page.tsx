@@ -16,14 +16,15 @@ const sample: Record<string, string> = {
   "body-sm": "3 files changed · 42 additions · 17 deletions",
   label: "Repository",
   caption: "Updated 4 minutes ago",
-  overline: "T+00:03.9 · read_file",
+  overline: "Decision needed",
   code: "readSessionCookie(req)",
+  figure: "1,284",
 };
 
-const voices = [
-  { name: "Interface", family: "Schibsted Grotesk", className: "font-sans", use: "Controls, headings, everything the product says.", sample: "Deploy to production" },
-  { name: "Machine", family: "Martian Mono, condensed", className: "font-mono", use: "Agent output, tool calls, timecodes, code.", sample: "edit_file src/session.ts" },
-  { name: "Human", family: "Newsreader", className: "font-serif", use: "What a person wrote, and the question they must answer.", sample: "Make the login page accessible." },
+const faces = [
+  { name: "Display", family: "Funnel Display", className: "font-display font-bold tracking-[-0.03em]", use: "Headings, titles, big numbers. Bold and tightly set.", sample: "Ship the part, own the code" },
+  { name: "Interface", family: "Funnel Sans", className: "font-sans", use: "Everything else the product says: body, labels, buttons, menus.", sample: "Save changes" },
+  { name: "Mono", family: "DM Mono", className: "font-mono", use: "Code, tool calls, keyboard shortcuts, timestamps, IDs.", sample: "edit_file src/session.ts" },
 ];
 
 export default function TypographyPage() {
@@ -32,27 +33,28 @@ export default function TypographyPage() {
       <PageHeader
         overline="Foundations"
         title="Typography"
-        lead="Three typefaces, one per speaker. You can tell who is talking before you read a word."
+        lead="Three faces. A characterful display for headings, a calm sans for the interface, a mono for anything a machine would type. Always sentence case."
       />
 
-      <Section id="voices" title="Three voices">
-        <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border">
-          {voices.map((v) => (
-            <div key={v.name} className="grid gap-3 bg-background p-5 sm:grid-cols-[10rem_1fr] sm:gap-6">
+      <Section id="faces" title="Three faces">
+        <div className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border">
+          {faces.map((v) => (
+            <div key={v.name} className="grid gap-3 bg-card p-5 sm:grid-cols-[10rem_1fr] sm:gap-6">
               <div>
-                <p className="font-mono text-overline uppercase text-foreground">{v.name}</p>
+                <p className="text-label text-foreground">{v.name}</p>
                 <p className="mt-1 text-body-sm">{v.family}</p>
               </div>
               <div>
-                <p className={`${v.className} text-heading-3 font-normal text-foreground`}>{v.sample}</p>
+                <p className={`${v.className} text-heading-3 text-foreground`}>{v.sample}</p>
                 <p className="mt-1 text-body-sm">{v.use}</p>
               </div>
             </div>
           ))}
         </div>
         <p>
-          The mono is set at <Code>font-stretch: 87.5%</Code>: logs fit more per line and read calmer. The serif uses
-          optical sizes, so it stays delicate in a headline and sturdy in a message.
+          Text is never uppercase and never letter-spaced. Small labels are sentence case at <Code>text-overline</Code> or{" "}
+          <Code>text-caption</Code>; headings get their character from the display face and tight negative tracking, not
+          from capitals. <Code>font-serif</Code> survives only as an alias of the display face for older code.
         </p>
       </Section>
 
@@ -65,13 +67,13 @@ export default function TypographyPage() {
         <ol className="grid">
           {Object.entries(typeScale).map(([name, style]) => (
             <li key={name} className="grid gap-2 border-b border-border py-5 sm:grid-cols-[9rem_1fr] sm:gap-6">
-              <div className="font-mono text-overline">
+              <div className="font-mono text-caption">
                 <p className="text-foreground">text-{name}</p>
                 <p className="mt-1 tabular-nums">
                   {style.size * 16}px / {style.lineHeight} · {style.weight}
                 </p>
               </div>
-              <p className={`text-${name} min-w-0 truncate text-foreground ${style.family === "serif" ? "font-serif" : style.family === "mono" ? "font-mono" : ""} ${name === "overline" ? "uppercase" : ""}`}>
+              <p className={`text-${name} min-w-0 truncate text-foreground ${style.family === "display" ? "font-display" : style.family === "mono" ? "font-mono" : ""}`}>
                 {sample[name]}
               </p>
             </li>

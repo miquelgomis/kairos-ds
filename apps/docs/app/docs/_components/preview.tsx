@@ -18,14 +18,14 @@ export function Preview({ children, code, timed = false, label }: { children: Re
           <button
             type="button"
             onClick={() => setRun((r) => r + 1)}
-            className="mb-2 rounded-xs font-mono text-overline uppercase text-muted-foreground transition-colors motion-hover hover:text-foreground"
+            className="mb-2 inline-flex h-8 items-center gap-1.5 rounded-full border border-input px-3 text-body-sm font-semibold pressable focus-ring hover:border-foreground"
           >
-            ↺ Replay
+            <span aria-hidden="true">↺</span> Replay
           </button>
         ) : null}
       </div>
       <TabsContent value="preview" className="mt-4">
-        <div className="flex min-h-64 items-center justify-center rounded-lg border border-border px-5 py-10 sm:px-10">
+        <div className="flex min-h-64 items-center justify-center rounded-3xl border border-border bg-card px-5 py-10 sm:px-10">
           <div className="w-full [&>*]:mx-auto">
             <Fragment key={run}>{children}</Fragment>
           </div>
@@ -40,8 +40,8 @@ export function Preview({ children, code, timed = false, label }: { children: Re
 
 export function CodeBlock({ code, label = "Copy code" }: { code: string; label?: string }) {
   return (
-    <div className="group relative rounded-lg border border-border bg-card">
-      <pre className="overflow-x-auto p-5 pr-16 font-mono text-code text-foreground">
+    <div className="group relative rounded-2xl bg-ink text-ink-foreground">
+      <pre tabIndex={0} className="overflow-x-auto rounded-2xl p-5 pr-24 font-mono text-code focus-ring">
         <code>{code}</code>
       </pre>
       <CopyButton value={code} label={label} className="absolute top-3 right-3" />

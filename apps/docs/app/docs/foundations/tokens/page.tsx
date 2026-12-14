@@ -48,7 +48,7 @@ export default function TokensPage() {
           caption="Token files"
           head={["File", "Contents"]}
           rows={files.map(([name, what]) => [
-            <a key="a" className="font-mono text-code underline underline-offset-4" href={`/tokens/${name}`}>{name}</a>,
+            <a key="a" className="font-mono text-code link-fill" href={`/tokens/${name}`}>{name}</a>,
             what,
           ])}
         />
@@ -58,7 +58,7 @@ export default function TokensPage() {
         <p>
           There is no Figma file to keep in sync. Each token carries what a Figma generator needs: variable type, scopes and
           code syntax, under <Code>$extensions[&quot;ui.kairos&quot;]</Code>. Components carry their variants, parts and token
-          bindings in the <a className="text-foreground underline underline-offset-4" href="/docs/agents">manifest</a>. A library
+          bindings in the <a className="text-foreground link-fill" href="/docs/agents">manifest</a>. A library
           can be generated from these whenever it is needed.
         </p>
         <CodeBlock code={example} label="Copy JSON" />

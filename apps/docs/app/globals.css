@@ -1,20 +1,34 @@
 @import "tailwindcss";
 @import "@kairos-ds/ui/styles.css";
 
+/*
+ * Docs-site helpers on top of the Kairos theme. Everything maps to Kairos
+ * tokens; the only site-level value is --tile, the mint tile behind the
+ * core family shape (a light tile on pine night, a sage tile on paper).
+ */
+:root,
+[data-theme="dark"] {
+  --tile: var(--kairos-neutral-100);
+}
+[data-theme="light"] {
+  --tile: var(--kairos-chronos-200);
+}
+@media (prefers-color-scheme: light) {
+  [data-theme="system"] {
+    --tile: var(--kairos-chronos-200);
+  }
+}
+
+@theme inline {
+  --color-tile: var(--tile);
+}
+
 @layer base {
   html {
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
     font-optical-sizing: auto;
-  }
-  /* Martian Mono, condensed: denser logs, calmer machine voice. */
-  .font-mono, code, pre, kbd {
-    font-stretch: 87.5%;
-  }
-  ::selection {
-    background: var(--primary);
-    color: var(--primary-foreground);
   }
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -25,30 +39,54 @@
   }
 }
 
-/* Chronos ruler: fine ticks every 8px, a taller tick every 64px. */
-.timeline-ruler {
-  background-image:
-    repeating-linear-gradient(to right, var(--muted-foreground) 0 1px, transparent 1px 64px),
-    repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 8px);
-  background-size: 100% 16px, 100% 8px;
-  background-position: 0 100%, 0 100%;
+/* Links in running text: a fat pink underline that fills in on hover. */
+@utility link-fill {
+  text-decoration: none;
+  background-image: linear-gradient(var(--highlight), var(--highlight));
+  background-size: 100% 0.18em;
+  background-position: 0 92%;
   background-repeat: no-repeat;
-  border-bottom: 1px solid var(--muted-foreground);
-  container-type: inline-size;
+  border-radius: 0.15em;
+  transition: background-size var(--motion-hover-duration) var(--motion-hover-easing), color var(--motion-hover-duration);
+  &:hover {
+    background-size: 100% 100%;
+    color: var(--highlight-foreground);
+  }
+  @media (forced-colors: active) { background-image: none; text-decoration: underline; }
 }
 
-/* The playhead follows your scroll through the section: scroll-driven, compositor-only. */
-.timeline-playhead { left: 0; }
-@supports (animation-timeline: view()) {
-  .timeline-playhead {
-    animation: timeline-scrub linear both;
-    animation-timeline: view();
-    animation-range: entry 20% cover 60%;
-  }
-  @keyframes timeline-scrub { from { translate: 0 0; } to { translate: 100cqw 0; } }
+/* The K mark and family shapes: parts snap together on load and wobble on hover. */
+@keyframes k-from-left { from { transform: translateX(-60%) rotate(-12deg); opacity: 0; } }
+@keyframes k-from-top { from { transform: translate(30%, -70%) rotate(40deg); opacity: 0; } }
+@keyframes k-from-bottom { from { transform: translate(40%, 70%) rotate(-30deg); opacity: 0; } }
+@keyframes k-rise { from { transform: translateY(18px); opacity: 0; } }
+@keyframes k-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-8deg); }
+  65% { transform: rotate(5deg); }
 }
-@media (prefers-reduced-motion: reduce) { .timeline-playhead { animation: none; } }
-[data-motion="off"] .timeline-playhead, [data-motion="reduced"] .timeline-playhead { animation: none; }
+.k-part {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: var(--k-anim, none) 900ms var(--ease-spring-bouncy) backwards;
+  animation-delay: var(--k-delay, 0ms);
+}
+.k-rise {
+  animation: k-rise 700ms var(--ease-spring-gentle) backwards;
+  animation-delay: var(--k-delay, 0ms);
+}
+.k-wiggle:hover .k-part,
+.k-wiggle:focus-visible .k-part {
+  animation: k-wobble 520ms var(--ease-spring-snappy);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) :is(.k-part, .k-rise, .k-wiggle:hover .k-part) { animation: none; }
+}
+[data-motion="reduced"], [data-motion="off"] {
+  & :is(.k-part, .k-rise, .k-wiggle:hover .k-part) { animation: none; }
+}
 
 /* Type-scale utilities built from token names at runtime (foundations pages). */
-@source inline("text-{display,statement,heading-1,heading-2,heading-3,heading-4,body-lg,body,body-sm,label,caption,overline,code}");
+@source inline("text-{display,statement,heading-1,heading-2,heading-3,heading-4,body-lg,body,body-sm,label,caption,overline,code,figure}");
+@source inline("shadow-{xs,sm,md,lg}");
+@source inline("rounded-{xs,sm,md,lg,xl,2xl,3xl,full}");

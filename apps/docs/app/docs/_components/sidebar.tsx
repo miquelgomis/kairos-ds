@@ -3,38 +3,125 @@
 import { cn } from "@kairos-ds/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { nav } from "../../../lib/docs";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { nav, type NavSection } from "../../../lib/docs";
+import { searchDocs } from "../../../lib/search";
+import { familyOf, Shape } from "../../_components/parts";
 
 export function Sidebar() {
   const pathname = usePathname();
+  const ref = useRef<HTMLElement>(null);
+  const [filter, setFilter] = useState("");
+  const filterId = useId();
+  const matches = filter.trim() ? searchDocs(filter, 60) : null;
+
+  // Keep the current page in view when the list is long (80+ components).
+  useEffect(() => {
+    const current = ref.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    const scroller = ref.current?.closest("aside");
+    if (!current || !scroller || scroller.scrollHeight <= scroller.clientHeight) return;
+    const top = current.offsetTop - scroller.clientHeight / 3;
+    if (current.offsetTop < scroller.scrollTop || current.offsetTop > scroller.scrollTop + scroller.clientHeight - 40) {
+      scroller.scrollTo({ top });
+    }
+  }, [pathname]);
+
+  const families = new Map<string, number>();
+  for (const s of nav) if (s.family) families.set(s.family, (families.get(s.family) ?? 0) + s.items.length);
+
   return (
-    <nav aria-label="Documentation" className="grid gap-8 text-body-sm">
-      {nav.map((section) => (
-        <div key={section.title}>
-          <h2 className="mb-2 font-mono text-overline uppercase text-muted-foreground">{section.title}</h2>
+    <nav ref={ref} aria-label="Documentation" className="grid gap-6 text-body-sm">
+      <div className="relative">
+        <label htmlFor={filterId} className="sr-only">Filter pages</label>
+        <svg viewBox="0 0 16 16" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        <input
+          id={filterId}
+          type="search"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setFilter("");
+          }}
+          placeholder="Filter: modal, table, date…"
+          autoComplete="off"
+          className="h-9 w-full rounded-full border border-input bg-background pr-3 pl-9 text-body-sm shadow-xs outline-none placeholder:text-muted-foreground focus-ring"
+        />
+      </div>
+      {matches ? (
+        <div>
+          <p aria-live="polite" className="mb-1 px-3 text-caption font-semibold text-muted-foreground">
+            {matches.length === 0 ? `Nothing matches “${filter.trim()}”` : `${matches.length} ${matches.length === 1 ? "match" : "matches"}`}
+          </p>
           <ul className="grid">
-            {section.items.map((item) => {
-              const current = pathname === item.href;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={current ? "page" : undefined}
-                    className={cn(
-                      "block border-l py-1 pl-3 transition-colors motion-hover",
-                      current
-                        ? "border-foreground text-foreground"
-                        : "border-border text-muted-foreground hover:border-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {item.title}
-                  </Link>
-                </li>
-              );
-            })}
+            {matches.map((m) => (
+              <li key={m.href}>
+                <Link
+                  href={m.href}
+                  aria-current={pathname === m.href ? "page" : undefined}
+                  className={cn(
+                    "grid rounded-2xl px-3 py-1.5 transition-colors motion-hover focus-ring",
+                    pathname === m.href ? "bg-highlight text-highlight-foreground" : "hover:bg-accent",
+                  )}
+                >
+                  <span className="font-medium">{m.title}</span>
+                  <span className="text-caption text-muted-foreground">{m.section}</span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
-      ))}
+      ) : null}
+      {!matches && nav.map((section, i) => {
+        const firstOfFamily = section.family && nav[i - 1]?.family !== section.family;
+        return (
+          <Fragment key={`${section.family ?? ""}${section.title}`}>
+            {firstOfFamily ? (
+              <p className="-mb-2 flex items-center gap-2 pt-3 font-display text-[1.15rem] font-bold tracking-[-0.03em]">
+                <Shape kind={familyOf[section.family!] ?? "core"} className="size-4" color="var(--highlight)" />
+                {section.family!.replace(/ components$/, "")}
+                <span className="ml-auto font-sans text-caption font-medium tabular-nums text-muted-foreground">{families.get(section.family!) ?? 0}</span>
+              </p>
+            ) : null}
+            <SidebarSection section={section} pathname={pathname} />
+          </Fragment>
+        );
+      })}
     </nav>
+  );
+}
+
+function SidebarSection({ section, pathname }: { section: NavSection; pathname: string }) {
+  const id = `nav-${(section.family ?? "") + section.title}`.replace(/\W+/g, "-").toLowerCase();
+  return (
+    <div>
+      <h2
+        id={id}
+        className={cn(
+          "mb-1 flex items-baseline justify-between px-3 text-caption font-semibold text-muted-foreground",
+        )}
+      >
+        {section.title}
+        {section.family ? <span className="font-medium tabular-nums">{section.items.length}</span> : null}
+      </h2>
+      <ul aria-labelledby={id} className="grid">
+        {section.items.map((item) => {
+          const current = pathname === item.href;
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={current ? "page" : undefined}
+                className={cn(
+                  "block rounded-full px-3 py-1 transition-colors motion-hover focus-ring",
+                  current ? "bg-highlight font-semibold text-highlight-foreground" : "text-foreground/85 hover:bg-accent hover:text-foreground",
+                )}
+              >
+                {item.title}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

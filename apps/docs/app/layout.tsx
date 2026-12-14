@@ -1,41 +1,36 @@
 import type { Metadata, Viewport } from "next";
-import { Martian_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
+import { DM_Mono, Funnel_Display, Funnel_Sans } from "next/font/google";
 import { Toaster, TooltipProvider } from "@kairos-ds/ui";
 import type { ReactNode } from "react";
 import { displayBootScript } from "./_components/display-settings";
 import "./globals.css";
 
-const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-kairos-sans", display: "swap" });
-const mono = Martian_Mono({ subsets: ["latin"], variable: "--font-kairos-mono", display: "swap", axes: ["wdth"] });
-const serif = Newsreader({
-  subsets: ["latin"],
-  variable: "--font-kairos-serif",
-  display: "swap",
-  style: ["normal", "italic"],
-  axes: ["opsz"],
-});
+// The three Kairos faces, loaded into the variables the theme reads (see docs/DESIGN-LANGUAGE.md).
+const display = Funnel_Display({ subsets: ["latin"], variable: "--font-kairos-display", weight: "variable", display: "swap" });
+const sans = Funnel_Sans({ subsets: ["latin"], variable: "--font-kairos-sans", weight: "variable", style: ["normal", "italic"], display: "swap" });
+const mono = DM_Mono({ subsets: ["latin"], variable: "--font-kairos-mono", weight: ["400", "500"], display: "swap" });
 
 const description =
-  "A design system for products built with AI. The agent's work stays calm; the human's decision is unmistakable. Readable by people and by agents. Built for Next.js.";
+  "Design system parts for React, Next.js and Tailwind: accessible components, design tokens and docs for shops, dashboards, landing pages and AI agents.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://kairos.miquelgomis.es"),
-  title: { default: "Kairos · interfaces for the moment that matters", template: "%s · Kairos" },
+  title: { default: "Kairos · design system parts for React, Next.js and Tailwind", template: "%s · Kairos" },
   description,
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     url: "/",
     siteName: "Kairos",
-    title: "Kairos · interfaces for the moment that matters",
+    title: "Kairos · design system parts for React, Next.js and Tailwind",
     description,
   },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0e0d0b" },
-    { media: "(prefers-color-scheme: light)", color: "#f4f1ea" },
+    { media: "(prefers-color-scheme: dark)", color: "#051f15" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f8f6" },
   ],
 };
 
@@ -45,7 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       data-theme="dark"
       data-intensity="subtle"
-      className={`${sans.variable} ${mono.variable} ${serif.variable}`}
+      className={`${display.variable} ${sans.variable} ${mono.variable}`}
       suppressHydrationWarning
     >
       <head>

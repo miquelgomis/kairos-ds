@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CopyButton } from "../../../_components/copy-button";
-import { components, getComponent, SITE } from "../../../../lib/docs";
+import { familyOf, Shape, type Family } from "../../../_components/parts";
+import { componentFamilies, components, getComponent, groupOf, SITE } from "../../../../lib/docs";
 import { ComponentDemo } from "../../_demos";
 import { CodeBlock } from "../../_components/preview";
-import { Code, DataTable, PageHeader, Pager, Section } from "../../_components/prose";
+import { Chip, Code, DataTable, PageHeader, Pager, Section } from "../../_components/prose";
 
 export function generateStaticParams() {
   return components.map((c) => ({ slug: c.slug }));
@@ -29,144 +30,189 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
   const c = getComponent(slug);
   if (!c) notFound();
   const href = `/docs/components/${slug}`;
-  const exports = [...new Set(c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n)))];
+  const exports = c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n));
+  const group = groupOf(c);
+  const familyTitle = componentFamilies.find((f) => (f.groups as string[]).includes(group))?.title ?? (c.kind === "agent" ? "Agent components" : "Core components");
+  const family: Family = familyOf[familyTitle] ?? "core";
+  const toc = [
+    { id: "when", label: "When to use it" },
+    { id: "install", label: "Install" },
+    ...(c.variants.length || c.props.length ? [{ id: "api", label: "Props" }] : []),
+    { id: "anatomy", label: "Anatomy" },
+    { id: "accessibility", label: "Keyboard and screen readers" },
+    { id: "tokens", label: "Tokens and motion" },
+  ];
 
   return (
-    <article>
-      <PageHeader overline={c.kind === "agent" ? "Agent component" : "Core component"} title={c.name} lead={c.summary}>
-        <CopyButton fetchFrom={`${href}.md`} label="Copy this page as Markdown">
-          Copy as Markdown
-        </CopyButton>
-        <a
-          href={`${href}.md`}
-          className="rounded-sm border border-border px-2 py-1 font-mono text-overline uppercase text-muted-foreground transition-colors motion-hover hover:border-input hover:text-foreground"
-        >
-          View .md
-        </a>
-      </PageHeader>
+    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_11rem] xl:gap-12">
+      <article className="min-w-0">
+        <PageHeader overline={`${familyTitle.replace(/ components$/, "")} · ${group}`} title={c.name} lead={c.summary} family={family}>
+          <CopyButton fetchFrom={`${href}.md`} label="Copy this page as Markdown">
+            Copy as Markdown
+          </CopyButton>
+          <a
+            href={`${href}.md`}
+            className="inline-flex h-8 items-center rounded-full border border-input px-3 text-body-sm font-semibold transition-colors motion-hover focus-ring hover:border-foreground"
+          >
+            View .md
+          </a>
+          <a
+            href={`/r/${slug}.json`}
+            className="inline-flex h-8 items-center rounded-full border border-input px-3 text-body-sm font-semibold transition-colors motion-hover focus-ring hover:border-foreground"
+          >
+            Registry JSON
+          </a>
+        </PageHeader>
 
-      <ComponentDemo slug={slug} code={c.example} label={c.name} />
+        <div className="max-w-[60rem]">
+          <ComponentDemo slug={slug} code={c.example} label={c.name} />
+        </div>
 
-      <Section id="when" title="When to use it">
-        <div className="grid gap-8 sm:grid-cols-2">
-          <div>
-            <h3 className="font-mono text-overline uppercase text-foreground">Use it for</h3>
-            <ul className="mt-3 grid list-none gap-2 text-body-sm">
-              {c.use.map((u) => (
-                <li key={u} className="border-l border-border pl-3">{u}</li>
-              ))}
-            </ul>
-          </div>
-          {c.avoid.length ? (
-            <div>
-              <h3 className="font-mono text-overline uppercase text-foreground">Not for</h3>
-              <ul className="mt-3 grid list-none gap-2 text-body-sm">
-                {c.avoid.map((u) => (
-                  <li key={u} className="border-l border-border pl-3">{u}</li>
+        <Section id="when" title="When to use it">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-3xl bg-tile p-5 text-highlight-foreground">
+              <h3 className="flex items-center gap-2 font-display text-heading-4">
+                <Shape kind="agent" className="size-4" color="var(--highlight-foreground)" /> Use it for
+              </h3>
+              <ul className="mt-3 grid list-disc gap-2 pl-5 text-body-sm">
+                {c.use.map((u) => (
+                  <li key={u}>{u}</li>
                 ))}
               </ul>
             </div>
-          ) : null}
-        </div>
-      </Section>
+            {c.avoid.length ? (
+              <div className="rounded-3xl border-2 border-dashed border-border p-5">
+                <h3 className="flex items-center gap-2 font-display text-heading-4 text-foreground">
+                  <Shape kind="wedge" className="size-4" color="var(--highlight)" /> Not for
+                </h3>
+                <ul className="mt-3 grid list-disc gap-2 pl-5 text-body-sm">
+                  {c.avoid.map((u) => (
+                    <li key={u}>{u}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        </Section>
 
-      <Section id="install" title="Install">
-        <p>Copy the source into your app, where you own it:</p>
-        <CodeBlock code={`npx kairos-ds add ${slug}`} label="Copy install command" />
-        <p>
-          The shadcn CLI reads the same registry: <Code>{`npx shadcn add ${SITE}/r/${slug}.json`}</Code>. Or use the
-          package as a dependency:
-        </p>
-        <CodeBlock code={`import { ${exports.join(", ")} } from "@kairos-ds/ui";`} label="Copy import" />
-      </Section>
+        <Section id="install" title="Install">
+          <p>Copy the source into your app, where you own it:</p>
+          <CodeBlock code={`npx kairos-ds add ${slug}`} label="Copy the install command" />
+          <p>
+            The shadcn CLI reads the same registry: <Code>{`npx shadcn add ${SITE}/r/${slug}.json`}</Code>. Or use the
+            package as a dependency:
+          </p>
+          <CodeBlock code={`import { ${exports.join(", ")} } from "@kairos-ds/ui";`} label="Copy the import" />
+        </Section>
 
-      <Section id="anatomy" title="Anatomy">
-        <DataTable
-          caption={`${c.name} parts`}
-          head={["Part", "data-slot", "Role"]}
-          rows={c.parts.map((p) => [<Code key="n">{p.name}</Code>, <span key="s" className="font-mono text-code">{p.slot}</span>, p.description])}
-        />
-      </Section>
+        {c.variants.length || c.props.length ? (
+          <Section id="api" title="Props">
+            <DataTable
+              caption={`${c.name} props`}
+              head={["Prop", "Type", "Default", "Description"]}
+              rows={[
+                ...c.variants.map((v) => [
+                  <code key="n" className="font-mono text-code font-medium">{v.name}</code>,
+                  <span key="t" className="flex flex-wrap gap-1">{v.values.map((x) => <Chip key={x}>{`"${x}"`}</Chip>)}</span>,
+                  <Chip key="d" strong>{`"${v.default}"`}</Chip>,
+                  v.description ?? "Variant.",
+                ]),
+                ...c.props.filter((p) => !c.variants.some((v) => v.name === p.name)).map((p) => [
+                  <code key="n" className="font-mono text-code font-medium">{p.name}</code>,
+                  <span key="t" className="font-mono text-code">{p.type}</span>,
+                  p.default ? <Chip key="d" strong>{p.default}</Chip> : <span key="d">none</span>,
+                  p.description,
+                ]),
+              ]}
+            />
+            {c.states.length ? (
+              <p className="text-body-sm">
+                States you can style and test:{" "}
+                {c.states.map((s, i) => (
+                  <span key={s}>
+                    {i ? " " : ""}
+                    <Chip>{s}</Chip>
+                  </span>
+                ))}
+              </p>
+            ) : null}
+          </Section>
+        ) : null}
 
-      {c.variants.length || c.props.length ? (
-        <Section id="api" title="API">
+        <Section id="anatomy" title="Anatomy">
           <DataTable
-            caption={`${c.name} props`}
-            head={["Prop", "Type", "Default", "Description"]}
-            rows={[
-              ...c.variants.map((v) => [
-                <Code key="n">{v.name}</Code>,
-                <span key="t" className="font-mono text-code">{v.values.map((x) => `"${x}"`).join(" | ")}</span>,
-                <span key="d" className="font-mono text-code">{`"${v.default}"`}</span>,
-                v.description ?? "Variant.",
-              ]),
-              ...c.props.filter((p) => !c.variants.some((v) => v.name === p.name)).map((p) => [
-                <Code key="n">{p.name}</Code>,
-                <span key="t" className="font-mono text-code">{p.type}</span>,
-                <span key="d" className="font-mono text-code">{p.default ?? "–"}</span>,
-                p.description,
-              ]),
-            ]}
+            caption={`${c.name} parts`}
+            head={["Part", "data-slot", "Role"]}
+            rows={c.parts.map((p) => [<code key="n" className="font-mono text-code font-medium">{p.name}</code>, <span key="s" className="font-mono text-code">{p.slot}</span>, p.description])}
           />
-          {c.states.length ? (
+        </Section>
+
+        <Section id="accessibility" title="Keyboard and screen readers">
+          {c.accessibility.role ? (
             <p>
-              Style and test against its states:{" "}
-              {c.states.map((s, i) => (
-                <span key={s}>
-                  {i ? " " : ""}
-                  <Code>{s}</Code>
+              Role: <Code>{c.accessibility.role}</Code>
+            </p>
+          ) : null}
+          {c.accessibility.keyboard.length ? (
+            <ul className="grid gap-2">
+              {c.accessibility.keyboard.map((k) => (
+                <li key={k.keys} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border px-4 py-3">
+                  <kbd className="rounded-lg border-2 border-foreground bg-card px-2 py-0.5 font-mono text-code font-medium text-foreground shadow-[0_2px_0_0_var(--foreground)]">{k.keys}</kbd>
+                  <span className="text-body-sm text-foreground">{k.action}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {c.accessibility.notes.length ? (
+            <ul className="grid list-disc gap-2 pl-5 text-body-sm marker:text-primary">
+              {c.accessibility.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          ) : null}
+        </Section>
+
+        <Section id="tokens" title="Tokens and motion">
+          <p>The semantic tokens it reads. Repaint these and every instance follows; Figma variables bind to the same names.</p>
+          <ul className="flex flex-wrap gap-1.5">
+            {c.tokens.map((t) => (
+              <li key={t}>
+                <Chip>{t}</Chip>
+              </li>
+            ))}
+          </ul>
+          {c.motion.length ? (
+            <p>
+              Motion:{" "}
+              {c.motion.map((m, i) => (
+                <span key={m}>
+                  {i ? ", " : ""}
+                  <Code>{m}</Code>
                 </span>
               ))}
-              .
+              . Every animation respects the motion setting and <Code>prefers-reduced-motion</Code>.
             </p>
           ) : null}
         </Section>
-      ) : null}
 
-      <Section id="accessibility" title="Accessibility">
-        {c.accessibility.role ? (
-          <p>
-            Role: <Code>{c.accessibility.role}</Code>
-          </p>
-        ) : null}
-        {c.accessibility.keyboard.length ? (
-          <DataTable
-            caption="Keyboard interactions"
-            head={["Keys", "Action"]}
-            rows={c.accessibility.keyboard.map((k) => [<span key="k" className="font-mono text-code">{k.keys}</span>, k.action])}
-          />
-        ) : null}
-        {c.accessibility.notes.length ? (
-          <ul className="grid list-none gap-2">
-            {c.accessibility.notes.map((n) => (
-              <li key={n} className="border-l border-border pl-3">{n}</li>
+        <Pager href={href} />
+      </article>
+
+      <nav aria-label="On this page" className="max-xl:hidden">
+        <div className="sticky top-0 py-2">
+          <p className="text-body-sm font-semibold">On this page</p>
+          <ul className="mt-3 grid gap-0.5 border-l-2 border-border text-body-sm">
+            {toc.map((t) => (
+              <li key={t.id}>
+                <a href={`#${t.id}`} className="-ml-0.5 block rounded-r-md border-l-2 border-transparent py-1 pl-3 text-muted-foreground transition-colors motion-hover focus-ring hover:border-highlight hover:text-foreground">
+                  {t.label}
+                </a>
+              </li>
             ))}
           </ul>
-        ) : null}
-      </Section>
-
-      <Section id="tokens" title="Tokens and motion">
-        <p>The semantic tokens it reads. Re-theme these and every instance follows; Figma variables bind to the same names.</p>
-        <ul className="flex flex-wrap gap-1.5">
-          {c.tokens.map((t) => (
-            <li key={t} className="rounded-xs border border-border px-1.5 py-0.5 font-mono text-overline text-foreground">{t}</li>
-          ))}
-        </ul>
-        {c.motion.length ? (
-          <p>
-            Motion:{" "}
-            {c.motion.map((m, i) => (
-              <span key={m}>
-                {i ? ", " : ""}
-                <Code>{m}</Code>
-              </span>
-            ))}
-            . Every animation respects the motion setting and <Code>prefers-reduced-motion</Code>.
-          </p>
-        ) : null}
-      </Section>
-
-      <Pager href={href} />
-    </article>
+        </div>
+      </nav>
+    </div>
   );
 }
+

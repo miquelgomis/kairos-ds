@@ -22,15 +22,15 @@ export function SpringLab({ springs }: { springs: SpringRow[] }) {
   const [on, setOn] = useState(false);
   return (
     <div className="grid gap-4">
-      <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border">
+      <div className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border">
         {springs.map((s) => {
           const p = points(s.easing);
           const max = Math.max(1.2, ...p);
           const path = p.map((v, i) => `${i === 0 ? "M" : "L"}${(i / (p.length - 1)) * 100},${40 - (v / max) * 36}`).join(" ");
           return (
-            <div key={s.name} className="grid items-center gap-4 bg-background p-5 sm:grid-cols-[9rem_7rem_1fr]">
-              <div className="font-mono text-overline">
-                <p className="uppercase text-foreground">spring-{s.name}</p>
+            <div key={s.name} className="grid items-center gap-4 bg-card p-5 sm:grid-cols-[9rem_7rem_1fr]">
+              <div className="font-mono text-caption">
+                <p className="text-foreground">spring-{s.name}</p>
                 <p className="mt-1 tabular-nums">
                   k {s.stiffness} · c {s.damping}
                 </p>

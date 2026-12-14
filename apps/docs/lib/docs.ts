@@ -23,8 +23,43 @@ export interface NavItem {
 
 export interface NavSection {
   title: string;
+  /** Heading of the family this section belongs to (Core, Agent, Kits), shown once above its groups. */
+  family?: string;
   items: NavItem[];
 }
+
+type Group = NonNullable<ComponentMeta["group"]>;
+
+/** Component families and the order of their groups in the sidebar, the home page and search. */
+export const componentFamilies: { title: string; groups: Group[]; kind?: ComponentMeta["kind"] }[] = [
+  {
+    title: "Core components",
+    groups: ["Actions", "Inputs", "Forms", "Overlays", "Navigation", "Data display", "Feedback", "Media", "Layout", "Typography"],
+  },
+  { title: "Agent components", groups: ["Conversation", "Execution", "Trust & control"] },
+  { title: "Kits", groups: ["Commerce", "Marketing"] },
+];
+
+const knownGroups = new Set<string>(componentFamilies.flatMap((f) => f.groups));
+
+/** A component's group, falling back to its kind for metas written before groups existed. */
+export function groupOf(c: ComponentMeta): string {
+  return c.group && knownGroups.has(c.group) ? c.group : c.kind === "agent" ? "Other agent" : "Other";
+}
+
+export function componentsIn(group: string): ComponentMeta[] {
+  return components.filter((c) => groupOf(c) === group);
+}
+
+const toItem = (c: ComponentMeta): NavItem => ({ title: c.name, href: `/docs/components/${c.slug}`, summary: c.summary });
+
+const componentSections: NavSection[] = [
+  ...componentFamilies.flatMap((family) =>
+    family.groups.map((group) => ({ title: group, family: family.title, items: componentsIn(group).map(toItem) })),
+  ),
+  { title: "Other", family: "Core components", items: componentsIn("Other").map(toItem) },
+  { title: "Other agent", family: "Agent components", items: componentsIn("Other agent").map(toItem) },
+].filter((s) => s.items.length > 0);
 
 export const nav: NavSection[] = [
   {
@@ -39,19 +74,21 @@ export const nav: NavSection[] = [
     title: "Foundations",
     items: [
       { title: "Colour", href: "/docs/foundations/color", summary: "Palettes, semantic roles and the contrast gate." },
-      { title: "Typography", href: "/docs/foundations/typography", summary: "Three voices: interface, machine and human." },
-      { title: "Motion", href: "/docs/foundations/motion", summary: "Springs, semantic motion tokens and motion tiers." },
+      { title: "Typography", href: "/docs/foundations/typography", summary: "Three faces: display, interface and mono." },
+      { title: "Motion", href: "/docs/foundations/motion", summary: "Springs, semantic motion tokens, choreography and motion tiers." },
+      { title: "Layout", href: "/docs/foundations/layout", summary: "Breakpoints, the 12-column grid and the spacing scale." },
+      { title: "Elevation", href: "/docs/foundations/elevation", summary: "Tone, borders and printed shadows: four levels of depth." },
+      { title: "Theming", href: "/docs/foundations/theming", summary: "Brand colour, radius, density and intensity: make Kairos yours." },
       { title: "Tokens", href: "/docs/foundations/tokens", summary: "DTCG JSON, CSS variables and Figma metadata." },
     ],
   },
   {
-    title: "Agent components",
-    items: agentComponents.map((c) => ({ title: c.name, href: `/docs/components/${c.slug}`, summary: c.summary })),
+    title: "Integrations",
+    items: [
+      { title: "CallHuman", href: "/docs/integrations/callhuman", summary: "Let an agent phone a real person and show the call, live, in your UI." },
+    ],
   },
-  {
-    title: "Core components",
-    items: coreComponents.map((c) => ({ title: c.name, href: `/docs/components/${c.slug}`, summary: c.summary })),
-  },
+  ...componentSections,
 ];
 
 export const allPages: NavItem[] = nav.flatMap((s) => s.items);

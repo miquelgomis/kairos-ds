@@ -1,6 +1,7 @@
-import { compileSpring, motion, resolveMotion, springs } from "@kairos-ds/tokens";
+import { compileSpring, intensity, motion, resolveMotion, springs } from "@kairos-ds/tokens";
 import type { Metadata } from "next";
 import { Code, DataTable, Pager, PageHeader, Section } from "../../_components/prose";
+import { FeedbackBench, IntensityBench } from "./motion-bench";
 import { SpringLab } from "./spring-lab";
 
 export const metadata: Metadata = { title: "Motion", alternates: { canonical: "/docs/foundations/motion" } };
@@ -21,7 +22,7 @@ export default function MotionPage() {
       <PageHeader
         overline="Foundations"
         title="Motion"
-        lead="Things that arrive use springs; things that leave get out of the way. Every animation is a token, and every token has a reduced and an off form."
+        lead="Motion is time made visible. Things that arrive use springs, things that leave get out of the way, and controls answer the hand. Every animation is a token with a reduced and an off form."
       />
 
       <Section id="springs" title="Springs">
@@ -54,13 +55,42 @@ export default function MotionPage() {
         />
       </Section>
 
+      <Section id="feedback" title="Feedback">
+        <p>
+          Controls answer the hand. A press dips by <Code>--kairos-press-scale</Code> and springs back on{" "}
+          <Code>motion-release</Code>; the focus ring locks on from a wider orbit; checks write themselves. Two utilities carry
+          it: <Code>pressable</Code> and <Code>focus-ring</Code>.
+        </p>
+        <FeedbackBench />
+      </Section>
+
+      <Section id="choreography" title="Choreography and intensity">
+        <p>
+          Things that arrive together arrive in order: <Code>stagger</Code> delays each child by{" "}
+          <Code>--kairos-stagger</Code>. Rails, rules and meters draw from their origin (<Code>animate-draw-x</Code>,{" "}
+          <Code>animate-draw-y</Code>); a running task shows a dial whose hand ticks round in twelve steps, never a spinner.
+          How much of this you see is set by <Code>data-intensity</Code>:
+        </p>
+        <DataTable
+          caption="Intensity levels"
+          widths={["8rem", "6rem", "auto"]}
+          head={["Intensity", "Stagger", "What you get"]}
+          rows={(Object.keys(intensity) as (keyof typeof intensity)[]).map((k) => [
+            <Code key="k">{k}</Code>,
+            <span key="s" className="font-mono tabular-nums">{intensity[k].stagger} ms</span>,
+            intensity[k].description,
+          ])}
+        />
+        <IntensityBench />
+      </Section>
+
       <Section id="tiers" title="Three tiers">
         <DataTable
           caption="Motion tiers"
           head={["Tier", "What moves"]}
           rows={[
             [<Code key="f">full</Code>, "Everything, including springs and loading loops. Ambient loops also need intensity=expressive."],
-            [<Code key="r">reduced</Code>, "Short opacity fades only; nothing travels, scales or loops. Applied automatically under prefers-reduced-motion."],
+            [<Code key="r">reduced</Code>, "Short opacity fades only; nothing travels, scales, draws or loops. Presses do not dip. Applied automatically under prefers-reduced-motion."],
             [<Code key="o">off</Code>, "No animation at all. State changes are instant."],
           ]}
         />
