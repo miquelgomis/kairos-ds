@@ -31,7 +31,40 @@ const libItems = [
   { name: "status", file: "lib/status.tsx", target: "lib/kairos/status.tsx", dependencies: [], registryDependencies: ["utils"] },
   { name: "time", file: "lib/time.ts", target: "lib/kairos/time.ts", dependencies: [] },
   { name: "announce", file: "lib/announce.ts", target: "lib/kairos/announce.ts", dependencies: [] },
+  { name: "format", file: "lib/format.ts", target: "lib/kairos/format.ts", dependencies: [] },
 ];
+
+const libByFile = new Map(libItems.map((l) => [l.file.replace(/^lib\//, "").replace(/\.tsx?$/, ""), l.name]));
+const IGNORED_PACKAGES = new Set(["react", "react-dom"]);
+
+/**
+ * What a source file actually imports: Kairos registry items (libs and components) and npm packages.
+ * Unioned with the meta so a copied component always brings what it needs, even if the meta forgot.
+ */
+function detectImports(source: string, from: "lib" | "components") {
+  const registry = new Set<string>();
+  const npm = new Set<string>();
+  for (const [, spec] of source.matchAll(/(?:from|import)\s*\(?\s*"([^"]+)"/g)) {
+    if (!spec) continue;
+    const lib = /^(?:\.\.\/lib|\.)\/([\w-]+)\.tsx?$/.exec(spec);
+    const comp = /^(?:\.\.\/components|\.)\/([\w-]+)\.tsx?$/.exec(spec);
+    if (from === "components" && spec.startsWith("../lib/") && lib?.[1]) {
+      const name = libByFile.get(lib[1]);
+      if (!name) throw new Error(`unregistered lib file imported: ${spec}. Add it to libItems in build-manifest.ts.`);
+      registry.add(name);
+    } else if (from === "lib" && spec.startsWith("./") && lib?.[1]) {
+      const name = libByFile.get(lib[1]);
+      if (!name) throw new Error(`unregistered lib file imported: ${spec}. Add it to libItems in build-manifest.ts.`);
+      registry.add(name);
+    } else if (from === "components" && spec.startsWith("./") && comp?.[1]) {
+      registry.add(comp[1]);
+    } else if (!spec.startsWith(".") && !spec.startsWith("node:")) {
+      const pkgName = spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : (spec.split("/")[0] ?? spec);
+      if (!IGNORED_PACKAGES.has(pkgName)) npm.add(pkgName);
+    }
+  }
+  return { registry, npm };
+}
 
 const known = new Set([...libItems.map((l) => l.name), ...components.map((c) => c.slug)]);
 for (const meta of components) {
@@ -65,28 +98,34 @@ await writeFile(join(dist, "manifest.json"), `${JSON.stringify(manifest, null, 2
 
 const registryItems = [];
 for (const lib of libItems) {
-  const content = toAppImports(await readFile(join(root, "src", lib.file), "utf8"));
+  const raw = await readFile(join(root, "src", lib.file), "utf8");
+  const found = detectImports(raw, "lib");
+  found.registry.delete(lib.name);
+  const content = toAppImports(raw);
   const item = {
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: lib.name,
     type: "registry:lib",
-    dependencies: lib.dependencies,
-    registryDependencies: "registryDependencies" in lib ? lib.registryDependencies : [],
+    dependencies: [...new Set([...lib.dependencies, ...found.npm])].sort(),
+    registryDependencies: [...new Set([...("registryDependencies" in lib ? lib.registryDependencies : []), ...found.registry])].sort(),
     files: [{ path: lib.file, type: "registry:lib", target: lib.target, content }],
   };
   registryItems.push(item);
 }
 for (const meta of components) {
   const path = `components/${meta.slug}.tsx`;
-  const content = toAppImports(await readFile(join(root, "src", path), "utf8"));
+  const raw = await readFile(join(root, "src", path), "utf8");
+  const found = detectImports(raw, "components");
+  found.registry.delete(meta.slug);
+  const content = toAppImports(raw);
   registryItems.push({
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: meta.slug,
     type: "registry:ui",
     title: meta.name,
     description: meta.summary,
-    dependencies: meta.dependencies,
-    registryDependencies: meta.registryDependencies,
+    dependencies: [...new Set([...meta.dependencies, ...found.npm])].sort(),
+    registryDependencies: [...new Set([...meta.registryDependencies, ...found.registry])].sort(),
     files: [{ path, type: "registry:ui", content }],
     meta: { kind: meta.kind },
   });
