@@ -16,12 +16,13 @@ import { demos as dnd_files } from "./dnd-files";
 import { demos as carousels } from "./carousels";
 import { demos as integrations } from "./integrations";
 import { demos as charts } from "./charts";
-import { demos as reviews } from "./reviews";
 import { demos as status } from "./status";
-import { demos as booking } from "./booking";
-import { demos as primitives } from "./primitives";
+import { demos as reviews } from "./reviews";
 import { demos as editor } from "./editor";
+import { demos as primitives } from "./primitives";
+import { demos as booking } from "./booking";
 import { demos as account } from "./account";
+import { demos as celebration } from "./celebration";
 
 /** slug → demo. `timed` demos play out over a few seconds and get a Replay control. */
 export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
@@ -67,12 +68,13 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   ...carousels,
   ...integrations,
   ...charts,
-  ...reviews,
   ...status,
-  ...booking,
-  ...primitives,
+  ...reviews,
   ...editor,
+  ...primitives,
+  ...booking,
   ...account,
+  ...celebration,
 };
 
 /**
