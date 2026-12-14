@@ -1,6 +1,6 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@kairos-ds/ui";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { allPages } from "../../../lib/docs";
 import { Shape, type Family } from "../../_components/parts";
 
@@ -30,7 +30,7 @@ export function PageHeader({
             <Shape kind={family} className="size-7" color={family === "core" ? "var(--highlight)" : "var(--highlight-foreground)"} />
           </span>
         ) : null}
-        <h1 className="font-display text-[clamp(2.5rem,5.5vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.045em] text-balance">{title}</h1>
+        <h1 className="font-display text-[clamp(2rem,8vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.045em] text-balance">{breakable(title)}</h1>
       </div>
       <p className="mt-5 max-w-[60ch] text-body-lg text-pretty text-muted-foreground">{lead}</p>
       {children ? <div className="mt-6 flex flex-wrap items-center gap-2">{children}</div> : null}
@@ -122,4 +122,15 @@ export function Pager({ href }: { href: string }) {
       ) : null}
     </nav>
   );
+}
+
+/** Lets long component names wrap between their words: "Payment·Method·Picker", never "PaymentMethodPi·cker". */
+function breakable(title: ReactNode): ReactNode {
+  if (typeof title !== "string" || !/[a-z][A-Z]/.test(title)) return title;
+  return title.split(/(?<=[a-z])(?=[A-Z])/).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 ? <wbr /> : null}
+      {part}
+    </Fragment>
+  ));
 }
