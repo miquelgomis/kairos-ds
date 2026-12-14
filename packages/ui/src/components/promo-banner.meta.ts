@@ -20,9 +20,12 @@ export default defineMeta({
     { name: "variant", values: ["bar", "inline"], default: "bar" },
     { name: "tone", values: ["neutral", "inverted"], default: "neutral" },
   ],
-  props: [{ name: "label", type: "string", default: "\"Promotion\"", description: "Landmark name." }],
+  props: [
+    { name: "icon", type: "ReactNode", description: "Decorative icon before the message. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>." },
+    { name: "label", type: "string", default: "\"Promotion\"", description: "Landmark name." },
+  ],
   states: ["data-variant", "data-tone", "data-state=idle|copied (code)"],
-  tokens: ["muted", "border", "foreground", "background"],
+  tokens: ["raised", "border", "foreground", "ink", "ink-foreground", "highlight", "highlight-foreground"],
   motion: ["press", "hover"],
   accessibility: {
     role: "complementary",

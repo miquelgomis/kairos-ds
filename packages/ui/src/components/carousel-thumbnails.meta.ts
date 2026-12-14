@@ -11,7 +11,7 @@ export default defineMeta({
   parts: [
     { name: "CarouselThumbnails", slot: "carousel-thumbnails", description: "Draggable strip (its own Embla) holding the tab list." },
     { name: "CarouselThumbnails (list)", slot: "carousel-thumbnails-list", description: "role=tablist." },
-    { name: "CarouselThumbnail", slot: "carousel-thumbnail", description: "A tab with the small image; ringed in ink when current." },
+    { name: "CarouselThumbnail", slot: "carousel-thumbnail", description: "A tab with the small image; framed in 2px foreground when current." },
   ],
   variants: [{ name: "orientation", values: ["horizontal", "vertical"], default: "horizontal", description: "Strip below the slide, or a column beside it." }],
   props: [
@@ -21,7 +21,7 @@ export default defineMeta({
     { name: "label", type: "string", default: "\"Choose image\"", description: "Name of the tab list." },
   ],
   states: ["data-state=active|inactive", "aria-selected", "data-orientation"],
-  tokens: ["muted", "border", "foreground", "ring"],
+  tokens: ["border", "foreground", "ring", "radius-lg"],
   motion: ["hover"],
   accessibility: {
     role: "tablist / tab",

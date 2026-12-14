@@ -14,7 +14,7 @@ export default defineMeta({
     { name: "—", slot: "product-gallery-viewport", description: "Focusable Embla viewport (arrow keys, Enter to zoom)." },
     { name: "—", slot: "product-gallery-slide", description: "One image slide." },
     { name: "—", slot: "product-gallery-zoom", description: "Magnified layer." },
-    { name: "ProductGalleryCounter", slot: "product-gallery-counter", description: "\"2 / 5\" in the machine voice." },
+    { name: "ProductGalleryCounter", slot: "product-gallery-counter", description: "\"2 / 5\" as a small pill, announced politely." },
     { name: "ProductGalleryThumbnails", slot: "product-gallery-thumbnails", description: "Thumbnail buttons, one tab stop." },
     { name: "—", slot: "product-gallery-thumbnail", description: "A thumbnail; aria-current on the shown image." },
   ],
@@ -29,7 +29,7 @@ export default defineMeta({
     { name: "label", type: "string", default: "\"Product images\"", description: "Accessible name." },
   ],
   states: ["data-state=active|inactive (slides, thumbnails)", "data-state=on|off (zoom)", "aria-current"],
-  tokens: ["muted", "foreground", "background", "ring"],
+  tokens: ["foreground", "card", "border", "raised", "ring", "radius-2xl"],
   motion: ["layout", "hover", "press"],
   accessibility: {
     role: "region (carousel)",

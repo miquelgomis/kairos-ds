@@ -26,13 +26,14 @@ export default defineMeta({
   ],
   variants: [{ name: "state", values: ["idle", "pending"], default: "idle", description: "On CartItem." }],
   props: [
+    { name: "CartEmpty.icon", type: "ReactNode", description: "Replace the bag. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>." },
     { name: "CartItemRemoved.onUndo", type: "() => void", description: "Restore the line." },
     { name: "CartItemRemoved.focusUndo", type: "boolean", default: "true", description: "Move focus to Undo when it appears." },
     { name: "CartSubtotal.amount / itemCount / currency / locale", type: "number / string", description: "Subtotal figures." },
     { name: "CartShippingProgress.amount / threshold", type: "number", description: "Current subtotal and free-shipping threshold." },
   ],
   states: ["data-state=idle|pending (item)", "aria-busy", "data-state=partial|complete (shipping progress)"],
-  tokens: ["border", "muted", "muted-foreground", "foreground", "rule"],
+  tokens: ["border", "muted-foreground", "foreground", "font-display"],
   motion: ["hover", "layout", "enter-content"],
   accessibility: {
     role: "region",
@@ -43,7 +44,7 @@ export default defineMeta({
       "The free-shipping meter has a text equivalent; reaching it changes the sentence, not the page colour.",
     ],
   },
-  registryDependencies: ["utils", "slot", "empty-state", "price", "quantity-input"],
+  registryDependencies: ["utils", "locale-provider", "slot", "empty-state", "price", "quantity-input"],
   dependencies: ["lucide-react"],
   example: `<Cart>\n  <CartList>\n    <CartItem>\n      <CartItemImage src="/notebook.jpg" />\n      <CartItemInfo><CartItemTitle href="/p/notebook">Field Notebook</CartItemTitle><CartItemVariant>Dot grid · A5</CartItemVariant></CartItemInfo>\n      <CartItemPrice><Price amount={24} /></CartItemPrice>\n      <CartItemQuantity defaultValue={2} onRemove={remove} />\n      <CartItemRemove onClick={remove} />\n    </CartItem>\n  </CartList>\n  <CartSubtotal amount={48} itemCount={2} />\n</Cart>`,
 });

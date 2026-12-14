@@ -15,7 +15,7 @@ export default defineMeta({
     { name: "CardCarouselHeader", slot: "card-carousel-header", description: "Title and controls on one line." },
     { name: "CardCarouselTitle", slot: "card-carousel-title", description: "Heading (level 2–4)." },
     { name: "CardCarouselNav", slot: "card-carousel-nav", description: "Compact previous/next; hidden when everything fits." },
-    { name: "CardCarouselProgress", slot: "carousel-progress", description: "Hairline following the scroll position." },
+    { name: "CardCarouselProgress", slot: "carousel-progress", description: "Track following the scroll position." },
   ],
   variants: [
     { name: "align", values: ["start", "center"], default: "start" },
@@ -33,7 +33,7 @@ export default defineMeta({
     { name: "opts", type: "EmblaOptionsType", description: "Extra Embla options." },
   ],
   states: ["data-align", "data-variable-width", "data-state=in-view|out-of-view (item)", "data-state=fits|scrollable (nav)"],
-  tokens: ["border", "foreground", "accent", "ring", "text-heading-4"],
+  tokens: ["border", "foreground", "accent", "ring", "font-display", "text-heading-3"],
   motion: ["press"],
   accessibility: {
     role: "region (carousel) with group (slide) children",

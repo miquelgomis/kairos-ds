@@ -9,7 +9,7 @@ export default defineMeta({
   use: ["Cross-sells on product and cart pages", "Recently viewed", "Collections on a home page"],
   avoid: ["Search results and category pages: use Product Grid", "More than about 20 products: link to the collection instead"],
   parts: [
-    { name: "ProductCarousel", slot: "product-carousel", description: "Heading, nav, track and scroll hairline." },
+    { name: "ProductCarousel", slot: "product-carousel", description: "Heading, nav, track and scroll progress." },
     { name: "ProductCarouselItem", slot: "product-carousel-item", description: "A product's cell; put a ProductCard inside." },
   ],
   variants: [],
@@ -18,11 +18,11 @@ export default defineMeta({
     { name: "headingLevel", type: "2 | 3 | 4", default: "2", description: "Heading level." },
     { name: "action", type: "ReactNode", description: "Link beside the title (\"Shop all\")." },
     { name: "perView", type: "CardsPerView", default: "{ base: 2, md: 3, lg: 4, xl: 5 }", description: "Products per view per breakpoint." },
-    { name: "showProgress", type: "boolean", default: "true", description: "Scroll hairline under the row." },
+    { name: "showProgress", type: "boolean", default: "true", description: "Scroll track under the row." },
     { name: "…CardCarouselProps", type: "", description: "peek, loop, align, gap, direction, opts." },
   ],
   states: ["data-state=in-view|out-of-view (item)", "data-state=fits|scrollable (nav)"],
-  tokens: ["border", "foreground", "accent", "ring", "text-heading-4"],
+  tokens: ["border", "foreground", "accent", "ring", "font-display", "text-heading-3"],
   motion: ["press"],
   accessibility: {
     role: "region (carousel) labelled by its heading",

@@ -17,6 +17,8 @@ export default defineMeta({
     { name: "size", values: ["sm", "md", "lg"], default: "lg" },
   ],
   props: [
+    { name: "icon", type: "ReactNode", description: "Icon before the idle label. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>." },
+    { name: "addedIcon", type: "ReactNode", description: "Replace the check drawn in the added face." },
     { name: "onAdd", type: "() => void | Promise<unknown>", description: "Does the work; resolve for added, reject for error." },
     { name: "status", type: "\"idle\" | \"adding\" | \"added\" | \"error\"", description: "Control the state yourself." },
     { name: "soldOut", type: "boolean", default: "false", description: "Disabled, reads \"Sold out\"." },

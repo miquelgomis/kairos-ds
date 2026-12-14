@@ -19,6 +19,9 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "FilterOption.icon", type: "ReactNode", description: "Icon before the label. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>." },
+    { name: "ActiveFilter.icon", type: "ReactNode", description: "Icon inside an active filter chip." },
+    { name: "FilterSheet.icon", type: "ReactNode", description: "Replace the sliders glyph on the trigger." },
     { name: "FilterGroup.title / activeCount / limit / defaultOpen", type: "ReactNode / number / number / boolean", description: "Facet heading, selection count, fold after n options." },
     { name: "FilterOption.label / count / swatch", type: "ReactNode / number / string", description: "Option text, result count (0 disables), colour dot." },
     { name: "FilterPriceRange.min / max / value / onValueChange / onValueCommit", type: "number / [number, number]", description: "Price bounds and range." },
@@ -26,7 +29,7 @@ export default defineMeta({
     { name: "FilterSheet.activeCount / resultCount / onClearAll", type: "number", description: "Trigger badge and footer copy." },
   ],
   states: ["data-state=open|closed (group)", "data-empty (option)"],
-  tokens: ["border", "foreground", "muted-foreground", "accent", "popover", "ring"],
+  tokens: ["border", "foreground", "background", "muted-foreground", "highlight", "highlight-foreground", "popover", "primary", "ring"],
   motion: ["layout", "press", "hover"],
   accessibility: {
     role: "region",
@@ -42,7 +45,7 @@ export default defineMeta({
       "The sheet's close button states how many results the filters give.",
     ],
   },
-  registryDependencies: ["utils", "icons", "button", "checkbox", "collapsible", "input", "price", "sheet", "slider"],
+  registryDependencies: ["utils", "locale-provider", "icons", "button", "checkbox", "collapsible", "input", "price", "sheet", "slider"],
   dependencies: ["radix-ui"],
   example: `<FilterPanel>\n  <FilterGroup title="Material" activeCount={1} limit={5}>\n    <FilterOption label="Brass" count={12} checked onCheckedChange={toggle} />\n    <FilterOption label="Steel" count={8} />\n  </FilterGroup>\n  <FilterGroup title="Price"><FilterPriceRange min={0} max={400} currency="EUR" /></FilterGroup>\n</FilterPanel>`,
 });

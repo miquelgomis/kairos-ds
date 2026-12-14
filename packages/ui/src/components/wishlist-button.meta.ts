@@ -5,7 +5,7 @@ export default defineMeta({
   slug: "wishlist-button",
   kind: "core",
   group: "Commerce",
-  summary: "A toggle that saves a product for later: a heart that fills in ink, never in the accent.",
+  summary: "A toggle that saves a product for later: pressed, it becomes the pink selected pill with a filled heart.",
   use: ["Over product images in cards", "Beside the add-to-cart button on a product page"],
   avoid: ["Adding to cart: use AddToCartButton", "Generic toggles: use Toggle"],
   parts: [
@@ -14,6 +14,7 @@ export default defineMeta({
   ],
   variants: [{ name: "variant", values: ["icon", "button"], default: "icon" }],
   props: [
+    { name: "icon", type: "ReactNode", description: "Replace the heart. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>. SVG fills follow the pressed state." },
     { name: "pressed / defaultPressed", type: "boolean", description: "Saved state." },
     { name: "onPressedChange", type: "(pressed: boolean) => void", description: "Fires on toggle." },
     { name: "productName", type: "string", description: "Accessible name becomes \"Save <name>\"." },
@@ -21,7 +22,7 @@ export default defineMeta({
     { name: "labels", type: "{ save, saved, added, removed }", description: "Reword or translate." },
   ],
   states: ["data-state=on|off", "aria-pressed", "data-variant"],
-  tokens: ["foreground", "background", "accent", "input"],
+  tokens: ["foreground", "card", "border", "raised", "accent", "input", "highlight", "highlight-foreground"],
   motion: ["press", "release"],
   accessibility: {
     role: "button (toggle)",

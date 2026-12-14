@@ -28,7 +28,7 @@ export default defineMeta({
     { name: "playing / defaultPlaying / onPlayingChange", type: "boolean", description: "Controlled or uncontrolled playing." },
   ],
   states: ["data-state=playing|paused", "data-state=active|past|future (segment)", "data-state=active|inactive (item)"],
-  tokens: ["muted", "foreground", "background", "ring"],
+  tokens: ["raised", "card", "foreground", "background", "ring", "radius-3xl"],
   motion: ["fade-in", "press"],
   accessibility: {
     role: "region (carousel) with group (slide) children",

@@ -22,7 +22,7 @@ export default defineMeta({
     { name: "cutoff", type: "Date", description: "Order before this time; shows a countdown." },
     { name: "method", type: "ReactNode", description: "Shipping method or carrier." },
     { name: "cost", type: "ReactNode", description: "\"Free\" or a <Price />." },
-    { name: "locale", type: "string", description: "Locale for dates (Intl.DateTimeFormat.formatRange)." },
+    { name: "locale", type: "string", description: "Locale for dates (Intl.DateTimeFormat.formatRange). Default: the nearest LocaleProvider (en-US without one), which also supplies the time zone." },
     { name: "icon", type: "ReactNode | null", description: "Replace or hide the glyph." },
   ],
   states: ["data-state=open|missed"],
@@ -32,7 +32,7 @@ export default defineMeta({
     keyboard: [],
     notes: ["Dates are <time> elements.", "The countdown updates silently every 30 s; it is not a live region, so it never interrupts.", "The countdown starts after hydration to avoid server/client mismatch."],
   },
-  registryDependencies: ["utils"],
+  registryDependencies: ["utils", "locale-provider"],
   dependencies: ["lucide-react"],
   example: `<DeliveryEstimate from={new Date(2026, 11, 16)} to={new Date(2026, 11, 18)} method="Standard" cost="Free" cutoff={cutoff} />`,
 });

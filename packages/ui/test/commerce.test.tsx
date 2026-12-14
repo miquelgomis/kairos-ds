@@ -90,6 +90,7 @@ import {
   validateExpiry,
 } from "../src/areas/commerce.ts";
 import { Field, FieldLabel } from "../src/components/field.tsx";
+import { LocaleProvider } from "../src/components/locale-provider.tsx";
 import { axeViolations } from "./axe.ts";
 
 // jsdom lacks IntersectionObserver; Embla feature-detects nothing and needs a stub.
@@ -131,6 +132,46 @@ describe("Price", () => {
     expect(range!.textContent).toMatch(/\$40\.00.*to.*\$120\.00/);
     expect(free).toHaveAttribute("data-state", "free");
     expect(unit!.querySelector("[data-slot=price-unit]")!.textContent).toContain("€2.40");
+  });
+
+  it("defaults to the LocaleProvider locale, never the runtime one, so server and client agree", () => {
+    expect(formatPrice(1234.5)).toBe("€1,234.50");
+    const { container } = render(
+      <>
+        <Price amount={1234.5} />
+        <LocaleProvider locale="de-DE">
+          <Price amount={1234.5} />
+          <Price amount={1234.5} locale="en-GB" currency="GBP" />
+        </LocaleProvider>
+      </>,
+    );
+    const [plain, german, override] = container.querySelectorAll("[data-slot=price-current]");
+    expect(plain!.textContent).toBe("€1,234.50");
+    expect(german!.textContent).toMatch(/^1\.234,50\s€$/);
+    expect(override!.textContent).toBe("£1,234.50");
+  });
+});
+
+describe("Icon contract", () => {
+  it("lets every icon host take icons from any source", () => {
+    const glyph = (name: string) => <span data-icon="" aria-hidden="true">{name}</span>;
+    render(
+      <>
+        <QuantityInput defaultValue={2} incrementIcon={glyph("add")} decrementIcon={glyph("remove")} />
+        <AddToCartButton icon={glyph("shopping_bag")} />
+        <WishlistButton productName="Loupe" icon={glyph("bookmark")} />
+        <StockIndicator quantity={9} icon={glyph("inventory")} />
+        <PromoBanner icon={glyph("local_shipping")}>Free shipping</PromoBanner>
+        <CartSheet>
+          <CartSheetTrigger count={2} icon={glyph("shopping_cart")} />
+        </CartSheet>
+      </>,
+    );
+    for (const name of ["add", "remove", "shopping_bag", "bookmark", "inventory", "local_shipping", "shopping_cart"]) {
+      expect(screen.getByText(name)).toHaveAttribute("data-icon");
+    }
+    expect(screen.getByRole("button", { name: "Save Loupe" })).toHaveTextContent("bookmark");
+    expect(screen.getByRole("button", { name: "Cart, 2 items" })).toHaveTextContent("shopping_cart");
   });
 });
 

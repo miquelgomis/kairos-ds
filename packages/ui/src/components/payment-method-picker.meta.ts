@@ -9,7 +9,7 @@ export default defineMeta({
   use: ["The payment step of checkout"],
   avoid: ["Saved-card management in an account: use a list with actions", "Processing payments: connect your PSP"],
   parts: [
-    { name: "PaymentMethodPicker", slot: "payment-method-picker", description: "Radio group in a hairline frame." },
+    { name: "PaymentMethodPicker", slot: "payment-method-picker", description: "Radio group in a rounded card." },
     { name: "PaymentMethodOption", slot: "payment-method-option", description: "One method row: radio, title, description, icon." },
     { name: "—", slot: "payment-method-icon", description: "Glyphs at the end of the row." },
     { name: "—", slot: "payment-method-details", description: "Details shown while chosen." },
@@ -25,7 +25,7 @@ export default defineMeta({
     { name: "PaymentMethodCardOption.onCardChange", type: "(change: CardChange) => void", description: "Card status (never the data)." },
   ],
   states: ["data-state=checked|unchecked", "data-disabled"],
-  tokens: ["border", "foreground", "muted", "muted-foreground", "input", "ring"],
+  tokens: ["card", "border", "foreground", "raised", "primary", "primary-foreground", "muted-foreground", "input", "ring"],
   motion: ["layout", "enter-content", "press"],
   accessibility: {
     role: "radiogroup",
@@ -35,7 +35,7 @@ export default defineMeta({
     ],
     notes: [
       "The whole row is the radio's label; details live outside the radio element, since interactive content cannot sit inside one.",
-      "The chosen row is marked by an ink rule and tone, not the accent.",
+      "The chosen row is raised and marked by a pink bar on its start edge; the radio fills with primary: choosing is the shopper's act.",
     ],
   },
   registryDependencies: ["utils", "card-input"],

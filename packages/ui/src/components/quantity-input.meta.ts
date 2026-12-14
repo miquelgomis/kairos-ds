@@ -16,6 +16,9 @@ export default defineMeta({
   ],
   variants: [{ name: "size", values: ["sm", "md"], default: "md" }],
   props: [
+    { name: "decrementIcon", type: "ReactNode", description: "Replace the minus glyph. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>." },
+    { name: "incrementIcon", type: "ReactNode", description: "Replace the plus glyph." },
+    { name: "removeIcon", type: "ReactNode", description: "Replace the bin shown when minus removes the line." },
     { name: "value / defaultValue", type: "number", description: "Controlled or initial quantity." },
     { name: "onValueChange", type: "(value: number) => void", description: "Fires with the clamped value." },
     { name: "min", type: "number", default: "1", description: "Lowest value." },
@@ -28,7 +31,7 @@ export default defineMeta({
     { name: "disabled", type: "boolean", default: "false", description: "Disables everything." },
   ],
   states: ["data-state=min|max|between", "data-size", "data-disabled", "aria-valuenow"],
-  tokens: ["input", "ring", "accent", "accent-foreground", "muted-foreground", "foreground", "destructive"],
+  tokens: ["input", "ring", "accent", "accent-foreground", "muted-foreground", "foreground", "destructive", "radius-lg"],
   motion: ["hover"],
   accessibility: {
     role: "spinbutton",

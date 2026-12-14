@@ -19,6 +19,7 @@ export default defineMeta({
   ],
   variants: [{ name: "side", values: ["right", "left", "bottom"], default: "right" }],
   props: [
+    { name: "CartSheetTrigger.icon", type: "ReactNode", description: "Replace the bag (Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>.). children still works as an alias." },
     { name: "CartSheetTrigger.count", type: "number", default: "0", description: "Items in the cart." },
     { name: "CartSheetTrigger.label", type: "ReactNode", description: "Visible text beside the bag." },
     { name: "CartSheetContent.title", type: "ReactNode", default: "\"Cart\"", description: "Heading." },

@@ -17,6 +17,7 @@ export default defineMeta({
   ],
   variants: [{ name: "columns", values: ["auto", "2", "3", "4", "5", "6"], default: "auto" }],
   props: [
+    { name: "ProductGridEmpty.icon", type: "ReactNode", description: "Replace the search glass. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>." },
     { name: "minItemWidth", type: "string", default: "\"13rem\"", description: "Narrowest card for auto columns." },
     { name: "loading", type: "boolean", default: "false", description: "Sets aria-busy." },
     { name: "label", type: "string", default: "\"Products\"", description: "Accessible name." },
@@ -24,14 +25,14 @@ export default defineMeta({
     { name: "ProductGridHeader.count", type: "number", description: "Results, announced politely." },
   ],
   states: ["data-columns", "aria-busy"],
-  tokens: ["muted", "border", "muted-foreground", "foreground"],
+  tokens: ["border", "muted-foreground", "foreground", "radius-2xl"],
   motion: ["enter-content", "loading"],
   accessibility: {
     role: "list",
     keyboard: [],
     notes: ["Skeletons are aria-hidden; loading is stated once with aria-busy.", "The result count is a status region, so filter changes are announced once."],
   },
-  registryDependencies: ["utils", "icons", "empty-state", "skeleton"],
+  registryDependencies: ["utils", "locale-provider", "icons", "empty-state", "skeleton"],
   dependencies: [],
   example: `<ProductGridHeader count={24}><SortSelect /></ProductGridHeader>\n<ProductGrid loading={loading}>\n  {loading ? <ProductGridSkeleton count={8} /> : products.map((p) => <ProductGridItem key={p.id}><ProductCard>…</ProductCard></ProductGridItem>)}\n</ProductGrid>`,
 });

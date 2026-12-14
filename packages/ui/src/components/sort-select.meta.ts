@@ -11,6 +11,7 @@ export default defineMeta({
   parts: [{ name: "SortSelect", slot: "sort-select", description: "The select trigger; options from Select." }],
   variants: [],
   props: [
+    { name: "icon", type: "ReactNode", description: "Decorative icon before the label. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>." },
     { name: "options", type: "{ value, label }[]", default: "defaultSortOptions", description: "Featured, Newest, Price ↑, Price ↓, Top rated." },
     { name: "label", type: "string", default: "\"Sort by\"", description: "Visible prefix and accessible name." },
     { name: "value / defaultValue / onValueChange", type: "string", description: "Chosen order." },

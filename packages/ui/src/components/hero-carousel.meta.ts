@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [{ name: "transition", values: ["slide", "fade"], default: "slide" }],
   props: [
+    { name: "HeroCarouselPrevious/Next children", type: "ReactNode", description: "Replace the chevron with any icon (lucide, inline SVG, a [data-icon] span, an <img>)." },
     { name: "label", type: "string", description: "Accessible name (required)." },
     { name: "transition", type: "\"slide\" | \"fade\"", default: "\"slide\"", description: "Move the strip or crossfade in place." },
     { name: "autoplay", type: "boolean", default: "true", description: "Rotate on a timer. Never starts under reduced motion." },
@@ -36,7 +37,7 @@ export default defineMeta({
     { name: "scrim", type: "\"none\" | \"start\" | \"bottom\" | \"full\"", default: "\"start\"", description: "HeroCarouselMedia: legibility scrim." },
   ],
   states: ["data-transition=slide|fade", "data-autoplay=playing|paused", "data-state=active|inactive (slide)", "data-state=active|past|future (indicator)"],
-  tokens: ["muted", "background", "foreground", "border", "ring"],
+  tokens: ["raised", "card", "background", "foreground", "border", "ring", "radius-3xl"],
   motion: ["reveal", "enter-content", "press", "release"],
   accessibility: {
     role: "region (carousel) with group (slide) children",

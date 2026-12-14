@@ -12,7 +12,7 @@ export default defineMeta({
     { name: "LightboxCarousel", slot: "lightbox-carousel", description: "Owns the open image; renders the full-screen Dialog." },
     { name: "LightboxCarouselTrigger", slot: "lightbox-carousel-trigger", description: "Opens the viewer at an image (asChild supported)." },
     { name: "LightboxCarousel (toolbar)", slot: "lightbox-carousel-toolbar", description: "Counter, zoom out, zoom level, zoom in, close." },
-    { name: "LightboxCarousel (counter)", slot: "lightbox-carousel-counter", description: "\"03 / 12\" in mono." },
+    { name: "LightboxCarousel (counter)", slot: "lightbox-carousel-counter", description: "\"03 / 12\", tabular figures." },
     { name: "LightboxCarousel (zoom)", slot: "lightbox-carousel-zoom", description: "Zoom level output." },
     { name: "LightboxCarousel (slide)", slot: "lightbox-carousel-slide", description: "A picture; only neighbours of the current one load." },
     { name: "LightboxCarousel (stage)", slot: "lightbox-carousel-stage", description: "Gesture surface: pinch, double-tap, pan." },

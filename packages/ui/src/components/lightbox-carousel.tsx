@@ -218,7 +218,7 @@ export function LightboxCarousel({
                 </DialogClose>
               </div>
             </div>
-            <div className="relative min-h-0 flex-1">
+            <div data-slot="lightbox-carousel-stage-frame" className="relative min-h-0 flex-1 [&>[data-slot=carousel-viewport]]:h-full">
               <CarouselContent className="ml-0 h-full rtl:mr-0">
                 {images.map((image, i) => (
                   <LightboxSlide

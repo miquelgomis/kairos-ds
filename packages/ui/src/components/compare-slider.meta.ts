@@ -26,7 +26,7 @@ export default defineMeta({
     { name: "side", type: "\"before\" | \"after\"", description: "CompareSliderLayer / CompareSliderLabel." },
   ],
   states: ["data-orientation", "data-state=idle|dragging", "--compare (percentage)", "data-state=visible|hidden (label)"],
-  tokens: ["muted", "background", "foreground", "border", "ring"],
+  tokens: ["card", "foreground", "border", "ring", "radius-2xl"],
   motion: ["release", "hover"],
   accessibility: {
     role: "slider (native input type=range)",

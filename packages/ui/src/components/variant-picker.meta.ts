@@ -31,7 +31,7 @@ export default defineMeta({
     { name: "VariantOption.disabled", type: "boolean", description: "Not selectable at all." },
   ],
   states: ["data-state=checked|unchecked", "data-unavailable", "data-disabled", "data-type"],
-  tokens: ["foreground", "background", "input", "border", "muted", "muted-foreground", "ring"],
+  tokens: ["foreground", "background", "input", "border", "highlight", "highlight-foreground", "accent", "muted-foreground", "ring"],
   motion: ["press", "hover"],
   accessibility: {
     role: "radiogroup",

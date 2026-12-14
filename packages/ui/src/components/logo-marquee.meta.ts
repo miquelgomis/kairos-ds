@@ -14,7 +14,7 @@ export default defineMeta({
     { name: "LogoMarquee (track)", slot: "logo-marquee-track", description: "Moves with the Web Animations API." },
     { name: "LogoMarquee (list)", slot: "logo-marquee-list", description: "The list; the loop copy is aria-hidden and inert." },
     { name: "LogoMarquee (item)", slot: "logo-marquee-item", description: "A list item per child." },
-    { name: "LogoMarqueeLogo", slot: "logo-marquee-logo", description: "Holds a logo at one optical height, in ink." },
+    { name: "LogoMarqueeLogo", slot: "logo-marquee-logo", description: "Holds a logo (svg, img or a [data-icon] glyph) at one optical height, in muted foreground." },
     { name: "LogoMarquee (toggle)", slot: "logo-marquee-toggle", description: "Pause/Play scrolling." },
   ],
   variants: [

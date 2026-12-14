@@ -619,10 +619,11 @@ export function CardField({
 
   return (
     <div data-slot="card-field" data-layout="row" data-brand={number.brand} className={cn("grid gap-4", className)} {...props}>
-      <div role="group" aria-labelledby={labelId} aria-describedby={firstError ? errorId : undefined} className="grid gap-1.5">
+      <div role="group" aria-labelledby={labelId} aria-describedby={firstError ? errorId : undefined} className="@container grid gap-1.5">
         <p id={labelId} className="text-label text-foreground">{label}</p>
         <div className={framed(Boolean(firstError), "gap-0 pr-1.5")}>
-          <CardBrandMark brand={number.brand} className="mr-2.5" />
+          {/* on narrow rows the brand mark gives its room to the digits */}
+          <CardBrandMark brand={number.brand} className="me-2.5 @max-[22rem]:hidden" />
           <input {...numberProps} aria-label="Card number" className={cn(partClasses, "flex-1")} />
           <input {...expiryProps} aria-label="Expiry date, MM / YY" className={cn(partClasses, "w-[4.75rem] shrink-0 text-center")} />
           <input {...cvcProps} aria-label="Security code" className={cn(partClasses, "w-11 shrink-0 text-center")} />

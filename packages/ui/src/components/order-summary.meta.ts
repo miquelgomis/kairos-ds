@@ -22,6 +22,7 @@ export default defineMeta({
     { name: "kind", values: ["default", "discount", "total"], default: "default", description: "On OrderSummaryRow." },
   ],
   props: [
+    { name: "PromoCodeField.icon", type: "ReactNode", description: "Replace the tag on the applied chip. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>." },
     { name: "currency / locale", type: "string", description: "Formatting for every row (context)." },
     { name: "OrderSummaryRow.amount", type: "number", description: "Formatted; 0 reads Free unless free={false}." },
     { name: "OrderSummaryRow.value", type: "ReactNode", description: "Non-numeric value (\"Calculated at next step\")." },
@@ -31,7 +32,7 @@ export default defineMeta({
     { name: "PromoCodeField.collapsible", type: "boolean", default: "true", description: "Fold behind \"Have a promo code?\"." },
   ],
   states: ["data-kind", "data-status=collapsed|idle|applying|applied|error (promo)"],
-  tokens: ["card", "border", "foreground", "muted-foreground", "rule", "destructive", "muted"],
+  tokens: ["card", "border", "foreground", "background", "muted-foreground", "rule", "destructive", "font-display"],
   motion: ["enter-content", "loading"],
   accessibility: {
     role: "region",
@@ -44,7 +45,7 @@ export default defineMeta({
       "Apply keeps focus (pending state), errors are linked to the input and announced, success is announced once.",
     ],
   },
-  registryDependencies: ["utils", "icons", "surface", "announce", "button", "field", "input", "price"],
+  registryDependencies: ["utils", "locale-provider", "icons", "surface", "announce", "button", "field", "input", "price"],
   dependencies: ["lucide-react"],
   example: `<OrderSummary currency="EUR">\n  <OrderSummaryTitle>Order summary</OrderSummaryTitle>\n  <OrderSummaryRows>\n    <OrderSummaryRow label="Subtotal" amount={148} />\n    <OrderSummaryRow label="Discount · LEDGER10" amount={14.8} kind="discount" />\n    <OrderSummaryRow label="Shipping" amount={0} />\n    <OrderSummaryRow label="Total" amount={133.2} kind="total" />\n  </OrderSummaryRows>\n  <PromoCodeField onApply={applyCode} />\n</OrderSummary>`,
 });
