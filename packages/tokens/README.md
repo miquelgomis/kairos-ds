@@ -16,3 +16,7 @@ Runtime switches on any element: `data-theme="light|dark"`, `data-intensity="cal
 Also exported: W3C DTCG JSON (`@kairos-ds/tokens/dtcg/*`), the contrast report (`@kairos-ds/tokens/contrast-report.json`) and the token source as TypeScript.
 
 Docs: https://kairos.miquelgomis.es/docs/foundations/tokens
+
+## Author
+
+Kairos is designed and built by [Miquel Gomis](https://www.miquelgomis.es). Released under the MIT licence.

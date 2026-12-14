@@ -45,3 +45,7 @@ pnpm build
 ```
 
 See [docs/VISION.md](docs/VISION.md) for the reasoning behind the system.
+
+## Author
+
+Kairos is designed and built by [Miquel Gomis](https://www.miquelgomis.es). Released under the MIT licence.

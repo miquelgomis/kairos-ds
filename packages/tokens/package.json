@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Kairos design tokens: OKLCH palettes, semantic themes, motion and effects. Outputs Tailwind v4 CSS and W3C DTCG JSON.",
   "license": "MIT",
+  "author": {
+    "name": "Miquel Gomis",
+    "url": "https://www.miquelgomis.es"
+  },
   "homepage": "https://kairos.miquelgomis.es",
   "repository": {
     "type": "git",

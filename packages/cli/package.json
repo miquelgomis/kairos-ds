@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "The Kairos CLI: add Kairos components to a Next.js app as source you own.",
   "license": "MIT",
+  "author": {
+    "name": "Miquel Gomis",
+    "url": "https://www.miquelgomis.es"
+  },
   "homepage": "https://kairos.miquelgomis.es",
   "repository": {
     "type": "git",

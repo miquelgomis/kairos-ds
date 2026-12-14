@@ -20,3 +20,7 @@ Requires React 19 and Tailwind CSS v4. Prefer owning the source? Use the CLI: `n
 Every component ships a machine-readable description in `@kairos-ds/ui/manifest.json` and a shadcn registry item in `@kairos-ds/ui/registry/<name>.json`.
 
 Docs: https://kairos.miquelgomis.es/docs
+
+## Author
+
+Kairos is designed and built by [Miquel Gomis](https://www.miquelgomis.es). Released under the MIT licence.

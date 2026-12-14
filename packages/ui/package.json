@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Kairos components: a shadcn-compatible core plus agent-activity and human-decision components. Readable by people and by agents.",
   "license": "MIT",
+  "author": {
+    "name": "Miquel Gomis",
+    "url": "https://www.miquelgomis.es"
+  },
   "homepage": "https://kairos.miquelgomis.es",
   "repository": {
     "type": "git",

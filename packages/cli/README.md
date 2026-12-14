@@ -21,3 +21,7 @@ npx kairos-ds theme --primary "#2f6fed" --radius medium --font-sans "IBM Plex Sa
 ```
 
 It builds the palettes from your brand colour, checks contrast for light and dark, and writes a marked block into your global CSS (re-running replaces it). Fonts go into `app/kairos-fonts.ts` through `next/font` and get added to `<html>` in your root layout. Flags: `--preset`, `--primary`, `--neutral`, `--radius`, `--font-sans`, `--font-mono`, `--density`, `--intensity`, `--force`. With no flags it asks.
+
+## Author
+
+Kairos is designed and built by [Miquel Gomis](https://www.miquelgomis.es). Released under the MIT licence.
