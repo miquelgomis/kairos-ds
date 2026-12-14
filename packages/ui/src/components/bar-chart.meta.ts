@@ -1,0 +1,68 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Bar chart",
+  slug: "bar-chart",
+  kind: "core",
+  group: "Data display",
+  summary: "Bars for comparing amounts across categories: grouped, stacked or stacked to 100%, vertical or horizontal, with negative values, value labels and one highlighted bar.",
+  use: [
+    "Comparing amounts across a handful of categories: sales by category, spend by model",
+    "Parts of a whole over time: a stacked or 100% stacked bar per month",
+    "Long category names: horizontal bars",
+    "Calling out one bar (this month, the selected plan): highlight it and the rest turn grey",
+  ],
+  avoid: [
+    "One number: use Stat or ChartCard",
+    "A trend over many points: use LineChart",
+    "Ranked lists with links (top pages): use BarList",
+    "More than eight series: fold the tail into \"Other\" or split the chart",
+  ],
+  parts: [
+    { name: "BarChart", slot: "bar-chart", description: "The chart frame: plot, legend, keyboard readout and data table toggle (data-slot chart-frame parts inside)." },
+  ],
+  variants: [
+    { name: "orientation", values: ["vertical", "horizontal"], default: "vertical", description: "Columns or sideways bars." },
+    { name: "type", values: ["grouped", "stacked", "percent"], default: "grouped", description: "Side by side, stacked on one baseline, or stacked to 100%." },
+    { name: "texture", values: ["auto", "true", "false"], default: "auto", description: "Textures over fills; auto turns them on past two series." },
+  ],
+  props: [
+    { name: "data", type: "T[]", description: "One object per category." },
+    { name: "index", type: "keyof T", description: "The category field." },
+    { name: "series", type: "Record<key, { label: string; tone?: ChartTone }>", description: "Value fields to draw. Untoned series take the validated categorical order." },
+    { name: "label", type: "string", description: "What the chart shows (\"Revenue by month\"). Feeds the spoken summary and the table caption." },
+    { name: "valueFormatter", type: "(value: number) => string", description: "Formats axis ticks, tooltips, labels, the table and the summary." },
+    { name: "format", type: "\"number\" | \"compact\" | \"percent\" | \"currency\" | Intl.NumberFormatOptions", default: "\"number\"", description: "Preset formatting through LocaleProvider. percent reads ratios." },
+    { name: "indexFormatter", type: "(value: unknown) => string", description: "Formats category values (dates, ids)." },
+    { name: "valueLabels", type: "boolean", default: "false", description: "Prints the value at each bar's tip; the total for stacks." },
+    { name: "highlight", type: "category value", description: "Keeps one category in colour and turns the others grey." },
+    { name: "referenceLines", type: "{ value, label, axis? }[]", description: "Dashed lines for targets and limits, named with their value." },
+    { name: "referenceBands", type: "{ from, to, label, axis? }[]", description: "Shaded ranges." },
+    { name: "height", type: "number", default: "260", description: "Plot height in px; width follows the container." },
+    { name: "legend", type: "boolean | \"top\" | \"bottom\"", default: "bottom from two series", description: "Legend placement." },
+    { name: "loading", type: "boolean", default: "false", description: "Placeholder bars, or the last render dimmed while refetching." },
+    { name: "emptyMessage", type: "ReactNode", default: "\"No data for this period\"", description: "Shown when data is empty." },
+    { name: "aria-label", type: "string", description: "Replaces the generated summary." },
+    { name: "animate", type: "boolean", default: "true", description: "Bars grow in; always off under reduced motion." },
+  ],
+  states: ["data-state=ready|refreshing|loading|empty", "data-orientation", "data-type"],
+  tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "card", "muted", "muted-foreground", "rule", "border", "popover", "foreground", "ring", "input"],
+  motion: ["motion-hover"],
+  accessibility: {
+    role: "img",
+    keyboard: [
+      { keys: "Tab", action: "Focuses the plot; then the hidden \"Show data as table\" toggle" },
+      { keys: "Left / Right arrow (Up / Down)", action: "Moves between categories, shows the tooltip and reads the values" },
+      { keys: "Home / End", action: "First / last category" },
+      { keys: "Escape", action: "Clears the selection" },
+    ],
+    notes: [
+      "The plot is an image named by a summary built from the data: \"Bar chart, revenue by month, highest March 12,400 €\".",
+      "\"Show data as table\" stays visually hidden until focused and opens the numbers as a table.",
+      "Past two series every fill after the first gets a texture, so identity never rests on colour alone.",
+    ],
+  },
+  registryDependencies: ["utils", "format", "chart", "locale-provider"],
+  dependencies: ["recharts"],
+  example: `<BarChart\n  label="Revenue by month"\n  data={months}\n  index="month"\n  series={{ revenue: { label: "Revenue" } }}\n  format="currency"\n  highlight="Mar"\n/>`,
+});

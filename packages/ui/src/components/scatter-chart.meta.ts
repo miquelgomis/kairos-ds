@@ -1,0 +1,42 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Scatter chart",
+  slug: "scatter-chart",
+  kind: "core",
+  group: "Data display",
+  summary: "Dots for the relationship between two measures, optionally sized by a third (bubbles) and grouped by category with distinct shapes.",
+  use: ["Cost against quality per model", "Latency against prompt size per request", "Price against rating per product, sized by sales"],
+  avoid: ["A trend over time: use LineChart", "More than three groups: fold the rest into \"Other\" or facet into several charts"],
+  parts: [{ name: "ScatterChart", slot: "scatter-chart", description: "The chart frame: plot, legend, keyboard readout and data table toggle." }],
+  variants: [{ name: "texture", values: ["auto", "true", "false"], default: "auto", description: "Distinct point shapes per group; auto past two groups." }],
+  props: [
+    { name: "data", type: "T[]", description: "One object per point." },
+    { name: "x / y", type: "keyof T", description: "Fields on the horizontal and vertical axes." },
+    { name: "size", type: "keyof T", description: "Field that sizes each dot (bubble chart)." },
+    { name: "category", type: "keyof T", description: "Field that groups points into series." },
+    { name: "name", type: "keyof T", description: "Field that names each point in tooltips and the table." },
+    { name: "series", type: "Record<group, { label?; tone? }>", description: "Labels and tones per group value." },
+    { name: "xLabel / yLabel / sizeLabel", type: "string", description: "Axis names, read in tooltips, the table and the summary." },
+    { name: "xFormat / yFormat / sizeFormat", type: "preset", description: "Per-axis formatting (or xFormatter, yFormatter, sizeFormatter)." },
+    { name: "referenceLines", type: "{ value, label, axis? }[]", description: "Dashed thresholds; axis x for a vertical one." },
+    { name: "zeroBaseline", type: "boolean", default: "false", description: "Start both axes at zero." },
+    { name: "height", type: "number", default: "300", description: "Plot height in px." },
+  ],
+  states: ["data-state=ready|refreshing|loading|empty"],
+  tokens: ["chart-2", "chart-4", "chart-5", "card", "muted", "muted-foreground", "rule", "border", "popover", "foreground", "ring"],
+  motion: ["motion-hover"],
+  accessibility: {
+    role: "img",
+    keyboard: [
+      { keys: "Tab", action: "Focuses the plot; then the \"Show data as table\" toggle, hidden until focused" },
+      { keys: "Left / Right arrow (Up / Down)", action: "Moves between data points, shows the tooltip and reads the values" },
+      { keys: "Home / End", action: "First / last data point" },
+      { keys: "Escape", action: "Clears the selection" },
+    ],
+    notes: ["Arrow keys walk the points from left to right; each point is read with its name, group and values.", "Each dot has a 2px surface ring so overlapping dots stay legible."],
+  },
+  registryDependencies: ["utils", "chart", "locale-provider"],
+  dependencies: ["recharts"],
+  example: `<ScatterChart\n  label="Cost and quality per model"\n  data={models}\n  x="cost"\n  y="score"\n  size="volume"\n  name="model"\n  category="vendor"\n  xLabel="Cost per 1M tokens"\n  yLabel="Eval score"\n/>`,
+});

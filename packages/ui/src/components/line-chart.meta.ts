@@ -1,0 +1,61 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Line chart",
+  slug: "line-chart",
+  kind: "core",
+  group: "Data display",
+  summary: "Lines for change over time: several series, curve types, dots, reference lines and bands, and a dashed forecast after a given point.",
+  use: [
+    "A trend over many points: MRR by month, latency by minute, tokens by day",
+    "Comparing two to five series on one scale",
+    "Showing a forecast after today, or a target to beat",
+  ],
+  avoid: [
+    "Few categories with no order: use BarChart",
+    "Volume that adds up to a whole: use AreaChart with type=\"stacked\"",
+    "Two measures with different units: two charts, or ComboChart with a labelled right axis",
+    "One number with its recent shape: use Sparkline in a Stat or ChartCard",
+  ],
+  parts: [{ name: "LineChart", slot: "line-chart", description: "The chart frame: plot, legend or end labels, keyboard readout and data table toggle." }],
+  variants: [
+    { name: "curve", values: ["monotone", "linear", "step", "natural"], default: "monotone", description: "Line shape. Monotone never overshoots the data." },
+    { name: "endLabels", values: ["auto", "true", "false"], default: "auto", description: "Series names at the line ends; auto turns them on past two series." },
+  ],
+  props: [
+    { name: "data", type: "T[]", description: "One object per x value, oldest first." },
+    { name: "index", type: "keyof T", description: "The x field." },
+    { name: "series", type: "Record<key, { label: string; tone?: ChartTone; dashed?: boolean }>", description: "Lines to draw. dashed for a target or last year." },
+    { name: "label", type: "string", description: "What the chart shows. Feeds the spoken summary and table caption." },
+    { name: "valueFormatter / format", type: "function | preset", description: "Formats ticks, tooltips, table and summary through LocaleProvider." },
+    { name: "indexFormatter", type: "(value) => string", description: "Formats x values (dates)." },
+    { name: "dots", type: "boolean", default: "false", description: "Markers on every point (8px with a surface ring)." },
+    { name: "forecast", type: "{ from: x value; label?: string }", description: "Draws everything after from dashed, on a shaded band." },
+    { name: "referenceLines", type: "{ value, label, axis? }[]", description: "Dashed lines named with their value." },
+    { name: "referenceBands", type: "{ from, to, label, axis? }[]", description: "Shaded ranges." },
+    { name: "zeroBaseline", type: "boolean", default: "false", description: "Start the value axis at zero." },
+    { name: "connectNulls", type: "boolean", default: "false", description: "Bridge missing values." },
+    { name: "height", type: "number", default: "260", description: "Plot height in px." },
+    { name: "loading / emptyMessage", type: "boolean / ReactNode", description: "Placeholder, refetch dimming and empty state." },
+  ],
+  states: ["data-state=ready|refreshing|loading|empty"],
+  tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "card", "muted", "muted-foreground", "rule", "border", "popover", "foreground", "ring"],
+  motion: ["motion-hover"],
+  accessibility: {
+    role: "img",
+    keyboard: [
+      { keys: "Tab", action: "Focuses the plot; then the \"Show data as table\" toggle, hidden until focused" },
+      { keys: "Left / Right arrow (Up / Down)", action: "Moves between data points, shows the tooltip and reads the values" },
+      { keys: "Home / End", action: "First / last data point" },
+      { keys: "Escape", action: "Clears the selection" },
+    ],
+    notes: [
+      "The plot's name is a summary from the data, e.g. \"Line chart, MRR by month, 12 points from Jan to Dec, highest Dec $48,200, lowest Jan $31,000\".",
+      "Past two series, names sit at the line ends as well as in the legend.",
+      "Forecast points are read with \"Forecast\" after their values.",
+    ],
+  },
+  registryDependencies: ["utils", "chart", "locale-provider"],
+  dependencies: ["recharts"],
+  example: `<LineChart\n  label="MRR by month"\n  data={months}\n  index="month"\n  series={{ mrr: { label: "MRR" } }}\n  format="currency"\n  forecast={{ from: "Dec" }}\n  referenceLines={[{ value: 50000, label: "Target" }]}\n/>`,
+});

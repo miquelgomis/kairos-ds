@@ -15,6 +15,7 @@ import { demos as site_kit } from "./site-kit";
 import { demos as dnd_files } from "./dnd-files";
 import { demos as carousels } from "./carousels";
 import { demos as integrations } from "./integrations";
+import { demos as charts } from "./charts";
 
 /** slug → demo. `timed` demos play out over a few seconds and get a Replay control. */
 export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
@@ -59,6 +60,7 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   ...dnd_files,
   ...carousels,
   ...integrations,
+  ...charts,
 };
 
 /**

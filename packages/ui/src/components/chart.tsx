@@ -48,6 +48,14 @@ export type ChartTone = keyof typeof chartTones;
 /** The fixed categorical order. Slots 6 to 8 reuse the first three hues with a texture, never a generated hue. */
 export const chartCategoricalOrder = ["pine", "blue", "green", "sun", "pink"] as const satisfies readonly ChartTone[];
 
+/**
+ * The order for forms where any two marks can touch (scatter, radar,
+ * treemap): pine, blue, sun pass the all-pairs checks in both themes
+ * (ΔE 15.0 dark / 16.8 light simulated, 15.4 / 19.0 normal). These forms
+ * carry three groups; fold the rest into "Other".
+ */
+export const chartAllPairsOrder = ["pine", "blue", "sun"] as const satisfies readonly ChartTone[];
+
 /** Most series a categorical chart carries. Past this, fold the tail into "Other". */
 export const CHART_MAX_SERIES = 8;
 
@@ -60,9 +68,10 @@ export function sequentialColor(t: number, tone: ChartTone = "pine"): string {
 /** Two arms and a neutral midpoint, for values either side of a baseline. t runs from -1 to 1. */
 export function divergingColor(t: number, negative: ChartTone = "pink", positive: ChartTone = "blue"): string {
   const v = Math.min(1, Math.max(-1, t));
-  if (Math.abs(v) < 0.04) return "var(--color-muted)";
+  const mid = "color-mix(in oklab, var(--color-foreground) 15%, var(--chart-surface, var(--color-card)))";
+  if (Math.abs(v) < 0.04) return mid;
   const pct = Math.round(18 + Math.abs(v) * 82);
-  return `color-mix(in oklab, ${chartTones[v < 0 ? negative : positive]} ${pct}%, var(--color-muted))`;
+  return `color-mix(in oklab, ${chartTones[v < 0 ? negative : positive]} ${pct}%, ${mid})`;
 }
 
 /** The grey a de-emphasised mark takes when one mark is highlighted. */
@@ -153,7 +162,7 @@ export const chartSurfaceClasses = [
   "[&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-polar-angle-axis-tick_text]:fill-muted-foreground [&_.recharts-polar-radius-axis-tick_text]:fill-muted-foreground",
   "[&_.recharts-cartesian-grid_line]:stroke-border [&_.recharts-polar-grid_line]:stroke-border [&_.recharts-polar-grid_polygon]:stroke-border [&_.recharts-polar-grid_circle]:stroke-border",
   "[&_.recharts-cartesian-axis-line]:stroke-rule",
-  "[&_.recharts-curve.recharts-tooltip-cursor]:stroke-rule [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted",
+  "[&_.recharts-curve.recharts-tooltip-cursor]:stroke-rule [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-foreground/10",
   "[&_.recharts-layer]:outline-none [&_.recharts-surface]:outline-none [&_.recharts-wrapper]:outline-none [&_.recharts-sector]:outline-none",
 ].join(" ");
 
@@ -335,14 +344,15 @@ export interface ResolvedSeries {
  * (composite encoding). With `texture` on, every slot after the first gets
  * its own texture: the default once a chart has more than two series.
  */
-export function resolveSeries(series: ChartSeries, texture: boolean | "auto" = "auto"): ResolvedSeries[] {
+export function resolveSeries(series: ChartSeries, texture: boolean | "auto" = "auto", order: "categorical" | "all-pairs" = "categorical"): ResolvedSeries[] {
   const keys = Object.keys(series);
   const textured = texture === "auto" ? keys.length > 2 : texture;
+  const tones: readonly ChartTone[] = order === "all-pairs" ? chartAllPairsOrder : chartCategoricalOrder;
   let untoned = 0;
   return keys.map((key, slot) => {
     const entry = series[key]!;
-    const tone = entry.tone ?? chartCategoricalOrder[untoned++ % chartCategoricalOrder.length]!;
-    const forced = !entry.tone && untoned > chartCategoricalOrder.length;
+    const tone = entry.tone ?? tones[untoned++ % tones.length]!;
+    const forced = !entry.tone && untoned > tones.length;
     const pattern = textured || forced ? patternOrder[slot % patternOrder.length]! : "solid";
     return { key, label: entry.label, color: chartTones[tone], pattern: forced && pattern === "solid" ? "diagonal" : pattern, slot };
   });
@@ -533,7 +543,7 @@ export interface DescribeChartOptions {
 export function describeChart({ kind, label, data, index, series, format: baseFormat, indexFormatter, locale, extra, formatFor }: DescribeChartOptions): string {
   const name = (row: Record<string, unknown>) => (indexFormatter ?? ((v: unknown) => defaultIndexFormatter(v, locale)))(index ? row[index] : undefined);
   const title = label ?? formatList(series.map((s) => s.label), locale);
-  const head = `${kind}, ${lowerFirst(title)}`;
+  const head = `${kind}, ${label ? lowerFirst(title) : title}`;
   if (!data.length) return `${head}, no data.`;
   const extremes = (key: string) => {
     const format = formatFor?.(key) ?? baseFormat;
@@ -847,7 +857,7 @@ export function ChartFrame({
             style={{ height: height === "auto" ? 160 : height }}
           >
             {[0.45, 0.7, 0.55, 0.85, 0.6, 0.75, 0.4, 0.65].map((h, i) => (
-              <span key={i} aria-hidden="true" className="flex-1 rounded-t-xs bg-muted" style={{ height: `${h * 100}%` }} />
+              <span key={i} aria-hidden="true" className="flex-1 rounded-t-xs bg-foreground/15" style={{ height: `${h * 100}%` }} />
             ))}
           </div>
         ) : (
@@ -1000,7 +1010,7 @@ export function ChartKeyboardCursor({ value, y, layout = "vertical", kind = "ban
   if (kind === "line") {
     return <line data-slot="chart-keyboard-cursor" x1={geometry.x} x2={geometry.x} y1={geometry.y} y2={geometry.y + geometry.h} stroke="var(--color-ring)" strokeWidth={1.5} pointerEvents="none" />;
   }
-  return <rect data-slot="chart-keyboard-cursor" x={geometry.x} y={geometry.y} width={geometry.w} height={geometry.h} rx={4} fill="var(--color-muted)" fillOpacity={0.7} stroke="var(--color-ring)" strokeWidth={1.5} pointerEvents="none" />;
+  return <rect data-slot="chart-keyboard-cursor" x={geometry.x} y={geometry.y} width={geometry.w} height={geometry.h} rx={4} fill="var(--color-foreground)" fillOpacity={0.08} stroke="var(--color-ring)" strokeWidth={1.5} pointerEvents="none" />;
 }
 
 /** Provides series colours and labels to ChartTooltipContent inside a ready-made chart. */
@@ -1096,6 +1106,8 @@ export interface UseCartesianChartOptions<T> {
   tooltipProps?: Partial<ChartTooltipContentProps>;
   /** A different formatter per series (a rate on a second axis). */
   formatFor?: (key: string) => ChartValueFormatter | undefined;
+  /** Colour order: "all-pairs" for forms where any two series touch (radar). */
+  order?: "categorical" | "all-pairs";
 }
 
 /** The state and derived values every category chart needs. */
@@ -1116,10 +1128,11 @@ export function useCartesianChart<T>({
   extra,
   tooltipProps,
   formatFor,
+  order = "categorical",
 }: UseCartesianChartOptions<T>) {
   const { locale } = useLocale();
   const rows = data as unknown as readonly Record<string, unknown>[];
-  const resolved = React.useMemo(() => resolveSeries(series, texture), [series, texture]);
+  const resolved = React.useMemo(() => resolveSeries(series, texture, order), [series, texture, order]);
   const fmt = useChartFormatter(valueFormatter, format);
   const fmtOf = React.useCallback((key: string) => formatFor?.(key) ?? fmt, [formatFor, fmt]);
   const idxFmt = React.useCallback((v: unknown) => (indexFormatter ? indexFormatter(v) : defaultIndexFormatter(v, locale)), [indexFormatter, locale]);
@@ -1144,6 +1157,7 @@ export function useCartesianChart<T>({
   };
   const activeRow = active != null ? rows[active] : undefined;
   const keyboardTooltip = activeRow ? (
+    <ChartSeriesProvider series={resolved}>
     <ChartTooltipContent
       active
       label={idxFmt(activeRow[index])}
@@ -1153,6 +1167,7 @@ export function useCartesianChart<T>({
       valueFormatter={(v, key) => fmtOf(key)(Number(v))}
       {...tooltipProps}
     />
+    </ChartSeriesProvider>
   ) : null;
   const showLegend = legend === undefined ? resolved.length > 1 : legend !== false;
   const legendNode = showLegend ? (
@@ -1269,8 +1284,8 @@ export function renderReferences({
           key={`band-${b.label}`}
           {...(axis === "x" ? { x1: b.from, x2: b.to } : { y1: b.from, y2: b.to })}
           {...(yAxisId ? { yAxisId } : {})}
-          fill="var(--color-muted)"
-          fillOpacity={0.7}
+          fill="var(--color-foreground)"
+          fillOpacity={0.07}
           stroke="none"
           ifOverflow="extendDomain"
           label={{ value: b.label, position: "insideTopLeft", fill: "var(--color-muted-foreground)", fontSize: 12 }}

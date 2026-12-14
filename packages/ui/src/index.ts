@@ -47,3 +47,4 @@ export * from "./areas/site-kit.ts";
 export * from "./areas/dnd-files.ts";
 export * from "./areas/carousels.ts";
 export * from "./areas/integrations.ts";
+export * from "./areas/charts.ts";

@@ -729,7 +729,7 @@ describe("Chart", () => {
     budget: { label: "Budget", tone: "highlight" },
   } satisfies ChartConfig;
 
-  it("maps series to token variables, calm by default and vermilion only when asked", async () => {
+  it("maps series to the categorical order, pink only when a series is marked as the highlight", async () => {
     const { container } = render(
       <ChartContainer config={config} aria-label="Daily spend" initialDimension={{ width: 400, height: 200 }}>
         <LineChart data={[{ d: "Mon", spend: 1 }, { d: "Tue", spend: 2 }]}>
@@ -740,7 +740,7 @@ describe("Chart", () => {
     );
     const figure = screen.getByRole("figure", { name: "Daily spend" });
     expect(figure.style.getPropertyValue("--color-spend")).toBe("var(--color-chart-2)");
-    expect(figure.style.getPropertyValue("--color-cached")).toBe("var(--color-foreground)");
+    expect(figure.style.getPropertyValue("--color-cached")).toBe("var(--color-chart-4)");
     expect(figure.style.getPropertyValue("--color-budget")).toBe("var(--color-chart-1)");
     expect(toneOf(config, "spend")).not.toBe("var(--color-chart-1)");
     expect(await axeViolations(container)).toEqual([]);
