@@ -1,0 +1,47 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Status subscribe",
+  slug: "status-subscribe",
+  kind: "core",
+  group: "Status",
+  summary: "Subscribe to status updates by email or SMS (with a code to confirm), webhook (with a fallback email), Slack or Teams, or RSS and Atom, per component with a checkbox tree.",
+  use: ["The Subscribe popover or dialog on a status page", "Notification settings for incidents in an admin"],
+  avoid: ["Marketing newsletters: use newsletter-form", "General notification preferences: use a settings form"],
+  parts: [
+    { name: "StatusSubscribe", slot: "status-subscribe", description: "Tabs per channel." },
+    { name: "(form)", slot: "status-subscribe-form", description: "Address, optional fallback and components." },
+    { name: "(components)", slot: "status-subscribe-components", description: "Fieldset with the checkbox tree; groups go indeterminate." },
+    { name: "(verify)", slot: "status-subscribe-verify", description: "The code step with InputOTP." },
+    { name: "(done)", slot: "status-subscribe-done", description: "Confirmation." },
+    { name: "(manage)", slot: "status-subscribe-manage", description: "Link to manage or cancel." },
+  ],
+  variants: [],
+  props: [
+    { name: "channels", type: "(\"email\" | \"sms\" | \"webhook\" | \"slack\" | \"feed\")[]", default: "[\"email\", \"webhook\", \"slack\", \"feed\"]", description: "Tabs, in order." },
+    { name: "components", type: "StatusListItem[]", description: "Offer per-component subscriptions." },
+    { name: "onSubscribe", type: "(req) => Promise<{ verify?: boolean } | void>", description: "Save; email and SMS verify by default. Throw to show an error." },
+    { name: "onVerify / onResend", type: "(req & { code }) => Promise<boolean | void>", description: "Check or resend the code. Resolve false to reject." },
+    { name: "codeLength", type: "number", default: "6", description: "Digits in the code." },
+    { name: "feeds", type: "{ rss?: string; atom?: string }", description: "Feed URLs, copyable." },
+    { name: "slackHref / teamsHref", type: "string", description: "OAuth install links." },
+    { name: "smsNote", type: "ReactNode", default: "\"Standard message rates may apply.\"", description: "Be honest about costs." },
+    { name: "manageHref", type: "string", description: "Manage or cancel link." },
+    { name: "icons", type: "Partial<Record<channel, ReactNode>>", description: "Leading icon per tab, any source." },
+  ],
+  states: ["data-channel on tabs"],
+  tokens: ["background", "border", "muted-foreground", "foreground", "success", "destructive", "primary", "ring"],
+  motion: ["snap-in", "fade-in"],
+  accessibility: {
+    role: "tablist",
+    keyboard: [
+      { keys: "Left / Right", action: "Moves between channel tabs" },
+      { keys: "Tab", action: "Moves through the form" },
+      { keys: "Enter", action: "Submits; the code submits itself when complete" },
+    ],
+    notes: ["Errors are tied to the field and shown with an icon.", "Sending a code and subscribing are announced politely.", "The component validates; sending is the host's job."],
+  },
+  registryDependencies: ["utils", "icons", "announce", "status-page", "button", "checkbox", "field", "input", "input-otp", "tabs"],
+  dependencies: [],
+  example: `<StatusSubscribe components={items} feeds={{ rss: "/history.rss", atom: "/history.atom" }} onSubscribe={save} onVerify={check} />`,
+});

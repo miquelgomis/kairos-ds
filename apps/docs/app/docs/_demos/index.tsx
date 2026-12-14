@@ -17,6 +17,7 @@ import { demos as carousels } from "./carousels";
 import { demos as integrations } from "./integrations";
 import { demos as charts } from "./charts";
 import { demos as reviews } from "./reviews";
+import { demos as status } from "./status";
 
 /** slug → demo. `timed` demos play out over a few seconds and get a Replay control. */
 export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
@@ -63,6 +64,7 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   ...integrations,
   ...charts,
   ...reviews,
+  ...status,
 };
 
 /**

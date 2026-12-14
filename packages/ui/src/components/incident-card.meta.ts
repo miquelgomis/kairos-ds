@@ -1,0 +1,40 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Incident card",
+  slug: "incident-card",
+  kind: "core",
+  group: "Status",
+  summary: "One incident at a glance: title, impact, current stage, latest update, how long it has run or took, and the components it affects.",
+  use: ["Active incidents under the status banner (prominent)", "Rows in incident history and admin lists (compact)"],
+  avoid: ["The full update log: use incident-updates", "Planned work: use maintenance-notice"],
+  parts: [
+    { name: "IncidentCard", slot: "incident-card", description: "An article; data-status is the stage, data-impact the impact." },
+    { name: "(title)", slot: "incident-card-title", description: "Heading; a stretched link on the prominent card." },
+    { name: "ImpactBadge", slot: "impact-badge", description: "Glyph + word in an outline pill." },
+    { name: "(meta)", slot: "incident-card-meta", description: "Stage, \"Ongoing for 3 h\" or \"Resolved after 2 h 14 min\", start time." },
+    { name: "(stage)", slot: "incident-card-stage", description: "Stage glyph + word." },
+    { name: "(excerpt)", slot: "incident-card-excerpt", description: "The latest update as plain text (prominent only)." },
+    { name: "(affected)", slot: "incident-card-affected", description: "Affected components as chips with their state glyph." },
+    { name: "StatusTime", slot: "status-time", description: "Local date and time with UTC in the title." },
+  ],
+  variants: [{ name: "variant", values: ["prominent", "compact"], default: "prominent" }],
+  props: [
+    { name: "incident", type: "Incident", description: "The incident (lib/status-page)." },
+    { name: "href", type: "string", description: "Where the title links. Default incident.href." },
+    { name: "components", type: "{ id, name }[]", description: "Names for the affected ids." },
+    { name: "now", type: "number", description: "Freeze now for tests and static renders; otherwise it ticks every minute while open." },
+    { name: "headingLevel", type: "2 | 3 | 4", default: "3", description: "Heading level of the title." },
+  ],
+  states: ["data-variant", "data-status", "data-impact", "data-stage on the stage"],
+  tokens: ["card", "card-foreground", "border", "background", "warning", "destructive", "muted-foreground", "foreground", "success", "primary", "ring"],
+  motion: ["hover"],
+  accessibility: {
+    role: "article",
+    keyboard: [{ keys: "Tab", action: "Moves to the title link" }],
+    notes: ["Impact and affected states pair a glyph with words (sr-only on chips).", "Times are local with UTC on hover."],
+  },
+  registryDependencies: ["utils", "format", "status-page", "status-page-provider", "locale-provider", "status-legend"],
+  dependencies: [],
+  example: `<IncidentCard incident={incident} components={components} />`,
+});
