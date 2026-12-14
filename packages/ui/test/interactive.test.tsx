@@ -151,11 +151,11 @@ describe("Toast", () => {
   it("shows a toast from the imperative call", async () => {
     render(<Toaster />);
     act(() => {
-      toast("Copied", { description: "npx kairos init", tone: "success" });
+      toast("Copied", { description: "npx kairos-ds init", tone: "success" });
     });
     const title = await screen.findByText("Copied");
     const root = title.closest("[data-slot=toast]");
     expect(root).toHaveAttribute("data-tone", "success");
-    expect(screen.getByText("npx kairos init")).toBeInTheDocument();
+    expect(screen.getByText("npx kairos-ds init")).toBeInTheDocument();
   });
 });

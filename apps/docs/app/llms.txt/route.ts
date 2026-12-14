@@ -10,7 +10,7 @@ export function GET() {
     "",
     "> A design system for products built with AI, for Next.js (React 19, Tailwind CSS v4, Radix). Agent work is rendered calm (chronos); the moment a person must decide is the only place colour is spent (kairos). Every component ships machine-readable metadata.",
     "",
-    "Install: `npx kairos init`, then `npx kairos add <component>`. Or `npm i @kairos-ds/ui` and import `@kairos-ds/ui/styles.css` after Tailwind.",
+    "Install: `npx kairos-ds init`, then `npx kairos-ds add <component>`. Or `npm i @kairos-ds/ui` and import `@kairos-ds/ui/styles.css` after Tailwind.",
     "Rules for generated UI: use semantic tokens (bg-primary, text-muted-foreground), never palette primitives; one primary action per view; use Approval for any irreversible agent action; never move focus on the user's behalf.",
     "",
     "## Docs",

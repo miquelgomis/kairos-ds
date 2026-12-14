@@ -38,5 +38,5 @@ export default defineMeta({
   },
   registryDependencies: ["utils", "icons"],
   dependencies: ["radix-ui"],
-  example: `toast("Copied", { description: "npx kairos init" })`,
+  example: `toast("Copied", { description: "npx kairos-ds init" })`,
 });

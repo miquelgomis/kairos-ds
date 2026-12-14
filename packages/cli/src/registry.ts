@@ -1,0 +1,59 @@
+import { readFile } from "node:fs/promises";
+import { isAbsolute, join } from "node:path";
+
+export interface RegistryFile {
+  path: string;
+  type: "registry:ui" | "registry:lib";
+  target?: string;
+  content: string;
+}
+
+export interface RegistryItem {
+  name: string;
+  type: "registry:ui" | "registry:lib";
+  title?: string;
+  description?: string;
+  dependencies?: string[];
+  registryDependencies?: string[];
+  files: RegistryFile[];
+  meta?: { kind?: string };
+}
+
+export interface RegistryIndex {
+  name: string;
+  items: Omit<RegistryItem, "files">[];
+}
+
+/** Read a registry JSON from a URL or a local directory (for offline use and tests). */
+export async function fetchRegistry<T>(registry: string, name: string): Promise<T> {
+  if (/^https?:\/\//.test(registry)) {
+    const url = `${registry.replace(/\/$/, "")}/${name}.json`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status === 404 ? `"${name}" is not in the registry (${url}).` : `Could not fetch ${url}: HTTP ${res.status}`);
+    return (await res.json()) as T;
+  }
+  const dir = isAbsolute(registry) ? registry : join(process.cwd(), registry);
+  try {
+    return JSON.parse(await readFile(join(dir, `${name}.json`), "utf8")) as T;
+  } catch {
+    throw new Error(`"${name}" is not in the registry (${dir}).`);
+  }
+}
+
+/** Resolve items and their registry dependencies, dependencies first, each once. */
+export async function resolveItems(registry: string, names: string[]): Promise<RegistryItem[]> {
+  const seen = new Map<string, RegistryItem>();
+  const order: RegistryItem[] = [];
+  async function visit(name: string, trail: string[]) {
+    if (seen.has(name)) return;
+    if (trail.includes(name)) throw new Error(`Circular dependency: ${[...trail, name].join(" → ")}`);
+    const item = await fetchRegistry<RegistryItem>(registry, name);
+    for (const dep of item.registryDependencies ?? []) await visit(dep, [...trail, name]);
+    if (!seen.has(name)) {
+      seen.set(name, item);
+      order.push(item);
+    }
+  }
+  for (const name of names) await visit(name, []);
+  return order;
+}

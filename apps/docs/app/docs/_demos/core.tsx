@@ -384,7 +384,7 @@ export function TabsDemo() {
 export function ToastDemo() {
   return (
     <div className="flex flex-wrap gap-3">
-      <Button variant="outline" onClick={() => toast("Copied", { description: "npx kairos init" })}>
+      <Button variant="outline" onClick={() => toast("Copied", { description: "npx kairos-ds init" })}>
         Copy command
       </Button>
       <Button

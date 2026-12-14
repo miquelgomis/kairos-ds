@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * component only adds the clock and the decision.
  */
 
-const INSTALL = "npx kairos init";
+const INSTALL = "npx kairos-ds init";
 const MOMENT_AT = 3900;
 
 type Line = { at: number; verb: string; object: ReactNode; meta?: string; thinking?: boolean };
@@ -142,8 +142,8 @@ function SessionRun({ onReplay }: { onReplay: () => void }) {
               Install Kairos into <span className="italic">acme-app</span>?
             </p>
             <p id="moment-detail" className="mt-2 max-w-prose text-body-sm text-muted-foreground">
-              Adds two packages, imports the theme into your global stylesheet and writes a small config file. Reversible
-              with <code className="font-mono text-code text-foreground">kairos remove</code>.
+              Adds the token package, imports the theme into your global stylesheet, and writes a config file and the{" "}
+              <code className="font-mono text-code text-foreground">cn()</code> helper. Nothing else is touched.
             </p>
 
             {showDiff && <Diff />}
@@ -210,11 +210,12 @@ function LogLine({
 
 function Diff() {
   return (
-    <div className="mt-4 overflow-x-auto border border-border bg-background font-mono text-code" aria-label="Changes kairos init will make">
+    <div className="mt-4 overflow-x-auto border border-border bg-background font-mono text-code" aria-label="Changes kairos-ds init will make">
       {[
-        { file: "package.json", lines: [["+", '"@kairos-ds/ui": "^0.1.0",'], ["+", '"@kairos-ds/tokens": "^0.1.0"']] },
-        { file: "app/globals.css", lines: [[" ", '@import "tailwindcss";'], ["+", '@import "@kairos-ds/ui/styles.css";']] },
-        { file: "kairos.json", lines: [["+", '{ "components": "@/components/ui" }']] },
+        { file: "package.json", lines: [["+", '"@kairos-ds/tokens": "^0.1.0",'], ["+", '"tailwind-merge": "^3.0.0"']] },
+        { file: "app/globals.css", lines: [[" ", '@import "tailwindcss";'], ["+", '@import "@kairos-ds/tokens/theme.css";']] },
+        { file: "kairos.json", lines: [["+", '{ "aliases": { "components": "@/components/ui" } }']] },
+        { file: "lib/utils.ts", lines: [["+", "export function cn(...inputs: ClassValue[]) { … }"]] },
       ].map(({ file, lines }) => (
         <div key={file} className="border-b border-border last:border-0">
           <div className="px-3 py-1.5 text-overline uppercase text-muted-foreground">{file}</div>

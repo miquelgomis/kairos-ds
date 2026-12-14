@@ -79,7 +79,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
 
       <Section id="install" title="Install">
         <p>Copy the source into your app, where you own it:</p>
-        <CodeBlock code={`npx kairos add ${slug}`} label="Copy install command" />
+        <CodeBlock code={`npx kairos-ds add ${slug}`} label="Copy install command" />
         <p>
           The shadcn CLI reads the same registry: <Code>{`npx shadcn add ${SITE}/r/${slug}.json`}</Code>. Or use the
           package as a dependency:

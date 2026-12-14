@@ -1,7 +1,7 @@
 /**
  * Compiles every src/components/*.meta.ts into dist/manifest.json and writes
  * a shadcn-compatible registry (dist/registry/*.json) with the component
- * source inlined, so `kairos add` and `shadcn add` can both install it.
+ * source inlined, so `kairos-ds add` and `shadcn add` can both install it.
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";

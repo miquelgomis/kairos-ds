@@ -11,7 +11,7 @@ export function componentMarkdown(c: ComponentMeta): string {
   const out: string[] = [];
   out.push(`# ${c.name}`, "", c.summary, "");
   out.push(`- Kind: ${c.kind === "agent" ? "agent component" : "core component"}`);
-  out.push(`- Install: \`npx kairos add ${c.slug}\` or \`npx shadcn add ${SITE}/r/${c.slug}.json\``);
+  out.push(`- Install: \`npx kairos-ds add ${c.slug}\` or \`npx shadcn add ${SITE}/r/${c.slug}.json\``);
   out.push(`- Import: \`import { ${c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n)).join(", ")} } from "@kairos-ds/ui"\``);
   out.push(`- Docs: ${SITE}/docs/components/${c.slug}`, "");
   out.push("## Use it for", "", ...c.use.map((u) => `- ${u}`), "");

@@ -213,6 +213,12 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5
 
+  packages/cli:
+    devDependencies:
+      '@kairos-ds/ui':
+        specifier: workspace:*
+        version: link:../ui
+
   packages/tokens:
     devDependencies:
       vitest:

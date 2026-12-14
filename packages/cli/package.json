@@ -1,0 +1,24 @@
+{
+  "name": "kairos-ds",
+  "version": "0.1.0",
+  "description": "The Kairos CLI: add Kairos components to a Next.js app as source you own.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "kairos-ds": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@kairos-ds/ui": "workspace:*"
+  }
+}

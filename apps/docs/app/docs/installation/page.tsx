@@ -45,7 +45,7 @@ export default function Installation() {
           <Code>init</Code> checks your setup, adds the styles and writes <Code>kairos.json</Code>. <Code>add</Code> copies
           components and the helpers they need into your project, with imports rewritten to your aliases.
         </p>
-        <CodeBlock code={`npx kairos init\nnpx kairos add approval tool-call prompt-input`} />
+        <CodeBlock code={`npx kairos-ds init\nnpx kairos-ds add approval tool-call prompt-input`} />
         <p>
           Already on shadcn/ui? The registry is compatible: <Code>npx shadcn add https://kairos.miquelgomis.es/r/approval.json</Code>.
         </p>
