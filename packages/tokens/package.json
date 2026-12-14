@@ -1,0 +1,31 @@
+{
+  "name": "@kairos-ds/tokens",
+  "version": "0.1.0",
+  "description": "Kairos design tokens: OKLCH palettes, semantic themes, motion and effects. Outputs Tailwind v4 CSS and W3C DTCG JSON.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./theme.css": "./dist/theme.css",
+    "./dtcg/*": "./dist/dtcg/*",
+    "./contrast-report.json": "./dist/contrast-report.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/build.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}
