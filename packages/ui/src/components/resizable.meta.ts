@@ -5,7 +5,7 @@ export default defineMeta({
   slug: "resizable",
   kind: "core",
   group: "Layout",
-  summary: "Panels separated by hairlines that people resize by dragging or with the keyboard.",
+  summary: "Panels separated by 1px rules that people resize by dragging or with the keyboard.",
   use: ["Chat beside an artifact or preview", "Editor and terminal, file tree and code", "Any split view whose balance is personal"],
   avoid: ["Fixed layouts: use grid", "Collapsible navigation: use Sidebar", "Mobile: stack the panels instead"],
   parts: [

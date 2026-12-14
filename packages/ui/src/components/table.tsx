@@ -119,7 +119,8 @@ export function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
         "group/row [&>td]:border-b [&>td]:border-border [&>td]:bg-[var(--row-bg,transparent)] [&>td]:transition-colors [&>td]:motion-hover",
         "group-data-striped/table:[tbody>&:nth-child(even)]:[--row-bg:color-mix(in_oklab,var(--color-foreground)_4%,var(--table-surface))]",
         "[tbody>&]:hover:[--row-bg:var(--color-raised)]",
-        "data-[state=selected]:[--row-bg:color-mix(in_oklab,var(--color-highlight)_16%,var(--table-surface))]",
+        // selected: a firmer neutral tone and the pink mark on the leading edge
+        "data-[state=selected]:[--row-bg:color-mix(in_oklab,var(--color-foreground)_9%,var(--table-surface))] data-[state=selected]:[&>:first-child]:shadow-[inset_3px_0_0_var(--color-primary)]",
         // stacked card
         "group-data-[responsive=stack]/table:@max-[40rem]/table:grid group-data-[responsive=stack]/table:@max-[40rem]/table:gap-1.5 group-data-[responsive=stack]/table:@max-[40rem]/table:rounded-xl group-data-[responsive=stack]/table:@max-[40rem]/table:border group-data-[responsive=stack]/table:@max-[40rem]/table:border-border group-data-[responsive=stack]/table:@max-[40rem]/table:bg-[var(--row-bg,var(--table-surface))] group-data-[responsive=stack]/table:@max-[40rem]/table:p-4",
         "group-data-[responsive=stack]/table:@max-[40rem]/table:[&>td]:border-0 group-data-[responsive=stack]/table:@max-[40rem]/table:[&>td]:bg-transparent",

@@ -25,7 +25,7 @@ export default defineMeta({
     { name: "renderItem", type: "(item) => ReactNode", description: "Row content." },
   ],
   states: ["data-state=idle|dragging", "aria-selected on options", "data-over on the listbox under a drag"],
-  tokens: ["card", "border", "accent", "foreground", "background", "muted", "rule"],
+  tokens: ["card", "border", "accent", "foreground", "background", "raised", "rule"],
   motion: ["layout", "hover", "press"],
   accessibility: {
     role: "listbox",

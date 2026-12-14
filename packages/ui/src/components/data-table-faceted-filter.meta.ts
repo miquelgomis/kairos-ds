@@ -49,7 +49,7 @@ export default defineMeta({
   ],
   "tokens": [
     "foreground",
-    "muted",
+    "raised",
     "muted-foreground",
     "border",
     "ring",

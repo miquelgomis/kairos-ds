@@ -11,6 +11,7 @@ export default defineMeta({
   parts: [{ name: "FileDropOverlay", slot: "file-drop-overlay", description: "Fixed over the viewport, or absolute inside a positioned region." }],
   variants: [],
   props: [
+    { name: "icon", type: "ReactNode", description: "Replaces the paperclip with any icon. Sized to 24px on a filled disc." },
     { name: "target", type: '"window" | RefObject<HTMLElement>', default: '"window"', description: "Where dragging shows it." },
     { name: "accept, maxSize, maxFiles, count, multiple", type: "as Dropzone", description: "Checks; refused types show while dragging." },
     { name: "onFilesAccepted / onFilesRejected", type: "functions", description: "Results." },

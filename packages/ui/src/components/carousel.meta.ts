@@ -14,7 +14,7 @@ export default defineMeta({
     { name: "CarouselItem", slot: "carousel-item", description: "A slide; pass index to name it \"2 of 5\"." },
     { name: "CarouselPrevious", slot: "carousel-previous", description: "Previous button." },
     { name: "CarouselNext", slot: "carousel-next", description: "Next button." },
-    { name: "CarouselCounter", slot: "carousel-counter", description: "\"2 / 5\" in mono, a polite live region." },
+    { name: "CarouselCounter", slot: "carousel-counter", description: "\"2 / 5\" with tabular figures, a polite live region." },
     { name: "CarouselControls", slot: "carousel-controls", description: "Previous, counter and next on one line." },
   ],
   variants: [{ name: "orientation", values: ["horizontal", "vertical"], default: "horizontal" }],

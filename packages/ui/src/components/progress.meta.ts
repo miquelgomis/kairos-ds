@@ -29,7 +29,7 @@ export default defineMeta({
     { name: "showValue", type: "boolean", default: "true when determinate", description: "Show the printed value." },
   ],
   states: ["data-state=loading|complete|indeterminate", "data-size"],
-  tokens: ["muted", "foreground", "muted-foreground", "success", "font-mono", "text-overline"],
+  tokens: ["raised", "foreground", "muted-foreground", "success", "text-caption"],
   motion: ["layout", "loading"],
   accessibility: {
     role: "progressbar",

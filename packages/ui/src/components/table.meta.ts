@@ -23,6 +23,8 @@ export default defineMeta({
     { name: "responsive", values: ["scroll", "stack"], default: "scroll", description: "stack: each row becomes a card of label/value pairs below 40rem of container width." },
   ],
   props: [
+    { name: "stickyFirstColumn", type: "boolean", default: "false", description: "First column stays visible while the table scrolls sideways (phones)." },
+    { name: "framed", type: "boolean", default: "false", description: "Draw the table as a card: rounded-2xl, bordered, on the card surface." },
     { name: "containerProps", type: "ComponentProps<\"div\">", description: "Props for the scroll container (max height, region role)." },
     { name: "density", type: "\"compact\" | \"comfortable\"", default: "\"comfortable\"", description: "Row height." },
     { name: "striped", type: "boolean", default: "false", description: "Alternate row tint." },
@@ -31,8 +33,8 @@ export default defineMeta({
     { name: "responsive", type: "\"scroll\" | \"stack\"", default: "\"scroll\"", description: "How the table adapts to a narrow container." },
     { name: "label (TableCell)", type: "string", description: "Column name shown before the value in the stacked layout." },
   ],
-  states: ["data-state=selected (TableRow)", "data-density", "data-striped", "data-bordered", "data-sticky-header", "data-responsive", "data-label (TableCell)"],
-  tokens: ["background", "foreground", "muted", "muted-foreground", "border", "text-caption", "text-body-sm"],
+  states: ["data-state=selected (TableRow)", "data-density", "data-striped", "data-bordered", "data-sticky-header", "data-sticky-column", "data-framed (container)", "data-responsive", "data-label (TableCell)"],
+  tokens: ["background", "card", "foreground", "raised", "highlight", "muted-foreground", "border", "text-caption", "text-body-sm"],
   motion: ["hover"],
   accessibility: {
     role: "table",

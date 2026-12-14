@@ -16,6 +16,7 @@ export default defineMeta({
   ],
   variants: [{ name: "status", values: ["idle", "queued", "uploading", "processing", "done", "error"], default: "idle", description: "On FileListItem." }],
   props: [
+    { name: "icon (FileListItem)", type: "ReactNode", description: "Replaces the file-kind glyph with any icon. Sized to 20px." },
     { name: "name, size, type", type: "string, number, string", description: "The file; type and extension pick the glyph." },
     { name: "category", type: "FileCategory", description: "Overrides detection." },
     { name: "loaded", type: "number", description: "Bytes sent while uploading." },
@@ -25,7 +26,7 @@ export default defineMeta({
     { name: "meta", type: "ReactNode", description: "Extra detail after size." },
   ],
   states: ["data-status", "data-category"],
-  tokens: ["card", "border", "muted", "muted-foreground", "foreground", "destructive", "accent"],
+  tokens: ["card", "border", "raised", "muted-foreground", "foreground", "destructive", "accent"],
   motion: ["layout", "loading", "hover", "press"],
   accessibility: {
     role: "list",

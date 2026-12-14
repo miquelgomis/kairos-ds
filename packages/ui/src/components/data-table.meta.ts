@@ -77,7 +77,7 @@ export default defineMeta({
     "aria-sort",
     "aria-busy",
   ],
-  tokens: ["background", "foreground", "muted", "muted-foreground", "border", "ring", "primary", "destructive", "popover", "text-body-sm", "text-caption"],
+  tokens: ["background", "foreground", "raised", "muted-foreground", "border", "ring", "primary", "destructive", "popover", "text-body-sm", "text-caption"],
   motion: ["hover", "layout", "progress"],
   accessibility: {
     role: "table (grid when navigation=\"grid\")",

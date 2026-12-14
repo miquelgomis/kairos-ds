@@ -372,3 +372,14 @@ describe("AvatarUpload and FileDropOverlay", () => {
     expect(announced()).toBe("1 file attached.");
   });
 });
+
+describe("Sortable hydration", () => {
+  it("gives dnd-kit a React useId, so aria-describedby matches between server and client", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const html = renderToString(<Steps />);
+    const ids = [...html.matchAll(/aria-roledescription="sortable"[^>]*aria-describedby="([^"]+)"|aria-describedby="([^"]+)"[^>]*aria-roledescription="sortable"/g)].map((m) => m[1] ?? m[2]);
+    expect(ids.length).toBeGreaterThan(0);
+    // A bare counter ("DndDescribedBy-0") differs between server and client renders; a useId does not.
+    for (const id of ids) expect(id).not.toMatch(/^DndDescribedBy-\d+$/);
+  });
+});

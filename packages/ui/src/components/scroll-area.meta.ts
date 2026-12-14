@@ -31,5 +31,5 @@ export default defineMeta({
   },
   registryDependencies: ["utils"],
   dependencies: ["radix-ui"],
-  example: `<ScrollArea className="h-64 rounded-md border">\n  <pre className="p-3 font-mono text-code">{log}</pre>\n</ScrollArea>`,
+  example: `<ScrollArea className="h-64 rounded-xl border">\n  <pre className="p-3 font-mono text-code">{log}</pre>\n</ScrollArea>`,
 });

@@ -838,7 +838,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
           striped && "even:[--row-bg:color-mix(in_oklab,var(--color-foreground)_4%,var(--color-card))]",
           entry.depth > 0 && "[--row-bg:color-mix(in_oklab,var(--color-foreground)_2%,var(--color-card))]",
           "hover:[--row-bg:var(--color-raised)]",
-          "data-[state=selected]:[--row-bg:color-mix(in_oklab,var(--color-highlight)_16%,var(--color-card))]",
+          "data-[state=selected]:[--row-bg:color-mix(in_oklab,var(--color-foreground)_9%,var(--color-card))]",
         )}
       >
         {selectable ? (
@@ -999,8 +999,8 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
                   data-state={selected ? "selected" : undefined}
                   className={cn(
                     "grid gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground transition-[border-color,background-color] motion-hover",
-                    // a selected card: 2px foreground outline and a faint pink wash
-                    "data-[state=selected]:border-foreground data-[state=selected]:bg-[color-mix(in_oklab,var(--color-highlight)_12%,var(--color-card))] data-[state=selected]:outline data-[state=selected]:-outline-offset-2 data-[state=selected]:outline-foreground",
+                    // a selected card: a 2px foreground outline (the checkbox carries the pink)
+                    "data-[state=selected]:border-foreground data-[state=selected]:outline data-[state=selected]:-outline-offset-2 data-[state=selected]:outline-foreground",
                   )}
                   style={entry.depth ? { marginInlineStart: entry.depth * 16 } : undefined}
                 >

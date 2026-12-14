@@ -69,6 +69,7 @@ import {
   Stat,
   StatDelta,
   StatDescription,
+  StatIcon,
   StatLabel,
   StatSparkline,
   StatValue,
@@ -99,6 +100,21 @@ import {
   type NotificationEntry,
 } from "@kairos-ds/ui";
 import { InboxIcon } from "@kairos-ds/ui/lib/icons";
+import {
+  Activity,
+  Bot,
+  CircleDollarSign,
+  Clock3,
+  FileCode2,
+  GitBranch,
+  GitPullRequest,
+  Hash,
+  Rocket,
+  Sparkles,
+  Star,
+  User,
+  Wrench,
+} from "lucide-react";
 import { useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
 import { useReplay } from "./use-replay";
@@ -118,40 +134,74 @@ function TableDemo() {
   const total = evals.reduce((s, e) => s + e.cases, 0);
   const avg = evals.reduce((s, e) => s + e.score * e.cases, 0) / total;
   return (
-    <Table className="max-w-xl">
-      <TableCaption>Eval scores for claude-opus-5-5, run 214 against run 213.</TableCaption>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Suite</TableHead>
-          <TableHead className="text-right">Cases</TableHead>
-          <TableHead className="text-right">Score</TableHead>
-          <TableHead className="text-right">Change</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {evals.map((e) => {
-          const d = e.score - e.prev;
-          return (
-            <TableRow key={e.suite}>
-              <TableCell>{e.suite}</TableCell>
-              <TableCell className="text-right font-mono text-code">{e.cases}</TableCell>
-              <TableCell className="text-right font-mono text-code">{e.score.toFixed(2)}</TableCell>
-              <TableCell className={`text-right font-mono text-code ${d > 0 ? "text-success" : d < 0 ? "text-destructive" : "text-muted-foreground"}`}>
-                {d === 0 ? "±0.00" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(2)}`}
-              </TableCell>
+    <div className="grid w-full gap-8">
+      <div className="grid gap-2">
+      <Table framed stickyHeader stickyFirstColumn containerProps={{ className: "max-h-96" }} className="min-w-[34rem]" aria-label="Eval scores" aria-describedby="eval-caption">
+        <TableHeader>
+          <TableRow>
+            <TableHead>Suite</TableHead>
+            <TableHead className="text-right">Cases</TableHead>
+            <TableHead className="text-right">Score</TableHead>
+            <TableHead className="text-right">Change</TableHead>
+            <TableHead className="text-right">Median latency</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {evals.map((e, i) => {
+            const d = e.score - e.prev;
+            return (
+              <TableRow key={e.suite} data-state={i === 1 ? "selected" : undefined}>
+                <TableCell className="font-medium">{e.suite}</TableCell>
+                <TableCell className="text-right">{e.cases}</TableCell>
+                <TableCell className="text-right">{e.score.toFixed(2)}</TableCell>
+                <TableCell className={`text-right ${d > 0 ? "text-success" : d < 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                  {d === 0 ? "±0.00" : `${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(2)}`}
+                </TableCell>
+                <TableCell className="text-right font-mono text-code">{(1.2 + i * 0.35).toFixed(2)} s</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+        <TableFooter>
+          <TableRow>
+            <TableCell>Weighted</TableCell>
+            <TableCell className="text-right">{total}</TableCell>
+            <TableCell className="text-right">{avg.toFixed(2)}</TableCell>
+            <TableCell />
+            <TableCell />
+          </TableRow>
+        </TableFooter>
+      </Table>
+      <p id="eval-caption" className="text-body-sm text-pretty text-muted-foreground">
+        Eval scores for claude-opus-5-5, run 214 against run 213. On a phone the suite column stays put while the rest scrolls.
+      </p>
+      </div>
+      <Table responsive="stack" striped>
+        <TableCaption>Open invoices. Below 40rem each row becomes a card.</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead><span className="inline-flex items-center gap-1.5"><Hash aria-hidden="true" strokeWidth={1.75} />Invoice</span></TableHead>
+            <TableHead><span className="inline-flex items-center gap-1.5"><User aria-hidden="true" strokeWidth={1.75} />Customer</span></TableHead>
+            <TableHead className="text-right"><span className="inline-flex items-center gap-1.5"><CircleDollarSign aria-hidden="true" strokeWidth={1.75} />Amount</span></TableHead>
+            <TableHead className="text-right">Due</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {[
+            { id: "INV-2041", who: "Paper & Pine", amount: "€1,240.00", due: "Dec 18" },
+            { id: "INV-2042", who: "Northwind Labs", amount: "€860.50", due: "Dec 21" },
+            { id: "INV-2043", who: "Casa Muvo", amount: "€3,105.00", due: "Jan 2" },
+          ].map((inv) => (
+            <TableRow key={inv.id}>
+              <TableCell label="Invoice" className="font-mono text-code">{inv.id}</TableCell>
+              <TableCell label="Customer">{inv.who}</TableCell>
+              <TableCell label="Amount" className="text-right">{inv.amount}</TableCell>
+              <TableCell label="Due" className="text-right">{inv.due}</TableCell>
             </TableRow>
-          );
-        })}
-      </TableBody>
-      <TableFooter>
-        <TableRow>
-          <TableCell>Weighted</TableCell>
-          <TableCell className="text-right font-mono text-code">{total}</TableCell>
-          <TableCell className="text-right font-mono text-code">{avg.toFixed(2)}</TableCell>
-          <TableCell />
-        </TableRow>
-      </TableFooter>
-    </Table>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   );
 }
 
@@ -726,7 +776,15 @@ function TreeTableDemo() {
         getId={(s) => s.id}
         getChildren={(s) => s.children}
         defaultExpanded={["run"]}
-        treeColumn={{ header: "Span", cell: (s) => <span className="font-mono text-code">{s.name}</span> }}
+        treeColumn={{
+          header: "Span",
+          cell: (s) => (
+            <>
+              {s.kind === "tool" ? <Wrench strokeWidth={1.75} aria-hidden="true" className="text-muted-foreground" /> : s.kind === "llm" ? <Sparkles strokeWidth={1.75} aria-hidden="true" className="text-ai" /> : <FileCode2 strokeWidth={1.75} aria-hidden="true" className="text-muted-foreground" />}
+              <span className="truncate font-mono text-code">{s.name}</span>
+            </>
+          ),
+        }}
         columns={[
           { id: "kind", header: "Kind", cell: (s) => s.kind, hideBelow: 480 },
           { id: "tokens", header: "Tokens", align: "end", cell: (s) => (s.tokens ? s.tokens.toLocaleString("en") : "—"), hideBelow: 420 },
@@ -772,7 +830,7 @@ function AvatarDemo() {
 function AlertDemo() {
   return (
     <div className="grid w-full max-w-xl gap-3">
-      <Alert>
+      <Alert icon={<Sparkles strokeWidth={1.75} />}>
         <AlertTitle>Context compacted</AlertTitle>
         <AlertDescription>The first 40 messages were summarised to stay under 200k tokens.</AlertDescription>
       </Alert>
@@ -831,8 +889,8 @@ function SpinnerDemo() {
         <Spinner size="lg" label="Loading" />
       </div>
       <p className="max-w-sm text-muted-foreground">
-        For anything longer than a moment, show <span className="font-mono text-code text-foreground">Progress</span> or{" "}
-        <span className="font-mono text-code text-foreground">Elapsed</span> instead.
+        For anything longer than a moment, show <span className="font-medium text-foreground">Progress</span> or{" "}
+        <span className="font-medium text-foreground">Elapsed</span> instead.
       </p>
     </div>
   );
@@ -870,8 +928,8 @@ const logLines = Array.from({ length: 40 }, (_, i) => {
 
 function ScrollAreaDemo() {
   return (
-    <ScrollArea className="h-64 w-full max-w-lg rounded-md border border-border" viewportProps={{ "aria-label": "Run log" }}>
-      <pre className="p-3 font-mono text-code leading-relaxed text-muted-foreground">
+    <ScrollArea className="h-64 w-full max-w-lg rounded-xl bg-ink text-ink-foreground" viewportProps={{ "aria-label": "Run log" }}>
+      <pre className="p-4 font-mono text-code leading-relaxed">
         {logLines.join("\n")}
       </pre>
     </ScrollArea>
@@ -886,8 +944,8 @@ function AspectRatioDemo() {
     <div className="grid w-full grid-cols-2 items-start gap-3 sm:grid-cols-5">
       {presets.map((r) => (
         <figure key={r} className="grid gap-1.5">
-          <AspectRatio ratio={r} className="grid place-content-center border border-border">
-            <span className="font-mono text-overline text-muted-foreground">{r}</span>
+          <AspectRatio ratio={r} className="grid place-content-center">
+            <span className="text-label tabular-nums text-muted-foreground">{r}</span>
           </AspectRatio>
           <figcaption className="text-caption text-muted-foreground">
             {r === "1:1" ? "Avatars, products" : r === "4:3" ? "Photos" : r === "16:9" ? "Video, previews" : r === "3:4" ? "Portraits" : "Banners"}
@@ -902,10 +960,10 @@ function AspectRatioDemo() {
 
 function ResizableDemo() {
   return (
-    <ResizablePanelGroup className="h-80 w-full rounded-lg border border-border">
+    <ResizablePanelGroup className="h-80 w-full overflow-hidden rounded-2xl border border-border bg-card">
       <ResizablePanel defaultSize="38" minSize="25">
         <div className="grid h-full content-start gap-3 p-4 text-body-sm">
-          <span className="font-mono text-overline uppercase text-muted-foreground">Chat</span>
+          <span className="font-display text-heading-4">Chat</span>
           <p>Make the hero headline shorter and keep the price visible.</p>
           <p className="text-muted-foreground">Done. Headline is now 6 words; price moved above the fold.</p>
         </div>
@@ -914,14 +972,14 @@ function ResizableDemo() {
       <ResizablePanel minSize="30">
         <ResizablePanelGroup orientation="vertical">
           <ResizablePanel defaultSize="65" minSize="30">
-            <div className="grid h-full place-content-center bg-muted/40 p-4 text-center">
-              <span className="font-serif text-heading-3">Ship calmer software.</span>
-              <span className="font-mono text-overline text-muted-foreground">Preview · from $12/mo</span>
+            <div className="grid h-full place-content-center gap-1 bg-background p-4 text-center">
+              <span className="font-display text-heading-3 text-balance">Ship calmer software.</span>
+              <span className="text-caption text-muted-foreground">Preview · from $12/mo</span>
             </div>
           </ResizablePanel>
           <ResizableHandle aria-label="Resize preview and terminal" />
           <ResizablePanel minSize="20">
-            <pre className="h-full overflow-auto p-3 font-mono text-code text-muted-foreground">$ pnpm build{"\n"}✓ Compiled in 4.1 s</pre>
+            <pre className="h-full overflow-auto bg-ink p-3 font-mono text-code text-ink-foreground">$ pnpm build{"\n"}✓ Compiled in 4.1 s</pre>
           </ResizablePanel>
         </ResizablePanelGroup>
       </ResizablePanel>
@@ -944,11 +1002,11 @@ function CarouselDemo() {
       <CarouselContent>
         {variants.map((v, i) => (
           <CarouselItem key={v.headline} index={i}>
-            <div className="grid min-h-40 content-between gap-4 rounded-lg border border-border p-5">
+            <div className="grid min-h-40 content-between gap-4 rounded-2xl border border-border bg-card p-5">
               <div className="flex items-center justify-between">
                 <Badge variant="ai">Variant {String.fromCharCode(65 + i)}</Badge>
               </div>
-              <p className="font-serif text-heading-3">{v.headline}</p>
+              <p className="font-display text-heading-3 text-balance">{v.headline}</p>
               <p className="text-body-sm text-muted-foreground">{v.note}</p>
             </div>
           </CarouselItem>
@@ -1003,24 +1061,25 @@ function StatDemo() {
   return (
     <div className="grid w-full grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-4">
       <Stat>
-        <StatLabel>Spend, 7 days</StatLabel>
+        <StatLabel><CircleDollarSign strokeWidth={1.75} aria-hidden="true" />Spend, 7 days</StatLabel>
         <StatValue>$412.80</StatValue>
         <StatDelta value={0.08} upIsGood={false} period="vs last week" />
         <StatSparkline data={[52, 61, 58, 70, 64, 48, 59]} />
       </Stat>
       <Stat>
-        <StatLabel>Runs</StatLabel>
+        <StatLabel><Activity strokeWidth={1.75} aria-hidden="true" />Runs</StatLabel>
         <StatValue>1,284</StatValue>
         <StatDelta value={0.21} period="vs last week" />
         <StatSparkline data={[140, 162, 171, 190, 184, 201, 236]} />
       </Stat>
       <Stat>
-        <StatLabel>Success rate</StatLabel>
+        <StatLabel><Rocket strokeWidth={1.75} aria-hidden="true" />Success rate</StatLabel>
         <StatValue>94.2%</StatValue>
         <StatDelta value={-0.004} format={(n) => `${(n * 100).toFixed(1)} pt`} period="vs last week" />
         <StatSparkline data={[95, 95.1, 94.6, 94.8, 94.1, 94.4, 94.2]} />
       </Stat>
       <Stat>
+        <StatIcon><Clock3 strokeWidth={1.75} /></StatIcon>
         <StatLabel>Waiting for you</StatLabel>
         <StatValue>3</StatValue>
         <StatDescription>Approvals older than 1 h</StatDescription>
@@ -1037,7 +1096,7 @@ function TimelineDemo() {
     <Timeline className="w-full max-w-lg">
       <TimelineItem tone="agent">
         <TimelineTime dateTime="2026-12-14T14:02">14:02</TimelineTime>
-        <TimelineMarker />
+        <TimelineMarker><GitPullRequest strokeWidth={2} /></TimelineMarker>
         <TimelineContent>
           <TimelineTitle>Builder opened PR #318</TimelineTitle>
           <TimelineDescription>Move session handling into one helper. 3 files, +41 −88.</TimelineDescription>
@@ -1069,7 +1128,7 @@ function TimelineDemo() {
       </TimelineItem>
       <TimelineItem>
         <TimelineTime dateTime="2026-12-14T14:40">14:40</TimelineTime>
-        <TimelineMarker />
+        <TimelineMarker><Rocket strokeWidth={2} /></TimelineMarker>
         <TimelineContent>
           <TimelineTitle>Deploy retried and passed</TimelineTitle>
         </TimelineContent>
@@ -1084,11 +1143,11 @@ function DescriptionListDemo() {
   return (
     <div className="grid w-full gap-8 md:grid-cols-2">
       <DescriptionList>
-        <DescriptionItem><DescriptionTerm>Run</DescriptionTerm><DescriptionDetails className="font-mono text-code">run_3a2</DescriptionDetails></DescriptionItem>
-        <DescriptionItem><DescriptionTerm>Model</DescriptionTerm><DescriptionDetails className="font-mono text-code">claude-opus-5-5</DescriptionDetails></DescriptionItem>
-        <DescriptionItem><DescriptionTerm>Started by</DescriptionTerm><DescriptionDetails>Ana Ruiz</DescriptionDetails></DescriptionItem>
-        <DescriptionItem><DescriptionTerm>Duration</DescriptionTerm><DescriptionDetails>1 min 04 s</DescriptionDetails></DescriptionItem>
-        <DescriptionItem><DescriptionTerm>Cost</DescriptionTerm><DescriptionDetails>$0.42 · 23.4k tokens</DescriptionDetails></DescriptionItem>
+        <DescriptionItem><DescriptionTerm><Hash strokeWidth={1.75} aria-hidden="true" />Run</DescriptionTerm><DescriptionDetails className="font-mono text-code">run_3a2</DescriptionDetails></DescriptionItem>
+        <DescriptionItem><DescriptionTerm><Bot strokeWidth={1.75} aria-hidden="true" />Model</DescriptionTerm><DescriptionDetails className="font-mono text-code">claude-opus-5-5</DescriptionDetails></DescriptionItem>
+        <DescriptionItem><DescriptionTerm><User strokeWidth={1.75} aria-hidden="true" />Started by</DescriptionTerm><DescriptionDetails>Ana Ruiz</DescriptionDetails></DescriptionItem>
+        <DescriptionItem><DescriptionTerm><Clock3 strokeWidth={1.75} aria-hidden="true" />Duration</DescriptionTerm><DescriptionDetails className="font-mono text-code">1 min 04 s</DescriptionDetails></DescriptionItem>
+        <DescriptionItem><DescriptionTerm><CircleDollarSign strokeWidth={1.75} aria-hidden="true" />Cost</DescriptionTerm><DescriptionDetails>$0.42 · 23.4k tokens</DescriptionDetails></DescriptionItem>
       </DescriptionList>
       <DescriptionList layout="stacked">
         <DescriptionItem><DescriptionTerm>Order</DescriptionTerm><DescriptionDetails>#10482</DescriptionDetails></DescriptionItem>
@@ -1105,17 +1164,17 @@ function DescriptionListDemo() {
 function BannerDemo() {
   const [open, setOpen] = useState(true);
   return (
-    <div className="grid w-full gap-3 overflow-hidden rounded-lg border border-border">
+    <div className="grid w-full gap-3 overflow-hidden rounded-2xl border border-border bg-background">
       <div className="grid">
-        <Banner variant="moment" label="Waiting for you">
+        <Banner variant="moment" label="Waiting for you" icon={<GitPullRequest strokeWidth={1.75} />}>
           <BannerTitle>2 runs are waiting for your approval.</BannerTitle>
           <BannerDescription>The oldest has waited 14 min.</BannerDescription>
-          <BannerAction><Button size="sm">Review</Button></BannerAction>
+          <BannerAction><Button size="sm" variant="secondary">Review</Button></BannerAction>
         </Banner>
         <Banner variant="warning" open={open} onOpenChange={setOpen} dismissible label="Service notice">
           <BannerTitle>Provider degraded</BannerTitle>
           <BannerDescription>Responses may be slower until 15:00 UTC.</BannerDescription>
-          <BannerAction><Button size="sm" variant="link">Status page</Button></BannerAction>
+          <BannerAction><a href="#status" className="rounded-xs font-semibold underline underline-offset-4 focus-ring">Status page</a></BannerAction>
         </Banner>
       </div>
       <div className="flex items-center justify-between px-4 pb-3 text-body-sm text-muted-foreground">
@@ -1133,12 +1192,12 @@ function ListDemo() {
     <div className="grid w-full gap-8 md:grid-cols-2">
       <List variant="outline">
         {[
-          { name: "GitHub", detail: "Read and write to 3 repositories", meta: "Synced 2 min ago", short: "GH" },
-          { name: "Linear", detail: "Create and update issues in ENG", meta: "Synced 1 h ago", short: "LN" },
-          { name: "Stripe", detail: "Read-only: payouts and invoices", meta: "Never synced", short: "ST" },
+          { name: "GitHub", detail: "Read and write to 3 repositories", meta: "Synced 2 min ago", Icon: GitBranch },
+          { name: "Linear", detail: "Create and update issues in ENG", meta: "Synced 1 h ago", Icon: Wrench },
+          { name: "Stripe", detail: "Read-only: payouts and invoices", meta: "Never synced", Icon: CircleDollarSign },
         ].map((i) => (
           <ListItem key={i.name}>
-            <ListItemMedia variant="icon"><span className="font-mono text-overline">{i.short}</span></ListItemMedia>
+            <ListItemMedia variant="icon"><i.Icon strokeWidth={1.75} aria-hidden="true" /></ListItemMedia>
             <ListItemContent>
               <ListItemTitle>{i.name}</ListItemTitle>
               <ListItemDescription>{i.detail}</ListItemDescription>
@@ -1155,7 +1214,7 @@ function ListDemo() {
           { title: "Summarise support tickets", who: "Support", meta: "09:15" },
         ].map((c) => (
           <ListItem key={c.title} asChild size="sm">
-            <a href="#conversation" aria-current={c.current ? "page" : undefined} className="rounded-md">
+            <a href="#conversation" aria-current={c.current ? "page" : undefined}>
               <ListItemMedia><Avatar kind="agent" size="sm"><AvatarFallback>{c.who.slice(0, 2)}</AvatarFallback></Avatar></ListItemMedia>
               <ListItemContent><ListItemTitle className="font-normal">{c.title}</ListItemTitle></ListItemContent>
               <ListItemMeta>{c.meta}</ListItemMeta>
@@ -1187,13 +1246,13 @@ function NotificationCenterDemo() {
       time: now - 22 * 60_000,
       media: <Avatar size="sm"><AvatarFallback>AR</AvatarFallback></Avatar>,
     },
-    { id: "n3", title: "Nightly eval finished: 0.91 on retrieval", time: now - 5 * 3_600_000, read: true },
+    { id: "n3", title: "Nightly eval finished: 0.91 on retrieval", time: now - 5 * 3_600_000, read: true, media: <Star className="size-4 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" /> },
     { id: "n4", title: "Monthly budget at 86%", time: now - 26 * 3_600_000, read: true },
   ]);
   return (
-    <div className="flex w-full items-center justify-between rounded-lg border border-border px-4 py-2">
-      <span className="text-body-sm font-medium">acme / storefront</span>
-      <div className="flex items-center gap-2">
+    <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card px-4 py-2">
+      <span className="min-w-0 truncate text-body-sm font-medium">acme / storefront</span>
+      <div className="ms-auto flex items-center gap-2">
         <Button
           size="sm"
           variant="ghost"

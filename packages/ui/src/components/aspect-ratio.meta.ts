@@ -19,7 +19,7 @@ export default defineMeta({
     { name: "rounded", type: "\"none\" | \"sm\" | \"md\" | \"lg\" | \"full\"", default: "\"md\"", description: "Corner radius." },
   ],
   states: ["data-ratio"],
-  tokens: ["muted", "radius-sm", "radius-md", "radius-lg"],
+  tokens: ["foreground", "radius-lg", "radius-xl", "radius-2xl"],
   motion: [],
   accessibility: {
     keyboard: [],

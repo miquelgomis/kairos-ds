@@ -15,7 +15,7 @@ export default defineMeta({
     { name: "ListItemContent", slot: "list-item-content", description: "Title and description." },
     { name: "ListItemTitle", slot: "list-item-title", description: "Primary text." },
     { name: "ListItemDescription", slot: "list-item-description", description: "Secondary text, up to two lines." },
-    { name: "ListItemMeta", slot: "list-item-meta", description: "Trailing facts in mono: time, size, count." },
+    { name: "ListItemMeta", slot: "list-item-meta", description: "Trailing facts with tabular figures: time, size, count." },
     { name: "ListItemActions", slot: "list-item-actions", description: "Trailing buttons." },
     { name: "ListGroupLabel", slot: "list-group-label", description: "A label above a run of rows." },
   ],
@@ -26,7 +26,7 @@ export default defineMeta({
   ],
   props: [{ name: "asChild", type: "boolean", default: "false", description: "List and ListItem: render your own element." }],
   states: ["data-variant", "data-size", "data-state=selected", "aria-current=page"],
-  tokens: ["foreground", "muted", "muted-foreground", "border", "accent", "ring", "font-mono"],
+  tokens: ["foreground", "raised", "muted-foreground", "border", "accent", "highlight", "highlight-foreground", "ring"],
   motion: ["hover"],
   accessibility: {
     role: "list",

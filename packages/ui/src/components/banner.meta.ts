@@ -23,7 +23,7 @@ export default defineMeta({
     { name: "icon", type: "ReactNode | null", description: "Replace or remove the icon." },
   ],
   states: ["data-variant", "data-state=open"],
-  tokens: ["muted", "foreground", "muted-foreground", "border", "info", "warning", "destructive", "primary", "moment-muted", "moment-border", "accent", "ring"],
+  tokens: ["raised", "foreground", "muted-foreground", "border", "info", "warning", "warning-foreground", "destructive", "destructive-foreground", "highlight", "highlight-foreground", "ring"],
   motion: ["hover"],
   accessibility: {
     role: "region",

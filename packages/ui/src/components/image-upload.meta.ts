@@ -27,7 +27,7 @@ export default defineMeta({
     { name: "createId", type: "() => string", description: "Ids for new images." },
   ],
   states: ["data-state=idle|accept|partial|reject|disabled", "data-cover", "data-status on tiles"],
-  tokens: ["muted", "border", "foreground", "background", "popover", "destructive", "input", "warning", "ring"],
+  tokens: ["raised", "border", "foreground", "background", "popover", "destructive", "input", "warning", "ring"],
   motion: ["layout", "release", "hover"],
   accessibility: {
     role: "list",

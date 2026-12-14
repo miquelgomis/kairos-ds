@@ -23,7 +23,7 @@ export default defineMeta({
     { name: "defaultCollapsed", type: "Id[]", description: "Collapsed at first." },
   ],
   states: ["data-state=idle|dragging|lifted", "data-depth on rows", "aria-level, aria-posinset, aria-setsize"],
-  tokens: ["foreground", "muted", "muted-foreground", "accent", "rule", "primary", "card"],
+  tokens: ["foreground", "raised", "muted-foreground", "accent", "rule", "primary", "card"],
   motion: ["layout", "release"],
   accessibility: {
     role: "list",

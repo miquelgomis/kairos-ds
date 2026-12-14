@@ -9,7 +9,7 @@ export default defineMeta({
   use: ["Explaining a problem next to where it happened", "A result that should stay visible: \"Index rebuilt, 2 files skipped\""],
   avoid: ["Transient confirmations: use Toast", "Site-wide announcements: use Banner", "Asking a person to approve an agent action: use Approval"],
   parts: [
-    { name: "Alert", slot: "alert", description: "Root, with a status icon and a hairline of status colour on the leading edge." },
+    { name: "Alert", slot: "alert", description: "Root: a rounded-2xl card with the status icon on a filled status disc (alert-icon). icon replaces the glyph with any icon; null hides it." },
     { name: "AlertTitle", slot: "alert-title", description: "What happened." },
     { name: "AlertDescription", slot: "alert-description", description: "Why, and what to do." },
     { name: "AlertAction", slot: "alert-action", description: "A button or link at the trailing edge." },
@@ -20,8 +20,8 @@ export default defineMeta({
     { name: "role", type: "string", description: "Defaults to alert for warning/danger and status for info/success." },
   ],
   states: ["data-variant", "data-icon=none"],
-  tokens: ["card", "card-foreground", "border", "muted-foreground", "info", "success", "warning", "destructive"],
-  motion: [],
+  tokens: ["card", "card-foreground", "border", "muted-foreground", "info", "info-foreground", "success", "success-foreground", "warning", "warning-foreground", "destructive", "destructive-foreground"],
+  motion: ["snap-in (icon disc)"],
   accessibility: {
     role: "alert | status",
     keyboard: [{ keys: "Tab", action: "Moves to the action, if any" }],

@@ -25,7 +25,7 @@ export default defineMeta({
     { name: "SortableItem.dragFrom", type: '"handle" | "item"', default: '"handle"', description: "Grab a SortableHandle, or the whole item when it holds nothing interactive." },
   ],
   states: ["data-state=idle|dragging|lifted (list)", "data-state=idle|lifted|placeholder|overlay (item)", "data-strategy", "aria-pressed (handle)"],
-  tokens: ["card", "card-foreground", "muted", "rule", "primary", "accent", "ring"],
+  tokens: ["card", "card-foreground", "raised", "rule", "primary", "accent", "ring"],
   motion: ["layout", "release", "press"],
   accessibility: {
     role: "list",

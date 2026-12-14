@@ -41,6 +41,7 @@ import {
   type TransferItem,
 } from "@kairos-ds/ui";
 import { useEffect, useRef, useState, type ComponentType } from "react";
+import { CloudUpload, FileText, GripHorizontal, Home, ImagePlus, Paperclip, ShoppingBag, Sparkles } from "lucide-react";
 import { photo } from "./media";
 
 
@@ -53,6 +54,9 @@ function DragHandleDemo() {
       <DragHandle label="Reorder row" />
       <DragHandle size="lg" label="Reorder card" />
       <DragHandle orientation="horizontal" label="Move column" />
+      <DragHandle label="Move card (custom icon)">
+        <GripHorizontal strokeWidth={1.75} />
+      </DragHandle>
     </div>
   );
 }
@@ -61,7 +65,8 @@ function SortableDemo() {
   const [tabs, setTabs] = useState(["Overview", "Runs", "Costs", "Settings"]);
   const [saved, setSaved] = useState(tabs);
   return (
-    <div className="grid gap-3">
+    <div className="grid w-full min-w-0 gap-3">
+      <div className="-mx-1 overflow-x-auto px-1 py-1">
       <SortableList
         aria-label="Tab order"
         items={tabs}
@@ -73,13 +78,14 @@ function SortableDemo() {
         className="gap-2"
       >
         {tabs.map((tab) => (
-          <SortableItem key={tab} id={tab} label={tab} className="flex items-center gap-1 rounded-md border border-border bg-card py-1 ps-1 pe-3 text-body-sm">
+          <SortableItem key={tab} id={tab} label={tab} className="flex h-9 shrink-0 items-center gap-1 rounded-full border border-border bg-card ps-1 pe-4 text-label shadow-xs">
             <SortableHandle size="sm" orientation="horizontal" />
             {tab}
           </SortableItem>
         ))}
       </SortableList>
-      <p className="font-mono text-overline text-muted-foreground">Saved order: {saved.join(" → ")}</p>
+      </div>
+      <p className="text-caption text-muted-foreground">Saved order: {saved.join(" → ")}</p>
     </div>
   );
 }
@@ -190,7 +196,7 @@ function KanbanDemo() {
           <KanbanCardTitle>{t.title}</KanbanCardTitle>
           <KanbanCardDescription>{t.customer}</KanbanCardDescription>
           <KanbanCardFooter>
-            <span className="font-mono">{t.id}</span>
+            <span className="font-mono text-code">{t.id}</span>
             <span>· {t.age}</span>
             {t.priority === "urgent" && <Badge variant="danger">Urgent</Badge>}
           </KanbanCardFooter>
@@ -248,8 +254,20 @@ const siteMenu: SortableTreeNode[] = [
 function SortableTreeDemo() {
   const [menu, setMenu] = useState(siteMenu);
   return (
-    <div className="w-full max-w-md rounded-lg border border-border bg-card p-2">
-      <SortableTree aria-label="Main navigation" items={menu} onChange={setMenu} maxDepth={2} defaultCollapsed={["about"]} />
+    <div className="w-full max-w-md rounded-2xl border border-border bg-card p-2">
+      <SortableTree
+        aria-label="Main navigation"
+        items={menu}
+        onChange={setMenu}
+        maxDepth={2}
+        defaultCollapsed={["about"]}
+        renderItem={(node, { depth }) => (
+          <>
+            {node.id === "home" ? <Home strokeWidth={1.75} aria-hidden="true" className="text-muted-foreground" /> : node.id === "shop" ? <ShoppingBag strokeWidth={1.75} aria-hidden="true" className="text-muted-foreground" /> : depth === 0 ? <FileText strokeWidth={1.75} aria-hidden="true" className="text-muted-foreground" /> : null}
+            <span className="truncate">{node.label}</span>
+          </>
+        )}
+      />
     </div>
   );
 }
@@ -287,7 +305,7 @@ function DropzoneDemo() {
       <Field>
         <FieldLabel>Supporting documents</FieldLabel>
         <FieldDescription>Contracts and statements for the audit. Drop a whole folder if you have one.</FieldDescription>
-        <Dropzone accept=".pdf,.docx,.xlsx,.csv,image/*" maxSize={25_000_000} maxFiles={10} count={uploads.length} onFilesAccepted={add} />
+        <Dropzone accept=".pdf,.docx,.xlsx,.csv,image/*" maxSize={25_000_000} maxFiles={10} count={uploads.length} onFilesAccepted={add} icon={<CloudUpload strokeWidth={1.75} />} />
       </Field>
       {uploads.length > 0 && (
         <FileList aria-label="Uploads">
@@ -305,12 +323,12 @@ function FileInputDemo() {
     <form className="grid w-full max-w-md gap-4" onSubmit={(e) => e.preventDefault()}>
       <Field>
         <FieldLabel>Résumé</FieldLabel>
-        <FileInput accept=".pdf,.docx" maxSize={5_000_000} name="resume" />
+        <FileInput accept=".pdf,.docx" maxSize={5_000_000} name="resume" buttonIcon={<Paperclip strokeWidth={1.75} />} />
         <FieldDescription>PDF or Word, up to 5 MB. You can also drag the file onto the field.</FieldDescription>
       </Field>
       <Field>
         <FieldLabel>Portfolio samples</FieldLabel>
-        <FileInput multiple maxFiles={3} accept="image/*,.pdf" name="samples" />
+        <FileInput multiple maxFiles={3} accept="image/*,.pdf" name="samples" buttonIcon={<ImagePlus strokeWidth={1.75} />} />
       </Field>
     </form>
   );
@@ -323,7 +341,7 @@ function FileListDemo() {
       <FileListItem name="pricing-model.xlsx" size={940_000} status="uploading" loaded={610_000} onRemove={() => {}} />
       <FileListItem name="launch-teaser.mp4" size={88_400_000} status="processing" meta="Transcoding" />
       <FileListItem name="brand-assets.zip" size={212_000_000} status="error" error="Over the 100 MB limit" onRetry={() => {}} onRemove={() => {}} />
-      <FileListItem name="checkout.tsx" size={18_200} status="done" />
+      <FileListItem name="checkout.tsx" size={18_200} status="done" icon={<Sparkles strokeWidth={1.75} />} meta="Custom icon" />
       <FileListItem name="interview-03.m4a" size={23_100_000} status="queued" onRemove={() => {}} />
     </FileList>
   );
@@ -339,7 +357,7 @@ function ImageUploadDemo() {
     <div className="grid w-full max-w-2xl gap-4">
       <div className="flex items-baseline justify-between">
         <div>
-          <p className="text-label font-medium text-foreground">Photos</p>
+          <p className="font-display text-heading-4 text-foreground">Photos</p>
           <p className="text-caption text-muted-foreground">Stoneware mug · SKU MUG-014</p>
         </div>
         <Button size="sm" variant="outline">Preview listing</Button>
@@ -352,9 +370,9 @@ function ImageUploadDemo() {
 function AvatarUploadDemo() {
   const [saved, setSaved] = useState<string | null>(null);
   return (
-    <div className="grid w-full max-w-md gap-5 rounded-lg border border-border bg-card p-5">
+    <div className="grid w-full max-w-md gap-5 rounded-2xl border border-border bg-card p-5">
       <div>
-        <p className="text-label font-medium text-foreground">Profile</p>
+        <p className="font-display text-heading-4 text-foreground">Profile</p>
         <p className="text-caption text-muted-foreground">How teammates see you in reviews and mentions.</p>
       </div>
       <AvatarUpload fallback={<span className="text-label font-medium">MG</span>} onChange={(blob) => setSaved(blob ? `${Math.round(blob.size / 1000)} kB, ${blob.type}` : "removed")} />
@@ -362,7 +380,7 @@ function AvatarUploadDemo() {
         <FieldLabel>Display name</FieldLabel>
         <Input defaultValue="Miquel G." />
       </Field>
-      {saved && <p className="font-mono text-overline text-muted-foreground">Last saved picture: {saved}</p>}
+      {saved && <p className="text-caption text-muted-foreground">Last saved picture: {saved}</p>}
     </div>
   );
 }
@@ -372,11 +390,11 @@ function FileDropOverlayDemo() {
   const [attached, setAttached] = useState<File[]>([]);
   const picker = useRef<HTMLInputElement>(null);
   return (
-    <div ref={region} className="relative grid w-full max-w-xl gap-3 rounded-lg border border-border bg-card p-4">
-      <FileDropOverlay target={region} accept="image/*,.pdf,.txt,.csv" maxFiles={4} count={attached.length} onFilesAccepted={(f) => setAttached((a) => [...a, ...f])} />
+    <div ref={region} className="relative grid w-full max-w-xl gap-3 rounded-2xl border border-border bg-card p-4">
+      <FileDropOverlay target={region} accept="image/*,.pdf,.txt,.csv" maxFiles={4} count={attached.length} onFilesAccepted={(f) => setAttached((a) => [...a, ...f])} icon={<CloudUpload strokeWidth={1.75} />} />
       <div className="grid gap-2 text-body-sm">
-        <p className="justify-self-start rounded-lg bg-muted px-3 py-2">Can you check why the March invoice total doesn't match?</p>
-        <p className="justify-self-end rounded-lg bg-secondary px-3 py-2 text-secondary-foreground">Sure. Drop the invoice and your bank statement here and I'll compare them.</p>
+        <p className="max-w-[85%] justify-self-start rounded-2xl rounded-bl-md bg-raised px-3.5 py-2">Can you check why the March invoice total doesn't match?</p>
+        <p className="max-w-[85%] justify-self-end rounded-2xl rounded-br-md bg-secondary px-3.5 py-2 text-secondary-foreground">Sure. Drop the invoice and your bank statement here and I'll compare them.</p>
       </div>
       {attached.length > 0 && (
         <FileList aria-label="Attached">
@@ -387,8 +405,8 @@ function FileDropOverlayDemo() {
       )}
       <div className="flex items-center gap-2">
         <input ref={picker} type="file" multiple hidden onChange={(e) => setAttached((a) => [...a, ...Array.from(e.target.files ?? [])])} />
-        <Button size="sm" variant="outline" onClick={() => picker.current?.click()}>
-          Attach
+        <Button size="icon" variant="outline" aria-label="Attach files" onClick={() => picker.current?.click()}>
+          <Paperclip strokeWidth={1.75} />
         </Button>
         <Input aria-label="Message" placeholder="Message, or drag files anywhere on this panel" />
         <Button size="sm">Send</Button>

@@ -24,7 +24,7 @@ export default defineMeta({
     { name: "accept / maxSize", type: "string / number", description: "Checks." },
   ],
   states: ["data-state=empty|filled|editing|accept|partial|reject"],
-  tokens: ["muted", "border", "muted-foreground", "foreground", "destructive", "background", "ring"],
+  tokens: ["raised", "border", "muted-foreground", "foreground", "destructive", "background", "ring"],
   motion: ["press", "hover"],
   accessibility: {
     role: "group",

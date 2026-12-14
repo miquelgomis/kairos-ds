@@ -32,7 +32,7 @@ export default defineMeta({
     { name: "emptyText", type: "ReactNode", default: '"No cards"', description: "Empty column text." },
   ],
   states: ["data-state=idle|dragging|lifted (board)", "data-state=idle|lifted|placeholder|overlay (cards, columns)", "data-over-limit (count)"],
-  tokens: ["muted", "card", "border", "warning", "rule", "primary", "muted-foreground", "accent"],
+  tokens: ["raised", "card", "border", "warning", "rule", "primary", "muted-foreground", "accent"],
   motion: ["layout", "release"],
   accessibility: {
     role: "region",

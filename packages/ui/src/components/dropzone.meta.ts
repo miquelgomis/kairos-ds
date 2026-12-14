@@ -16,6 +16,7 @@ export default defineMeta({
   ],
   variants: [{ name: "size", values: ["sm", "md", "lg"], default: "md" }],
   props: [
+    { name: "icon", type: "ReactNode", description: "Replaces the upload glyph with any icon (lucide, icon font, img). Sized to 20px on a raised disc." },
     { name: "accept", type: "string", description: "Types as for the native input: \".pdf,.csv,image/*\"." },
     { name: "maxSize / minSize", type: "number (bytes)", description: "Size limits; empty files are refused by default." },
     { name: "maxFiles", type: "number", description: "Most files, counting `count` already held." },
@@ -27,7 +28,7 @@ export default defineMeta({
     { name: "children", type: "ReactNode | ({ state, preview }) => ReactNode", description: "Custom content." },
   ],
   states: ["data-state=idle|accept|partial|reject|disabled"],
-  tokens: ["input", "foreground", "muted", "muted-foreground", "warning", "destructive", "background", "border", "ring"],
+  tokens: ["input", "foreground", "raised", "muted-foreground", "warning", "destructive", "background", "border", "ring"],
   motion: ["hover", "release", "enter-content"],
   accessibility: {
     role: "button",

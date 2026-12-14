@@ -5,7 +5,7 @@ export default defineMeta({
   slug: "timeline",
   kind: "core",
   group: "Data display",
-  summary: "A vertical record of past events, each pinned to a timecode on the left of a hairline rail.",
+  summary: "A vertical record of past events, each pinned to a timecode on the left of a visible rail.",
   use: ["Audit trails: who deployed, edited, approved", "Order or ticket history", "A finished run's event log, read later"],
   avoid: ["A plan that is still moving: use StepList", "Live agent execution: use ToolCall rows or the run timeline", "Chat: use Message"],
   parts: [
@@ -20,8 +20,8 @@ export default defineMeta({
   variants: [{ name: "tone", values: ["event", "agent", "human", "danger"], default: "event", description: "On TimelineItem. human spends the accent: a person decided here." }],
   props: [],
   states: ["data-tone"],
-  tokens: ["border", "background", "foreground", "muted-foreground", "ai-muted", "ai-border", "primary", "destructive", "font-mono"],
-  motion: [],
+  tokens: ["background", "foreground", "muted-foreground", "ai", "ai-foreground", "primary", "destructive", "font-mono"],
+  motion: ["snap-in (marker)"],
   accessibility: {
     role: "list",
     keyboard: [],

@@ -88,7 +88,7 @@ export default defineMeta({
   "tokens": [
     "background",
     "foreground",
-    "muted",
+    "raised",
     "muted-foreground",
     "border",
     "ring",

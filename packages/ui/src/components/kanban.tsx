@@ -430,7 +430,7 @@ export function Kanban<T extends { id: SortableId }>({
         data-slot="kanban"
         data-state={active ? "dragging" : lifted ? "lifted" : "idle"}
         className={cn(
-          "flex items-start gap-3 overflow-x-auto overscroll-x-contain pb-3",
+          "relative flex max-w-full min-w-0 items-start gap-3 overflow-x-auto overscroll-x-contain pb-3",
           "snap-x snap-mandatory scroll-px-4 md:snap-none",
           className,
         )}
@@ -465,7 +465,7 @@ export function Kanban<T extends { id: SortableId }>({
 }
 
 const columnClasses = cn(
-  "flex max-h-[inherit] w-[min(18rem,80vw)] shrink-0 snap-start flex-col rounded-2xl bg-foreground/[0.06]",
+  "relative flex max-h-[inherit] w-[min(18rem,80vw)] shrink-0 snap-start flex-col rounded-2xl bg-foreground/[0.06]",
 );
 const cardClasses = cn(
   "group/card relative flex items-start gap-1.5 rounded-xl border border-border bg-card p-3 text-body-sm text-card-foreground shadow-xs transition-shadow motion-hover hover:shadow-sm",

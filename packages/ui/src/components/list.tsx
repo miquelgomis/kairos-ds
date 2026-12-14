@@ -106,7 +106,7 @@ export function ListItemContent({ className, ...props }: React.ComponentProps<"d
 }
 
 export function ListItemTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="list-item-title" className={cn("flex min-w-0 items-center gap-2 truncate font-medium text-foreground", className)} {...props} />;
+  return <div data-slot="list-item-title" className={cn("flex min-w-0 items-center gap-2 truncate font-medium text-foreground group-aria-[current=page]/list-item:text-current group-data-[state=selected]/list-item:text-current", className)} {...props} />;
 }
 
 export function ListItemDescription({ className, ...props }: React.ComponentProps<"div">) {

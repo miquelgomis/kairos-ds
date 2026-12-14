@@ -16,6 +16,7 @@ export default defineMeta({
   ],
   variants: [{ name: "size", values: ["sm", "md", "lg"], default: "md" }],
   props: [
+    { name: "buttonIcon", type: "ReactNode", description: "Icon before the button label, from any source. Decorative." },
     { name: "value / defaultValue / onFilesChange", type: "File[]", description: "Controlled or not." },
     { name: "accept, multiple, maxSize, maxFiles", type: "as Dropzone", description: "Checks." },
     { name: "onFilesRejected", type: "(rejections) => void", description: "Refused files with reasons." },
@@ -23,7 +24,7 @@ export default defineMeta({
     { name: "placeholder / buttonLabel", type: "string", description: "Texts." },
   ],
   states: ["data-state=idle|accept|partial|reject|disabled", "data-empty"],
-  tokens: ["input", "secondary", "raised", "muted", "muted-foreground", "warning", "destructive", "ring"],
+  tokens: ["input", "secondary", "raised", "muted-foreground", "warning", "destructive", "ring"],
   motion: ["hover", "press"],
   accessibility: {
     role: "button",

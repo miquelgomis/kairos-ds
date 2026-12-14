@@ -11,7 +11,7 @@ export default defineMeta({
   parts: [
     { name: "NotificationCenter", slot: "notification-center", description: "The popover content." },
     { name: "(trigger)", slot: "notification-center-trigger", description: "Bell button, named with the unread count." },
-    { name: "(count)", slot: "notification-center-count", description: "Unread count; vermilion only when something needs you." },
+    { name: "(count)", slot: "notification-center-count", description: "Unread count; pink only when something needs you." },
     { name: "(header)", slot: "notification-center-header", description: "Heading, All/Unread filter, Mark all read." },
     { name: "(list)", slot: "notification-center-list", description: "The list; each row is notification." },
     { name: "(notification)", slot: "notification", description: "A row: media, title, description, relative time, unread dot." },
@@ -29,7 +29,7 @@ export default defineMeta({
     { name: "trigger", type: "ReactElement", description: "Replace the bell button." },
   ],
   states: ["data-state=read|unread (notification)", "data-tone", "data-state=open|closed (popover)", "aria-pressed (filter)"],
-  tokens: ["popover", "popover-foreground", "border", "foreground", "background", "muted", "muted-foreground", "accent", "primary", "primary-foreground", "moment-muted", "ring", "font-mono", "font-serif"],
+  tokens: ["popover", "popover-foreground", "border", "foreground", "background", "raised", "muted-foreground", "accent", "primary", "primary-foreground", "moment-muted", "ring"],
   motion: ["enter-popover", "exit-popover", "hover"],
   accessibility: {
     role: "dialog (popover)",

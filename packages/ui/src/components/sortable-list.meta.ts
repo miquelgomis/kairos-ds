@@ -20,7 +20,7 @@ export default defineMeta({
   variants: [{ name: "variant", values: ["rows", "cards"], default: "rows", description: "Joined rows in one frame, or separate cards." }],
   props: [
     { name: "items / onReorder", type: "see SortableList", description: "Order in, order out; persist when detail.phase is \"drop\"." },
-    { name: "numbered", type: "boolean", default: "false", description: "Shows each row's position (01, 02…), updated live while moving." },
+    { name: "numbered", type: "boolean", default: "false", description: "Shows each row's position (1, 2…), updated live while moving." },
     { name: "ReorderItem.handle", type: "boolean", default: "true", description: "Render the grip; turn off to place a SortableHandle yourself." },
   ],
   states: ["data-state on rows: idle | lifted | placeholder | overlay", "data-variant"],
