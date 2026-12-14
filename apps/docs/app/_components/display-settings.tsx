@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 const groups = {
   theme: { label: "Theme", options: ["dark", "light", "system"] },
@@ -23,8 +23,9 @@ export function applyDisplay(s: Settings) {
 }
 
 /** Display preferences as native radio groups: keyboard and screen-reader behaviour for free. */
-export function DisplaySettings() {
+export function DisplaySettings({ compact = false }: { compact?: boolean }) {
   const [settings, setSettings] = useState<Settings>(defaults);
+  const id = useId();
 
   useEffect(() => {
     try {
@@ -45,9 +46,9 @@ export function DisplaySettings() {
   return (
     <div className="grid gap-3">
       {(Object.keys(groups) as Key[]).map((key) => (
-        <fieldset key={key} className="grid grid-cols-[5.5rem_auto] items-center gap-3">
-          <legend className="float-left font-mono text-overline uppercase text-muted-foreground">{groups[key].label}</legend>
-          <div className="flex flex-wrap gap-1">
+        <fieldset key={key} className={compact ? "grid gap-1.5" : "grid grid-cols-[5.5rem_auto] items-center gap-3"}>
+          <legend className={`${compact ? "mb-1.5 " : "float-left "}font-mono text-overline uppercase text-muted-foreground`}>{groups[key].label}</legend>
+          <div className={compact ? "-ml-2 flex flex-wrap gap-0.5" : "flex flex-wrap gap-1"}>
             {groups[key].options.map((option) => (
               <label
                 key={option}
@@ -55,7 +56,7 @@ export function DisplaySettings() {
               >
                 <input
                   type="radio"
-                  name={`display-${key}`}
+                  name={`${id}-${key}`}
                   value={option}
                   checked={settings[key] === option}
                   onChange={() => update(key, option as Settings[typeof key])}

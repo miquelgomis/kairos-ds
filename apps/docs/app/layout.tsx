@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Martian_Mono, Newsreader, Schibsted_Grotesk } from "next/font/google";
+import { Toaster, TooltipProvider } from "@kairos-ds/ui";
 import type { ReactNode } from "react";
 import { displayBootScript } from "./_components/display-settings";
 import "./globals.css";
@@ -50,7 +51,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: displayBootScript }} />
       </head>
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        <TooltipProvider>{children}</TooltipProvider>
+        <Toaster />
+      </body>
     </html>
   );
 }

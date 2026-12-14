@@ -1,0 +1,50 @@
+"use client";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kairos-ds/ui";
+import { Fragment, useState, type ReactNode } from "react";
+import { CopyButton } from "../../_components/copy-button";
+
+/** A live example and its code. Timed examples replay from the start. */
+export function Preview({ children, code, timed = false, label }: { children: ReactNode; code: string; timed?: boolean; label: string }) {
+  const [run, setRun] = useState(0);
+  return (
+    <Tabs defaultValue="preview" className="gap-0">
+      <div className="flex items-end justify-between gap-4">
+        <TabsList aria-label={`${label} example`}>
+          <TabsTrigger value="preview">Preview</TabsTrigger>
+          <TabsTrigger value="code">Code</TabsTrigger>
+        </TabsList>
+        {timed ? (
+          <button
+            type="button"
+            onClick={() => setRun((r) => r + 1)}
+            className="mb-2 rounded-xs font-mono text-overline uppercase text-muted-foreground transition-colors motion-hover hover:text-foreground"
+          >
+            ↺ Replay
+          </button>
+        ) : null}
+      </div>
+      <TabsContent value="preview" className="mt-4">
+        <div className="flex min-h-64 items-center justify-center rounded-lg border border-border px-5 py-10 sm:px-10">
+          <div className="w-full [&>*]:mx-auto">
+            <Fragment key={run}>{children}</Fragment>
+          </div>
+        </div>
+      </TabsContent>
+      <TabsContent value="code" className="mt-4">
+        <CodeBlock code={code} />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+export function CodeBlock({ code, label = "Copy code" }: { code: string; label?: string }) {
+  return (
+    <div className="group relative rounded-lg border border-border bg-card">
+      <pre className="overflow-x-auto p-5 pr-16 font-mono text-code text-foreground">
+        <code>{code}</code>
+      </pre>
+      <CopyButton value={code} label={label} className="absolute top-3 right-3" />
+    </div>
+  );
+}

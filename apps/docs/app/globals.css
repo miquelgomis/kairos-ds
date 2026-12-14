@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@kairos-ds/tokens/theme.css";
+@import "@kairos-ds/ui/styles.css";
 
 @layer base {
   html {
@@ -49,3 +49,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .timeline-playhead { animation: none; } }
 [data-motion="off"] .timeline-playhead, [data-motion="reduced"] .timeline-playhead { animation: none; }
+
+/* Type-scale utilities built from token names at runtime (foundations pages). */
+@source inline("text-{display,statement,heading-1,heading-2,heading-3,heading-4,body-lg,body,body-sm,label,caption,overline,code}");

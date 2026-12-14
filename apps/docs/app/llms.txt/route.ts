@@ -1,0 +1,33 @@
+import { agentComponents, coreComponents, nav, SITE } from "../../lib/docs";
+
+export const dynamic = "force-static";
+
+/** llms.txt: an index of the docs for language models. https://llmstxt.org */
+export function GET() {
+  const pages = nav[0]!.items.concat(nav[1]!.items);
+  const body = [
+    "# Kairos",
+    "",
+    "> A design system for products built with AI, for Next.js (React 19, Tailwind CSS v4, Radix). Agent work is rendered calm (chronos); the moment a person must decide is the only place colour is spent (kairos). Every component ships machine-readable metadata.",
+    "",
+    "Install: `npx kairos init`, then `npx kairos add <component>`. Or `npm i @kairos-ds/ui` and import `@kairos-ds/ui/styles.css` after Tailwind.",
+    "Rules for generated UI: use semantic tokens (bg-primary, text-muted-foreground), never palette primitives; one primary action per view; use Approval for any irreversible agent action; never move focus on the user's behalf.",
+    "",
+    "## Docs",
+    ...pages.map((p) => `- [${p.title}](${SITE}${p.href}): ${p.summary}`),
+    "",
+    "## Agent components",
+    ...agentComponents.map((c) => `- [${c.name}](${SITE}/docs/components/${c.slug}.md): ${c.summary}`),
+    "",
+    "## Core components",
+    ...coreComponents.map((c) => `- [${c.name}](${SITE}/docs/components/${c.slug}.md): ${c.summary}`),
+    "",
+    "## Optional",
+    `- [Full docs in one file](${SITE}/llms-full.txt)`,
+    `- [Component manifest (JSON)](${SITE}/kairos.manifest.json)`,
+    `- [shadcn registry](${SITE}/r/index.json)`,
+    `- [Design tokens (DTCG)](${SITE}/tokens/theme-dark.tokens.json)`,
+    "",
+  ].join("\n");
+  return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } });
+}

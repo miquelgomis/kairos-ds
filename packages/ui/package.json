@@ -14,6 +14,7 @@
     },
     "./styles.css": "./styles.css",
     "./manifest.json": "./dist/manifest.json",
+    "./registry/*": "./dist/registry/*",
     "./lib/*": {
       "types": "./dist/lib/*.d.ts",
       "default": "./dist/lib/*.js"

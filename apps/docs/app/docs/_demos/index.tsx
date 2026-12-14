@@ -1,0 +1,37 @@
+import type { ComponentType } from "react";
+import * as agent from "./agent";
+import * as core from "./core";
+
+/** slug → demo. `timed` demos play out over a few seconds and get a Replay control. */
+export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
+  approval: { Demo: agent.ApprovalDemo, timed: true },
+  "tool-call": { Demo: agent.ToolCallDemo, timed: true },
+  "step-list": { Demo: agent.StepListDemo, timed: true },
+  thinking: { Demo: agent.ThinkingDemo, timed: true },
+  "streaming-text": { Demo: agent.StreamingTextDemo, timed: true },
+  "usage-meter": { Demo: agent.UsageMeterDemo, timed: true },
+  message: { Demo: agent.MessageDemo },
+  "prompt-input": { Demo: agent.PromptInputDemo },
+  "diff-view": { Demo: agent.DiffViewDemo },
+  citation: { Demo: agent.CitationDemo },
+  elapsed: { Demo: agent.ElapsedDemo },
+  button: { Demo: core.ButtonDemo },
+  badge: { Demo: core.BadgeDemo },
+  card: { Demo: core.CardDemo },
+  field: { Demo: core.FieldDemo },
+  input: { Demo: core.InputDemo },
+  textarea: { Demo: core.TextareaDemo },
+  kbd: { Demo: core.KbdDemo },
+  separator: { Demo: core.SeparatorDemo },
+  skeleton: { Demo: core.SkeletonDemo },
+  checkbox: { Demo: core.CheckboxDemo },
+  switch: { Demo: core.SwitchDemo },
+  "radio-group": { Demo: core.RadioGroupDemo },
+  select: { Demo: core.SelectDemo },
+  dialog: { Demo: core.DialogDemo },
+  tooltip: { Demo: core.TooltipDemo },
+  popover: { Demo: core.PopoverDemo },
+  "dropdown-menu": { Demo: core.DropdownMenuDemo },
+  tabs: { Demo: core.TabsDemo },
+  toast: { Demo: core.ToastDemo },
+};

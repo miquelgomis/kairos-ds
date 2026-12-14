@@ -1,10 +1,10 @@
 import { checkContrast, createPalettes, type SemanticName } from "@kairos-ds/tokens";
 import type { ReactNode } from "react";
 import { DisplaySettings } from "./_components/display-settings";
-import { Logo } from "./_components/logo";
+import { SiteHeader } from "./_components/site-header";
 import { Session } from "./_components/session";
 
-const REPO = "https://github.com/miquelgomis/kairos-ds";
+import { REPO } from "../lib/docs";
 
 const contrast = checkContrast(createPalettes());
 const shownPairs: Array<[SemanticName, SemanticName, string]> = [
@@ -158,39 +158,16 @@ data-state="succeeded"`}
           <ol className="max-w-[54rem] font-mono text-code">
             <IndexRow name="Foundations" detail="colour · type · motion · space · layers" status="ready" />
             <IndexRow name="Tokens as data" detail="DTCG 2025.10 JSON with Figma metadata" status="ready" />
-            <IndexRow name="Agent patterns" detail="approval · tool call · plan · diff · citation" status="in design" />
-            <IndexRow name="Components" detail="the shadcn-compatible core, rebuilt in Kairos" status="in progress" />
-            <IndexRow name="For agents" detail="manifest · llms.txt · MCP server · lint rules" status="planned" />
+            <IndexRow name="Agent components" detail="approval · tool call · plan · reasoning · prompt · diff · citation" status="ready" />
+            <IndexRow name="Core components" detail="the shadcn-compatible core, rebuilt in Kairos" status="ready" />
+            <IndexRow name="For agents" detail="manifest · llms.txt · Markdown twins · registry" status="ready" />
+            <IndexRow name="Tooling" detail="CLI · MCP server · lint rules" status="in progress" />
           </ol>
         </Chapter>
       </main>
 
       <SiteFooter />
     </div>
-  );
-}
-
-function SiteHeader() {
-  return (
-    <header className="flex items-center justify-between border-b border-border py-4">
-      <a href="/" className="rounded-xs" aria-label="Kairos, home">
-        <Logo />
-      </a>
-      <nav aria-label="Primary">
-        <ul className="flex items-center gap-6 text-body-sm text-muted-foreground">
-          <li>
-            <a className="rounded-xs transition-colors motion-hover hover:text-foreground" href={`${REPO}/blob/main/docs/VISION.md`}>
-              Vision
-            </a>
-          </li>
-          <li>
-            <a className="rounded-xs transition-colors motion-hover hover:text-foreground" href={REPO}>
-              GitHub
-            </a>
-          </li>
-        </ul>
-      </nav>
-    </header>
   );
 }
 
