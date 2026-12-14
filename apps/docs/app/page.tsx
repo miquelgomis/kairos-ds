@@ -54,7 +54,7 @@ export default function Home() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-highlight focus:px-4 focus:py-2 focus:text-highlight-foreground">
         Skip to content
       </a>
-      <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
+      <div className="sticky top-0 z-40 mx-auto max-w-[84rem] px-5 sm:px-8">
         <SiteHeader />
       </div>
 

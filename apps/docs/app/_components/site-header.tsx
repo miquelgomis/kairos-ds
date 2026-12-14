@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { REPO } from "../../lib/docs";
-import { STORAGE_KEY } from "./display-settings";
+import { DisplayMenu, STORAGE_KEY } from "./display-settings";
 import { KMark } from "./parts";
 import { Search } from "./search";
 
@@ -54,7 +54,13 @@ const links = [
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
   return (
-    <header className="flex h-16 items-center gap-4 sm:gap-6">
+    <header
+      className={
+        "sticky top-0 z-40 flex h-16 items-center gap-4 sm:gap-6 " +
+        // Full-bleed background and rule behind a header that lives inside a centred container.
+        "before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-[100vw] before:-translate-x-1/2 before:border-b before:border-border before:bg-background"
+      }
+    >
       <Link href="/" className="k-wiggle -ml-1 inline-flex items-center gap-2 rounded-lg px-1 py-1 focus-ring" aria-label="Kairos home">
         <KMark className="size-8" />
         <span className="font-display text-[1.45rem] font-bold tracking-[-0.045em]">kairos</span>
@@ -82,6 +88,7 @@ export function SiteHeader() {
         <a href={REPO} className="rounded-full px-3 py-1.5 text-body-sm font-medium transition-colors motion-hover focus-ring hover:bg-accent max-sm:hidden">
           GitHub
         </a>
+        <DisplayMenu />
         <ThemeToggle />
       </div>
     </header>

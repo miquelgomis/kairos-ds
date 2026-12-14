@@ -29,6 +29,12 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     font-optical-sizing: auto;
+    /* The sticky header is 4rem tall: anchors land below it. */
+    scroll-padding-top: 5rem;
+  }
+  /* clip, not hidden: the full-bleed header background must not create a scroll container. */
+  html, body {
+    overflow-x: clip;
   }
   :focus-visible {
     outline: 2px solid var(--ring);

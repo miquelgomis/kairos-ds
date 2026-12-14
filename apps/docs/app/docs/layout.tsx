@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { DisplaySettings } from "../_components/display-settings";
 import { SiteHeader } from "../_components/site-header";
 import { Sidebar } from "./_components/sidebar";
 
@@ -11,7 +10,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
       </a>
       <SiteHeader />
       <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10 xl:gap-14">
-        <aside className="lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto lg:py-8 lg:pr-2">
+        <aside className="lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:py-8 lg:pr-2">
           <details className="group rounded-2xl border border-border px-4 py-3 lg:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg text-body-sm font-semibold focus-ring [&::-webkit-details-marker]:hidden">
               Browse the docs
@@ -23,9 +22,6 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
           </details>
           <div className="max-lg:hidden">
             <Sidebar />
-            <div className="mt-10 rounded-2xl border border-border p-4">
-              <DisplaySettings compact />
-            </div>
           </div>
         </aside>
         <main id="content" className="min-w-0 py-8 lg:py-10">

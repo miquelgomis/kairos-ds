@@ -199,7 +199,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
       </article>
 
       <nav aria-label="On this page" className="max-xl:hidden">
-        <div className="sticky top-0 py-2">
+        <div className="sticky top-20 py-2">
           <p className="text-body-sm font-semibold">On this page</p>
           <ul className="mt-3 grid gap-0.5 border-l-2 border-border text-body-sm">
             {toc.map((t) => (

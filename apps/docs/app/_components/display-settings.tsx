@@ -1,5 +1,6 @@
 "use client";
 
+import { Popover, PopoverContent, PopoverTrigger } from "@kairos-ds/ui";
 import { useEffect, useId, useState } from "react";
 
 const groups = {
@@ -69,6 +70,29 @@ export function DisplaySettings({ compact = false }: { compact?: boolean }) {
         </fieldset>
       ))}
     </div>
+  );
+}
+
+/** The display settings behind a header button, so they are one click away from every page. */
+export function DisplayMenu() {
+  return (
+    <Popover>
+      <PopoverTrigger
+        aria-label="Display settings"
+        title="Display settings"
+        className="grid size-9 place-items-center rounded-full border border-border text-foreground pressable focus-ring hover:border-foreground data-[state=open]:border-foreground"
+      >
+        <svg viewBox="0 0 20 20" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <path d="M3 6h8M15 6h2M3 14h2M9 14h8" />
+          <circle cx="13" cy="6" r="2" />
+          <circle cx="7" cy="14" r="2" />
+        </svg>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80">
+        <p className="mb-3 font-display text-body-lg font-bold">Display</p>
+        <DisplaySettings compact />
+      </PopoverContent>
+    </Popover>
   );
 }
 
