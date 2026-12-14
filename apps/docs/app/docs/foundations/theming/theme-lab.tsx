@@ -108,9 +108,9 @@ export function ThemeLab() {
             </ApprovalActions>
           </Approval>
           {status !== "pending" ? (
-            <button type="button" className="w-fit rounded-full text-caption font-semibold text-muted-foreground link-fill hover:text-foreground focus-ring" onClick={() => setStatus("pending")}>
-              Reset
-            </button>
+            <Button variant="outline" size="sm" className="w-fit" onClick={() => setStatus("pending")}>
+              Ask again
+            </Button>
           ) : null}
         </div>
       </div>
