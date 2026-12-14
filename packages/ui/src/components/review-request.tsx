@@ -1,0 +1,160 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
+import { ClockIcon, CloseIcon, ExternalLinkIcon } from "../lib/icons.tsx";
+import { Button } from "./button.tsx";
+import { useLocale } from "./locale-provider.tsx";
+import { Rating } from "./rating.tsx";
+
+const DAY = 86_400_000;
+
+export interface ReviewRequestProps extends Omit<React.ComponentProps<"section">, "title"> {
+  /** What to review: the stay, the order, the visit. */
+  item: { title: React.ReactNode; subtitle?: React.ReactNode; image?: string; imageAlt?: string };
+  /** The question. Default "How was it?". */
+  question?: React.ReactNode;
+  /** A quick star tap. Opens your composer with the rating filled in, or records it. */
+  onRate?: (rating: number) => void;
+  /** Controlled rating, e.g. after onRate. */
+  rating?: number;
+  /** Words per star, read aloud and shown: ["Terrible", "Poor", "Okay", "Good", "Excellent"]. */
+  ratingLabels?: readonly string[];
+  /** Primary action without a star tap: "Write a review". */
+  onWrite?: () => void;
+  writeLabel?: string;
+  /** Last day to write a review; shows "12 days left". */
+  deadline?: Date;
+  /** "Now" for the countdown. Pass it from the server to keep the first render stable. */
+  now?: Date;
+  /** Add the double-blind note: reviews publish when both sides write one, or when the window closes. */
+  doubleBlind?: boolean;
+  /** Your own note under the stars. */
+  note?: React.ReactNode;
+  /** Ask for a review on another site (Google, Trustpilot): the link and its label. No logos needed. */
+  external?: { href: string; label: string };
+  onRemindLater?: () => void;
+  onDismiss?: () => void;
+  /** "card" (default) or "inline": a slim row for order pages and dashboards. */
+  variant?: "card" | "inline";
+  headingLevel?: 2 | 3 | 4;
+}
+
+/**
+ * The ask after a stay, an order or a visit: what it was, one tap on the
+ * stars to start, how long is left, and a way to say "later".
+ */
+export function ReviewRequest({
+  item,
+  question = "How was it?",
+  onRate,
+  rating,
+  ratingLabels = ["Terrible", "Poor", "Okay", "Good", "Excellent"],
+  onWrite,
+  writeLabel = "Write a review",
+  deadline,
+  now,
+  doubleBlind = false,
+  note,
+  external,
+  onRemindLater,
+  onDismiss,
+  variant = "card",
+  headingLevel = 3,
+  className,
+  ...props
+}: ReviewRequestProps) {
+  const { locale } = useLocale();
+  const Heading = `h${headingLevel}` as "h3";
+  const headingId = React.useId();
+  const [clientNow, setClientNow] = React.useState<number | null>(now ? now.valueOf() : null);
+  React.useEffect(() => {
+    if (!now) setClientNow(Date.now());
+  }, [now]);
+  const daysLeft = deadline && clientNow !== null ? Math.max(0, Math.ceil((deadline.valueOf() - clientNow) / DAY)) : null;
+  const inline = variant === "inline";
+
+  return (
+    <section
+      data-slot="review-request"
+      data-variant={variant}
+      aria-labelledby={headingId}
+      className={cn(
+        "relative grid min-w-0 gap-4 rounded-2xl border border-border bg-card p-5 text-card-foreground",
+        inline && "gap-3 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:p-4",
+        inline && onDismiss && "sm:pe-14",
+        className,
+      )}
+      {...props}
+    >
+      <div className={cn("flex min-w-0 items-center gap-3", !inline && "pe-8")}>
+        {item.image ? (
+          <img src={item.image} alt={item.imageAlt ?? ""} className={cn("shrink-0 rounded-lg border border-border object-cover", inline ? "size-12" : "size-16")} />
+        ) : null}
+        <div className="grid min-w-0 gap-0.5">
+          <p className="truncate text-label text-foreground">{item.title}</p>
+          {item.subtitle ? <p className="truncate text-caption text-muted-foreground">{item.subtitle}</p> : null}
+        </div>
+      </div>
+      <div className="grid min-w-0 gap-2">
+        <Heading id={headingId} className={cn("font-display text-balance", inline ? "text-heading-4" : "text-heading-3")}>
+          {question}
+        </Heading>
+        {onRate ? (
+          <Rating
+            aria-labelledby={headingId}
+            value={rating ?? 0}
+            onValueChange={(v) => v > 0 && onRate(v)}
+            size={inline ? "lg" : "xl"}
+            labels={ratingLabels}
+            showLabel={!inline}
+          />
+        ) : null}
+        {daysLeft !== null || doubleBlind || note ? (
+          <div className="grid gap-1 text-caption text-muted-foreground">
+            {daysLeft !== null ? (
+              <p className="inline-flex items-center gap-1.5 [&_svg]:size-3.5">
+                <ClockIcon aria-hidden="true" />
+                {daysLeft === 0 ? "Last day to write a review" : `${formatNumber(daysLeft, locale)} ${daysLeft === 1 ? "day" : "days"} left to write a review`}
+              </p>
+            ) : null}
+            {doubleBlind ? <p className="text-pretty">Reviews publish when you both write one, or when the window closes. Neither side sees the other first.</p> : null}
+            {note ? <div className="text-pretty">{note}</div> : null}
+          </div>
+        ) : null}
+      </div>
+      {onWrite || external || onRemindLater ? (
+        <div className={cn("flex flex-wrap items-center gap-2", inline && "sm:justify-end")}>
+          {onWrite ? <Button onClick={onWrite}>{writeLabel}</Button> : null}
+          {external ? (
+            <Button asChild variant={onWrite ? "outline" : "primary"}>
+              <a href={external.href} target="_blank" rel="noreferrer">
+                {external.label}
+                <ExternalLinkIcon aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </Button>
+          ) : null}
+          {onRemindLater ? (
+            <Button variant="ghost" onClick={onRemindLater}>
+              Remind me later
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {onDismiss ? (
+        <button
+          type="button"
+          aria-label="Dismiss"
+          onClick={onDismiss}
+          className={cn(
+            "pressable focus-ring absolute end-3 top-3 grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-accent-foreground [&_svg]:size-4",
+          )}
+        >
+          <CloseIcon aria-hidden="true" />
+        </button>
+      ) : null}
+    </section>
+  );
+}

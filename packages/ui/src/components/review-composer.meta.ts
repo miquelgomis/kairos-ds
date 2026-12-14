@@ -1,0 +1,50 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "ReviewComposer",
+  slug: "review-composer",
+  kind: "core",
+  group: "Reviews",
+  summary: "Write a review: overall stars with labels (required), optional category stars, title, text with prompts and a minimum length, photos, would-you-recommend, anonymous option, draft, submit and the waiting-for-moderation confirmation.",
+  use: ["After a purchase, a stay, a visit or a course", "In a page, a dialog or a sheet; prefilled from ReviewRequest"],
+  avoid: ["One-tap feedback on an answer: use Feedback or thumbs", "Replying as the owner: use ReviewReplyComposer"],
+  parts: [
+    { name: "ReviewComposer", slot: "review-composer", description: "The form; data-status editing | saving-draft | draft-saved | submitting | submitted | error." },
+    { name: "(internal)", slot: "review-composer-subject", description: "What is reviewed." },
+    { name: "(internal)", slot: "review-composer-categories", description: "Fieldset of category ratings." },
+  ],
+  variants: [],
+  props: [
+    { name: "onSubmit", type: "(values) => void | Promise<void>", description: "Rejecting keeps the text and shows the message." },
+    { name: "onSaveDraft / onValuesChange", type: "(values) => void | Promise<void>", description: "Draft button; autosave hook." },
+    { name: "defaultValues", type: "Partial<ReviewComposerValues>", description: "E.g. the rating tapped in ReviewRequest." },
+    { name: "categories", type: "{ id, label, description? }[]", description: "Optional per-category stars." },
+    { name: "ratingLabels", type: "string[]", default: "Terrible … Excellent", description: "Read aloud and shown." },
+    { name: "titleField", type: "\"optional\" | \"required\" | false", default: "optional", description: "Title input." },
+    { name: "minLength / maxLength", type: "number", default: "50 / 2000", description: "Live counter says how many characters to go." },
+    { name: "prompts / bodyPlaceholder", type: "string[] / string", description: "Writing guidance." },
+    { name: "maxPhotos", type: "number", default: "6", description: "ImageUpload with alt text; 0 hides it." },
+    { name: "recommend / anonymous", type: "boolean | string / boolean", default: "true / true", description: "Yes/No question; post without the name." },
+    { name: "guidelines", type: "{ href, label? }", description: "Link to review rules." },
+    { name: "status", type: "ReviewComposerStatus", description: "Control the status yourself." },
+    { name: "moderationNote / submittedContent", type: "ReactNode", description: "What happens next; replace the thank-you." },
+  ],
+  states: ["data-status", "aria-busy", "aria-invalid (fields)"],
+  tokens: ["card", "border", "foreground", "muted-foreground", "destructive", "success", "success-foreground", "primary"],
+  motion: ["snap-in"],
+  accessibility: {
+    role: "form",
+    keyboard: [
+      { keys: "Arrows / digits", action: "Set the star rating" },
+      { keys: "Enter (in a field)", action: "Submit" },
+    ],
+    notes: [
+      "Errors appear after the first submit; focus moves to the first invalid field.",
+      "The character counter is a polite live region.",
+      "After sending, focus moves to the confirmation panel.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "announce", "format", "button", "field", "image-upload", "input", "locale-provider", "radio-group", "rating", "switch", "textarea"],
+  dependencies: [],
+  example: `<ReviewComposer\n  subject={{ title: "Casa Lumen, Lisbon", subtitle: "12–15 Nov · 3 nights" }}\n  categories={[{ id: "clean", label: "Cleanliness" }, { id: "location", label: "Location" }]}\n  guidelines={{ href: "/review-guidelines" }}\n  onSubmit={async (values) => save(values)}\n/>`,
+});

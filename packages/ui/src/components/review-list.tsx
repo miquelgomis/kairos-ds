@@ -375,9 +375,10 @@ export function ReviewTranslated({
     <div data-slot="review-translated" data-state={showOriginal ? "original" : "translated"} className={cn("grid gap-2", className)} {...props}>
       <div lang={showOriginal ? originalLang : undefined}>{showOriginal ? original : children}</div>
       <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground", reviewIconHost)}>
-        <LanguagesIcon aria-hidden="true" className="size-3.5" />
-        <span>{showOriginal ? `Original in ${from}` : `Translated from ${from}${provider ? ` · ${provider}` : ""}`}</span>
-        <span aria-hidden="true">·</span>
+        <span className="inline-flex items-center gap-1.5">
+          <LanguagesIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          {showOriginal ? `Original in ${from}` : `Translated from ${from}${provider ? ` · ${provider}` : ""}`}
+        </span>
         <button
           type="button"
           aria-pressed={showOriginal}

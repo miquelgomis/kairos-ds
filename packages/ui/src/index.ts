@@ -48,3 +48,4 @@ export * from "./areas/dnd-files.ts";
 export * from "./areas/carousels.ts";
 export * from "./areas/integrations.ts";
 export * from "./areas/charts.ts";
+export * from "./areas/reviews.ts";

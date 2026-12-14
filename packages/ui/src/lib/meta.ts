@@ -26,7 +26,8 @@ export type ComponentGroup =
   | "Editor"
   | "Booking"
   | "Reviews"
-  | "Account";
+  | "Account"
+  | "Status";
 
 export interface PropMeta {
   name: string;

@@ -6,15 +6,15 @@ import { formatNumber } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { Rating } from "./rating.tsx";
 
-export interface ReviewSummaryBucket {
+export interface ReviewSummaryBucket<V extends number | string = number | string> {
   /** What `onSelect` receives: a star value, or your own key ("9+", "superb"). */
-  value: number | string;
+  value: V;
   /** Row label, e.g. "5 stars" or "Superb 9+". */
   label: string;
   count: number;
 }
 
-export interface ReviewSummaryProps extends Omit<React.ComponentProps<"div">, "onSelect"> {
+export interface ReviewSummaryProps<V extends number | string = number> extends Omit<React.ComponentProps<"div">, "onSelect"> {
   /** Average score, e.g. 4.6 (or 8.7 on a 10-point scale). */
   average: number;
   /** Total reviews. */
@@ -24,15 +24,15 @@ export interface ReviewSummaryProps extends Omit<React.ComponentProps<"div">, "o
   /** Reviews per star: { 5: 98, 4: 21, … }. Rows go 5 to 1. */
   distribution?: Partial<Record<number, number>>;
   /** Your own rows instead of `distribution`, e.g. score bands on a 10-point scale. Highest first. */
-  buckets?: readonly ReviewSummaryBucket[];
+  buckets?: readonly ReviewSummaryBucket<V>[];
   /** A word for the score: "Excellent", "Guest favourite". */
   label?: React.ReactNode;
   /** Something next to the figure, e.g. a badge or an award mark. */
   badge?: React.ReactNode;
   /** Make each bar a filter button. Receives the bucket value. */
-  onSelect?(value: number | string): void;
+  onSelect?: (value: V) => void;
   /** The bar (or bars) filtering, shown pressed. */
-  selected?: number | string | readonly (number | string)[];
+  selected?: V | readonly V[];
   /** "split": figure beside the bars (default); "stacked": figure above; "compact": one line, no bars. */
   layout?: "split" | "stacked" | "compact";
   /** Word for the count. Default { one: "review", other: "reviews" }. */
@@ -45,7 +45,7 @@ export interface ReviewSummaryProps extends Omit<React.ComponentProps<"div">, "o
  * The score, the stars, how many people gave it and how the votes spread.
  * With `onSelect` each bar becomes a toggle that filters the list below.
  */
-export function ReviewSummary({
+export function ReviewSummary<V extends number | string = number>({
   average,
   count,
   scale = 5,
@@ -60,17 +60,18 @@ export function ReviewSummary({
   locale: localeProp,
   className,
   ...props
-}: ReviewSummaryProps) {
+}: ReviewSummaryProps<V>) {
   const { locale } = useLocale(localeProp);
   const plural = new Intl.PluralRules(locale).select(count) === "one" ? noun.one : noun.other;
   const figure = formatNumber(average, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const rows: readonly ReviewSummaryBucket[] =
+  const rows: readonly ReviewSummaryBucket<V>[] =
+    // without buckets the values are star numbers, so V is number
     bucketsProp ??
     (distribution
-      ? [5, 4, 3, 2, 1].map((star) => ({ value: star, label: `${star} ${star === 1 ? "star" : "stars"}`, count: distribution[star] ?? 0 }))
+      ? [5, 4, 3, 2, 1].map((star) => ({ value: star as V, label: `${star} ${star === 1 ? "star" : "stars"}`, count: distribution[star] ?? 0 }))
       : []);
   const total = rows.reduce((sum, r) => sum + r.count, 0) || count;
-  const isSelected = (v: number | string) => (Array.isArray(selected) ? selected.includes(v) : selected === v);
+  const isSelected = (v: V) => (Array.isArray(selected) ? (selected as readonly V[]).includes(v) : selected === v);
   const anySelected = Array.isArray(selected) ? selected.length > 0 : selected !== undefined;
 
   const score = (

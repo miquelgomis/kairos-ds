@@ -33,6 +33,9 @@ const libItems = [
   { name: "announce", file: "lib/announce.ts", target: "lib/kairos/announce.ts", dependencies: [] },
   { name: "format", file: "lib/format.ts", target: "lib/kairos/format.ts", dependencies: [] },
   { name: "callhuman", file: "lib/callhuman.ts", target: "lib/kairos/callhuman.ts", dependencies: [] },
+  { name: "status-page", file: "lib/status-page.ts", target: "lib/kairos/status-page.ts", dependencies: [] },
+  { name: "sticky", file: "lib/sticky.ts", target: "lib/kairos/sticky.ts", dependencies: [] },
+  { name: "review-jsonld", file: "lib/review-jsonld.ts", target: "lib/kairos/review-jsonld.ts", dependencies: [] },
 ];
 
 const libByFile = new Map(libItems.map((l) => [l.file.replace(/^lib\//, "").replace(/\.tsx?$/, ""), l.name]));
