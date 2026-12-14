@@ -37,7 +37,7 @@ export const componentFamilies: { title: string; groups: Group[]; kind?: Compone
     groups: ["Actions", "Inputs", "Forms", "Editor", "Overlays", "Navigation", "Data display", "Feedback", "Media", "Layout", "Typography"],
   },
   { title: "Agent components", groups: ["Conversation", "Execution", "Trust & control"] },
-  { title: "Kits", groups: ["Account", "Commerce", "Booking", "Reviews", "Marketing", "Status"] },
+  { title: "Kits", groups: ["Account", "Commerce", "Booking", "Directory", "Reviews", "Marketing", "Status"] },
 ];
 
 const knownGroups = new Set<string>(componentFamilies.flatMap((f) => f.groups));

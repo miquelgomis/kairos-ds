@@ -3,7 +3,9 @@
 import * as React from "react";
 import { Collapsible as CollapsiblePrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
-import { ChevronDownIcon, CloseIcon, SlidersIcon } from "../lib/icons.tsx";
+import { announce } from "../lib/announce.ts";
+import { formatList, formatNumber } from "../lib/format.ts";
+import { ChevronDownIcon, CloseIcon, FilterIcon as FilterIconGlyph, SlidersIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
 import { CollapseKeyframes, collapseMotion } from "./collapsible.tsx";
@@ -11,7 +13,10 @@ import { Input } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { formatPrice, type PriceFormatOptions } from "./price.tsx";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger, SheetClose } from "./sheet.tsx";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select.tsx";
 import { Slider } from "./slider.tsx";
+import { SortSelect, type SortOption } from "./sort-select.tsx";
+import { Tag } from "./tag.tsx";
 
 export interface FilterPanelProps extends React.ComponentProps<"div"> {
   /** Accessible name. Default "Filters". */
@@ -341,5 +346,539 @@ export function FilterSheet({ activeCount = 0, resultCount, onClearAll, children
         </SheetFooter>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+/* FilterBar: the same facets inline above a result list                    */
+/* ------------------------------------------------------------------------ */
+
+/* Filter state: framework-free helpers for FilterBar (URL, arrays, server-rendered rows). */
+
+export interface FilterOptionDef {
+  value: string;
+  label: string;
+  /** Results this option would show. 0 disables it unless already active. */
+  count?: number;
+  /** Decorative icon or flag, from any source. */
+  icon?: React.ReactNode;
+}
+
+export type FilterFacet =
+  /** One on/off chip: "Free plan", "Open source". */
+  | { key: string; label: string; type: "toggle"; count?: number; icon?: React.ReactNode }
+  /** A row of chips. `multiple` (default true) allows several; otherwise one at a time. */
+  | { key: string; label: string; type: "chips"; options: readonly FilterOptionDef[]; multiple?: boolean }
+  /** A select with an "Any" choice: country, category, team size. */
+  | { key: string; label: string; type: "select"; options: readonly FilterOptionDef[]; anyLabel?: string; icon?: React.ReactNode };
+
+export type FilterValue = string | readonly string[] | boolean | undefined;
+export type FilterValues = Readonly<Record<string, FilterValue>>;
+
+function isActive(v: FilterValue): boolean {
+  if (v === undefined || v === false || v === "") return false;
+  if (Array.isArray(v)) return v.length > 0;
+  return true;
+}
+
+/** Only the facets in use, in facet order. */
+export function activeFilterCount(value: FilterValues, facets: readonly FilterFacet[]): number {
+  return facets.reduce((n, f) => {
+    const v = value[f.key];
+    if (!isActive(v)) return n;
+    return n + (Array.isArray(v) ? v.length : 1);
+  }, 0);
+}
+
+/** `{ free: true, country: "DE", tags: ["api", "sso"] }` → `free=1&country=DE&tags=api,sso`. Unknown keys in `base` are kept. */
+export function serializeFilters(value: FilterValues, facets: readonly FilterFacet[], base?: URLSearchParams | string, extra?: Record<string, string | undefined>): string {
+  const params = new URLSearchParams(base ?? "");
+  for (const f of facets) {
+    params.delete(f.key);
+    const v = value[f.key];
+    if (!isActive(v)) continue;
+    if (f.type === "toggle") params.set(f.key, "1");
+    else if (Array.isArray(v)) params.set(f.key, v.join(","));
+    else params.set(f.key, String(v));
+  }
+  for (const [k, v] of Object.entries(extra ?? {})) {
+    if (v === undefined || v === "") params.delete(k);
+    else params.set(k, v);
+  }
+  return params.toString();
+}
+
+/** The reverse of serializeFilters. Values that are not options of their facet are dropped. */
+export function parseFilters(query: URLSearchParams | string, facets: readonly FilterFacet[]): Record<string, FilterValue> {
+  const params = typeof query === "string" ? new URLSearchParams(query.replace(/^[?#]/, "")) : query;
+  const out: Record<string, FilterValue> = {};
+  for (const f of facets) {
+    const raw = params.get(f.key);
+    if (raw == null || raw === "") continue;
+    if (f.type === "toggle") {
+      out[f.key] = raw !== "0" && raw !== "false";
+      continue;
+    }
+    const allowed = new Set(f.options.map((o) => o.value));
+    if (f.type === "chips" && f.multiple !== false) {
+      const list = raw.split(",").filter((x) => allowed.has(x));
+      if (list.length) out[f.key] = list;
+    } else if (allowed.has(raw)) {
+      out[f.key] = raw;
+    }
+  }
+  return out;
+}
+
+/** Does an item's field satisfy one facet's value? Fields may be a value or a list of values. */
+function matches(field: unknown, v: FilterValue): boolean {
+  if (!isActive(v)) return true;
+  if (v === true) return Boolean(field) && field !== "false" && field !== "0";
+  const fieldValues = Array.isArray(field) ? field.map(String) : field == null ? [] : String(field).split(/[\s,]+/);
+  const wanted = Array.isArray(v) ? v : [String(v)];
+  return wanted.some((w) => fieldValues.includes(w));
+}
+
+/**
+ * Filters a data array. `get(item, key)` reads the field a facet filters on
+ * (default `item[key]`). Within a facet options are OR; across facets AND.
+ */
+export function filterItems<T>(items: readonly T[], value: FilterValues, facets: readonly FilterFacet[], get: (item: T, key: string) => unknown = (item, key) => (item as Record<string, unknown>)[key]): T[] {
+  return items.filter((item) => facets.every((f) => matches(get(item, f.key), value[f.key])));
+}
+
+/**
+ * Counts per option, the way shoppers expect: each facet is counted against
+ * the other facets' filters, so picking one option never zeroes its siblings.
+ * Returns facets with `count` filled in.
+ */
+export function withFacetCounts<T>(items: readonly T[], value: FilterValues, facets: readonly FilterFacet[], get?: (item: T, key: string) => unknown): FilterFacet[] {
+  const read = get ?? ((item: T, key: string) => (item as Record<string, unknown>)[key]);
+  return facets.map((f) => {
+    const others = { ...value, [f.key]: undefined };
+    const pool = filterItems(items, others, facets, read);
+    if (f.type === "toggle") return { ...f, count: pool.filter((i) => matches(read(i, f.key), true)).length };
+    return { ...f, options: f.options.map((o) => ({ ...o, count: pool.filter((i) => matches(read(i, f.key), o.value)).length })) };
+  });
+}
+
+/**
+ * Progressive enhancement for server-rendered rows: hides elements under
+ * `root` matching `selector` whose `data-<key>` attributes do not match, and
+ * returns how many stay visible. Values in a data attribute are space or
+ * comma separated (`data-country="DE"`, `data-tags="api sso"`).
+ */
+export function filterElements(root: ParentNode, value: FilterValues, facets: readonly FilterFacet[], selector = "[data-filter-item]"): number {
+  let shown = 0;
+  root.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+    const ok = facets.every((f) => matches(el.getAttribute(`data-${f.key}`), value[f.key]));
+    el.hidden = !ok;
+    if (ok) shown++;
+  });
+  return shown;
+}
+
+export interface FilterUrlStateOptions {
+  /** Where the state lives: the query string (default, shareable and crawlable) or the hash. */
+  mode?: "search" | "hash";
+  /** The sort parameter name. Default "sort". */
+  sortKey?: string;
+  defaultSort?: string;
+  /** Your router's navigate. Receives the full "?a=1" or "#a=1" string. Default: history.replaceState. */
+  navigate?: (url: string) => void;
+}
+
+/**
+ * Filter and sort state kept in the URL. Reads it after mount (so server and
+ * client render the same first frame), follows back/forward, and writes on
+ * every change. Pair with FilterBar: `<FilterBar {...state.bind} />`.
+ */
+export function useFilterUrlState(facets: readonly FilterFacet[], options: FilterUrlStateOptions = {}) {
+  const { mode = "search", sortKey = "sort", defaultSort, navigate } = options;
+  const [value, setValueState] = React.useState<FilterValues>({});
+  const [sort, setSortState] = React.useState<string | undefined>(defaultSort);
+  const facetsRef = React.useRef(facets);
+  facetsRef.current = facets;
+
+  React.useEffect(() => {
+    const read = () => {
+      const raw = mode === "hash" ? window.location.hash : window.location.search;
+      const params = new URLSearchParams(raw.replace(/^[?#]/, ""));
+      setValueState(parseFilters(params, facetsRef.current));
+      setSortState(params.get(sortKey) ?? defaultSort);
+    };
+    read();
+    const event = mode === "hash" ? "hashchange" : "popstate";
+    window.addEventListener(event, read);
+    return () => window.removeEventListener(event, read);
+  }, [mode, sortKey, defaultSort]);
+
+  const write = React.useCallback(
+    (nextValue: FilterValues, nextSort: string | undefined) => {
+      if (typeof window === "undefined") return;
+      const current = (mode === "hash" ? window.location.hash : window.location.search).replace(/^[?#]/, "");
+      const qs = serializeFilters(nextValue, facetsRef.current, current, { [sortKey]: nextSort === defaultSort ? undefined : nextSort });
+      const url = mode === "hash" ? `${window.location.pathname}${window.location.search}${qs ? `#${qs}` : ""}` : `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
+      if (navigate) navigate(url);
+      else window.history.replaceState(window.history.state, "", url);
+    },
+    [mode, sortKey, defaultSort, navigate],
+  );
+
+  const setValue = React.useCallback(
+    (next: FilterValues) => {
+      setValueState(next);
+      write(next, sort);
+    },
+    [write, sort],
+  );
+  const setSort = React.useCallback(
+    (next: string) => {
+      setSortState(next);
+      write(value, next);
+    },
+    [write, value],
+  );
+  const reset = React.useCallback(() => setValue({}), [setValue]);
+
+  return { value, setValue, sort, setSort, reset, bind: { value, onValueChange: setValue } };
+}
+
+
+export interface FilterBarLabels {
+  /** "Showing 12 of 48". */
+  showing: (shown: number, total: number, fmt: (n: number) => string) => string;
+  /** Title of the toggles group in the sheet. Default "Show only". */
+  toggles: string;
+  /** "Any" option of selects. */
+  any: string;
+  reset: string;
+  /** Spoken when the result count changes. Default: the showing text. */
+  announce?: (shown: number, total: number, fmt: (n: number) => string) => string;
+}
+
+const defaultBarLabels: FilterBarLabels = {
+  showing: (s, t, f) => (s === t ? `${f(t)} ${t === 1 ? "result" : "results"}` : `Showing ${f(s)} of ${f(t)}`),
+  toggles: "Show only",
+  any: "Any",
+  reset: "Reset filters",
+};
+
+export interface FilterBarSort {
+  options: readonly SortOption[];
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  /** Default "Sort by". */
+  label?: string;
+}
+
+export interface FilterBarProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
+  facets: readonly FilterFacet[];
+  value?: FilterValues;
+  defaultValue?: FilterValues;
+  onValueChange?: (value: FilterValues) => void;
+  /** Sorting, shown at the end of the bar with its own label so it reads as the person's chosen view. */
+  sort?: FilterBarSort;
+  /** Results without filters. With `shown`, prints "Showing x of y" and announces changes. */
+  total?: number;
+  /** Results with the current filters. */
+  shown?: number;
+  /** Next to the count: how the list is ordered and whether payment affects it (a RankingDisclosure, a link). */
+  disclosure?: React.ReactNode;
+  /** Called by Reset. Default: clears every facet. */
+  onReset?: () => void;
+  labels?: Partial<FilterBarLabels>;
+  locale?: string;
+}
+
+const anyValue = "__any";
+
+function optionCount(count: number | undefined) {
+  if (count === undefined) return null;
+  return (
+    <span data-slot="filter-bar-count" className="tabular-nums opacity-70">
+      <span className="sr-only">, </span>
+      {count}
+      <span className="sr-only"> results</span>
+    </span>
+  );
+}
+
+/**
+ * Faceted filters inline above a result list: on/off chips and chip groups
+ * with counts, selects, the sort, "Showing x of y", the active filters as
+ * removable pink chips, and Reset. Below a container width of 36rem the
+ * facets move into a bottom sheet behind one Filters button. State is yours
+ * (value / onValueChange); keep it in the URL with useFilterUrlState.
+ */
+export function FilterBar({
+  facets,
+  value: valueProp,
+  defaultValue,
+  onValueChange,
+  sort,
+  total,
+  shown,
+  disclosure,
+  onReset,
+  labels: labelsProp,
+  locale: localeProp,
+  className,
+  ...props
+}: FilterBarProps) {
+  const labels = { ...defaultBarLabels, ...labelsProp };
+  const { locale } = useLocale(localeProp);
+  const [internal, setInternal] = React.useState<FilterValues>(defaultValue ?? {});
+  const value = valueProp ?? internal;
+  const fmt = (n: number) => formatNumber(n, locale);
+  const set = (next: FilterValues) => {
+    if (valueProp === undefined) setInternal(next);
+    onValueChange?.(next);
+  };
+  const update = (key: string, v: FilterValue) => set({ ...value, [key]: v });
+  const reset = () => (onReset ? onReset() : set({}));
+  const activeCount = activeFilterCount(value, facets);
+
+  // Speak the new count after the person changes something, not on first paint.
+  const first = React.useRef(true);
+  React.useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (shown === undefined || total === undefined) return;
+    announce((labels.announce ?? labels.showing)(shown, total, fmt));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, total]);
+
+  const active: ActiveFilter[] = [];
+  for (const f of facets) {
+    const v = value[f.key];
+    if (f.type === "toggle") {
+      if (v === true) active.push({ id: f.key, label: f.label, icon: f.icon });
+    } else {
+      const list = Array.isArray(v) ? v : typeof v === "string" && v ? [v] : [];
+      for (const item of list) {
+        const opt = f.options.find((o) => o.value === item);
+        if (opt) active.push({ id: `${f.key}\u0000${item}`, group: f.label, label: opt.label, icon: opt.icon });
+      }
+    }
+  }
+  const removeActive = (id: string) => {
+    const [key, item] = id.split("\u0000") as [string, string | undefined];
+    const v = value[key];
+    if (item === undefined || !Array.isArray(v)) update(key, undefined);
+    else update(key, (v as readonly string[]).filter((x) => x !== item));
+  };
+
+  const baseId = React.useId();
+  const toggles = facets.filter((f): f is Extract<FilterFacet, { type: "toggle" }> => f.type === "toggle");
+
+  const toggleChip = (f: Extract<FilterFacet, { type: "toggle" }>) => {
+    const on = value[f.key] === true;
+    return (
+      <Tag key={f.key} selected={on} onSelectedChange={(s) => update(f.key, s || undefined)} startIcon={on ? undefined : f.icon} disabled={f.count === 0 && !on}>
+        <span className="inline-flex items-center gap-1.5">
+          {f.label}
+          {optionCount(f.count)}
+        </span>
+      </Tag>
+    );
+  };
+
+  const chipGroup = (f: Extract<FilterFacet, { type: "chips" }>, showLabel: boolean) => {
+    const v = value[f.key];
+    const list = Array.isArray(v) ? (v as readonly string[]) : typeof v === "string" && v ? [v] : [];
+    return (
+      <div key={f.key} role="group" aria-label={f.label} data-slot="filter-bar-chips" className="flex flex-wrap items-center gap-1.5">
+        {showLabel ? <span aria-hidden="true" className="me-0.5 text-body-sm text-muted-foreground">{f.label}</span> : null}
+        {f.options.map((o) => {
+          const on = list.includes(o.value);
+          return (
+            <Tag
+              key={o.value}
+              selected={on}
+              startIcon={on ? undefined : o.icon}
+              disabled={o.count === 0 && !on}
+              onSelectedChange={(s) => {
+                if (f.multiple === false) update(f.key, s ? o.value : undefined);
+                else update(f.key, s ? [...list, o.value] : list.filter((x) => x !== o.value));
+              }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                {o.label}
+                {optionCount(o.count)}
+              </span>
+            </Tag>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const select = (f: Extract<FilterFacet, { type: "select" }>, full: boolean) => {
+    const v = typeof value[f.key] === "string" && value[f.key] ? (value[f.key] as string) : anyValue;
+    const labelId = `${baseId}-${f.key}-label`;
+    const valueId = `${baseId}-${f.key}-value`;
+    return (
+      <Select key={f.key} value={v} onValueChange={(next) => update(f.key, next === anyValue ? undefined : next)}>
+        <SelectTrigger
+          data-slot="filter-bar-select"
+          data-active={v !== anyValue || undefined}
+          aria-labelledby={`${labelId} ${valueId}`}
+          startIcon={f.icon}
+          className={cn("h-8 gap-1.5 rounded-full ps-3 pe-2 text-body-sm data-active:border-foreground", full ? "w-full" : "w-auto")}
+        >
+          <span id={labelId} className="text-muted-foreground">{f.label}</span>
+          <span id={valueId} className="font-semibold text-foreground">
+            <SelectValue />
+          </span>
+        </SelectTrigger>
+        <SelectContent align="start">
+          <SelectItem value={anyValue}>{f.anyLabel ?? labels.any}</SelectItem>
+          {f.options.map((o) => (
+            <SelectItem key={o.value} value={o.value} startIcon={o.icon} disabled={o.count === 0 && o.value !== v} endIcon={o.count !== undefined ? <span className="tabular-nums">{o.count}</span> : undefined}>
+              {o.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    );
+  };
+
+  const sortControl = sort ? (
+    <SortSelect
+      options={sort.options}
+      value={sort.value}
+      defaultValue={sort.defaultValue}
+      onValueChange={sort.onValueChange}
+      label={sort.label}
+      className="shrink-0"
+    />
+  ) : null;
+
+  const count =
+    shown !== undefined && total !== undefined ? (
+      <p data-slot="filter-bar-status" className="text-body-sm text-muted-foreground tabular-nums">
+        {labels.showing(shown, total, fmt)}
+      </p>
+    ) : total !== undefined ? (
+      <p data-slot="filter-bar-status" className="text-body-sm text-muted-foreground tabular-nums">
+        {labels.showing(total, total, fmt)}
+      </p>
+    ) : null;
+
+  return (
+    <div data-slot="filter-bar" role="region" aria-label="Filters" className={cn("@container/filters min-w-0", className)} {...props}>
+      <div className="grid gap-3">
+        {/* wide: every facet inline, grouped by kind */}
+        <div data-slot="filter-bar-facets" className="hidden flex-wrap items-center gap-x-4 gap-y-2 @xl/filters:flex">
+          {toggles.length ? (
+            <div role="group" aria-label={labels.toggles} className="flex flex-wrap items-center gap-1.5">
+              {toggles.map(toggleChip)}
+            </div>
+          ) : null}
+          {facets.map((f) => (f.type === "chips" ? chipGroup(f, true) : f.type === "select" ? select(f, false) : null))}
+        </div>
+        {/* narrow: one Filters button opening a bottom sheet */}
+        <div className="@xl/filters:hidden">
+          <FilterSheet activeCount={activeCount} resultCount={shown} onClearAll={reset}>
+            {toggles.length ? (
+              <FilterGroup title={labels.toggles}>
+                <div className="flex flex-wrap gap-1.5">{toggles.map(toggleChip)}</div>
+              </FilterGroup>
+            ) : null}
+            {facets.map((f) =>
+              f.type === "chips" ? (
+                <FilterGroup key={f.key} title={f.label}>
+                  {chipGroup(f, false)}
+                </FilterGroup>
+              ) : f.type === "select" ? (
+                <FilterGroup key={f.key} title={f.label}>
+                  {select(f, true)}
+                </FilterGroup>
+              ) : null,
+            )}
+          </FilterSheet>
+        </div>
+        {/* the view: how many, in what order (the person's choice), and what is filtering it */}
+        {count || disclosure || sortControl ? (
+          <div data-slot="filter-bar-summary" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-3">
+            {count}
+            {disclosure ? <div data-slot="filter-bar-disclosure" className="min-w-0 text-body-sm text-pretty text-muted-foreground">{disclosure}</div> : null}
+            {sortControl ? <div className="ms-auto -me-2">{sortControl}</div> : null}
+          </div>
+        ) : null}
+        {active.length ? (
+          <div data-slot="filter-bar-active" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <ActiveFilters filters={active} onRemove={removeActive} />
+            <button
+              type="button"
+              data-slot="filter-bar-reset"
+              onClick={reset}
+              className="focus-ring rounded-xs px-1 text-body-sm text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground hover:decoration-foreground"
+            >
+              {labels.reset}
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export interface FilterBarEmptyProps extends Omit<React.ComponentProps<"div">, "title"> {
+  /** The facets and value of the FilterBar, to name what is filtering. */
+  facets: readonly FilterFacet[];
+  value: FilterValues;
+  onReset: () => void;
+  /** Heading. Default "Nothing matches these filters". */
+  title?: React.ReactNode;
+  /** Optional extra step: "Suggest a listing". */
+  action?: React.ReactNode;
+  locale?: string;
+}
+
+/**
+ * The empty result of a filtered list, made on purpose: it says which
+ * filters are narrowing it and offers Reset as the one next step.
+ */
+export function FilterBarEmpty({ facets, value, onReset, title = "Nothing matches these filters", action, locale: localeProp, className, ...props }: FilterBarEmptyProps) {
+  const { locale } = useLocale(localeProp);
+  const names: string[] = [];
+  for (const f of facets) {
+    const v = value[f.key];
+    if (f.type === "toggle") {
+      if (v === true) names.push(f.label);
+    } else {
+      const list = Array.isArray(v) ? v : typeof v === "string" && v ? [v] : [];
+      for (const item of list) names.push(f.options.find((o) => o.value === item)?.label ?? item);
+    }
+  }
+  return (
+    <div
+      data-slot="filter-bar-empty"
+      className={cn("flex flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-border px-6 py-12 text-center", className)}
+      {...props}
+    >
+      <span aria-hidden="true" className="grid size-12 place-content-center rounded-2xl bg-raised text-foreground animate-snap-in [&_svg]:size-6">
+        <FilterIconGlyph />
+      </span>
+      <div className="grid max-w-md gap-1.5">
+        <h3 className="font-display text-heading-3 text-balance">{title}</h3>
+        {names.length ? (
+          <p className="text-body-sm text-pretty text-muted-foreground">
+            Filtered by {formatList(names, locale)}. Remove one, or start again.
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button variant="outline" onClick={onReset}>
+          Reset filters
+        </Button>
+        {action}
+      </div>
+    </div>
   );
 }
