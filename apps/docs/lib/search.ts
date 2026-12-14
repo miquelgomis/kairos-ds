@@ -1,3 +1,4 @@
+import { blockHref, blocks } from "./blocks";
 import { components, nav } from "./docs";
 
 /**
@@ -190,6 +191,16 @@ const aliases: Record<string, string[]> = {
   shadow: ["elevation", "shadow"],
   animation: ["motion"],
   install: ["installation"],
+  block: ["block"],
+  template: ["block", "email", "page"],
+  templates: ["block", "email", "page"],
+  example: ["block"],
+  screen: ["block", "page"],
+  settings: ["settings", "account"],
+  login: ["sign in", "auth"],
+  signin: ["sign in", "auth"],
+  status: ["status", "incident", "uptime"],
+  email: ["email"],
 };
 
 const normalise = (s: string) =>
@@ -206,27 +217,35 @@ const sectionOf = new Map(
   nav.flatMap((s) => s.items.map((i) => [i.href, s.family ? `${s.family.replace(/ components$/, "")} · ${s.title}` : s.title] as const)),
 );
 const metaOf = new Map(components.map((c) => [`/docs/components/${c.slug}`, c]));
+const blockOf = new Map(blocks.map((b) => [blockHref(b.slug), b]));
 
-export const searchIndex: SearchEntry[] = nav.flatMap((s) =>
-  s.items.map((item) => {
-    const meta = metaOf.get(item.href);
-    const section = sectionOf.get(item.href) ?? s.title;
-    return {
-      title: item.title,
-      href: item.href,
-      summary: item.summary,
-      section,
-      fields: {
-        title: normalise(item.title),
-        compactTitle: compact(item.title),
-        ids: normalise([meta?.slug ?? "", ...(meta?.parts.map((p) => p.name) ?? [])].join(" ")),
-        section: normalise(section),
-        summary: normalise(item.summary),
-        extra: normalise((meta?.use ?? []).join(" ")),
-      },
-    };
-  }),
-);
+const blocksIndex = {
+  title: "Blocks",
+  href: "/docs/blocks",
+  summary: "Full pages and emails built from Kairos components: sign-in, settings, search, listings, status pages and transactional email.",
+};
+
+export const searchIndex: SearchEntry[] = [
+  ...nav.flatMap((s) => s.items.map((item) => ({ item, section: sectionOf.get(item.href) ?? s.title }))),
+  { item: blocksIndex, section: "Blocks" },
+].map(({ item, section }) => {
+  const meta = metaOf.get(item.href);
+  const block = blockOf.get(item.href);
+  return {
+    title: item.title,
+    href: item.href,
+    summary: item.summary,
+    section,
+    fields: {
+      title: normalise(item.title),
+      compactTitle: compact(item.title),
+      ids: normalise([meta?.slug ?? block?.slug ?? "", ...(meta?.parts.map((p) => p.name) ?? [])].join(" ")),
+      section: normalise(block ? `${section} block template page` : section),
+      summary: normalise(item.summary),
+      extra: normalise([...(meta?.use ?? []), ...(block?.uses ?? [])].join(" ")),
+    },
+  };
+});
 
 /** Within one edit (insert, delete, substitute)? Cheap check for typo tolerance. */
 function oneEditApart(a: string, b: string): boolean {

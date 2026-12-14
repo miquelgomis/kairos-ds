@@ -695,7 +695,23 @@ export function StatusGlyphsDemo() {
 
 export { StatusPageBlockDemo, StatusAdminBlockDemo };
 
-export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
+/** Full-page blocks, listed on /docs/blocks. */
+export const blocks: Record<string, { Demo: ComponentType; title: string }> = {
+  "status-page": { Demo: StatusPageBlockDemo, title: "Public status page" },
+  "status-admin": { Demo: StatusAdminBlockDemo, title: "Status admin" },
+};
+
+/** The sample data is relative to the moment the module loads, so the server's build-time render never matches the browser: draw these demos after mount. */
+function clientOnly(Demo: ComponentType): ComponentType {
+  function ClientOnlyDemo() {
+    const [mounted, setMounted] = React.useState(false);
+    React.useEffect(() => setMounted(true), []);
+    return mounted ? <Demo /> : <div aria-hidden="true" className="min-h-40" />;
+  }
+  return ClientOnlyDemo;
+}
+
+const rawDemos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   "status-overall": { Demo: StatusOverallDemo },
   "status-component-list": { Demo: StatusComponentListDemo },
   "uptime-bar": { Demo: UptimeBarDemo },
@@ -715,4 +731,8 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   "status-page": { Demo: StatusPageBlockDemo },
   "status-admin": { Demo: StatusAdminBlockDemo },
 };
+
+export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = Object.fromEntries(
+  Object.entries(rawDemos).map(([slug, d]) => [slug, { ...d, Demo: clientOnly(d.Demo) }]),
+);
 

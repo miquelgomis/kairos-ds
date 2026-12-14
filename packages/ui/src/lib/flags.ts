@@ -28,7 +28,10 @@
  *   j x y w h        Union Jack in the box
  *   e bg [badge]     British ensign: bg field, Union Jack canton, badge disc
  *   =XX              same flag as XX
- * A leading `<` keeps the hoist (left edge) in the square crop.
+ * Prefixes set how the drawing is cropped to other ratios (see CountryFlag):
+ *   `<` keep the hoist (left edge) when cropping the sides
+ *   `^` keep the top when cropping top and bottom (cantons, top-hoist stars)
+ *   `!` never crop: letterbox instead (non-rectangular flags)
  */
 
 const PALETTE: Record<string, string> = {
@@ -60,7 +63,7 @@ const FLAGS: Record<string, string> = {
   AR: "h #74acdf w #74acdf;c 12 9 1.7 #f6b40e",
   AS: "h #00205b;p w 24,0 24,18 0,9;p #bf0d3e 24,1.6 24,16.4 3.4,9;c 17 9 1.6 #f2c75c",
   AT: "h #c8102e w #c8102e",
-  AU: "<h n;j 0 0 12 9;s 6 13.5 2 w;s 18 3.6 .9 w;s 15 7.6 .9 w;s 21 6.8 .9 w;s 18 14.4 1 w;s 19.6 10.2 .5 w",
+  AU: "<^h n;j 0 0 12 9;s 6 13.5 2 w;s 18 3.6 .9 w;s 15 7.6 .9 w;s 21 6.8 .9 w;s 18 14.4 1 w;s 19.6 10.2 .5 w",
   AW: "h #418fde;r 0 11.4 24 1 #fbe122;r 0 13.4 24 1 #fbe122;s 4 4 2.2 w;s 4 4 1.6 #ef3340",
   AX: "h #0053a5;x #ffce00 8.7 9 5;x #d21034 8.7 9 2.2",
   AZ: "h #0092bc #e4002b #00af66;m 11.6 9 2.3 1.9 .7 0 w;s 14.2 9 .9 w",
@@ -92,10 +95,10 @@ const FLAGS: Record<string, string> = {
   CG: "h #dc241f;p #fbde4a 0,0 24,0 8,18 0,18;p #009543 0,0 16,0 0,18",
   CH: "h #da291c;r 10.25 3.375 3.5 11.25 w;r 6.375 7.25 11.25 3.5 w",
   CI: "v #f77f00 w #009e60",
-  CK: "<h #00247d;j 0 0 12 9;z 18 9.6 3.6 15 .55 w",
-  CL: "<h w #d52b1e;r 0 0 8 9 #0039a6;s 4 4.5 1.9 w",
+  CK: "<^h #00247d;j 0 0 12 9;z 18 9.6 3.6 15 .55 w",
+  CL: "<^h w #d52b1e;r 0 0 8 9 #0039a6;s 4 4.5 1.9 w",
   CM: "v #007a5e #ce1126 #fcd116;s 12 9 2 #fcd116",
-  CN: "<h #ee1c25;s 4 4.5 2.7 #ffff00;s 8 1.8 .9 #ffff00 20;s 9.6 3.6 .9 #ffff00 45;s 9.6 6.3 .9 #ffff00 0;s 8 8.1 .9 #ffff00 20",
+  CN: "<^h #ee1c25;s 4 4.5 2.7 #ffff00;s 8 1.8 .9 #ffff00 20;s 9.6 3.6 .9 #ffff00 45;s 9.6 6.3 .9 #ffff00 0;s 8 8.1 .9 #ffff00 20",
   CO: "h #fcd116*2 #003893 #ce1126",
   CR: "h #002b7f w #ce1126*2 w #002b7f",
   CU: "<h #002a8f w #002a8f w #002a8f;p #cf142b 0,0 15.6,9 0,18;s 5 9 2.3 w",
@@ -137,7 +140,7 @@ const FLAGS: Record<string, string> = {
   GN: "v #ce1126 #fcd116 #009460",
   GP: "=FR",
   GQ: "h #3e9a00 w #e32118;p #0073ce 0,0 7,9 0,18;r 11 7 2 3.2 #8a8a8a",
-  GR: "<h #0d5eaf w #0d5eaf w #0d5eaf w #0d5eaf w #0d5eaf;r 0 0 10 10 #0d5eaf;r 4 0 2 10 w;r 0 4 10 2 w",
+  GR: "<^h #0d5eaf w #0d5eaf w #0d5eaf w #0d5eaf w #0d5eaf;r 0 0 10 10 #0d5eaf;r 4 0 2 10 w;r 0 4 10 2 w",
   GS: "e n w",
   GT: "v #4997d0 w #4997d0;o 12 9 2 #6c9e4a .6;c 12 9 1 #d9c37a",
   GU: "h #c62139;r .9 .9 22.2 16.2 #00297b;d #8fc2e8 M12,3.6 Q16,9 12,14.4 Q8,9 12,3.6Z;d #e2c05a M10.6,11.6 h2.8 l-.6,1.6 h-1.6Z",
@@ -154,7 +157,7 @@ const FLAGS: Record<string, string> = {
   IL: "h w;r 0 2 24 2.6 #0038b8;r 0 13.4 24 2.6 #0038b8;L #0038b8 .7 M12,5.6 L15.2,11 L8.8,11Z;L #0038b8 .7 M12,12.4 L8.8,7 L15.2,7Z",
   IM: "h #cf1020;L w 1 M12,9 L12,4.5 L14,4 M12,9 L8.1,11.25 L7,9.5 M12,9 L15.9,11.25 L15.6,13.3",
   IN: "h #ff9933 w #138808;o 12 9 2 #000080 .4;c 12 9 .5 #000080",
-  IO: "<h w #003c71 w #003c71 w #003c71 w #003c71 w #003c71;j 0 0 12 9;d #006c3c M17.4,8 l1,6 l1,-6Z",
+  IO: "<^h w #003c71 w #003c71 w #003c71 w #003c71 w #003c71;j 0 0 12 9;d #006c3c M17.4,8 l1,6 l1,-6Z",
   IQ: "h #ce1126 w k;L #007a3d .7 M8.4,10.4 h7.2 M9.6,8 v2.4 M12,8 v2.4 M14.4,8 v2.4",
   IR: "h #239f40 w #da0000;o 12 9 1.4 #da0000 .5",
   IS: "h #02529c;x w 8.7 9 4;x #dc1e35 8.7 9 2",
@@ -179,7 +182,7 @@ const FLAGS: Record<string, string> = {
   LC: "h #65cfff;p w 12,3 16.5,15 7.5,15;p k 12,4.6 15.5,15 8.5,15;p #fcd116 12,10 16.5,15 7.5,15",
   LI: "h #002b7f #ce1126;d #ffd83d M4,6 h4 l-.4,-2.4 -1,1.2 -.6,-1.6 -.6,1.6 -1,-1.2Z",
   LK: "h #ffb700;r 1 1 4 16 #005f56;r 5 1 4 16 #ff5b00;r 10 1 13 16 #8d153a;p #ffb700 13.4,7 20,7 19.2,12 14.2,12",
-  LR: "<h #bf0a30 w #bf0a30 w #bf0a30 w #bf0a30 w #bf0a30 w #bf0a30;r 0 0 8.2 8.2 #002868;s 4.1 4.1 2.6 w",
+  LR: "<^h #bf0a30 w #bf0a30 w #bf0a30 w #bf0a30 w #bf0a30 w #bf0a30;r 0 0 8.2 8.2 #002868;s 4.1 4.1 2.6 w",
   LS: "h #00209f w*2 #009543;d k M10.2,10.6 l1.8,-4 1.8,4Z",
   LT: "h #fdb913 #006a44 #c1272d",
   LU: "h #ed2939 w #00a1de",
@@ -206,7 +209,7 @@ const FLAGS: Record<string, string> = {
   MV: "h #d21034;r 4 3 16 12 #007e3a;m 11.4 9 3.4 3 1.3 0 w",
   MW: "h k #ce1126 #339e35;d #ce1126 M8,6 A4,4 0 0,1 16,6Z",
   MX: "v #006847 w #ce1126;c 12 9 2 #8c5a2e;L #006847 .5 M10,10.6 Q12,12 14,10.6",
-  MY: "<h #cc0001 w #cc0001 w #cc0001 w #cc0001 w #cc0001 w #cc0001 w #cc0001 w;r 0 0 12 10.3 #010066;m 5 5.15 3.6 3 1.4 0 #ffcc00;s 9.4 5.15 1.8 #ffcc00",
+  MY: "<^h #cc0001 w #cc0001 w #cc0001 w #cc0001 w #cc0001 w #cc0001 w #cc0001 w;r 0 0 12 10.3 #010066;m 5 5.15 3.6 3 1.4 0 #ffcc00;s 9.4 5.15 1.8 #ffcc00",
   MZ: "<h #009a44*6 w*.6 k*5 w*.6 #fce100*6;p #e21b1c 0,0 10,9 0,18;s 4 9 2.2 #fce100",
   NA: "h #003580;p #009543 24,0 24,18 0,18;l w 5 0,18 24,0;l #d21034 3.4 0,18 24,0;c 5 4.5 1.8 #ffce00",
   NC: "h #0035ad #ed4135 #007a3d;c 9 9 6 #fae600;d k M8.2,4.5 h1.6 v9 h-1.6Z",
@@ -216,10 +219,10 @@ const FLAGS: Record<string, string> = {
   NI: "h #0067c6 w #0067c6;p #2b7cd3 12,7 14,10.5 10,10.5;o 12 9 2 #c9a33e .3",
   NL: "h #ae1c28 w #21468b",
   NO: "h #ba0c2f;x w 8.7 9 4;x #00205b 8.7 9 2",
-  NP: "p #003893 4.6,0 19.2,8.6 9.6,8.6 19.2,18 4.6,18;p #dc143c 5.6,1.7 16.2,7.9 7.6,7.9 16.2,17.2 5.6,17.2;m 8.6 5.6 1.6 1.3 .7 90 w;s 8.6 13 1.5 w",
+  NP: "!p #003893 4.6,0 19.2,8.6 9.6,8.6 19.2,18 4.6,18;p #dc143c 5.6,1.7 16.2,7.9 7.6,7.9 16.2,17.2 5.6,17.2;m 8.6 5.6 1.6 1.3 .7 90 w;s 8.6 13 1.5 w",
   NR: "h #002b7f*8 #ffc61e*1 #002b7f*8;s 6 13.4 1.6 w",
-  NU: "<h #fedd00;j 0 0 12 9;c 6 4.5 1.4 #012169;s 6 4.5 1 #fedd00",
-  NZ: "<h #012169;j 0 0 12 9;s 18 3.8 1.2 w;s 18 3.8 .9 #c8102e;s 15.6 7.8 1.2 w;s 15.6 7.8 .9 #c8102e;s 20.6 7.2 1.1 w;s 20.6 7.2 .8 #c8102e;s 18 14 1.3 w;s 18 14 1 #c8102e",
+  NU: "<^h #fedd00;j 0 0 12 9;c 6 4.5 1.4 #012169;s 6 4.5 1 #fedd00",
+  NZ: "<^h #012169;j 0 0 12 9;s 18 3.8 1.2 w;s 18 3.8 .9 #c8102e;s 15.6 7.8 1.2 w;s 15.6 7.8 .9 #c8102e;s 20.6 7.2 1.1 w;s 20.6 7.2 .8 #c8102e;s 18 14 1.3 w;s 18 14 1 #c8102e",
   OM: "<h w #db161b #008000;r 0 0 7 18 #db161b;L w .5 M1.6,1.6 l2,2 M3.6,1.6 l-2,2 M2.6,1 v3",
   PA: "<h w;r 12 0 12 9 #da121a;r 0 9 12 9 #072357;s 6 4.5 1.8 #072357;s 18 13.5 1.8 #da121a",
   PE: "v #d91023 w #d91023",
@@ -264,25 +267,25 @@ const FLAGS: Record<string, string> = {
   SZ: "h #3e5eb9*3 #ffd900*1 #b10c0c*8 #ffd900*1 #3e5eb9*3;d w M6,9 Q12,4 18,9 Q12,14 6,9Z;d k M12,5.25 Q15.6,6.6 18,9 Q15.6,11.4 12,12.75Z",
   TC: "e n w",
   TD: "v #002664 #fecb00 #c60c30",
-  TF: "<h #002395;r 0 0 12 9 w;r .5 .5 3.7 8 #002395;r 7.8 .5 3.7 8 #ed2939;s 18 12 1.2 w;s 14 15 .7 w;s 20 15.6 .7 w;s 16 9 .7 w;s 21 9 .7 w",
-  TG: "<h #006a4e #ffce00 #006a4e #ffce00 #006a4e;r 0 0 10.8 10.8 #d21034;s 5.4 5.4 3 w",
+  TF: "<^h #002395;r 0 0 12 9 w;r .5 .5 3.7 8 #002395;r 7.8 .5 3.7 8 #ed2939;s 18 12 1.2 w;s 14 15 .7 w;s 20 15.6 .7 w;s 16 9 .7 w;s 21 9 .7 w",
+  TG: "<^h #006a4e #ffce00 #006a4e #ffce00 #006a4e;r 0 0 10.8 10.8 #d21034;s 5.4 5.4 3 w",
   TH: "h #a51931*1 w*1 #2d2a4a*2 w*1 #a51931*1",
   TJ: "h #cc0000*2 w*3 #006600*2;d #f8c300 M10,10.4 l2,-2 2,2Z;s 9.6 7.4 .4 #f8c300;s 12 6.6 .4 #f8c300;s 14.4 7.4 .4 #f8c300",
   TK: "h #00247d;d #fed100 M4,13 Q14,12 20,4 Q17,11 6,15Z;s 5 5 .8 w;s 8 3 .8 w;s 8 8 .8 w;s 10.6 5.6 .8 w",
   TL: "<h #dc241f;p #ffc726 0,0 12,9 0,18;p k 0,0 8,9 0,18;s 2.8 9 1.6 w -30",
   TM: "<h #00843d;r 4 0 4.5 18 #d22630;c 6.25 4 .7 w;c 6.25 7 .7 w;c 6.25 10 .7 w;c 6.25 13 .7 w;m 11.6 4.6 2 1.7 .8 0 w;s 14 3 .4 w;s 14.4 4.6 .4 w;s 14 6.2 .4 w",
   TN: "h #e70013;c 12 9 4.2 w;m 12 9 3.2 2.6 1 0 #e70013;s 12.9 9 1.5 #e70013 -90",
-  TO: "<h #c10000;r 0 0 10 9 w;r 4 1.5 2 6 #c10000;r 2 3.5 6 2 #c10000",
+  TO: "<^h #c10000;r 0 0 10 9 w;r 4 1.5 2 6 #c10000;r 2 3.5 6 2 #c10000",
   TR: "h #e30a17;m 10 9 4.5 3.6 1.2 0 w;s 13.8 9 1.5 w -90",
   TT: "h #da1a35;l w 6.4 0,0 24,18;l k 4.4 0,0 24,18",
-  TV: "<h #5b97b1;j 0 0 12 9;s 15 14 .8 #ffce00;s 17 11 .8 #ffce00;s 19 15 .8 #ffce00;s 20 9 .8 #ffce00;s 22 13 .8 #ffce00;s 21 5 .8 #ffce00;s 22.6 2.6 .8 #ffce00;s 14.4 6 .8 #ffce00;s 16.6 3 .8 #ffce00",
-  TW: "<h #fe0000;r 0 0 12 9 #000095;z 6 4.5 1.9 12 .55 w;c 6 4.5 1.6 w;c 6 4.5 1.25 #000095;c 6 4.5 1 w",
+  TV: "<^h #5b97b1;j 0 0 12 9;s 15 14 .8 #ffce00;s 17 11 .8 #ffce00;s 19 15 .8 #ffce00;s 20 9 .8 #ffce00;s 22 13 .8 #ffce00;s 21 5 .8 #ffce00;s 22.6 2.6 .8 #ffce00;s 14.4 6 .8 #ffce00;s 16.6 3 .8 #ffce00",
+  TW: "<^h #fe0000;r 0 0 12 9 #000095;z 6 4.5 1.9 12 .55 w;c 6 4.5 1.6 w;c 6 4.5 1.25 #000095;c 6 4.5 1 w",
   TZ: "h #1eb53a;p #00a3dd 24,0 24,18 0,18;l #fcd116 5 0,18 24,0;l k 3.2 0,18 24,0",
   UA: "h #0057b7 #ffd700",
   UG: "h k #fcdc04 #d90000 k #fcdc04 #d90000;c 12 9 2.8 w;c 12.2 9.2 1.2 #9ca69c",
   UM: "=US",
-  US: "<h R w R w R w R w R w R w R;r 0 0 9.6 9.69 #3c3b6e;g .8 .8 8 8.1 6 5 .34 w",
-  UY: "<h w #0038a8 w #0038a8 w #0038a8 w #0038a8 w;r 0 0 10 10 w;s 5 5 2.8 #fcd116;c 5 5 1.6 #fcd116",
+  US: "<^h R w R w R w R w R w R w R;r 0 0 9.6 9.69 #3c3b6e;g .8 .8 8 8.1 6 5 .34 w",
+  UY: "<^h w #0038a8 w #0038a8 w #0038a8 w #0038a8 w;r 0 0 10 10 w;s 5 5 2.8 #fcd116;c 5 5 1.6 #fcd116",
   UZ: "h #0099b5*10 #ce1126*1 w*10 #ce1126*1 #1eb53a*10;m 3.6 2.9 1.8 1.5 .7 0 w;g 6.2 1.2 5.6 3.6 5 3 .3 w",
   VA: "v #ffe000 w;L #b5a05a .8 M16,6 L20,12 M20,6 L16,12;c 18 9 .9 #b5a05a",
   VC: "v #002674*1 #fcd116*2 #009e60*1;p #009e60 10,6 11.5,9 10,12 8.5,9;p #009e60 14,6 15.5,9 14,12 12.5,9;p #009e60 12,9.6 13.5,12.6 12,15.6 10.5,12.6",
@@ -291,8 +294,8 @@ const FLAGS: Record<string, string> = {
   VI: "h w;d #f4c53d M8,5 L12,13 L16,5 Q12,8 8,5Z;c 12 8 1.4 #0a3b7d",
   VN: "h #da251d;s 12 9 4 #ffff00",
   VU: "<h #d21034 #009543;L k 3.4 M0,1.3 L11,9 L0,16.7 M11,9 H24;L #fdce12 1.4 M0,1.3 L11,9 L0,16.7 M11,9 H24;p k 0,2.6 9,9 0,15.4;o 3.6 9 1.5 #fdce12 .5",
-  WF: "<h #ed2939;r 0 0 12 9 w;r .4 .4 3.7 8.2 #002395;r 7.9 .4 3.7 8.2 #ed2939;l w 1.2 14,10 20,16;l w 1.2 20,10 14,16",
-  WS: "<h #ce1126;r 0 0 12 9 #002b7f;s 6 2 .9 w;s 4 4.5 .9 w;s 8.2 4 .8 w;s 6 7.3 1 w;s 7.3 5.6 .5 w",
+  WF: "<^h #ed2939;r 0 0 12 9 w;r .4 .4 3.7 8.2 #002395;r 7.9 .4 3.7 8.2 #ed2939;l w 1.2 14,10 20,16;l w 1.2 20,10 14,16",
+  WS: "<^h #ce1126;r 0 0 12 9 #002b7f;s 6 2 .9 w;s 4 4.5 .9 w;s 8.2 4 .8 w;s 6 7.3 1 w;s 7.3 5.6 .5 w",
   XK: "h #244aa5;d #d0a650 M8.4,7.6 L11,6.6 15,7.2 16,10 13.2,12.4 9.4,11.4Z;s 7 5.4 .7 w;s 8.8 4.2 .7 w;s 10.9 3.5 .7 w;s 13.1 3.5 .7 w;s 15.2 4.2 .7 w;s 17 5.4 .7 w",
   YE: "h #ce1126 w k",
   YT: "=FR",
@@ -303,13 +306,20 @@ const FLAGS: Record<string, string> = {
 
 export type FlagNode =
   | { tag: "rect" | "circle" | "polygon" | "path" | "line"; attrs: Record<string, string | number> }
-  | { tag: "svg"; attrs: Record<string, string | number>; children: FlagNode[] };
+  | { tag: "g"; attrs: Record<string, string | number>; children: FlagNode[] };
 
 export interface FlagDrawing {
   nodes: FlagNode[];
-  /** Keep the hoist (left edge) visible when cropping to a square. */
-  hoist: boolean;
+  /** Horizontal focal point for side crops: 0 = hoist, 0.5 = centre. */
+  focusX: number;
+  /** Vertical focal point for top/bottom crops: 0 = top, 0.5 = centre. */
+  focusY: number;
+  /** Never crop; letterbox at other ratios. */
+  contain: boolean;
 }
+
+/** Native size of the drawing grid. */
+export const FLAG_GRID = { width: 24, height: 18 } as const;
 
 /** Codes that have a drawing (every ISO 3166-1 alpha-2 code, XK and EU). */
 export const FLAG_CODES: readonly string[] = Object.keys(FLAGS);
@@ -359,16 +369,22 @@ function stripes(tokens: string[], vertical: boolean): FlagNode[] {
 }
 
 function unionJack(x: number, y: number, w: number, h: number): FlagNode {
-  const stroke = (d: string, c: string, width: number): FlagNode => ({ tag: "path", attrs: { d, stroke: c, "stroke-width": width, fill: "none" } });
+  const poly = (points: string, fill: string): FlagNode => ({ tag: "polygon", attrs: { points, fill } });
+  // A group, not a nested <svg>: icon hosts size every descendant svg, which would squash it.
+  // Diagonals are polygons clipped to the box by construction, so nothing spills past the canton.
   return {
-    tag: "svg",
-    attrs: { x, y, width: w, height: h, viewBox: "0 0 60 30", preserveAspectRatio: "none" },
+    tag: "g",
+    attrs: { transform: `translate(${x} ${y}) scale(${round(w / 60)} ${round(h / 30)})` },
     children: [
       { tag: "rect", attrs: { width: 60, height: 30, fill: "#012169" } },
-      stroke("M0,0 L60,30 M60,0 L0,30", "#ffffff", 6),
-      stroke("M0,0 L60,30 M60,0 L0,30", UK_RED, 2),
-      stroke("M30,0 V30 M0,15 H60", "#ffffff", 10),
-      stroke("M30,0 V30 M0,15 H60", UK_RED, 6),
+      poly("0,0 6.71,0 60,26.65 60,30 53.29,30 0,3.35", "#ffffff"),
+      poly("60,0 53.29,0 0,26.65 0,30 6.71,30 60,3.35", "#ffffff"),
+      poly("0,0 2.24,0 60,28.88 60,30 57.76,30 0,1.12", UK_RED),
+      poly("60,0 57.76,0 0,28.88 0,30 2.24,30 60,1.12", UK_RED),
+      { tag: "rect", attrs: { x: 25, width: 10, height: 30, fill: "#ffffff" } },
+      { tag: "rect", attrs: { y: 10, width: 60, height: 10, fill: "#ffffff" } },
+      { tag: "rect", attrs: { x: 27, width: 6, height: 30, fill: UK_RED } },
+      { tag: "rect", attrs: { y: 12, width: 60, height: 6, fill: UK_RED } },
     ],
   };
 }
@@ -389,11 +405,27 @@ function crescent(cx: number, cy: number, R: number, r: number, d: number, deg: 
   };
 }
 
+/** Turns a drawing in the instruction set above into nodes. Use it for your own flags: `drawFlag("v #0055a4 w #ef4135")`. */
+export function drawFlag(source: string): FlagDrawing {
+  return parse(source);
+}
+
 function parse(source: string): FlagDrawing {
   let spec = source;
-  const hoist = spec.startsWith("<");
-  if (hoist) spec = spec.slice(1);
-  if (spec.startsWith("=")) return { ...parse(FLAGS[spec.slice(1)] ?? ""), hoist };
+  let hoist = false;
+  let top = false;
+  let contain = false;
+  for (;;) {
+    if (spec.startsWith("<")) hoist = true;
+    else if (spec.startsWith("^")) top = true;
+    else if (spec.startsWith("!")) contain = true;
+    else break;
+    spec = spec.slice(1);
+  }
+  if (spec.startsWith("=")) {
+    const base = parse(FLAGS[spec.slice(1)] ?? "");
+    return { ...base, focusX: hoist ? 0 : base.focusX, focusY: top ? 0 : base.focusY, contain: contain || base.contain };
+  }
   const nodes: FlagNode[] = [];
   for (const op of spec.split(";")) {
     const kind = op[0];
@@ -475,7 +507,8 @@ function parse(source: string): FlagDrawing {
         break;
     }
   }
-  return { nodes, hoist: hoist || /(^|;)e /.test(spec) };
+  const ensign = /(^|;)e /.test(spec);
+  return { nodes, focusX: hoist || ensign ? 0 : 0.5, focusY: top || ensign ? 0 : 0.5, contain };
 }
 
 const cache = new Map<string, FlagDrawing | null>();

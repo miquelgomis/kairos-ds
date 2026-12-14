@@ -992,9 +992,9 @@ function CheckboxMatrixDemo() {
 }
 
 /** Full-page blocks, for the integrator to place on a blocks page. */
-export const blocks: Record<string, { Demo: ComponentType }> = {
-  "sign-in-page": { Demo: SignInBlock },
-  "account-settings-page": { Demo: AccountSettingsBlock },
+export const blocks: Record<string, { Demo: ComponentType; title: string }> = {
+  "sign-in-page": { Demo: SignInBlock, title: "Sign-in page" },
+  "account-settings-page": { Demo: AccountSettingsBlock, title: "Account settings page" },
 };
 
 /** slug → demo for the account area. */

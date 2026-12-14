@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CopyButton } from "../../../_components/copy-button";
 import { familyOf, Shape, type Family } from "../../../_components/parts";
+import { blockHref, blocksUsing } from "../../../../lib/blocks";
 import { componentFamilies, components, getComponent, groupOf, SITE } from "../../../../lib/docs";
 import { ComponentDemo } from "../../_demos";
 import { CodeBlock } from "../../_components/preview";
@@ -50,6 +52,40 @@ function componentJsonLd(c: NonNullable<ReturnType<typeof getComponent>>, family
   ];
 }
 
+const pill =
+  "inline-flex h-8 items-center rounded-full border border-input px-3 text-body-sm font-semibold text-foreground transition-colors motion-hover focus-ring hover:border-foreground";
+
+/** Links to the full pages this component appears in. Long lists from one category collapse to that category. */
+function UsedInBlocks({ slug }: { slug: string }) {
+  const used = blocksUsing(slug);
+  if (!used.length) return null;
+  const categories = [...new Set(used.map((b) => b.category))];
+  const collapse = used.length > 6 && categories.length === 1;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      <p className="mr-1 text-body-sm text-muted-foreground">Used in blocks</p>
+      {collapse ? (
+        <Link href={`/docs/blocks#${categories[0]!.toLowerCase()}`} className={pill}>
+          {used.length} {categories[0]!.toLowerCase()} {categories[0] === "Email" ? "templates" : "blocks"}
+        </Link>
+      ) : (
+        <>
+          {(used.length > 6 ? used.slice(0, 5) : used).map((b) => (
+            <Link key={b.slug} href={blockHref(b.slug)} className={pill}>
+              {b.title}
+            </Link>
+          ))}
+          {used.length > 6 ? (
+            <Link href="/docs/blocks" className={pill}>
+              {used.length - 5} more
+            </Link>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
 export default async function ComponentPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const c = getComponent(slug);
@@ -92,6 +128,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
 
         <div className="max-w-[60rem]">
           <ComponentDemo slug={slug} code={c.example} label={c.name} />
+          <UsedInBlocks slug={slug} />
         </div>
 
         <Section id="when" title="When to use it">

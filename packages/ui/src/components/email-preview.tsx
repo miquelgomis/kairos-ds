@@ -130,7 +130,7 @@ export function EmailPreview({
             sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             onLoad={measure}
             className="mx-auto block max-w-none shrink-0 rounded-lg border border-border bg-background transition-[width] motion-layout"
-            style={{ width: widths[width], height }}
+            style={{ width: widths[width], maxWidth: width === "mobile" ? "100%" : undefined, height }}
           />
         </TabsContent>
         {text !== undefined ? (

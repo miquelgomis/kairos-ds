@@ -116,6 +116,14 @@ export const pages = {
     shape: "agent",
     sources: [page("docs/integrations/callhuman")],
   },
+  "/docs/blocks": {
+    title: "Blocks",
+    description:
+      "Whole pages and emails built from Kairos components: sign-in, account settings, stay search, directories, status pages, a post editor and 14 emails.",
+    overline: "Blocks",
+    shape: "kits",
+    sources: [page("docs/blocks"), "apps/docs/lib/blocks.ts"],
+  },
   "/docs/brand": {
     title: "Brand",
     description:

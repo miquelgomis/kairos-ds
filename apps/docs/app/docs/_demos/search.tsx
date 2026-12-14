@@ -234,6 +234,11 @@ function SearchAutocompleteWithBlock() {
   );
 }
 
+/** Full-page blocks, listed on /docs/blocks. */
+export const blocks: Record<string, { Demo: ComponentType; title: string }> = {
+  "search-results": { Demo: SearchResultsBlockDemo, title: "Search results page" },
+};
+
 export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   "search-autocomplete": { Demo: SearchAutocompleteWithBlock },
 };

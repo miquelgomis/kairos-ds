@@ -1,5 +1,6 @@
 import type { ComponentMeta } from "@kairos-ds/ui";
 import manifestJson from "@kairos-ds/ui/manifest.json";
+import { blockCategories, blockHref, blocksIn } from "./blocks";
 
 export const SITE = "https://kairos.miquelgomis.es";
 export const REPO = "https://github.com/miquelgomis/kairos-ds";
@@ -25,6 +26,8 @@ export interface NavSection {
   title: string;
   /** Heading of the family this section belongs to (Core, Agent, Kits), shown once above its groups. */
   family?: string;
+  /** Where the family heading links to (the Blocks index). */
+  familyHref?: string;
   items: NavItem[];
 }
 
@@ -61,6 +64,15 @@ const componentSections: NavSection[] = [
   { title: "Other agent", family: "Agent components", items: componentsIn("Other agent").map(toItem) },
 ].filter((s) => s.items.length > 0);
 
+/** Full pages and emails built from components: one sidebar group per category, under a "Blocks" heading. */
+export const BLOCKS_FAMILY = "Blocks";
+const blockSections: NavSection[] = blockCategories.map((category) => ({
+  title: category,
+  family: BLOCKS_FAMILY,
+  familyHref: "/docs/blocks",
+  items: blocksIn(category).map((b) => ({ title: b.title, href: blockHref(b.slug), summary: b.summary })),
+}));
+
 export const nav: NavSection[] = [
   {
     title: "Start",
@@ -91,6 +103,7 @@ export const nav: NavSection[] = [
       { title: "CallHuman", href: "/docs/integrations/callhuman", summary: "Let an agent phone a real person and show the call, live, in your UI." },
     ],
   },
+  ...blockSections,
   ...componentSections,
 ];
 

@@ -23,6 +23,13 @@ export interface LanguageOption {
   hint?: string;
   /** URL of this page in that language. Makes each option a real link with hreflang. */
   href?: string;
+  /**
+   * Optional decorative mark before the name, e.g. <FlagIcon code="ES-CT" /> for Catalan.
+   * A flag is a place, not a language: the name is always shown, and many
+   * languages have no single flag (English, Spanish, Arabic). Leave it out
+   * when no flag fits.
+   */
+  flag?: React.ReactNode;
 }
 
 export interface LanguageSwitcherProps {
@@ -39,6 +46,16 @@ export interface LanguageSwitcherProps {
   triggerVariant?: React.ComponentProps<typeof Button>["variant"];
   align?: "start" | "center" | "end";
   className?: string;
+}
+
+const flagSlot = "inline-flex shrink-0 items-center [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4";
+
+function LanguageFlag({ flag }: { flag: React.ReactNode }) {
+  return (
+    <span data-slot="language-switcher-flag" aria-hidden="true" className={flagSlot}>
+      {flag}
+    </span>
+  );
 }
 
 /**
@@ -72,7 +89,7 @@ export function LanguageSwitcher({
           {languages.map((language) => {
             const selected = language.code === value;
             const common = cn(
-              "pressable focus-ring inline-flex h-8 items-center rounded-full px-3 text-muted-foreground hover:bg-accent hover:text-foreground",
+              "pressable focus-ring inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-muted-foreground hover:bg-accent hover:text-foreground",
               "aria-[current=true]:bg-highlight aria-[current=true]:font-semibold aria-[current=true]:text-highlight-foreground",
             );
             return (
@@ -86,6 +103,7 @@ export function LanguageSwitcher({
                     onClick={() => setValue(language.code)}
                     className={common}
                   >
+                    {language.flag ? <LanguageFlag flag={language.flag} /> : null}
                     {language.label}
                   </a>
                 ) : (
@@ -96,6 +114,7 @@ export function LanguageSwitcher({
                     onClick={() => setValue(language.code)}
                     className={common}
                   >
+                    {language.flag ? <LanguageFlag flag={language.flag} /> : null}
                     {language.label}
                   </button>
                 )}
@@ -118,7 +137,7 @@ export function LanguageSwitcher({
           aria-label={current ? `${label}: ${current.label}` : label}
           className={cn("gap-1.5", className)}
         >
-          <GlobeIcon />
+          {current?.flag ? <LanguageFlag flag={current.flag} /> : <GlobeIcon />}
           <span lang={current?.code} className={display === "code" ? "font-semibold" : undefined}>
             {display === "code" ? current?.code.split("-")[0]?.toUpperCase() : current?.label}
           </span>
@@ -131,6 +150,7 @@ export function LanguageSwitcher({
           {languages.map((language) => {
             const content = (
               <>
+                {language.flag ? <LanguageFlag flag={language.flag} /> : null}
                 <span lang={language.code}>{language.label}</span>
                 {language.hint ? <span className="ml-auto pl-4 text-caption text-muted-foreground">{language.hint}</span> : null}
               </>

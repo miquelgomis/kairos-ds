@@ -81,7 +81,20 @@ export function Sidebar() {
             {firstOfFamily ? (
               <p className="-mb-2 flex items-center gap-2 pt-3 font-display text-[1.15rem] font-bold tracking-[-0.03em]">
                 <Shape kind={familyOf[section.family!] ?? "core"} className="size-4" color="var(--highlight)" />
-                {section.family!.replace(/ components$/, "")}
+                {section.familyHref ? (
+                  <Link
+                    href={section.familyHref}
+                    aria-current={pathname === section.familyHref ? "page" : undefined}
+                    className={cn(
+                      "-mx-1.5 rounded-full px-1.5 transition-colors motion-hover focus-ring",
+                      pathname === section.familyHref ? "bg-highlight text-highlight-foreground" : "hover:bg-accent",
+                    )}
+                  >
+                    {section.family}
+                  </Link>
+                ) : (
+                  section.family!.replace(/ components$/, "")
+                )}
                 <span className="ml-auto font-sans text-caption font-medium tabular-nums text-muted-foreground">{families.get(section.family!) ?? 0}</span>
               </p>
             ) : null}

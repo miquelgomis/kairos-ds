@@ -1,4 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -12,7 +13,12 @@ import {
   Field,
   FieldLabel,
   FlagGroup,
+  FlagIcon,
+  FlagProvider,
   getCountryOptions,
+  LanguageSwitcher,
+  registerFlags,
+  useCountryOptions,
   LocaleProvider,
   resolveCountryCodes,
   VerificationBadge,
@@ -214,5 +220,126 @@ describe("DomainVerification", () => {
     await userEvent.click(screen.getByRole("button", { name: "Send link" }));
     expect(onSendEmail).toHaveBeenCalledWith("webmaster@example.org");
     expect(await screen.findByText(/Sent to webmaster@example.org/)).toBeInTheDocument();
+  });
+});
+
+const regional = {
+  "ES-CT": { label: { en: "Catalonia", ca: "Catalunya", es: "Cataluña" }, artwork: { draw: "h #fcdd09 #da121a #fcdd09 #da121a #fcdd09 #da121a #fcdd09 #da121a #fcdd09" }, region: "europe" as const },
+  "GB-SCT": { label: "Scotland", artwork: { svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 3"><rect width="5" height="3" fill="#0065bd"/></svg>' }, aspect: 5 / 3 },
+  ACME: { label: "Acme Federation", artwork: <svg data-testid="acme-art" viewBox="0 0 3 2"><rect width="3" height="2" fill="#123456" /></svg> },
+};
+
+describe("Custom flags", () => {
+  it("FlagProvider adds codes with labels per locale, everywhere flags are used", () => {
+    render(
+      <LocaleProvider locale="ca-ES">
+        <FlagProvider flags={regional}>
+          <CountryFlag code="es-ct" />
+          <CountryLabel code="GB-SCT" />
+          <FlagGroup label="Regions" codes={["ES-CT", "ACME"]} />
+          <CountryFlag code="XX-NOPE" />
+        </FlagProvider>
+      </LocaleProvider>,
+    );
+    const ct = screen.getByRole("img", { name: "Catalunya" });
+    expect(ct).toHaveAttribute("data-custom");
+    expect(ct.querySelector("svg rect")).not.toBeNull();
+    expect(screen.getByText("Scotland")).toBeInTheDocument();
+    const scot = document.querySelector('[data-code="GB-SCT"] img') as HTMLImageElement;
+    expect(scot.src).toMatch(/^data:image\/svg\+xml/);
+    expect(screen.getByTestId("acme-art")).toHaveClass("size-full");
+    expect(within(screen.getByRole("list", { name: "Regions" })).getByText("Acme Federation")).toHaveClass("sr-only");
+    expect(screen.getByRole("img", { name: "XX-NOPE" })).toHaveAttribute("data-missing");
+  });
+
+  it("registerFlags works app-wide, in options via extra, and can be removed", () => {
+    const unregister = registerFlags({ "ES-PV": { label: "Basque Country", artwork: { draw: "h #d52b1e" }, region: "europe" } });
+    const options = getCountryOptions({ allow: ["FR"], extra: ["ES-PV"], groupByRegion: true });
+    expect(options.map((o) => [o.value, o.label, o.group])).toEqual([["ES-PV", "Basque Country", "Europe"], ["FR", "France", "Europe"]]);
+    render(<CountryFlag code="ES-PV" />);
+    expect(screen.getByRole("img", { name: "Basque Country" })).toHaveAttribute("data-custom");
+    unregister();
+    expect(getCountryOptions({ allow: [], extra: ["ES-PV"] })[0]!.label).toBe("ES-PV");
+  });
+
+  it("useCountryOptions reads FlagProvider definitions", () => {
+    function Picker() {
+      const options = useCountryOptions({ allow: ["DE"], extra: ["ES-CT"], locale: "es-ES" });
+      return <ul>{options.map((o) => <li key={o.value}>{o.label}</li>)}</ul>;
+    }
+    render(<FlagProvider flags={regional}><Picker /></FlagProvider>);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Alemania", "Cataluña"]);
+  });
+});
+
+describe("Flag ratios, shapes and icons", () => {
+  it("named sizes share a height across ratios and crop around the focus", () => {
+    render(
+      <>
+        <CountryFlag code="US" ratio="4:3" size="md" />
+        <CountryFlag code="JP" ratio="3:2" size="md" />
+        <CountryFlag code="DE" ratio="2:1" size="md" shape="pill" />
+        <CountryFlag code="NP" ratio="2:1" size="md" />
+        <CountryFlag code="CH" ratio="1:1" size="md" shape="circle" />
+      </>,
+    );
+    expect(screen.getByRole("img", { name: "United States" })).toHaveStyle({ width: "20px", height: "15px" });
+    expect(screen.getByRole("img", { name: "Japan" })).toHaveStyle({ width: "23px", height: "15px" });
+    const de = screen.getByRole("img", { name: "Germany" });
+    expect(de).toHaveStyle({ width: "30px", height: "15px", borderRadius: "9999px" });
+    expect(de.querySelector("svg")!.getAttribute("viewBox")).toBe("0 3 24 12");
+    expect(screen.getByRole("img", { name: "Nepal" }).querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 24 18");
+    expect(screen.getByRole("img", { name: "Switzerland" })).toHaveStyle({ width: "20px", height: "20px" });
+  });
+
+  it("canton flags keep the top-hoist when cropped", () => {
+    render(<><CountryFlag code="US" ratio="2:1" /><CountryFlag code="US" ratio="1:1" label="US square" /></>);
+    expect(screen.getByRole("img", { name: "United States" }).querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 24 12");
+    expect(screen.getByRole("img", { name: "US square" }).querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 18 18");
+  });
+
+  it("FlagIcon is decorative and marked for icon hosts", () => {
+    render(<button type="button"><FlagIcon code="JP" />Ship to Japan</button>);
+    const button = screen.getByRole("button", { name: "Ship to Japan" });
+    const flag = button.querySelector("[data-slot=country-flag]")!;
+    expect(flag).toHaveAttribute("data-icon");
+    expect(flag).toHaveAttribute("aria-hidden", "true");
+    expect(flag.querySelector("svg svg")).toBeNull();
+  });
+
+  it("renders on the server with names and without nested svgs", () => {
+    const html = renderToString(
+      <FlagProvider flags={regional}>
+        <CountryFlag code="GB" ratio="3:2" />
+        <CountryFlag code="ES-CT" ratio="2:1" />
+      </FlagProvider>,
+    );
+    expect(html).toContain('aria-label="United Kingdom"');
+    expect(html).toContain('aria-label="Catalonia"');
+    expect(html).not.toMatch(/<svg[^>]*>(?:(?!<\/svg>).)*<svg/);
+  });
+});
+
+describe("LanguageSwitcher flags", () => {
+  it("shows optional decorative flags but always the language name", async () => {
+    const { container } = render(
+      <FlagProvider flags={regional}>
+        <LanguageSwitcher
+          defaultValue="ca"
+          languages={[
+            { code: "en", label: "English" },
+            { code: "ca", label: "Català", hint: "Catalan", flag: <FlagIcon code="ES-CT" /> },
+            { code: "ja", label: "日本語", flag: <FlagIcon code="JP" /> },
+          ]}
+        />
+      </FlagProvider>,
+    );
+    const trigger = screen.getByRole("button", { name: "Language: Català" });
+    expect(trigger.querySelector("[data-slot=language-switcher-flag] [data-code=ES-CT]")).not.toBeNull();
+    await userEvent.click(trigger);
+    const item = await screen.findByRole("menuitemradio", { name: /Català/ });
+    expect(item.querySelector("[data-slot=language-switcher-flag]")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("menuitemradio", { name: /English/ }).querySelector("[data-slot=language-switcher-flag]")).toBeNull();
+    expect(await axeViolations(container)).toEqual([]);
   });
 });

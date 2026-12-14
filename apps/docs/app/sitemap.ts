@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
+import { blockHref, blocks } from "../lib/blocks";
 import { allPages, components, SITE } from "../lib/docs";
 import { lastUpdated } from "../lib/history";
 import { pages } from "../lib/pages";
 
 /**
  * Every human page: home, docs, foundations, integrations, brand, about, changelog and
- * every component. Machine twins (.md, /r/*, /tokens/*, llms.txt) are crawlable but not listed.
+ * every component and block. Machine twins (.md, /r/*, /tokens/*, llms.txt) are crawlable but not listed.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const entries = new Map<string, MetadataRoute.Sitemap[number]>();
@@ -21,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const c of components) {
     add(`/docs/components/${c.slug}`, 0.8, lastUpdated(`packages/ui/src/components/${c.slug}.tsx`, `packages/ui/src/components/${c.slug}.meta.ts`));
   }
+  for (const b of blocks) add(blockHref(b.slug), 0.7, lastUpdated(b.source.file, "apps/docs/lib/blocks.ts"));
   // Anything new in the nav that has no entry above yet.
   for (const item of allPages) add(item.href, 0.6, lastUpdated());
   return [...entries.values()];

@@ -1,4 +1,5 @@
-import { agentComponents, coreComponents, nav, SITE } from "../../lib/docs";
+import { blockHref, blocks } from "../../lib/blocks";
+import { agentComponents, coreComponents, nav, REPO, SITE } from "../../lib/docs";
 
 export const dynamic = "force-static";
 
@@ -22,6 +23,10 @@ export function GET() {
     "",
     "## Core components",
     ...coreComponents.map((c) => `- [${c.name}](${SITE}/docs/components/${c.slug}.md): ${c.summary}`),
+    "",
+    "## Blocks",
+    "Whole pages and emails composed from the components above, to copy and adapt.",
+    ...blocks.map((b) => `- [${b.title}](${SITE}${blockHref(b.slug)}): ${b.category}. ${b.summary} Uses ${b.uses.join(", ")}. Source: \`${b.source.fn}\` in ${REPO}/blob/main/${b.source.file}`),
     "",
     "## Optional",
     `- [Full docs in one file](${SITE}/llms-full.txt)`,
