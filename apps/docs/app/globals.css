@@ -6,6 +6,15 @@
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
+  }
+  /* Martian Mono, condensed: denser logs, calmer machine voice. */
+  .font-mono, code, pre, kbd {
+    font-stretch: 87.5%;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -16,5 +25,27 @@
   }
 }
 
-/* Classes built dynamically in the typography specimen. */
-@source inline("text-{display,heading-1,heading-2,heading-3,heading-4,body-lg,body,body-sm,label,caption,overline,code}");
+/* Chronos ruler: fine ticks every 8px, a taller tick every 64px. */
+.timeline-ruler {
+  background-image:
+    repeating-linear-gradient(to right, var(--muted-foreground) 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 8px);
+  background-size: 100% 16px, 100% 8px;
+  background-position: 0 100%, 0 100%;
+  background-repeat: no-repeat;
+  border-bottom: 1px solid var(--muted-foreground);
+  container-type: inline-size;
+}
+
+/* The playhead follows your scroll through the section: scroll-driven, compositor-only. */
+.timeline-playhead { left: 0; }
+@supports (animation-timeline: view()) {
+  .timeline-playhead {
+    animation: timeline-scrub linear both;
+    animation-timeline: view();
+    animation-range: entry 20% cover 60%;
+  }
+  @keyframes timeline-scrub { from { translate: 0 0; } to { translate: 100cqw 0; } }
+}
+@media (prefers-reduced-motion: reduce) { .timeline-playhead { animation: none; } }
+[data-motion="off"] .timeline-playhead, [data-motion="reduced"] .timeline-playhead { animation: none; }

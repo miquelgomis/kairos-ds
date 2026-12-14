@@ -1,188 +1,300 @@
-import {
-  createPalettes, intensity, motion, paletteNames, resolveMotion, semanticDescriptions, semanticGroups,
-  STEPS, typeScale, type MotionName,
-} from "@kairos-ds/tokens";
+import { checkContrast, createPalettes, type SemanticName } from "@kairos-ds/tokens";
 import type { ReactNode } from "react";
-import { Controls } from "./controls";
+import { DisplaySettings } from "./_components/display-settings";
+import { Logo } from "./_components/logo";
+import { Session } from "./_components/session";
 
-const palettes = createPalettes();
+const REPO = "https://github.com/miquelgomis/kairos-ds";
+
+const contrast = checkContrast(createPalettes());
+const shownPairs: Array<[SemanticName, SemanticName, string]> = [
+  ["foreground", "background", "Body text"],
+  ["muted-foreground", "background", "Secondary text"],
+  ["primary-foreground", "primary", "Label on a decision"],
+  ["ai", "background", "Agent activity"],
+  ["input", "background", "Form control outline"],
+  ["ring", "background", "Focus ring"],
+];
+const ratioOf = (fg: SemanticName, bg: SemanticName, theme: "dark" | "light") =>
+  contrast.find((r) => r.fg === fg && r.bg === bg && r.theme === theme)!;
 
 export default function Home() {
   return (
-    <main className="relative mx-auto max-w-6xl px-6 pb-24">
-      <div className="bg-grid pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" aria-hidden />
+    <div className="mx-auto max-w-[76rem] px-5 sm:px-8">
+      <SiteHeader />
 
-      <header className="flex flex-wrap items-center justify-between gap-4 py-6">
-        <span className="text-overline uppercase text-muted-foreground">Kairos / v0.1-alpha</span>
-        <Controls />
-      </header>
-
-      <section className="animate-enter-content py-16" data-intensity="expressive">
-        <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-ai-border bg-ai-muted px-3 py-1 text-caption text-foreground">
-          <span className="relative flex size-2" aria-hidden>
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-ai" />
-            <span className="relative inline-flex size-2 rounded-full bg-ai" />
-          </span>
-          Foundations preview: components are next
-        </p>
-        <h1 className="max-w-3xl text-display text-balance">
-          The design system for{" "}
-          <span className="animate-aurora bg-[linear-gradient(110deg,var(--primary),var(--ai),var(--primary))] bg-[length:200%_100%] bg-clip-text text-transparent">
-            agent-native
-          </span>{" "}
-          products.
-        </h1>
-        <p className="mt-4 max-w-2xl text-body-lg text-muted-foreground">
-          Readable by humans and agents. Motion that carries meaning. Accessible by construction. Built for Next.js.
-        </p>
-      </section>
-
-      <Section title="Runtime switches" caption="Set on <html> or on any subtree. Try them in the header.">
-        <div className="grid gap-3 md:grid-cols-3">
-          {(Object.keys(intensity) as Array<keyof typeof intensity>).map((k) => (
-            <div key={k} data-intensity={k} className="glass rounded-xl border border-border p-5 shadow-glow">
-              <div className="text-overline uppercase text-muted-foreground">data-intensity="{k}"</div>
-              <p className="mt-2 text-body-sm">{intensity[k].description}</p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Semantic colours" caption="A superset of shadcn/ui's names, so existing code and agents work unchanged. Components only use these.">
-        <div className="space-y-8">
-          {(Object.keys(semanticGroups) as Array<keyof typeof semanticGroups>).map((group) => (
-            <div key={group}>
-              <h3 className="mb-3 text-overline uppercase text-muted-foreground">{group}</h3>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {semanticGroups[group].map((name) => (
-                  <div key={name} className="overflow-hidden rounded-lg border border-border bg-card">
-                    <div className="h-12 border-b border-border" style={{ background: `var(--${name})` }} />
-                    <div className="p-3">
-                      <div className="font-mono text-caption">--{name}</div>
-                      <div className="mt-1 text-caption font-normal text-muted-foreground">{semanticDescriptions[name]}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Primitive palettes" caption="OKLCH, gamut-fitted to sRGB, generated from one hue + chroma seed each. Exposed as --kairos-* only.">
-        <div className="space-y-2">
-          {paletteNames.map((name) => (
-            <div key={name} className="grid grid-cols-[5rem_1fr] items-center gap-3">
-              <span className="font-mono text-caption text-muted-foreground">{name}</span>
-              <div className="grid grid-cols-14 overflow-hidden rounded-md">
-                {STEPS.map((step) => (
-                  <div key={step} title={`--kairos-${name}-${step}`} className="h-9" style={{ background: `var(--kairos-${name}-${step})` }} />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Typography" caption="Semantic type scale: text-display, text-heading-1 … text-code.">
-        <div className="divide-y divide-border rounded-xl border border-border">
-          {Object.entries(typeScale).map(([name, t]) => (
-            <div key={name} className="grid gap-2 p-4 md:grid-cols-[10rem_1fr] md:items-baseline">
-              <span className="font-mono text-caption text-muted-foreground">text-{name}</span>
-              <span className={`text-${name} ${t.family === "mono" ? "font-mono" : ""} ${name === "overline" ? "uppercase" : ""} truncate`}>
-                Agents that feel trustworthy and alive
-              </span>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Motion" caption="Semantic motion tokens. Switch Motion to reduced or off: everything degrades gracefully.">
-        <div className="grid gap-4 md:grid-cols-3">
-          <Demo name="Thinking (loading)">
-            <div className="flex items-center gap-3" role="status">
-              <span className="flex gap-1" aria-hidden>
-                {[0, 150, 300].map((d) => (
-                  <span key={d} className="size-1.5 animate-dot rounded-full bg-ai" style={{ animationDelay: `${d}ms` }} />
-                ))}
-              </span>
-              <span className="text-shimmer animate-shimmer text-body-sm font-medium">Reasoning about your request…</span>
-            </div>
-          </Demo>
-          <Demo name="Streaming caret">
-            <p className="font-mono text-code">
-              Deploying to production
-              <span className="ml-0.5 inline-block h-4 w-2 translate-y-0.5 animate-caret bg-ai" aria-hidden />
+      <main>
+        <section className="grid gap-x-8 pt-16 pb-14 sm:pt-24 lg:grid-cols-12">
+          <div className="lg:col-span-11">
+            <p className="font-mono text-overline uppercase text-muted-foreground">
+              A design system for products built with AI
             </p>
-          </Demo>
-          <Demo name="Beam border (ambient)">
-            <div data-intensity="expressive" className="relative overflow-hidden rounded-lg p-px">
-              <div className="absolute inset-[-100%] animate-beam bg-[conic-gradient(from_0deg,transparent_70%,var(--primary),var(--ai),transparent)]" aria-hidden />
-              <div className="relative rounded-[calc(var(--radius-lg)-1px)] bg-card px-4 py-3 text-body-sm">Awaiting your approval</div>
-            </div>
-          </Demo>
-          <Demo name="Glow (intensity-aware)">
-            <button type="button" className="rounded-lg bg-primary px-4 py-2 text-label text-primary-foreground shadow-glow transition-transform motion-press active:scale-[0.98]">
-              Run agent
-            </button>
-          </Demo>
-          <Demo name="Indeterminate progress">
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Indexing repository">
-              <div className="h-full w-1/3 animate-progress rounded-full bg-[linear-gradient(90deg,var(--primary),var(--ai))]" />
-            </div>
-          </Demo>
-          <Demo name="Enter toast (bouncy spring)">
-            <div className="animate-enter-toast rounded-lg border border-border bg-popover px-4 py-3 text-body-sm shadow-md">
-              <span className="text-success">●</span> Tool call succeeded
-            </div>
-          </Demo>
+            <h1 className="mt-6 font-serif text-[clamp(2.75rem,7.2vw,5.75rem)] leading-[0.98] tracking-[-0.03em] text-balance">
+              Interfaces for the moment that <em className="text-primary">matters</em>.
+            </h1>
+          </div>
+          <p className="mt-8 max-w-[52ch] text-body-lg text-muted-foreground lg:col-span-7 lg:col-start-1">
+            Your agent works in <Term>chronos</Term>: continuous, quiet, mostly not your business. You work in{" "}
+            <Term accent>kairos</Term>: the moment something needs deciding. Kairos keeps the first calm and makes the
+            second unmistakable, for people and for the agents that read your interface.
+          </p>
+        </section>
+
+        <div className="max-w-[54rem]">
+          <Session />
         </div>
 
-        <div className="mt-8 overflow-hidden rounded-xl border border-border">
-          <table className="w-full text-left text-body-sm">
-            <thead className="bg-card text-caption text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2 font-medium">Token</th>
-                <th className="px-4 py-2 font-medium">Duration</th>
-                <th className="px-4 py-2 font-medium">Easing</th>
-                <th className="px-4 py-2 font-medium">Use for</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(Object.keys(motion) as MotionName[]).map((k) => {
-                const r = resolveMotion(motion[k]);
-                return (
-                  <tr key={k} className="border-t border-border">
-                    <td className="px-4 py-2 font-mono text-caption">motion-{k}</td>
-                    <td className="px-4 py-2 font-mono text-caption">{r.duration}ms</td>
-                    <td className="px-4 py-2 font-mono text-caption">{r.isSpring ? `spring-${r.easingSource}` : r.easingSource}</td>
-                    <td className="px-4 py-2 text-muted-foreground">{motion[k].description}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </Section>
-    </main>
+        <Chapter number="01" label="Time" title="Two kinds of time, two kinds of interface.">
+          <Timeline />
+          <div className="mt-12 grid gap-10 md:grid-cols-2 md:gap-16">
+            <div>
+              <h3 className="font-mono text-overline uppercase text-ai">Chronos · the agent&apos;s time</h3>
+              <p className="mt-3 text-body text-muted-foreground">
+                Reading, planning, calling tools, streaming. Continuous and mostly uneventful. Kairos renders it in
+                monospace and steel: visible when you look, silent when you don&apos;t.
+              </p>
+              <ComponentList items={["Tool call", "Step timeline", "Streaming text", "Reasoning", "Usage meter"]} />
+            </div>
+            <div>
+              <h3 className="font-mono text-overline uppercase text-primary">Kairos · your moment</h3>
+              <p className="mt-3 text-body text-muted-foreground">
+                Approve an action, choose a plan, correct an assumption, confirm before something irreversible. Rare by
+                design, so the interface spends its only colour here.
+              </p>
+              <ComponentList items={["Approval", "Choice", "Confirmation", "Interrupt", "Undo"]} />
+            </div>
+          </div>
+        </Chapter>
+
+        <Chapter number="02" label="Readers" title="Every component is read twice.">
+          <p className="max-w-[60ch] text-body text-muted-foreground">
+            Once by a person, and once by an agent: a coding agent writing your UI, or a browser agent operating it.
+            The accessibility tree is the agent&apos;s interface, so Kairos designs it as carefully as the pixels.
+          </p>
+          <div className="mt-10 grid border border-border md:grid-cols-2">
+            <figure className="flex flex-col border-b border-border p-6 md:border-r md:border-b-0">
+              <figcaption className="font-mono text-overline uppercase text-muted-foreground">What a person sees</figcaption>
+              <div className="my-auto border border-border bg-card max-md:mt-6">
+                <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
+                    <span className="font-mono text-code">registry.search</span>
+                    <span className="truncate text-body-sm text-muted-foreground">&ldquo;approval&rdquo;</span>
+                  </span>
+                  <span className="font-mono text-caption text-muted-foreground">0.6s</span>
+                </div>
+                <div className="border-t border-border px-4 py-3 text-body-sm text-muted-foreground">
+                  4 results · <span className="text-foreground underline decoration-border underline-offset-4">Show input</span>
+                </div>
+              </div>
+            </figure>
+            <figure className="p-6">
+              <figcaption className="font-mono text-overline uppercase text-muted-foreground">What an agent reads</figcaption>
+              <pre className="mt-6 overflow-x-auto font-mono text-code text-ai">
+{`group "Tool call: registry.search"
+  status "Succeeded in 0.6 seconds"
+  button "Show input"  expanded=false
+  region "Result"
+    list  4 items
+
+data-slot="tool-call"
+data-state="succeeded"`}
+              </pre>
+            </figure>
+          </div>
+        </Chapter>
+
+        <Chapter number="03" label="Guarantees" title="Accessible by construction, not by review.">
+          <p className="max-w-[60ch] text-body text-muted-foreground">
+            The build fails if a colour pair falls below WCAG 2.2 AA in either theme. {contrast.length} pairs are
+            checked on every build, and the palette generator is tested against every brand hue, so your colours stay
+            accessible too.
+          </p>
+          <div className="mt-10 overflow-x-auto">
+            <table className="w-full min-w-[34rem] text-left">
+              <caption className="sr-only">Contrast ratios of key colour pairs, computed at build time</caption>
+              <thead>
+                <tr className="border-b border-muted-foreground font-mono text-overline uppercase text-muted-foreground">
+                  <th scope="col" className="py-2 pr-4 font-normal">Pair</th>
+                  <th scope="col" className="py-2 pr-4 font-normal">Tokens</th>
+                  <th scope="col" className="py-2 pr-4 text-right font-normal">Dark</th>
+                  <th scope="col" className="py-2 pr-4 text-right font-normal">Light</th>
+                  <th scope="col" className="py-2 text-right font-normal">Needs</th>
+                </tr>
+              </thead>
+              <tbody className="text-body-sm">
+                {shownPairs.map(([fg, bg, label]) => {
+                  const d = ratioOf(fg, bg, "dark");
+                  const l = ratioOf(fg, bg, "light");
+                  return (
+                    <tr key={`${fg}-${bg}`} className="border-b border-border">
+                      <th scope="row" className="py-3 pr-4 font-normal">{label}</th>
+                      <td className="py-3 pr-4 font-mono text-caption text-muted-foreground">
+                        {fg} / {bg}
+                      </td>
+                      <td className="py-3 pr-4 text-right font-mono text-code tabular-nums">{d.ratio.toFixed(2)}</td>
+                      <td className="py-3 pr-4 text-right font-mono text-code tabular-nums">{l.ratio.toFixed(2)}</td>
+                      <td className="py-3 text-right font-mono text-code tabular-nums text-muted-foreground">{d.required}:1</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <dl className="mt-12 grid gap-8 sm:grid-cols-3">
+            <Guarantee term="Motion has three tiers">
+              Full, reduced (follows your OS) and off, for agents, tests and screenshots. Try them at the bottom of the page.
+            </Guarantee>
+            <Guarantee term="Focus is always drawn">
+              A 2px outline with an offset gap. Never a glow that disappears in high-contrast mode.
+            </Guarantee>
+            <Guarantee term="Nothing loops forever">
+              Ambient motion is opt-in and pausable. Loading motion stops when the work does.
+            </Guarantee>
+          </dl>
+        </Chapter>
+
+        <Chapter number="04" label="Contents" title="What is in the box, honestly.">
+          <ol className="max-w-[54rem] font-mono text-code">
+            <IndexRow name="Foundations" detail="colour · type · motion · space · layers" status="ready" />
+            <IndexRow name="Tokens as data" detail="DTCG 2025.10 JSON with Figma metadata" status="ready" />
+            <IndexRow name="Agent patterns" detail="approval · tool call · plan · diff · citation" status="in design" />
+            <IndexRow name="Components" detail="the shadcn-compatible core, rebuilt in Kairos" status="in progress" />
+            <IndexRow name="For agents" detail="manifest · llms.txt · MCP server · lint rules" status="planned" />
+          </ol>
+        </Chapter>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }
 
-function Section({ title, caption, children }: { title: string; caption: string; children: ReactNode }) {
+function SiteHeader() {
   return (
-    <section className="border-t border-border py-12">
-      <h2 className="text-heading-2">{title}</h2>
-      <p className="mt-1 mb-6 text-body text-muted-foreground">{caption}</p>
-      {children}
+    <header className="flex items-center justify-between border-b border-border py-4">
+      <a href="/" className="rounded-xs" aria-label="Kairos, home">
+        <Logo />
+      </a>
+      <nav aria-label="Primary">
+        <ul className="flex items-center gap-6 text-body-sm text-muted-foreground">
+          <li>
+            <a className="rounded-xs transition-colors motion-hover hover:text-foreground" href={`${REPO}/blob/main/docs/VISION.md`}>
+              Vision
+            </a>
+          </li>
+          <li>
+            <a className="rounded-xs transition-colors motion-hover hover:text-foreground" href={REPO}>
+              GitHub
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </header>
+  );
+}
+
+function SiteFooter() {
+  return (
+    <footer className="mt-32 border-t border-border py-10">
+      <div className="grid gap-12 md:grid-cols-[1fr_auto] md:items-start">
+        <div>
+          <p className="font-serif text-statement">
+            <span className="italic">kairós</span> <span className="text-muted-foreground">(καιρός)</span>
+          </p>
+          <p className="mt-2 max-w-[44ch] text-body-sm text-muted-foreground">
+            Ancient Greek for the right, critical moment, as opposed to chronos, the time that merely passes.
+          </p>
+          <p className="mt-6 font-mono text-overline uppercase text-muted-foreground">
+            Pre-release · v0.1 in progress ·{" "}
+            <a className="underline underline-offset-4 hover:text-foreground" href={REPO}>
+              Source on GitHub
+            </a>
+          </p>
+        </div>
+        <DisplaySettings />
+      </div>
+    </footer>
+  );
+}
+
+function Chapter({ number, label, title, children }: { number: string; label: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={`ch-${number}`} className="mt-32 grid gap-x-8 lg:grid-cols-12">
+      <p className="font-mono text-overline uppercase text-muted-foreground lg:col-span-2 lg:pt-3">
+        {number} / {label}
+      </p>
+      <div className="mt-3 lg:col-span-10 lg:mt-0">
+        <h2 id={`ch-${number}`} className="max-w-[24ch] text-heading-1 text-balance">
+          {title}
+        </h2>
+        <div className="mt-6">{children}</div>
+      </div>
     </section>
   );
 }
 
-function Demo({ name, children }: { name: string; children: ReactNode }) {
+function Term({ children, accent }: { children: ReactNode; accent?: boolean }) {
+  return <em className={`font-serif text-[1.08em] ${accent ? "text-primary" : "text-ai"}`}>{children}</em>;
+}
+
+function ComponentList({ items }: { items: string[] }) {
   return (
-    <div className="flex min-h-36 flex-col justify-between gap-4 rounded-xl border border-border bg-card p-5">
-      <span className="text-overline uppercase text-muted-foreground">{name}</span>
-      {children}
+    <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-caption text-muted-foreground">
+      {items.map((i) => (
+        <li key={i}>{i}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Guarantee({ term, children }: { term: string; children: ReactNode }) {
+  return (
+    <div className="border-t border-muted-foreground pt-3">
+      <dt className="text-label">{term}</dt>
+      <dd className="mt-1.5 text-body-sm text-muted-foreground">{children}</dd>
     </div>
+  );
+}
+
+function IndexRow({ name, detail, status }: { name: string; detail: string; status: "ready" | "in progress" | "in design" | "planned" }) {
+  return (
+    <li className="grid grid-cols-[1fr_auto] items-baseline gap-4 border-b border-border py-3 sm:grid-cols-[12rem_1fr_auto]">
+      <span className="font-sans text-body text-foreground">{name}</span>
+      <span className="hidden truncate text-muted-foreground sm:block">{detail}</span>
+      <span className={status === "ready" ? "text-success" : "text-muted-foreground"}>{status}</span>
+    </li>
+  );
+}
+
+/** Chronos as a ruler of ticks; kairos as three moments that interrupt it. */
+function Timeline() {
+  const moments = [
+    { at: 21, label: "approve a deploy" },
+    { at: 57, label: "choose between two plans" },
+    { at: 86, label: "confirm a deletion" },
+  ];
+  return (
+    <figure className="mt-14 sm:mt-10">
+      <div className="timeline-ruler relative h-10" aria-hidden>
+        {moments.map((m, i) => (
+          <span key={m.at} className="absolute bottom-0 h-10 w-0.5 bg-primary" style={{ left: `${m.at}%` }}>
+            <span className="absolute -top-5 left-1.5 font-mono text-caption text-primary sm:hidden">{i + 1}</span>
+          </span>
+        ))}
+        <span className="timeline-playhead absolute bottom-0 h-6 w-px bg-foreground" />
+      </div>
+      <figcaption className="relative mt-3 font-mono text-caption text-muted-foreground sm:h-6">
+        <span className="sr-only">Continuous agent work, interrupted by three human decisions: </span>
+        <ul className="flex flex-col gap-1 sm:block">
+          {moments.map((m, i) => (
+            <li key={m.at} className="text-foreground sm:absolute sm:-translate-x-1/2 sm:whitespace-nowrap" style={{ left: `${m.at}%` }}>
+              <span className="mr-2 text-primary sm:hidden">{i + 1}</span>
+              {m.label}
+            </li>
+          ))}
+        </ul>
+      </figcaption>
+    </figure>
   );
 }
