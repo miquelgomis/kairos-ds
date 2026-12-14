@@ -107,7 +107,7 @@ for (const lib of libItems) {
     name: lib.name,
     type: "registry:lib",
     dependencies: [...new Set([...lib.dependencies, ...found.npm])].sort(),
-    registryDependencies: [...new Set([...("registryDependencies" in lib ? lib.registryDependencies : []), ...found.registry])].sort(),
+    registryDependencies: [...new Set([...(("registryDependencies" in lib ? lib.registryDependencies : undefined) ?? []), ...found.registry])].sort(),
     files: [{ path: lib.file, type: "registry:lib", target: lib.target, content }],
   };
   registryItems.push(item);
