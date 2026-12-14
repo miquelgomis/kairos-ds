@@ -1097,7 +1097,7 @@ export function SidebarDemo() {
             Toggle <KbdGroup><Kbd>⌘</Kbd><Kbd>B</Kbd></KbdGroup>
           </span>
         </header>
-        <div className="grid content-start gap-2 overflow-auto p-4">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2 overflow-auto p-4">
           {[
             ["Support triage", "Labelled 34 tickets", "2 min ago", "success"],
             ["Release notes", "Waiting for you: publish to the blog?", "6 min ago", "moment"],

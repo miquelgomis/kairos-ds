@@ -61,8 +61,9 @@ export const inputGroupAddonVariants = cva(
   {
     variants: {
       align: {
-        "inline-start": "order-first ps-3 has-[>button]:ps-1.5",
-        "inline-end": "order-last pe-3 has-[>button]:pe-1.5",
+        // an icon right next to the text gets breathing room; text prefixes (https://) stay flush
+        "inline-start": "order-first ps-3 has-[>button]:ps-1.5 [&>svg:last-child]:me-1 [&>[data-icon]:last-child]:me-1",
+        "inline-end": "order-last pe-3 has-[>button]:pe-1.5 [&>svg:first-child]:ms-1 [&>[data-icon]:first-child]:ms-1",
         "block-start": "order-first w-full justify-start px-3 pt-2.5 [.border-b]:pb-2.5",
         "block-end": "order-last w-full justify-start px-3 pb-2.5 [.border-t]:pt-2.5",
       },

@@ -106,7 +106,7 @@ export function StepperItem({ step, status: statusProp, disabled = false, classN
         className={cn(
           "group/step relative",
           orientation === "horizontal"
-            ? "flex flex-1 items-start gap-2 last:flex-none"
+            ? "flex min-w-0 flex-1 items-start gap-2"
             : "grid grid-cols-[2rem_1fr] gap-x-3 pb-6 last:pb-0",
           className,
         )}

@@ -75,7 +75,7 @@ export function FormSection({ className, legend, description, children, ...props
     >
       {legend && <legend data-slot="form-section-legend" className="mb-1 font-display text-heading-4 text-balance">{legend}</legend>}
       {description && (
-        <p id={`${id}-description`} data-slot="form-section-description" className="-mt-3 text-body-sm text-muted-foreground">
+        <p id={`${id}-description`} data-slot="form-section-description" className="text-body-sm text-pretty text-muted-foreground">
           {description}
         </p>
       )}

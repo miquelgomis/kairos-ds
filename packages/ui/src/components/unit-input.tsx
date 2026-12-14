@@ -68,7 +68,7 @@ export function UnitInput({
           <SelectTrigger
             aria-label={unitLabel}
             data-slot="unit-input-unit"
-            className={cn("w-auto min-w-16 rounded-s-none border-s-0 text-label", size === "sm" ? "h-8" : size === "lg" ? "h-11" : "h-9")}
+            className={cn("w-auto min-w-16 rounded-s-none border-s-0 text-label read-only:bg-card read-only:shadow-xs", size === "sm" ? "h-8" : size === "lg" ? "h-11" : "h-9")}
           >
             <SelectValue />
           </SelectTrigger>

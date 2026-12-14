@@ -15,7 +15,7 @@ export function Pagination({ className, "aria-label": label = "Pagination", ...p
 }
 
 export function PaginationContent({ className, ...props }: React.ComponentProps<"ul">) {
-  return <ul data-slot="pagination-content" className={cn("flex flex-row flex-wrap items-center justify-center gap-1", className)} {...props} />;
+  return <ul data-slot="pagination-content" className={cn("flex flex-row flex-wrap items-center justify-center gap-0.5 sm:gap-1", className)} {...props} />;
 }
 
 export function PaginationItem(props: React.ComponentProps<"li">) {
@@ -42,7 +42,7 @@ export function PaginationLink({ className, isActive, size = "icon", asChild = f
         "aria-disabled:pointer-events-none aria-disabled:opacity-50",
         // the current page: the pink selected pill
         "data-active:bg-highlight data-active:text-highlight-foreground data-active:hover:bg-highlight",
-        size === "icon" ? "min-w-9 px-2" : "px-3.5",
+        size === "icon" ? "min-w-9 px-2 max-sm:h-8 max-sm:min-w-8 max-sm:px-1.5" : "px-3.5 max-sm:h-8",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         "[&_[data-icon]]:pointer-events-none [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4",
         className,
@@ -58,7 +58,7 @@ export function PaginationPrevious({ className, children = "Previous", ...props 
       data-slot="pagination-previous"
       aria-label="Go to previous page"
       size="default"
-      className={cn("ps-2.5 max-sm:px-0 max-sm:min-w-9", className)}
+      className={cn("ps-2.5 max-sm:min-w-8 max-sm:px-0", className)}
       {...props}
     >
       <ChevronLeftIcon aria-hidden className="rtl:rotate-180" />
@@ -73,7 +73,7 @@ export function PaginationNext({ className, children = "Next", ...props }: Pagin
       data-slot="pagination-next"
       aria-label="Go to next page"
       size="default"
-      className={cn("pe-2.5 max-sm:px-0 max-sm:min-w-9", className)}
+      className={cn("pe-2.5 max-sm:min-w-8 max-sm:px-0", className)}
       {...props}
     >
       <span className="hidden sm:block">{children}</span>
@@ -87,7 +87,7 @@ export function PaginationEllipsis({ className, ...props }: React.ComponentProps
     <span
       data-slot="pagination-ellipsis"
       aria-hidden="true"
-      className={cn("flex size-9 items-center justify-center text-muted-foreground", className)}
+      className={cn("flex size-9 items-center justify-center text-muted-foreground max-sm:size-8", className)}
       {...props}
     >
       <MoreHorizontalIcon className="size-4" />

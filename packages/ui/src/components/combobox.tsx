@@ -176,8 +176,8 @@ export function Combobox(props: ComboboxProps) {
         }}
         className={cn(
           multiple
-            ? "flex min-w-16 flex-1 items-center justify-between gap-2 self-stretch rounded-md px-1.5 text-start outline-none"
-            : cn(controlClasses, sizes[size], "flex items-center justify-between gap-2 px-3 text-start data-[state=open]:border-foreground", className),
+            ? cn("flex flex-1 items-center justify-between gap-2 self-stretch rounded-md px-1.5 text-start outline-none", selectedOptions.length ? "min-w-8" : "min-w-16")
+            : cn(controlClasses, sizes[size], "flex items-center justify-between gap-2 px-3 text-start data-[state=open]:border-foreground read-only:bg-card read-only:shadow-xs", className),
           "data-placeholder:text-muted-foreground",
           iconHost,
         )}

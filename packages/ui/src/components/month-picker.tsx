@@ -269,7 +269,7 @@ export function MonthPicker({
           data-placeholder={!current || undefined}
           aria-haspopup="dialog"
           disabled={disabled}
-          className={cn(controlClasses, "flex h-9 items-center gap-2 px-3 text-start data-placeholder:text-muted-foreground data-[state=open]:border-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]:not([class*='size-'])]:size-4", className)}
+          className={cn(controlClasses, "flex h-9 items-center gap-2 px-3 text-start read-only:bg-card read-only:shadow-xs data-placeholder:text-muted-foreground data-[state=open]:border-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]:not([class*='size-'])]:size-4", className)}
           {...props}
           {...field}
         >

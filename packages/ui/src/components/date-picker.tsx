@@ -77,7 +77,7 @@ export function DatePickerTrigger({
       data-placeholder={empty || undefined}
       className={cn(
         controlClasses,
-        "flex h-9 items-center gap-2 px-3 text-start whitespace-nowrap",
+        "flex h-9 items-center gap-2 px-3 text-start whitespace-nowrap read-only:bg-card read-only:shadow-xs",
         "data-placeholder:text-muted-foreground",
         iconHost,
         className,

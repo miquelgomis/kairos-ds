@@ -49,7 +49,7 @@ export function ToggleGroupItem({ className, variant, size, ...props }: React.Co
         // Segmented (default): the pressed item lifts out of the track as a card pill with a printed shadow.
         ctx.attached && v === "default" && "hover:bg-card/50 data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm data-[state=on]:hover:bg-card",
         // Attached outline: shared borders, pill ends only.
-        ctx.attached && v === "outline" && "rounded-none border-s-0 first:rounded-s-full first:border-s last:rounded-e-full",
+        ctx.attached && v === "outline" && "rounded-none border-s-0 first:rounded-s-full first:border-s last:rounded-e-full data-[state=on]:border-input",
         className,
       )}
       {...props}
