@@ -57,3 +57,4 @@ export * from "./areas/editor.ts";
 export * from "./areas/celebration.ts";
 export * from "./areas/directory.ts";
 export * from "./areas/emoji.ts";
+export * from "./areas/geo-trust.ts";

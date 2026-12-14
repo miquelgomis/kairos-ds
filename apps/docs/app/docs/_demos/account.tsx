@@ -89,6 +89,7 @@ import {
   type NotificationGroup,
   type RoleOption,
 } from "@kairos-ds/ui";
+import { VerificationLevelExamples } from "./geo-trust";
 import { photo } from "./media";
 
 const icon = { strokeWidth: 1.75 } as const;
@@ -779,6 +780,9 @@ function VerificationBadgeDemo() {
       <VerificationBadge kind="business" details="Company registration B-12345678 checked against the Spanish registry." />
       <VerificationBadge kind="custom" label="Superhost" icon={<Sparkles {...icon} />} size="sm" />
       <VerificationBadge kind="identity" status="unverified" />
+      <div className="mt-6 basis-full">
+        <VerificationLevelExamples />
+      </div>
     </div>
   );
 }

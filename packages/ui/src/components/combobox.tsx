@@ -67,6 +67,9 @@ export type ComboboxProps = ComboboxSingleProps | ComboboxMultipleProps;
 const iconHost =
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:pointer-events-none [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4";
 
+/** cmdk writes data-disabled="false" on enabled items, so drop menuItem's presence-based disabled styles; data-[disabled=true] below handles it. */
+const itemBase = menuItem.replace(/data-disabled:\S+/g, "");
+
 const sizes = { sm: "min-h-8 text-body-sm", md: "min-h-9 text-body-sm", lg: "min-h-11 text-body" } as const;
 
 /**
@@ -315,7 +318,7 @@ export function Combobox(props: ComboboxProps) {
                       data-state={checked ? "checked" : "unchecked"}
                       aria-checked={checked}
                       className={cn(
-                        menuItem,
+                        itemBase,
                         iconHost,
                         "pe-8 data-[state=checked]:font-semibold data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground",
                         "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50",

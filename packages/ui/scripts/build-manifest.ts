@@ -38,6 +38,8 @@ const libItems = [
   { name: "review-jsonld", file: "lib/review-jsonld.ts", target: "lib/kairos/review-jsonld.ts", dependencies: [] },
   { name: "emoji-data", file: "lib/emoji-data.ts", target: "lib/kairos/emoji-data.ts", dependencies: [] },
   { name: "emoji-core", file: "lib/emoji.ts", target: "lib/kairos/emoji.ts", dependencies: [], registryDependencies: ["emoji-data"] },
+  { name: "countries", file: "lib/countries.ts", target: "lib/kairos/countries.ts", dependencies: [] },
+  { name: "flags", file: "lib/flags.ts", target: "lib/kairos/flags.ts", dependencies: [] },
 ];
 
 const libByFile = new Map(libItems.map((l) => [l.file.replace(/^lib\//, "").replace(/\.tsx?$/, ""), l.name]));
