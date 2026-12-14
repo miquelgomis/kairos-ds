@@ -2,7 +2,11 @@
 
 # @kairos-ds/ui
 
-The components of [Kairos](https://kairos.miquelgomis.es): 19 shadcn-compatible core components on Radix, and 11 components for agent activity and human decisions (Approval, ToolCall, StepList, Thinking, StreamingText, Message, PromptInput, DiffView, Citation, UsageMeter, Elapsed).
+The components of [Kairos](https://kairos.miquelgomis.es), more than 380 of them:
+
+- **Core:** shadcn-compatible actions, inputs, forms, overlays, navigation, data display, charts, feedback, media, layout and typography, built on Radix.
+- **Agent:** conversation, execution and trust components for agent activity and human decisions (Approval, ToolCall, StepList, Thinking, StreamingText, PromptInput, DiffView, Citation and more).
+- **Kits:** account and auth, commerce, booking, reviews, marketing, status pages and a rich-text editor.
 
 ```sh
 npm i @kairos-ds/ui

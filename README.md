@@ -27,7 +27,7 @@ Or as a package: `npm i @kairos-ds/ui`, then in your global CSS:
 | Package | What it is |
 | --- | --- |
 | [`@kairos-ds/tokens`](packages/tokens) | OKLCH palettes with a build-time contrast gate, springs compiled to CSS, the Tailwind v4 theme and DTCG JSON. |
-| [`@kairos-ds/ui`](packages/ui) | 11 agent components and 19 core components on Radix, each with a machine-readable meta file. |
+| [`@kairos-ds/ui`](packages/ui) | More than 380 components: core components on Radix, agent activity and human decisions, and kits for accounts, commerce, booking, reviews, marketing, status pages and the editor. Each has a machine-readable meta file. |
 | [`kairos-ds`](packages/cli) | The CLI: copies components and their helpers into your app, with imports rewritten to your aliases. |
 | [`docs`](apps/docs) | The documentation site, generated from the component manifest. |
 
