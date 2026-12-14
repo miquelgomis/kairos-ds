@@ -42,6 +42,7 @@ const libItems = [
   { name: "email-check", file: "lib/email-check.ts", target: "lib/kairos/email-check.ts", dependencies: [] },
   { name: "emoji-data", file: "lib/emoji-data.ts", target: "lib/kairos/emoji-data.ts", dependencies: [] },
   { name: "emoji-core", file: "lib/emoji.ts", target: "lib/kairos/emoji.ts", dependencies: [], registryDependencies: ["emoji-data"] },
+  { name: "csv", file: "lib/csv.ts", target: "lib/kairos/csv.ts", dependencies: [] },
 ];
 
 const libByFile = new Map(libItems.map((l) => [l.file.replace(/^lib\//, "").replace(/\.tsx?$/, ""), l.name]));

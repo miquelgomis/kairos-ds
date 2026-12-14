@@ -4,7 +4,7 @@
  * app/docs/_demos/blocks.tsx (client), keyed by the same slugs.
  */
 
-export const blockCategories = ["Account", "Booking", "Directory", "Search", "Editor", "Status", "Email"] as const;
+export const blockCategories = ["Account", "Booking", "Directory", "Search", "Forms", "Back office", "Editor", "Status", "Email"] as const;
 export type BlockCategory = (typeof blockCategories)[number];
 
 export interface BlockInfo {
@@ -157,6 +157,24 @@ export const blocks: BlockInfo[] = [
     category: "Search",
     uses: ["search-autocomplete", "sort-select", "highlight", "pagination", "empty-state", "tag", "badge", "button"],
     source: { file: demo("search"), fn: "SearchResultsBlockDemo" },
+    kind: "page",
+  },
+  {
+    slug: "multi-step-errors",
+    title: "Multi-step form with an error summary",
+    summary: "A stepped form whose error summary links each problem to its field, opening the right step first.",
+    category: "Forms",
+    uses: ["form", "stepper", "field", "input"],
+    source: { file: demo("forms-admin"), fn: "MultiStepErrorsBlock" },
+    kind: "page",
+  },
+  {
+    slug: "activity-feed",
+    title: "Activity feed",
+    summary: "Who did what, grouped by day, with repeated events folded and a show-more at the end.",
+    category: "Back office",
+    uses: ["timeline", "relative-time", "badge"],
+    source: { file: demo("forms-admin"), fn: "ActivityFeedBlock" },
     kind: "page",
   },
   {

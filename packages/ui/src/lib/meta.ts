@@ -29,7 +29,8 @@ export type ComponentGroup =
   | "Account"
   | "Status"
   | "Email"
-  | "Directory";
+  | "Directory"
+  | "Back office";
 
 export interface PropMeta {
   name: string;

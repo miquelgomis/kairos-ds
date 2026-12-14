@@ -55,7 +55,8 @@ export const avatarVariants = cva(
  * Monogram tones for brand fallbacks. Neutral pine surfaces only: pink is the
  * person's action, green is the agent and yellow belongs to drawings.
  */
-const monogramTones = ["bg-ink text-ink-foreground", "bg-foreground text-background", "bg-raised text-foreground", "bg-secondary text-secondary-foreground"] as const;
+/** Tones that read on background, card and raised surfaces in both themes (ink and raised vanish on a dark card). */
+const monogramTones = ["bg-foreground text-background", "bg-secondary text-secondary-foreground", "bg-foreground/15 text-foreground"] as const;
 
 /** Stable 32-bit FNV-1a hash: the same seed gets the same tone on server and client. */
 export function hashSeed(seed: string): number {

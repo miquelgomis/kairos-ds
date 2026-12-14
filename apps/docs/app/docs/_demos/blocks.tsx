@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { blocks as account } from "./account";
 import { blocks as booking } from "./booking";
 import { blocks as directory } from "./directory";
+import { blocks as formsAdmin } from "./forms-admin";
 import { blocks as editor } from "./editor";
 import { emailTemplates } from "./email-templates";
 import { blocks as search } from "./search";
@@ -16,7 +17,7 @@ import { blocks as status } from "./status";
  * slugs in their demo maps); the public slug drops it.
  */
 export const pageBlocks: Record<string, ComponentType> = Object.fromEntries(
-  Object.entries({ ...account, ...booking, ...directory, ...search, ...editor, ...status }).map(([k, v]) => [k.replace(/^block-/, ""), v.Demo]),
+  Object.entries({ ...account, ...booking, ...directory, ...search, ...formsAdmin, ...editor, ...status }).map(([k, v]) => [k.replace(/^block-/, ""), v.Demo]),
 );
 
 /** Email blocks are `email-<template key>`. */

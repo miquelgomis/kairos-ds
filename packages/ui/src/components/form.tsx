@@ -45,6 +45,8 @@ export function Form({ className, onSubmit, focusFirstInvalid = true, noValidate
         if (!focusFirstInvalid) return;
         // Let React commit the error state before reading it.
         requestAnimationFrame(() => {
+          // A FormErrorSummary with autoFocus takes focus itself and is read as an alert.
+          if (form.querySelector("[data-slot=form-error-summary][data-autofocus]")) return;
           const invalid = form.querySelectorAll<HTMLElement>("[aria-invalid=true]");
           const first = invalid[0];
           if (!first) return;
@@ -96,50 +98,124 @@ export function FormActions({ className, ...props }: React.ComponentProps<"div">
 }
 
 export interface FormErrorSummaryItem {
-  /** The control's `name` (or id). Clicking the message focuses it. */
+  /** The control's `name` (or id). Clicking the message focuses it. Names like `items[0].email` work. */
   target?: string;
   message: string;
+  /** Where the field lives in a multi-step form (a step number or id), passed to onNavigate. */
+  step?: string | number;
 }
 
 export interface FormErrorSummaryProps extends Omit<React.ComponentProps<"div">, "title"> {
   errors: readonly FormErrorSummaryItem[];
   title?: React.ReactNode;
+  /**
+   * Move focus to the summary whenever a new errors list arrives (each
+   * submit), as GOV.UK does. Form then leaves focus alone. Default false.
+   */
+  autoFocus?: boolean;
+  /**
+   * Called before a link focuses its field: open the step, tab or section
+   * that holds it. Focus follows once the field is in the page (a few frames
+   * are allowed for it to render). Return false to handle focus yourself.
+   */
+  onNavigate?: (error: FormErrorSummaryItem) => void | boolean | Promise<void | boolean>;
+  /** Heading level of the title. Default 2. */
+  headingLevel?: 2 | 3 | 4;
+}
+
+function findControl(root: ParentNode, target: string): HTMLElement | null {
+  const escaped = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(target) : target.replace(/["\\]/g, "\\$&");
+  return (
+    root.querySelector<HTMLElement>(`[name="${escaped}"]:not([type=hidden])`) ??
+    document.getElementById(target)
+  );
+}
+
+/** Focus a control once it exists (a step may still be rendering), for up to ~10 frames. */
+function focusWhenReady(root: ParentNode, target: string, tries = 10) {
+  const el = findControl(root, target);
+  if (el) {
+    el.focus();
+    el.scrollIntoView?.({ block: "center" });
+    return;
+  }
+  if (tries > 0) requestAnimationFrame(() => focusWhenReady(root, target, tries - 1));
 }
 
 /**
  * Every error in one place, each a link to its field. Renders nothing while
- * there are no errors. Use for long forms and server-side errors.
+ * there are no errors. Use for long forms, multi-step forms and server-side
+ * errors. With autoFocus it takes focus on each submit so the list is read first.
  */
-export function FormErrorSummary({ className, errors, title, ...props }: FormErrorSummaryProps) {
-  if (errors.length === 0) return null;
-  const focusTarget = (event: React.MouseEvent<HTMLAnchorElement>, target: string) => {
-    const root = event.currentTarget.closest("form") ?? document;
-    const el =
-      root.querySelector<HTMLElement>(`[name="${target}"]:not([type=hidden])`) ??
-      document.getElementById(target);
+export function FormErrorSummary({
+  className,
+  errors,
+  title,
+  autoFocus = false,
+  onNavigate,
+  headingLevel = 2,
+  id,
+  ...props
+}: FormErrorSummaryProps) {
+  const autoId = React.useId();
+  const rootId = id ?? `${autoId}-summary`;
+  const titleId = `${rootId}-title`;
+  const ref = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!autoFocus || errors.length === 0) return;
+    const el = ref.current;
     if (!el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView?.({ block: "start" });
+  }, [autoFocus, errors]);
+
+  if (errors.length === 0) return null;
+  const Heading = `h${headingLevel}` as const;
+
+  const go = async (event: React.MouseEvent<HTMLAnchorElement>, error: FormErrorSummaryItem) => {
+    const target = error.target!;
+    const root: ParentNode = event.currentTarget.closest("form") ?? document;
     event.preventDefault();
+    if (onNavigate) {
+      const result = await onNavigate(error);
+      if (result === false) return;
+      requestAnimationFrame(() => focusWhenReady(root, target));
+      return;
+    }
+    const el = findControl(root, target);
+    if (!el) {
+      // Nothing to focus: let the browser follow the #hash.
+      window.location.hash = target;
+      return;
+    }
     el.focus();
-    el.scrollIntoView({ block: "center" });
+    el.scrollIntoView?.({ block: "center" });
   };
+
   return (
     <div
+      ref={ref}
+      id={rootId}
       data-slot="form-error-summary"
+      data-autofocus={autoFocus || undefined}
       role="alert"
-      className={cn("grid gap-2 rounded-2xl border border-destructive bg-destructive/10 p-4 animate-snap-in", className)}
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      className={cn("grid gap-2 rounded-2xl border border-destructive bg-destructive/10 p-4 animate-snap-in focus-ring", className)}
       {...props}
     >
-      <p className="flex items-center gap-2 text-label text-foreground">
+      <Heading id={titleId} data-slot="form-error-summary-title" className="flex items-center gap-2 text-label text-foreground">
         <OctagonAlertIcon aria-hidden className="size-4 shrink-0 text-destructive" />
         {title ?? `${errors.length} ${errors.length === 1 ? "problem" : "problems"} to fix`}
-      </p>
-      <ul className="grid gap-1 ps-6 text-body-sm">
+      </Heading>
+      <ul data-slot="form-error-summary-list" className="grid gap-1 ps-6 text-body-sm">
         {errors.map((error, i) => (
-          <li key={`${error.target ?? ""}-${i}`}>
+          <li key={`${error.target ?? ""}-${i}`} data-slot="form-error-summary-item">
             {error.target ? (
               <a
                 href={`#${error.target}`}
-                onClick={(event) => focusTarget(event, error.target!)}
+                onClick={(event) => void go(event, error)}
                 className="rounded-xs text-foreground underline decoration-destructive/60 decoration-2 underline-offset-4 transition-[text-decoration-color] motion-hover hover:decoration-destructive focus-ring"
               >
                 {error.message}

@@ -7,13 +7,15 @@ import { PageHeader } from "../_components/prose";
 
 export const metadata: Metadata = metadataFor("/docs/blocks");
 
-const anchor = (category: string) => category.toLowerCase();
+const anchor = (category: string) => category.toLowerCase().replace(/\s+/g, "-");
 
 const intro: Record<(typeof blockCategories)[number], string> = {
   Account: "Getting in and managing an account.",
   Booking: "Stays and orders, from search to the day it arrives.",
   Directory: "Listings people browse, compare and vote on.",
   Search: "Results for a query, and the page when there are none.",
+  Forms: "Long forms that tell people exactly what to fix.",
+  "Back office": "Screens for the people who run the product.",
   Editor: "Writing and publishing a post.",
   Status: "Telling users what is down, and the screen where you say so.",
   Email: "Transactional and marketing emails from email-kit, rendered to table HTML built for Gmail, Outlook and Apple Mail.",
