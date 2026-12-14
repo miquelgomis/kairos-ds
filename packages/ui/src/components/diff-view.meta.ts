@@ -1,0 +1,27 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "DiffView",
+  slug: "diff-view",
+  kind: "agent",
+  summary: "A unified diff of what an agent changed, legible without colour.",
+  use: ["Evidence inside an Approval", "Reviewing an agent's edits"],
+  avoid: ["Whole-file display: use a code block"],
+  parts: [{ name: "DiffView", slot: "diff-view", description: "A <figure> with an optional file caption and a <pre> of lines." }],
+  variants: [],
+  props: [
+    { name: "lines", type: "DiffLine[]", description: "Lines; build them with parseUnifiedDiff()." },
+    { name: "file", type: "string", description: "Path shown in the caption with +/− counts." },
+  ],
+  states: ["data-type=add|remove|context (on lines)"],
+  tokens: ["card", "border", "success", "destructive", "muted-foreground", "font-mono", "text-code"],
+  motion: [],
+  accessibility: {
+    role: "figure",
+    keyboard: [],
+    notes: ["Lines are <ins> and <del> with an sr-only \"Added:\"/\"Removed:\" prefix; line numbers are hidden from assistive tech."],
+  },
+  registryDependencies: ["utils"],
+  dependencies: [],
+  example: `<DiffView file="src/auth.ts" lines={parseUnifiedDiff(patch)} />`,
+});

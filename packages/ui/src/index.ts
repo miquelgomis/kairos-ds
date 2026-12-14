@@ -21,3 +21,18 @@ export * from "./components/switch.tsx";
 export * from "./components/tabs.tsx";
 export * from "./components/toast.tsx";
 export * from "./components/tooltip.tsx";
+
+export { announce } from "./lib/announce.ts";
+export { StatusGlyph, statusLabel, type ActivityStatus } from "./lib/status.tsx";
+export { formatDuration, formatTimecode, describeDuration } from "./lib/time.ts";
+export * from "./components/approval.tsx";
+export * from "./components/citation.tsx";
+export * from "./components/diff-view.tsx";
+export * from "./components/elapsed.tsx";
+export * from "./components/message.tsx";
+export * from "./components/prompt-input.tsx";
+export * from "./components/step-list.tsx";
+export * from "./components/streaming-text.tsx";
+export * from "./components/thinking.tsx";
+export * from "./components/tool-call.tsx";
+export * from "./components/usage-meter.tsx";

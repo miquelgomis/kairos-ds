@@ -1,0 +1,93 @@
+import * as React from "react";
+import { cn } from "../lib/cn.ts";
+
+export interface DiffLine {
+  type: "add" | "remove" | "context";
+  content: string;
+  /** Line number in the old file (remove, context). */
+  oldNumber?: number;
+  /** Line number in the new file (add, context). */
+  newNumber?: number;
+}
+
+/** Parse a unified diff hunk ("+", "-", " " prefixes) into lines with numbers. */
+export function parseUnifiedDiff(diff: string, start: { old?: number; new?: number } = {}): DiffLine[] {
+  let oldN = start.old ?? 1;
+  let newN = start.new ?? 1;
+  const lines: DiffLine[] = [];
+  for (const raw of diff.replace(/\n$/, "").split("\n")) {
+    const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(raw);
+    if (header) {
+      oldN = Number(header[1]);
+      newN = Number(header[2]);
+      continue;
+    }
+    if (raw.startsWith("+")) lines.push({ type: "add", content: raw.slice(1), newNumber: newN++ });
+    else if (raw.startsWith("-")) lines.push({ type: "remove", content: raw.slice(1), oldNumber: oldN++ });
+    else lines.push({ type: "context", content: raw.startsWith(" ") ? raw.slice(1) : raw, oldNumber: oldN++, newNumber: newN++ });
+  }
+  return lines;
+}
+
+export interface DiffViewProps extends Omit<React.ComponentProps<"figure">, "children"> {
+  /** File path shown in the caption. */
+  file?: string;
+  lines: DiffLine[];
+}
+
+/**
+ * A unified diff. Additions and removals are marked by <ins>/<del>, a sign
+ * column and colour, so the change survives without colour.
+ */
+export function DiffView({ file, lines, className, ...props }: DiffViewProps) {
+  const added = lines.filter((l) => l.type === "add").length;
+  const removed = lines.filter((l) => l.type === "remove").length;
+  return (
+    <figure data-slot="diff-view" className={cn("overflow-hidden rounded-md border border-border bg-card", className)} {...props}>
+      {file ? (
+        <figcaption className="flex items-center gap-3 border-b border-border px-3 py-2 font-mono text-overline text-muted-foreground">
+          <span className="min-w-0 truncate text-foreground">{file}</span>
+          <span className="ml-auto shrink-0 tabular-nums">
+            <span className="text-success">+{added}</span> <span className="text-destructive">−{removed}</span>
+            <span className="sr-only">
+              {added} {added === 1 ? "line" : "lines"} added, {removed} removed
+            </span>
+          </span>
+        </figcaption>
+      ) : null}
+      <pre className="overflow-x-auto py-1 font-mono text-code">
+        {lines.map((line, i) => {
+          const Tag = line.type === "add" ? "ins" : line.type === "remove" ? "del" : "span";
+          return (
+            <Tag
+              key={i}
+              data-type={line.type}
+              className={cn(
+                "grid grid-cols-[2.5rem_2.5rem_1.25rem_1fr] no-underline",
+                line.type === "add" && "bg-success/10",
+                line.type === "remove" && "bg-destructive/10",
+              )}
+            >
+              <span aria-hidden="true" className="pr-2 text-right text-muted-foreground/70 select-none tabular-nums">{line.oldNumber ?? ""}</span>
+              <span aria-hidden="true" className="pr-2 text-right text-muted-foreground/70 select-none tabular-nums">{line.newNumber ?? ""}</span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "select-none text-center",
+                  line.type === "add" && "text-success",
+                  line.type === "remove" && "text-destructive",
+                )}
+              >
+                {line.type === "add" ? "+" : line.type === "remove" ? "−" : " "}
+              </span>
+              <span className="pr-4 whitespace-pre">
+                {line.type !== "context" ? <span className="sr-only">{line.type === "add" ? "Added: " : "Removed: "}</span> : null}
+                {line.content || " "}
+              </span>
+            </Tag>
+          );
+        })}
+      </pre>
+    </figure>
+  );
+}

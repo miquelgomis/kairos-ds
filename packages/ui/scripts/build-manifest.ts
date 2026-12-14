@@ -25,9 +25,12 @@ for (const file of metaFiles) {
 /** Library files every component may depend on, exposed as registry items. */
 const libItems = [
   { name: "utils", file: "lib/cn.ts", target: "lib/utils.ts", dependencies: ["clsx", "tailwind-merge"] },
-  { name: "slot", file: "lib/slot.tsx", target: "lib/slot.tsx", dependencies: ["radix-ui"] },
-  { name: "icons", file: "lib/icons.tsx", target: "lib/icons.tsx", dependencies: [] },
-  { name: "surface", file: "lib/surface.ts", target: "lib/surface.ts", dependencies: [] },
+  { name: "slot", file: "lib/slot.tsx", target: "lib/kairos/slot.tsx", dependencies: ["radix-ui"] },
+  { name: "icons", file: "lib/icons.tsx", target: "lib/kairos/icons.tsx", dependencies: [] },
+  { name: "surface", file: "lib/surface.ts", target: "lib/kairos/surface.ts", dependencies: [] },
+  { name: "status", file: "lib/status.tsx", target: "lib/kairos/status.tsx", dependencies: [], registryDependencies: ["utils"] },
+  { name: "time", file: "lib/time.ts", target: "lib/kairos/time.ts", dependencies: [] },
+  { name: "announce", file: "lib/announce.ts", target: "lib/kairos/announce.ts", dependencies: [] },
 ];
 
 const known = new Set([...libItems.map((l) => l.name), ...components.map((c) => c.slug)]);
@@ -35,6 +38,19 @@ for (const meta of components) {
   for (const dep of meta.registryDependencies) {
     if (!known.has(dep)) throw new Error(`${meta.slug}: unknown registry dependency "${dep}"`);
   }
+}
+
+/**
+ * Rewrite package-relative imports to the aliases shadcn-style projects use,
+ * so the copied source compiles in an app: @/lib/utils, @/lib/kairos/<name>, @/components/ui/<name>.
+ */
+export function toAppImports(source: string): string {
+  return source
+    .replace(/from "\.\.\/lib\/cn\.ts"/g, 'from "@/lib/utils"')
+    .replace(/from "\.\.\/lib\/([\w-]+)\.tsx?"/g, 'from "@/lib/kairos/$1"')
+    .replace(/from "\.\/lib\/([\w-]+)\.tsx?"/g, 'from "@/lib/kairos/$1"')
+    .replace(/from "\.\/cn\.ts"/g, 'from "@/lib/utils"')
+    .replace(/from "\.\/([\w-]+)\.tsx?"/g, 'from "@/components/ui/$1"');
 }
 
 const manifest = {
@@ -49,19 +65,20 @@ await writeFile(join(dist, "manifest.json"), `${JSON.stringify(manifest, null, 2
 
 const registryItems = [];
 for (const lib of libItems) {
-  const content = await readFile(join(root, "src", lib.file), "utf8");
+  const content = toAppImports(await readFile(join(root, "src", lib.file), "utf8"));
   const item = {
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: lib.name,
     type: "registry:lib",
     dependencies: lib.dependencies,
+    registryDependencies: "registryDependencies" in lib ? lib.registryDependencies : [],
     files: [{ path: lib.file, type: "registry:lib", target: lib.target, content }],
   };
   registryItems.push(item);
 }
 for (const meta of components) {
   const path = `components/${meta.slug}.tsx`;
-  const content = await readFile(join(root, "src", path), "utf8");
+  const content = toAppImports(await readFile(join(root, "src", path), "utf8"));
   registryItems.push({
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: meta.slug,

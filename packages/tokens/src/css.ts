@@ -48,7 +48,7 @@ function shadowCss(layers: ShadowLayer[]): string {
 const motionNames = Object.keys(motion) as MotionName[];
 
 /** Animation utilities: name -> [keyframes, motion token, iteration/fill]. */
-const animations: Record<string, { keyframes: string; token: MotionName; tail: string; group: "transition" | "loading" | "ambient" }> = {
+const animations: Record<string, { keyframes: string; token: MotionName; tail: string; group: "transition" | "loading" | "ambient"; easing?: string }> = {
   "enter-popover": { keyframes: "kairos-enter", token: "enter-popover", tail: "backwards", group: "transition" },
   "exit-popover": { keyframes: "kairos-exit", token: "exit-popover", tail: "forwards", group: "transition" },
   "enter-overlay": { keyframes: "kairos-enter", token: "enter-overlay", tail: "backwards", group: "transition" },
@@ -66,6 +66,7 @@ const animations: Record<string, { keyframes: string; token: MotionName; tail: s
   caret: { keyframes: "kairos-caret", token: "loading", tail: "infinite", group: "loading" },
   progress: { keyframes: "kairos-progress", token: "loading", tail: "infinite", group: "loading" },
   ping: { keyframes: "kairos-ping", token: "loading", tail: "infinite", group: "loading" },
+  spin: { keyframes: "kairos-beam", token: "loading", tail: "infinite", group: "loading", easing: "linear" },
   aurora: { keyframes: "kairos-aurora", token: "ambient", tail: "infinite var(--kairos-ambient)", group: "ambient" },
   beam: { keyframes: "kairos-beam", token: "ambient", tail: "infinite var(--kairos-ambient)", group: "ambient" },
   "glow-pulse": { keyframes: "kairos-glow-pulse", token: "ambient", tail: "infinite var(--kairos-ambient)", group: "ambient" },
@@ -179,7 +180,7 @@ export function createThemeCss(options: ThemeOptions = {}): string {
   const springEases = Object.entries(springs).map(([k, s]) => `--ease-spring-${k}: ${compileSpring(s).easing};`);
 
   const animateLines = Object.entries(animations).map(
-    ([name, a]) => `--animate-${name}: ${a.keyframes} var(--motion-${a.token}-duration) var(--motion-${a.token}-easing) ${a.tail};`,
+    ([name, a]) => `--animate-${name}: ${a.keyframes} var(--motion-${a.token}-duration) ${a.easing ?? `var(--motion-${a.token}-easing)`} ${a.tail};`,
   );
 
   const motionUtilities = motionNames

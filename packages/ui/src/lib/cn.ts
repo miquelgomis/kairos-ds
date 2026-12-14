@@ -17,7 +17,7 @@ export const kairosTheme = {
   animate: [
     "enter-popover", "exit-popover", "enter-overlay", "exit-overlay", "enter-toast", "exit-toast",
     "enter-content", "fade-in", "fade-out", "scrim-in", "scrim-out", "stream", "shimmer", "dot",
-    "caret", "progress", "ping", "aurora", "beam", "glow-pulse",
+    "caret", "progress", "ping", "spin", "aurora", "beam", "glow-pulse",
   ],
   motion: [
     "press", "hover", "enter-popover", "exit-popover", "enter-overlay", "exit-overlay", "enter-toast",
