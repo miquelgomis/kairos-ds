@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Approval",
   slug: "approval",
   kind: "agent",
+  group: "Trust & control",
   summary: "The moment an agent stops and a person decides. Inline, timed, and recorded once answered.",
   use: [
     "Before an agent writes, deletes, spends, sends or deploys",

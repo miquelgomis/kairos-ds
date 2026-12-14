@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Skeleton",
   slug: "skeleton",
   kind: "core",
+  group: "Feedback",
   summary: "A placeholder with the shape of content that is loading.",
   use: ["Content with a known layout that arrives in under a few seconds"],
   avoid: ["Agent work of unknown length: use Thinking or StepList, which say what is happening"],

@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Card",
   slug: "card",
   kind: "core",
+  group: "Layout",
   summary: "A bounded surface that groups one subject.",
   use: ["A self-contained object: a run, a file, a summary"],
   avoid: ["Wrapping every section of a page: whitespace and headings are usually enough", "Grids of identical cards for marketing (bento)"],

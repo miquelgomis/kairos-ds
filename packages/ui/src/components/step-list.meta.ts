@@ -4,6 +4,7 @@ export default defineMeta({
   name: "StepList",
   slug: "step-list",
   kind: "agent",
+  group: "Execution",
   summary: "An agent's plan as an ordered list whose steps change state as the work moves.",
   use: ["Showing a plan before and during execution", "Multi-step tasks where people want to know what is next"],
   avoid: ["Wizard navigation for a person: use a form with sections", "Single actions: use ToolCall"],

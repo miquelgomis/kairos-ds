@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Textarea",
   slug: "textarea",
   kind: "core",
+  group: "Inputs",
   summary: "A multi-line text control that grows with its content.",
   use: ["Comments, descriptions, feedback"],
   avoid: ["Prompting an agent: use PromptInput, which handles submit, stop and attachments"],

@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Input",
   slug: "input",
   kind: "core",
+  group: "Inputs",
   summary: "A single-line text control.",
   use: ["Short free text: names, URLs, numbers"],
   avoid: ["Multi-line text or prompts: use Textarea or PromptInput", "A choice among few options: use RadioGroup or Select"],

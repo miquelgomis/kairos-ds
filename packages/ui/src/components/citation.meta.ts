@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Citation",
   slug: "citation",
   kind: "agent",
+  group: "Conversation",
   summary: "An inline numbered source with a preview of the supporting passage.",
   use: ["Grounding generated claims in sources"],
   avoid: ["Decorative source lists with no link to the claim"],

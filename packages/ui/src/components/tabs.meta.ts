@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Tabs",
   slug: "tabs",
   kind: "core",
+  group: "Navigation",
   summary: "Switches between views of the same object.",
   use: ["Alternative views of one thing: Preview / Code / Diff"],
   avoid: ["Steps of a process: use StepList", "Site navigation: use links"],

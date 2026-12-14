@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Field",
   slug: "field",
   kind: "core",
+  group: "Forms",
   summary: "Label, control, description and error, with their ids wired for assistive tech.",
   use: ["Every form control that has a visible label"],
   avoid: ["Placeholder text as the only label"],

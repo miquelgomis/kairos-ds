@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Badge",
   slug: "badge",
   kind: "core",
+  group: "Data display",
   summary: "A short, static label for status or provenance, set in the machine voice.",
   use: ["Marking provenance (AI-generated, edited by a person)", "Showing a status that does not change while viewed"],
   avoid: ["Counts that update live: use text with a live region", "Clickable filters: use ToggleGroup or Button"],

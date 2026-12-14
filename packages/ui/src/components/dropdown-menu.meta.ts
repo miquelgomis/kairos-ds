@@ -4,6 +4,7 @@ export default defineMeta({
   name: "DropdownMenu",
   slug: "dropdown-menu",
   kind: "core",
+  group: "Overlays",
   summary: "A list of actions or options opened from a button.",
   use: ["Secondary actions on an object", "View options with checkbox or radio items"],
   avoid: ["Choosing a form value: use Select", "Navigation: use links"],

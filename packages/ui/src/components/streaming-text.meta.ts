@@ -4,6 +4,7 @@ export default defineMeta({
   name: "StreamingText",
   slug: "streaming-text",
   kind: "agent",
+  group: "Conversation",
   summary: "Model output that grows as it is written, with a caret and a busy state.",
   use: ["Rendering an answer token by token"],
   avoid: ["Typewriter effects on text that is already complete"],

@@ -62,7 +62,16 @@
     "@kairos-ds/tokens": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "embla-carousel-react": "^8.6.0",
+    "input-otp": "^1.5.0",
     "radix-ui": "^1.8.4",
+    "react-day-picker": "^10.0.3",
+    "react-markdown": "^10.1.0",
+    "react-resizable-panels": "^4.27.3",
+    "recharts": "^3.11.3",
+    "remark-gfm": "^4.0.1",
+    "shiki": "^4.6.1",
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {

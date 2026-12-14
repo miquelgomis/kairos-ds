@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Checkbox",
   slug: "checkbox",
   kind: "core",
+  group: "Inputs",
   summary: "Selects an option independently of others, or confirms one statement.",
   use: ["Multiple independent choices", "Agreeing to a single statement before submitting"],
   avoid: ["A setting that applies immediately: use Switch", "One choice among several: use RadioGroup"],

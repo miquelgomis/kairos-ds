@@ -4,6 +4,7 @@ export default defineMeta({
   name: "UsageMeter",
   slug: "usage-meter",
   kind: "agent",
+  group: "Execution",
   summary: "How much of a limit is used: context window, token budget, spend.",
   use: ["Showing a person how close an agent is to a limit before it hits it"],
   avoid: ["Task progress: use StepList", "Indeterminate loading: use Thinking or Skeleton"],

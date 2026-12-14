@@ -1,6 +1,11 @@
 import type { ComponentType } from "react";
 import * as agent from "./agent";
 import * as core from "./core";
+import { demos as overlays_nav } from "./overlays-nav";
+import { demos as forms_inputs } from "./forms-inputs";
+import { demos as data_display } from "./data-display";
+import { demos as conversation } from "./conversation";
+import { demos as execution_trust } from "./execution-trust";
 
 /** slug → demo. `timed` demos play out over a few seconds and get a Replay control. */
 export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
@@ -34,4 +39,9 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   "dropdown-menu": { Demo: core.DropdownMenuDemo },
   tabs: { Demo: core.TabsDemo },
   toast: { Demo: core.ToastDemo },
+  ...overlays_nav,
+  ...forms_inputs,
+  ...data_display,
+  ...conversation,
+  ...execution_trust,
 };

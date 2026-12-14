@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Elapsed",
   slug: "elapsed",
   kind: "agent",
+  group: "Execution",
   summary: "A duration that ticks while work runs and freezes when it ends.",
   use: ["How long an agent has been working", "How long a decision has been waiting for a person"],
   avoid: ["Clock times: use <time> with a formatted date"],

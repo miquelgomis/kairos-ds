@@ -6,6 +6,20 @@
  */
 export type ComponentKind = "core" | "agent";
 
+/** Docs navigation group. Core: inputs to layout. Agent: conversation, execution, trust. */
+export type ComponentGroup =
+  | "Actions"
+  | "Inputs"
+  | "Forms"
+  | "Overlays"
+  | "Navigation"
+  | "Data display"
+  | "Feedback"
+  | "Layout"
+  | "Conversation"
+  | "Execution"
+  | "Trust & control";
+
 export interface PropMeta {
   name: string;
   type: string;
@@ -34,6 +48,8 @@ export interface ComponentMeta {
   /** File name in src/components without extension; also the registry item name. */
   slug: string;
   kind: ComponentKind;
+  /** Docs navigation group. */
+  group?: ComponentGroup;
   /** One sentence: what it is. */
   summary: string;
   /** When to reach for it. */

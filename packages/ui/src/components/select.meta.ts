@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Select",
   slug: "select",
   kind: "core",
+  group: "Inputs",
   summary: "Picks one value from a list that is too long to show inline.",
   use: ["One choice among more than ~6 known options"],
   avoid: ["Few options: use RadioGroup", "Searching a long list: use a combobox", "Triggering actions: use DropdownMenu"],

@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Dialog",
   slug: "dialog",
   kind: "core",
+  group: "Overlays",
   summary: "A modal surface that takes focus until it is dismissed.",
   use: ["A short task that must finish before the page continues"],
   avoid: [

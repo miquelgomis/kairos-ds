@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Kbd",
   slug: "kbd",
   kind: "core",
+  group: "Data display",
   summary: "A keyboard key or shortcut.",
   use: ["Documenting a shortcut next to the action it triggers"],
   avoid: ["Inline code: use <code>"],

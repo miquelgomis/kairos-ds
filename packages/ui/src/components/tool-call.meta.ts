@@ -4,6 +4,7 @@ export default defineMeta({
   name: "ToolCall",
   slug: "tool-call",
   kind: "agent",
+  group: "Execution",
   summary: "One line per tool invocation, expandable to its input and output.",
   use: ["Showing what an agent did, in order, as it happens"],
   avoid: ["Hiding tool calls entirely: people trust what they can audit", "Pages of raw JSON by default: collapse it"],

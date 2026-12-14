@@ -4,6 +4,7 @@ export default defineMeta({
   name: "RadioGroup",
   slug: "radio-group",
   kind: "core",
+  group: "Inputs",
   summary: "One choice among a few visible options.",
   use: ["2 to 6 mutually exclusive options that benefit from being seen together"],
   avoid: ["More than ~6 options: use Select", "Independent options: use Checkbox"],

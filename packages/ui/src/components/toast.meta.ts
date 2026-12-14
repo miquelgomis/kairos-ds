@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Toast",
   slug: "toast",
   kind: "core",
+  group: "Feedback",
   summary: "A brief, non-blocking message about something that just happened.",
   use: ["Confirming a background result: saved, copied, run finished"],
   avoid: [

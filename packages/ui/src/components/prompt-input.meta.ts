@@ -4,6 +4,7 @@ export default defineMeta({
   name: "PromptInput",
   slug: "prompt-input",
   kind: "agent",
+  group: "Conversation",
   summary: "Where a person instructs an agent. Enter sends; the send button becomes Stop while the agent works.",
   use: ["Chat and command surfaces for agents"],
   avoid: ["Ordinary form text: use Textarea"],

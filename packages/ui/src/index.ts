@@ -36,3 +36,8 @@ export * from "./components/streaming-text.tsx";
 export * from "./components/thinking.tsx";
 export * from "./components/tool-call.tsx";
 export * from "./components/usage-meter.tsx";
+export * from "./areas/overlays-nav.ts";
+export * from "./areas/forms-inputs.ts";
+export * from "./areas/data-display.ts";
+export * from "./areas/conversation.ts";
+export * from "./areas/execution-trust.ts";

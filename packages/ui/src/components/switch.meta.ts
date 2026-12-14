@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Switch",
   slug: "switch",
   kind: "core",
+  group: "Inputs",
   summary: "Turns a setting on or off, effective immediately.",
   use: ["Settings that apply without a submit step"],
   avoid: ["Choices confirmed by a submit button: use Checkbox"],

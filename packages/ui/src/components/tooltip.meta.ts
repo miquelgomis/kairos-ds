@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Tooltip",
   slug: "tooltip",
   kind: "core",
+  group: "Overlays",
   summary: "A short label that appears on hover or focus.",
   use: ["Naming an icon-only button", "Showing a keyboard shortcut"],
   avoid: ["Information the user needs to complete a task: put it on the page", "Interactive content: use Popover"],

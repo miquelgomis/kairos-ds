@@ -4,6 +4,7 @@ export default defineMeta({
   name: "DiffView",
   slug: "diff-view",
   kind: "agent",
+  group: "Trust & control",
   summary: "A unified diff of what an agent changed, legible without colour.",
   use: ["Evidence inside an Approval", "Reviewing an agent's edits"],
   avoid: ["Whole-file display: use a code block"],

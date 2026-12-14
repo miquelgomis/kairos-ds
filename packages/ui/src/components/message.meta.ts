@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Message",
   slug: "message",
   kind: "agent",
+  group: "Conversation",
   summary: "One turn in a conversation. The person writes in the serif voice, the agent in the interface voice.",
   use: ["Chat transcripts", "Comment threads between people and agents"],
   avoid: ["Avatars as the only author signal: MessageAuthor says who spoke"],

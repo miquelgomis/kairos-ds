@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Popover",
   slug: "popover",
   kind: "core",
+  group: "Overlays",
   summary: "A non-modal surface anchored to a trigger, for interactive content.",
   use: ["Small forms or details next to what they affect", "Citation previews"],
   avoid: ["A list of actions: use DropdownMenu", "A label: use Tooltip", "Blocking tasks: use Dialog"],

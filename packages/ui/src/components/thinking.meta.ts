@@ -4,6 +4,7 @@ export default defineMeta({
   name: "Thinking",
   slug: "thinking",
   kind: "agent",
+  group: "Execution",
   summary: "A model's reasoning trace: collapsed, honest about time, readable on demand.",
   use: ["Exposing reasoning without making people read it"],
   avoid: ["Fake progress messages: show the real trace or nothing", "Expanding it by default in chat"],
