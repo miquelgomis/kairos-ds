@@ -1,0 +1,47 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Footer",
+  slug: "footer",
+  kind: "core",
+  group: "Marketing",
+  summary: "The end of every page: brand, link columns, newsletter, language and currency selectors, legal row and social links.",
+  use: ["Site-wide secondary navigation", "Legal links, copyright and company details", "A newsletter signup and locale selectors"],
+  avoid: ["Primary navigation only reachable from the footer: put it in SiteHeader", "Dozens of columns: link to a sitemap instead"],
+  parts: [
+    { name: "Footer", slot: "footer", description: "The contentinfo landmark and size container." },
+    { name: "FooterMain", slot: "footer-main", description: "Upper band: brand beside columns on wide screens." },
+    { name: "FooterBrand", slot: "footer-brand", description: "Logo and one sentence." },
+    { name: "FooterColumns", slot: "footer-columns", description: "Grid of columns: 2 on phones, up to 4." },
+    { name: "FooterColumn", slot: "footer-column", description: "A navigation landmark named by its heading." },
+    { name: "FooterLink", slot: "footer-link", description: "A list item link. asChild for router links." },
+    { name: "FooterNewsletter", slot: "footer-newsletter", description: "Slot for NewsletterForm." },
+    { name: "FooterBottom", slot: "footer-bottom", description: "Lower band: legal, social, selectors." },
+    { name: "FooterLegal", slot: "footer-legal", description: "Legal navigation." },
+    { name: "FooterCopyright", slot: "footer-copyright", description: "Copyright line in the mono voice." },
+    { name: "FooterSocial", slot: "footer-social", description: "List of social links." },
+    { name: "FooterSocialLink", slot: "footer-social-link", description: "Icon link; aria-label required." },
+    { name: "FooterSelectors", slot: "footer-selectors", description: "Language and currency selectors." },
+  ],
+  variants: [],
+  props: [
+    { name: "contained", type: "boolean", default: "true", description: "Constrain content to max-w-7xl." },
+    { name: "FooterColumn.title", type: "ReactNode", description: "Heading; also names the nav landmark." },
+    { name: "FooterLink.active", type: "boolean", description: "Sets aria-current=\"page\"." },
+  ],
+  states: ["aria-current=page"],
+  tokens: ["background", "foreground", "muted-foreground", "border", "accent", "ring", "font-mono", "text-overline"],
+  motion: ["hover", "press"],
+  accessibility: {
+    role: "contentinfo (footer) with named navigation landmarks",
+    keyboard: [{ keys: "Tab", action: "Moves through links, the newsletter field and selectors in reading order" }],
+    notes: [
+      "Each column is a nav labelled by its heading, so screen-reader landmark lists read \"Product navigation\", \"Company navigation\".",
+      "Social links are icon-only: FooterSocialLink requires aria-label.",
+      "Columns lay out on the footer's own width (container queries).",
+    ],
+  },
+  registryDependencies: ["utils", "slot"],
+  dependencies: [],
+  example: `<Footer>\n  <FooterMain>\n    <FooterBrand><Logo /><p>Interfaces for the moment that matters.</p></FooterBrand>\n    <FooterColumns>\n      <FooterColumn title="Product">\n        <FooterLink href="/pricing">Pricing</FooterLink>\n        <FooterLink href="/changelog">Changelog</FooterLink>\n      </FooterColumn>\n    </FooterColumns>\n  </FooterMain>\n  <FooterBottom>\n    <FooterLegal><FooterCopyright>© 2026 Kairos</FooterCopyright><a href="/privacy">Privacy</a></FooterLegal>\n    <FooterSocial><FooterSocialLink href="https://github.com" aria-label="Kairos on GitHub"><GithubIcon /></FooterSocialLink></FooterSocial>\n  </FooterBottom>\n</Footer>`,
+});

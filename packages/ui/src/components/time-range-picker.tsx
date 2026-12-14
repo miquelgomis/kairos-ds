@@ -1,0 +1,154 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "../lib/cn.ts";
+import { formatList, formatUnit, type HourCycle } from "../lib/format.ts";
+import { TimeField, type TimeValue } from "./date-field.tsx";
+import { useFieldControl } from "./field.tsx";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface TimeRange {
+  start: TimeValue | null;
+  end: TimeValue | null;
+}
+
+/** "8 h 30 min" in the locale, via Intl.DurationFormat where available. */
+export function formatTimeSpan(minutes: number, locale = "en"): string {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const DurationFormat = (Intl as unknown as { DurationFormat?: new (l: string, o: object) => { format(d: object): string } }).DurationFormat;
+  if (DurationFormat) return new DurationFormat(locale, { style: "narrow" }).format({ hours, minutes: mins });
+  const parts = [hours ? formatUnit(hours, "hour", locale, { display: "narrow" }) : "", mins || !hours ? formatUnit(mins, "minute", locale, { display: "narrow" }) : ""];
+  return formatList(parts.filter(Boolean), locale, { type: "unit", style: "narrow" });
+}
+
+function useLabelledBy(id: string | undefined, enabled: boolean) {
+  const [labelId, setLabelId] = React.useState<string>();
+  React.useEffect(() => {
+    if (!id || !enabled) return;
+    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
+    if (!label) return;
+    if (!label.id) label.id = `${id}-label`;
+    setLabelId(label.id);
+  }, [id, enabled]);
+  return labelId;
+}
+
+export interface TimeRangePickerProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
+  value?: TimeRange;
+  defaultValue?: TimeRange;
+  onValueChange?: (value: TimeRange) => void;
+  /** Allow an end before the start, read as the next day (a night shift). Default true. */
+  allowOvernight?: boolean;
+  /** Default: the nearest LocaleProvider. */
+  locale?: string;
+  hourCycle?: HourCycle;
+  /** Show the length of the span. Default true. */
+  showDuration?: boolean;
+  startLabel?: string;
+  endLabel?: string;
+  /** Hidden inputs name.start / name.end as "HH:mm". */
+  name?: string;
+  disabled?: boolean;
+  size?: "sm" | "md" | "lg";
+}
+
+/**
+ * A start and end time of day, typed in locale-aware segments, with the
+ * span's length beside it. An end before the start is read as overnight.
+ */
+export function TimeRangePicker({
+  value,
+  defaultValue = { start: null, end: null },
+  onValueChange,
+  allowOvernight = true,
+  locale,
+  hourCycle,
+  showDuration = true,
+  startLabel = "Start time",
+  endLabel = "End time",
+  name,
+  disabled,
+  size = "md",
+  className,
+  ...props
+}: TimeRangePickerProps) {
+  const ctx = useLocale(locale);
+  const [internal, setInternal] = React.useState<TimeRange>(defaultValue);
+  const range = value ?? internal;
+  const set = (next: TimeRange) => {
+    if (value === undefined) setInternal(next);
+    onValueChange?.(next);
+  };
+  const uid = React.useId();
+  const field = useFieldControl(props);
+  const { id: _id, "aria-describedby": _d, "aria-invalid": _i, ...rest } = props;
+  const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
+
+  const startMin = range.start ? range.start.hour * 60 + range.start.minute : null;
+  const endMin = range.end ? range.end.hour * 60 + range.end.minute : null;
+  const overnight = startMin !== null && endMin !== null && endMin <= startMin;
+  const invalid = overnight && !allowOvernight;
+  const span = startMin !== null && endMin !== null ? (endMin - startMin + (overnight ? 24 * 60 : 0)) : null;
+  const inner = "h-auto w-auto flex-none border-0 bg-transparent px-0 shadow-none hover:border-transparent has-focus-visible:outline-0";
+  const hhmm = (t: TimeValue | null) => (t ? `${String(t.hour).padStart(2, "0")}:${String(t.minute).padStart(2, "0")}` : "");
+
+  return (
+    <div
+      data-slot="time-range-picker"
+      role="group"
+      aria-labelledby={labelId}
+      aria-describedby={field["aria-describedby"]}
+      data-overnight={overnight || undefined}
+      data-invalid={invalid || field["aria-invalid"] ? "" : undefined}
+      className={cn(
+        "flex w-full min-w-0 items-center gap-1.5 rounded-lg border border-input bg-card px-2.5 text-foreground shadow-xs",
+        "transition-[border-color,box-shadow] motion-hover hover:border-foreground",
+        "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+        "data-invalid:border-destructive data-invalid:has-focus-visible:outline-destructive",
+        size === "sm" ? "h-8 text-body-sm" : size === "lg" ? "h-11 text-body" : "h-9 text-body-sm",
+        className,
+      )}
+      {...rest}
+    >
+      <TimeField
+        id={`${uid}-start`}
+        aria-label={startLabel}
+        locale={ctx.locale}
+        hourCycle={hourCycle}
+        value={range.start}
+        onValueChange={(start) => set({ ...range, start })}
+        disabled={disabled}
+        className={inner}
+      />
+      <span aria-hidden="true" className="text-muted-foreground">
+        –
+      </span>
+      <TimeField
+        id={`${uid}-end`}
+        aria-label={endLabel}
+        aria-invalid={invalid || undefined}
+        locale={ctx.locale}
+        hourCycle={hourCycle}
+        value={range.end}
+        onValueChange={(end) => set({ ...range, end })}
+        disabled={disabled}
+        className={inner}
+      />
+      <span className="flex-1" />
+      {showDuration && span !== null && (
+        <span data-slot="time-range-picker-duration" className="font-mono text-caption whitespace-nowrap text-muted-foreground tabular-nums">
+          {formatTimeSpan(span, ctx.locale)}
+          {overnight && allowOvernight && <span className="ms-1 text-foreground">+1</span>}
+          <span className="sr-only">{overnight && allowOvernight ? ", ends the next day" : ""}</span>
+        </span>
+      )}
+      {name && (
+        <>
+          <input type="hidden" name={`${name}.start`} value={hhmm(range.start)} />
+          <input type="hidden" name={`${name}.end`} value={hhmm(range.end)} />
+        </>
+      )}
+    </div>
+  );
+}

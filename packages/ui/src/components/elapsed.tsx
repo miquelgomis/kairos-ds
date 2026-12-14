@@ -40,7 +40,7 @@ export function Elapsed({ since, until, format = "duration", className, ...props
       dateTime={isoDuration(ms)}
       aria-label={describeDuration(ms)}
       suppressHydrationWarning
-      className={cn("font-mono text-overline tabular-nums text-muted-foreground", className)}
+      className={cn("font-mono text-caption tabular-nums text-muted-foreground slashed-zero", className)}
       {...props}
     >
       {format === "timecode" ? formatTimecode(ms) : formatDuration(ms)}

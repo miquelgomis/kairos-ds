@@ -17,8 +17,8 @@ export default defineMeta({
   variants: [{ name: "status", values: ["pending", "running", "success", "error", "cancelled", "waiting"], default: "pending", description: "On Step." }],
   props: [],
   states: ["data-status", "aria-current=step"],
-  tokens: ["foreground", "muted-foreground", "border", "ai", "success", "destructive", "primary"],
-  motion: ["loading"],
+  tokens: ["foreground", "muted-foreground", "border", "rule", "ai", "success", "destructive", "primary"],
+  motion: ["stream", "reveal", "morph", "tick", "loading"],
   accessibility: {
     role: "list",
     keyboard: [],

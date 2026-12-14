@@ -1,0 +1,521 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "../lib/cn.ts";
+import {
+  getDateFieldOrder,
+  getFieldName,
+  getSeparators,
+  type DateSegmentType,
+  type HourCycle,
+} from "../lib/format.ts";
+import { useFieldControl } from "./field.tsx";
+import { useLocale } from "./locale-provider.tsx";
+
+/** A time of day without a date. */
+export interface TimeValue {
+  /** 0–23. */
+  hour: number;
+  minute: number;
+}
+
+type Segments = Partial<Record<DateSegmentType, number>>;
+
+const PLACEHOLDERS: Record<string, Partial<Record<DateSegmentType, string>>> = {
+  en: { year: "yyyy", month: "mm", day: "dd" },
+  es: { year: "aaaa", month: "mm", day: "dd" },
+  pt: { year: "aaaa", month: "mm", day: "dd" },
+  it: { year: "aaaa", month: "mm", day: "gg" },
+  fr: { year: "aaaa", month: "mm", day: "jj" },
+  de: { year: "JJJJ", month: "MM", day: "TT" },
+  nl: { year: "jjjj", month: "mm", day: "dd" },
+};
+
+function placeholderFor(type: DateSegmentType, locale: string) {
+  const language = locale.split("-")[0] ?? "en";
+  const table = PLACEHOLDERS[language];
+  if (table?.[type]) return table[type]!;
+  if (type === "year") return "––––";
+  return "––";
+}
+
+function daysInMonth(year: number | undefined, month: number | undefined) {
+  if (!month) return 31;
+  return new Date(year ?? 2024, month, 0).getDate();
+}
+
+function bounds(type: DateSegmentType, segments: Segments, cycle: HourCycle): [number, number] {
+  switch (type) {
+    case "year":
+      return [1, 9999];
+    case "month":
+      return [1, 12];
+    case "day":
+      return [1, daysInMonth(segments.year, segments.month)];
+    case "hour":
+      return cycle === "h12" ? [1, 12] : [0, 23];
+    case "minute":
+      return [0, 59];
+    case "dayPeriod":
+      return [0, 1];
+  }
+}
+
+function maxDigits(type: DateSegmentType) {
+  return type === "year" ? 4 : 2;
+}
+
+/** Finds a Field's label for a non-labelable group and returns its id. */
+function useLabelledBy(id: string | undefined, enabled: boolean) {
+  const [labelId, setLabelId] = React.useState<string>();
+  React.useEffect(() => {
+    if (!id || !enabled) return;
+    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
+    if (!label) return;
+    if (!label.id) label.id = `${id}-label`;
+    setLabelId(label.id);
+  }, [id, enabled]);
+  return labelId;
+}
+
+interface SegmentedInputProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {
+  granularity: "day" | "minute" | "time";
+  segments: Segments;
+  onSegmentsChange: (segments: Segments) => void;
+  locale?: string;
+  hourCycle?: HourCycle;
+  disabled?: boolean;
+  readOnly?: boolean;
+  invalid?: boolean;
+  size?: "sm" | "md" | "lg";
+  /** Rendered after the segments, inside the box (a picker button). */
+  trailing?: React.ReactNode;
+  /** Slot name for the root. */
+  slot?: string;
+}
+
+const sizes = { sm: "h-8 text-body-sm", md: "h-9 text-body-sm", lg: "h-11 text-body" } as const;
+
+function SegmentedInput({
+  granularity,
+  segments,
+  onSegmentsChange,
+  locale: localeProp,
+  hourCycle: cycleProp,
+  disabled,
+  readOnly,
+  invalid,
+  size = "md",
+  trailing,
+  slot = "date-field",
+  className,
+  ...props
+}: SegmentedInputProps) {
+  const ctx = useLocale(localeProp);
+  const cycle = cycleProp ?? ctx.hourCycle;
+  const field = useFieldControl(props);
+  const { id: _id, "aria-describedby": _d, "aria-invalid": ariaInvalid, ...rest } = props;
+  const isInvalid = !!invalid || (field["aria-invalid"] ?? ariaInvalid) === true || (field["aria-invalid"] ?? ariaInvalid) === "true";
+  const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
+  const order = React.useMemo(() => getDateFieldOrder(ctx.locale, granularity, cycle), [ctx.locale, granularity, cycle]);
+  const digits = getSeparators(ctx.locale).digits;
+  const local = (text: string) => text.replace(/\d/g, (d) => digits[Number(d)] ?? d);
+  const periods = React.useMemo(() => {
+    const dtf = new Intl.DateTimeFormat(ctx.locale, { hour: "numeric", hourCycle: "h12" });
+    const pick = (h: number) => dtf.formatToParts(new Date(2026, 0, 1, h)).find((p) => p.type === "dayPeriod")?.value ?? (h < 12 ? "AM" : "PM");
+    return [pick(9), pick(15)] as const;
+  }, [ctx.locale]);
+  const monthNames = React.useMemo(() => {
+    const dtf = new Intl.DateTimeFormat(ctx.locale, { month: "long" });
+    return Array.from({ length: 12 }, (_, m) => dtf.format(new Date(2026, m, 1)));
+  }, [ctx.locale]);
+
+  const refs = React.useRef<(HTMLSpanElement | null)[]>([]);
+  const buffer = React.useRef("");
+  const types = order.filter((s) => s.type !== "literal").map((s) => s.type as DateSegmentType);
+  const inert = disabled || readOnly;
+
+  const focusSegment = (index: number) => {
+    const target = refs.current[Math.max(0, Math.min(types.length - 1, index))];
+    target?.focus();
+  };
+
+  const set = (type: DateSegmentType, value: number | undefined) => {
+    const next = { ...segments, [type]: value };
+    if (value === undefined) delete next[type];
+    // Keep the day valid when month or year change.
+    if ((type === "month" || type === "year") && next.day !== undefined) next.day = Math.min(next.day, daysInMonth(next.year, next.month));
+    onSegmentsChange(next);
+  };
+
+  const onKey = (event: React.KeyboardEvent<HTMLSpanElement>, type: DateSegmentType, index: number) => {
+    if (inert) return;
+    const [min, max] = bounds(type, segments, cycle);
+    const current = segments[type];
+    const rtl = ctx.dir === "rtl";
+    const key = event.key;
+    const step = (delta: number) => {
+      event.preventDefault();
+      buffer.current = "";
+      if (current === undefined) {
+        const now = new Date();
+        const seed: Record<DateSegmentType, number> = {
+          year: now.getFullYear(),
+          month: now.getMonth() + 1,
+          day: now.getDate(),
+          hour: cycle === "h12" ? now.getHours() % 12 || 12 : now.getHours(),
+          minute: now.getMinutes(),
+          dayPeriod: now.getHours() < 12 ? 0 : 1,
+        };
+        set(type, seed[type]);
+        return;
+      }
+      const span = max - min + 1;
+      const next = type === "year" ? Math.min(max, Math.max(min, current + delta)) : ((current - min + delta + span * 10) % span) + min;
+      set(type, next);
+    };
+    if (key === "ArrowUp") return step(1);
+    if (key === "ArrowDown") return step(-1);
+    if (key === "PageUp") return step(type === "year" ? 5 : type === "minute" ? 15 : 2);
+    if (key === "PageDown") return step(type === "year" ? -5 : type === "minute" ? -15 : -2);
+    if (key === "Home" || key === "End") {
+      event.preventDefault();
+      buffer.current = "";
+      return set(type, key === "Home" ? min : max);
+    }
+    if (key === (rtl ? "ArrowLeft" : "ArrowRight")) {
+      event.preventDefault();
+      buffer.current = "";
+      return focusSegment(index + 1);
+    }
+    if (key === (rtl ? "ArrowRight" : "ArrowLeft")) {
+      event.preventDefault();
+      buffer.current = "";
+      return focusSegment(index - 1);
+    }
+    if (key === "Backspace" || key === "Delete") {
+      event.preventDefault();
+      if (current === undefined) {
+        buffer.current = "";
+        if (key === "Backspace") focusSegment(index - 1);
+        return;
+      }
+      const text = buffer.current || String(current);
+      const shorter = type === "dayPeriod" ? "" : text.slice(0, -1);
+      buffer.current = shorter;
+      return set(type, shorter ? Number(shorter) : undefined);
+    }
+    if (type === "dayPeriod") {
+      const lower = key.toLowerCase();
+      const am = periods[0].toLowerCase();
+      const pm = periods[1].toLowerCase();
+      if (lower.length === 1 && (lower === "a" || am.startsWith(lower))) {
+        event.preventDefault();
+        set(type, 0);
+        return focusSegment(index + 1);
+      }
+      if (lower.length === 1 && (lower === "p" || pm.startsWith(lower))) {
+        event.preventDefault();
+        set(type, 1);
+        return focusSegment(index + 1);
+      }
+      if (key.length === 1 && !event.metaKey && !event.ctrlKey) event.preventDefault();
+      return;
+    }
+    const digit = /^\d$/.test(key) ? key : /^[\u0660-\u0669\u06f0-\u06f9]$/.test(key) ? String(key.charCodeAt(0) % 16) : null;
+    if (digit !== null) {
+      event.preventDefault();
+      let text = buffer.current + digit;
+      if (Number(text) > max) text = digit;
+      buffer.current = text;
+      const n = Number(text);
+      const complete = text.length >= maxDigits(type) || n * 10 > max;
+      if (complete) {
+        buffer.current = "";
+        set(type, type !== "year" && n < min ? min : n);
+        focusSegment(index + 1);
+      } else {
+        set(type, type === "year" ? n : n);
+      }
+      return;
+    }
+    if (key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      // Typing the separator moves on, as people do with "12/".
+      const literal = order.find((s) => s.type === "literal")?.value.trim();
+      if (literal && literal.includes(key) && buffer.current) {
+        buffer.current = "";
+        focusSegment(index + 1);
+      }
+    }
+  };
+
+  const display = (type: DateSegmentType): { text: string; filled: boolean; valueText: string } => {
+    const v = segments[type];
+    if (v === undefined) return { text: placeholderFor(type, ctx.locale), filled: false, valueText: "Empty" };
+    if (type === "dayPeriod") return { text: periods[v] ?? "", filled: true, valueText: periods[v] ?? "" };
+    const pad = type === "year" || (type === "hour" && cycle === "h12") ? 0 : 2;
+    const text = local(String(v).padStart(pad, "0"));
+    const valueText = type === "month" ? `${v} – ${monthNames[v - 1]}` : String(v);
+    return { text, filled: true, valueText };
+  };
+
+  let segmentIndex = -1;
+  return (
+    <div
+      data-slot={slot}
+      role="group"
+      aria-labelledby={labelId}
+      aria-describedby={field["aria-describedby"]}
+      aria-invalid={isInvalid || undefined}
+      aria-disabled={disabled || undefined}
+      data-invalid={isInvalid ? "" : undefined}
+      dir={ctx.dir}
+      lang={ctx.locale}
+      className={cn(
+        "inline-flex w-full min-w-0 items-center gap-1 rounded-lg border border-input bg-card px-2.5 text-foreground tabular-nums shadow-xs",
+        "transition-[border-color,box-shadow] motion-hover hover:border-foreground",
+        // the group carries the focus ring; the focused segment fills pink
+        "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+        "data-invalid:border-destructive data-invalid:has-focus-visible:outline-destructive aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+        sizes[size],
+        className,
+      )}
+      {...rest}
+    >
+      <span className="flex min-w-0 flex-1 items-center">
+        {order.map((part, i) => {
+          if (part.type === "literal") {
+            return (
+              <span key={`l${i}`} aria-hidden="true" className="px-px whitespace-pre text-muted-foreground">
+                {part.value}
+              </span>
+            );
+          }
+          const type = part.type;
+          const index = ++segmentIndex;
+          const [min, max] = bounds(type, segments, cycle);
+          const d = display(type);
+          return (
+            <span
+              key={type}
+              ref={(el) => {
+                refs.current[index] = el;
+              }}
+              id={index === 0 ? field.id : undefined}
+              data-slot={`${slot}-segment`}
+              data-type={type}
+              data-placeholder={!d.filled || undefined}
+              role="spinbutton"
+              tabIndex={disabled ? undefined : 0}
+              contentEditable={!inert}
+              suppressContentEditableWarning
+              spellCheck={false}
+              inputMode={type === "dayPeriod" ? "text" : "numeric"}
+              enterKeyHint="next"
+              aria-label={getFieldName(type, ctx.locale)}
+              aria-valuemin={min}
+              aria-valuemax={max}
+              aria-valuenow={segments[type]}
+              aria-valuetext={d.valueText}
+              aria-readonly={readOnly || undefined}
+              aria-disabled={disabled || undefined}
+              onKeyDown={(event) => onKey(event, type, index)}
+              onBeforeInput={(event) => {
+                // Mobile keyboards send input events, not key presses.
+                event.preventDefault();
+                const data = (event.nativeEvent as InputEvent).data;
+                if (data) for (const ch of data) onKey({ key: ch, preventDefault() {}, metaKey: false, ctrlKey: false, altKey: false } as unknown as React.KeyboardEvent<HTMLSpanElement>, type, index);
+              }}
+              onPaste={(event) => event.preventDefault()}
+              onFocus={() => {
+                buffer.current = "";
+              }}
+              onBlur={() => {
+                buffer.current = "";
+              }}
+              className={cn(
+                "rounded-xs px-0.5 text-center whitespace-nowrap caret-transparent outline-none",
+                "transition-colors motion-hover hover:bg-accent",
+                "data-placeholder:text-muted-foreground",
+                "focus:bg-highlight focus:text-highlight-foreground",
+                type === "year" ? "min-w-[4ch]" : "min-w-[2ch]",
+              )}
+            >
+              {d.text}
+            </span>
+          );
+        })}
+      </span>
+      {trailing}
+    </div>
+  );
+}
+
+function segmentsFromDate(date: Date | null | undefined, granularity: "day" | "minute", cycle: HourCycle): Segments {
+  if (!date) return {};
+  const s: Segments = { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() };
+  if (granularity === "minute") Object.assign(s, segmentsFromTime({ hour: date.getHours(), minute: date.getMinutes() }, cycle));
+  return s;
+}
+
+function segmentsFromTime(time: TimeValue | null | undefined, cycle: HourCycle): Segments {
+  if (!time) return {};
+  if (cycle === "h12") return { hour: time.hour % 12 || 12, minute: time.minute, dayPeriod: time.hour < 12 ? 0 : 1 };
+  return { hour: time.hour, minute: time.minute };
+}
+
+function timeFromSegments(s: Segments, cycle: HourCycle): TimeValue | null {
+  if (s.hour === undefined || s.minute === undefined) return null;
+  if (cycle === "h12") {
+    if (s.dayPeriod === undefined) return null;
+    return { hour: (s.hour % 12) + (s.dayPeriod === 1 ? 12 : 0), minute: s.minute };
+  }
+  return { hour: s.hour, minute: s.minute };
+}
+
+function useSyncedSegments<T>(
+  value: T | null | undefined,
+  defaultValue: T | null | undefined,
+  toSegments: (v: T | null | undefined) => Segments,
+  same: (a: T | null | undefined, b: T | null | undefined) => boolean,
+) {
+  const [segments, setSegments] = React.useState<Segments>(() => toSegments(value !== undefined ? value : defaultValue));
+  const last = React.useRef<T | null | undefined>(value !== undefined ? value : defaultValue);
+  if (value !== undefined && !same(value, last.current)) {
+    last.current = value;
+    setSegments(toSegments(value));
+  }
+  return [segments, setSegments, last] as const;
+}
+
+const sameDate = (a: Date | null | undefined, b: Date | null | undefined) => (a?.getTime() ?? null) === (b?.getTime() ?? null);
+const sameTime = (a: TimeValue | null | undefined, b: TimeValue | null | undefined) =>
+  (a ? a.hour * 60 + a.minute : null) === (b ? b.hour * 60 + b.minute : null);
+
+export interface DateFieldProps
+  extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
+  value?: Date | null;
+  defaultValue?: Date | null;
+  /** Called with a Date once every segment is filled (and with null when one is cleared). */
+  onValueChange?: (value: Date | null) => void;
+  /** "day" for a date, "minute" for a date and time. Default "day". */
+  granularity?: "day" | "minute";
+  /** Earliest and latest valid dates; outside them the field is marked invalid. */
+  minValue?: Date;
+  maxValue?: Date;
+  /** Default: the nearest LocaleProvider. */
+  locale?: string;
+  hourCycle?: HourCycle;
+  disabled?: boolean;
+  readOnly?: boolean;
+  size?: "sm" | "md" | "lg";
+  /** Hidden input with the ISO value, for native forms. */
+  name?: string;
+  /** Content at the end of the box, e.g. a calendar button. */
+  trailing?: React.ReactNode;
+}
+
+/**
+ * A typed date, one segment per part, in the locale's order:
+ * MM/DD/YYYY in en-US, DD/MM/YYYY in es-ES, YYYY/MM/DD in ja-JP.
+ * Each segment is a spinbutton: type digits or use the arrow keys.
+ */
+export function DateField({
+  value,
+  defaultValue,
+  onValueChange,
+  granularity = "day",
+  minValue,
+  maxValue,
+  locale,
+  hourCycle,
+  name,
+  ...props
+}: DateFieldProps) {
+  const ctx = useLocale(locale);
+  const cycle = hourCycle ?? ctx.hourCycle;
+  const [segments, setSegments, last] = useSyncedSegments<Date>(value, defaultValue, (v) => segmentsFromDate(v, granularity, cycle), sameDate);
+  const current = value !== undefined ? value : last.current;
+  const outOfRange = !!current && ((minValue && current < minValue) || (maxValue && current > maxValue));
+
+  return (
+    <>
+      <SegmentedInput
+        granularity={granularity}
+        segments={segments}
+        locale={ctx.locale}
+        hourCycle={cycle}
+        invalid={!!outOfRange}
+        onSegmentsChange={(next) => {
+          setSegments(next);
+          const { year, month, day } = next;
+          let date: Date | null = null;
+          if (year !== undefined && month !== undefined && day !== undefined && year >= 1000 && month >= 1 && day >= 1) {
+            if (granularity === "minute") {
+              const t = timeFromSegments(next, cycle);
+              if (t) date = new Date(year, month - 1, day, t.hour, t.minute);
+            } else date = new Date(year, month - 1, day);
+          }
+          if (!sameDate(date, last.current)) {
+            last.current = date;
+            onValueChange?.(date);
+          }
+        }}
+        {...props}
+      />
+      {name && <input type="hidden" name={name} value={current ? current.toISOString() : ""} />}
+    </>
+  );
+}
+
+export interface TimeFieldProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
+  value?: TimeValue | null;
+  defaultValue?: TimeValue | null;
+  onValueChange?: (value: TimeValue | null) => void;
+  /** Default: the nearest LocaleProvider. */
+  locale?: string;
+  /** 12 or 24-hour; default from the locale (en-US 12 h, es-ES 24 h). */
+  hourCycle?: HourCycle;
+  disabled?: boolean;
+  readOnly?: boolean;
+  size?: "sm" | "md" | "lg";
+  /** Hidden input with "HH:mm", for native forms. */
+  name?: string;
+  trailing?: React.ReactNode;
+}
+
+/** A typed time of day in segments: hour, minute and, in 12-hour locales, AM/PM. */
+export function TimeField({ value, defaultValue, onValueChange, locale, hourCycle, name, ...props }: TimeFieldProps) {
+  const ctx = useLocale(locale);
+  const cycle = hourCycle ?? ctx.hourCycle;
+  const [segments, setSegments, last] = useSyncedSegments<TimeValue>(value, defaultValue, (v) => segmentsFromTime(v, cycle), sameTime);
+  const current = value !== undefined ? value : last.current;
+  return (
+    <>
+      <SegmentedInput
+        slot="time-field"
+        granularity="time"
+        segments={segments}
+        locale={ctx.locale}
+        hourCycle={cycle}
+        onSegmentsChange={(next) => {
+          setSegments(next);
+          const t = timeFromSegments(next, cycle);
+          if (!sameTime(t, last.current)) {
+            last.current = t;
+            onValueChange?.(t);
+          }
+        }}
+        {...props}
+      />
+      {name && (
+        <input
+          type="hidden"
+          name={name}
+          value={current ? `${String(current.hour).padStart(2, "0")}:${String(current.minute).padStart(2, "0")}` : ""}
+        />
+      )}
+    </>
+  );
+}

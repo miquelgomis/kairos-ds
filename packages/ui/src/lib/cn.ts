@@ -9,19 +9,22 @@ import { extendTailwindMerge } from "tailwind-merge";
 export const kairosTheme = {
   text: [
     "display", "statement", "heading-1", "heading-2", "heading-3", "heading-4",
-    "body-lg", "body", "body-sm", "label", "caption", "overline", "code",
+    "body-lg", "body", "body-sm", "label", "caption", "overline", "code", "figure",
   ],
-  shadow: ["glow", "glow-ai"],
+  shadow: ["glow", "glow-ai", "edge"],
+  font: ["sans", "display", "mono", "serif"],
   blur: ["glass-sm", "glass", "glass-lg"],
   ease: ["standard", "emphasized", "decelerate", "accelerate", "linear", "spring-snappy", "spring-gentle", "spring-bouncy"],
   animate: [
     "enter-popover", "exit-popover", "enter-overlay", "exit-overlay", "enter-toast", "exit-toast",
     "enter-content", "fade-in", "fade-out", "scrim-in", "scrim-out", "stream", "shimmer", "dot",
     "caret", "progress", "ping", "spin", "aurora", "beam", "glow-pulse",
+    "morph", "draw-x", "draw-y", "draw-stroke", "focus", "tick", "scan", "snap-in", "wobble",
   ],
   motion: [
     "press", "hover", "enter-popover", "exit-popover", "enter-overlay", "exit-overlay", "enter-toast",
     "exit-toast", "enter-content", "layout", "stream", "page-transition", "loading", "ambient",
+    "release", "morph", "reveal", "tick",
   ],
 } as const;
 
@@ -30,6 +33,7 @@ const twMerge = extendTailwindMerge<"kairos-motion">({
     theme: {
       text: [...kairosTheme.text],
       shadow: [...kairosTheme.shadow],
+      font: [...kairosTheme.font],
       blur: [...kairosTheme.blur],
       ease: [...kairosTheme.ease],
       animate: [...kairosTheme.animate],

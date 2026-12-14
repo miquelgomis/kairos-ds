@@ -21,7 +21,7 @@ export default defineMeta({
   ],
   states: ["data-active", "data-state=open|closed", "aria-busy"],
   tokens: ["muted-foreground", "foreground", "border"],
-  motion: ["loading", "enter-content"],
+  motion: ["loading", "enter-content", "reveal", "release"],
   accessibility: {
     role: "button + region",
     keyboard: [{ keys: "Enter / Space", action: "Shows or hides the trace" }],

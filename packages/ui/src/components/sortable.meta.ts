@@ -1,0 +1,50 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "SortableList",
+  slug: "sortable",
+  kind: "core",
+  group: "Inputs",
+  summary: "The reorder primitive: any list, row or grid whose items move by mouse, touch or keyboard, with spoken positions.",
+  use: ["Building your own reorderable UI (playlists, priorities, tabs, layers)", "When the styled ReorderList or SortableGrid do not fit"],
+  avoid: ["A ready-made list with grips and actions: use ReorderList", "Moving items between lists: use Kanban or TransferList", "Nested items: use SortableTree"],
+  parts: [
+    { name: "SortableList", slot: "sortable-list", description: "The container (ul by default); owns the drag context and keyboard model." },
+    { name: "SortableItem", slot: "sortable-item", description: "One item (li by default); neighbours make room as it moves." },
+    { name: "SortableHandle", slot: "drag-handle", description: "The grip inside an item; the keyboard activator." },
+  ],
+  variants: [{ name: "strategy", values: ["vertical", "horizontal", "grid"], default: "vertical", description: "How items flow; sets the arrow keys that move." }],
+  props: [
+    { name: "items", type: "readonly (Id | { id: Id })[]", description: "Items in their current order." },
+    { name: "onReorder", type: "(items, detail: ReorderDetail) => void", description: "New order. Keyboard steps fire with phase \"move\", then \"drop\" or \"cancel\"; pointer drags fire once with \"drop\". Persist on \"drop\"." },
+    { name: "strategy", type: '"vertical" | "horizontal" | "grid"', default: '"vertical"', description: "Layout and arrow-key mapping." },
+    { name: "lockAxis", type: "boolean", default: "true for lists", description: "Keep the lifted item on the list's axis." },
+    { name: "columns", type: "number", description: "Grid columns for Up/Down when they cannot be measured." },
+    { name: "instructions", type: "string", description: "Screen reader instructions attached to each handle." },
+    { name: "SortableItem.label", type: "string", description: "Names the item in announcements." },
+    { name: "SortableItem.dragFrom", type: '"handle" | "item"', default: '"handle"', description: "Grab a SortableHandle, or the whole item when it holds nothing interactive." },
+  ],
+  states: ["data-state=idle|dragging|lifted (list)", "data-state=idle|lifted|placeholder|overlay (item)", "data-strategy", "aria-pressed (handle)"],
+  tokens: ["card", "card-foreground", "muted", "rule", "primary", "accent", "ring"],
+  motion: ["layout", "release", "press"],
+  accessibility: {
+    role: "list",
+    keyboard: [
+      { keys: "Space / Enter", action: "Lift the focused item; again to drop it" },
+      { keys: "Arrow keys", action: "Move the lifted item (Up/Down in lists and by rows in grids, Left/Right in rows and grids, mirrored in RTL)" },
+      { keys: "Home / End", action: "Move the lifted item to the start or end" },
+      { keys: "Escape", action: "Cancel: the original order comes back" },
+      { keys: "Tab", action: "Drops the lifted item and moves on" },
+    ],
+    notes: [
+      "Keyboard moves are index-based, so they work in scroll containers and wrapped grids; focus stays on the handle as the item moves.",
+      "Every pick-up, move, drop and cancel is announced with the item's label and position (\"Write the migration, position 3 of 5\"), for pointer and keyboard alike.",
+      "Mouse lifts after 4px; touch lifts after a 200ms press so the page still scrolls.",
+      "The lifted item is a raised surface, slightly scaled (scale follows the press token, so it is 1 under reduced motion); its slot shows a dashed well with a drop line. Neighbours reflow on the layout motion token.",
+      "useSortableList() exposes move(id, index) for Move up / Move down buttons, an alternative for touch screen readers.",
+    ],
+  },
+  registryDependencies: ["utils", "slot", "announce", "drag-handle"],
+  dependencies: ["@dnd-kit/core", "@dnd-kit/sortable", "@dnd-kit/modifiers", "@dnd-kit/utilities"],
+  example: `<SortableList items={ids} onReorder={setIds} aria-label="Priorities">\n  {ids.map((id) => (\n    <SortableItem key={id} id={id} label={names[id]} className="flex items-center gap-2">\n      <SortableHandle />\n      {names[id]}\n    </SortableItem>\n  ))}\n</SortableList>`,
+});

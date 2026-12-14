@@ -1,0 +1,47 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "ReviewList",
+  slug: "review-list",
+  kind: "core",
+  group: "Commerce",
+  summary: "Customer reviews: a summary with the average and distribution, then reviews with rating, verified badge and helpful votes.",
+  use: ["The reviews section of a product page"],
+  avoid: ["Collecting a review: use Rating inside a form", "Testimonials on marketing pages: use a quote block"],
+  parts: [
+    { name: "ReviewSummary", slot: "review-summary", description: "Average in the serif, stars, count and distribution bars (filter toggles with onSelect)." },
+    { name: "ReviewList", slot: "review-list", description: "List of reviews." },
+    { name: "Review", slot: "review", description: "One review (li > article)." },
+    { name: "ReviewHeader", slot: "review-header", description: "Rating and title row." },
+    { name: "ReviewRating", slot: "review-rating", description: "Read-only stars." },
+    { name: "ReviewTitle", slot: "review-title", description: "Heading." },
+    { name: "ReviewBody", slot: "review-body", description: "Text." },
+    { name: "ReviewMeta", slot: "review-meta", description: "Author, date, verified." },
+    { name: "ReviewAuthor", slot: "review-author", description: "Name." },
+    { name: "ReviewDate", slot: "review-date", description: "<time>." },
+    { name: "ReviewVerified", slot: "review-verified", description: "Verified purchase mark." },
+    { name: "ReviewHelpful", slot: "review-helpful", description: "Yes / No toggles with counts." },
+  ],
+  variants: [],
+  props: [
+    { name: "ReviewSummary.average / count / distribution", type: "number / number / Record<1..5, number>", description: "Score figures." },
+    { name: "ReviewSummary.onSelect / selected", type: "(stars) => void / number", description: "Turn bars into filter toggles." },
+    { name: "ReviewHelpful.yes / no / vote / onVoteChange", type: "number / \"yes\" | \"no\" | null", description: "One vote per person; again to retract." },
+    { name: "ReviewDate.date / locale", type: "Date / string", description: "Formatted date." },
+  ],
+  states: ["aria-pressed (bars, votes)"],
+  tokens: ["foreground", "muted", "muted-foreground", "border", "success"],
+  motion: ["press"],
+  accessibility: {
+    role: "list",
+    keyboard: [{ keys: "Enter / Space", action: "Vote, or filter by a star bar" }],
+    notes: [
+      "Stars are an image with \"4.5 out of 5 stars\" (from Rating).",
+      "Distribution bars read \"5 stars, 98 reviews\"; the bar is decorative.",
+      "Votes are announced once and can be taken back.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "announce", "rating"],
+  dependencies: [],
+  example: `<ReviewSummary average={4.6} count={128} distribution={{ 5: 98, 4: 21, 3: 6, 2: 2, 1: 1 }} />\n<ReviewList>\n  <Review>\n    <ReviewHeader><ReviewRating value={5} /><ReviewTitle>Keeps time with the tide tables</ReviewTitle></ReviewHeader>\n    <ReviewBody><p>Crisp lume, honest weight.</p></ReviewBody>\n    <ReviewMeta><ReviewAuthor>Ines R.</ReviewAuthor><ReviewDate date={new Date(2026, 10, 2)} /><ReviewVerified /></ReviewMeta>\n    <ReviewHelpful yes={12} no={1} />\n  </Review>\n</ReviewList>`,
+});

@@ -1,0 +1,51 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "QuantityInput",
+  slug: "quantity-input",
+  kind: "core",
+  group: "Commerce",
+  summary: "A − / + stepper around a number, for how many of something, with limits and a remove action at the minimum.",
+  use: ["Quantity on a product page or a cart line", "Any small whole-number count with known limits"],
+  avoid: ["Decimal or formatted numbers: use NumberField", "Ranges: use Slider"],
+  parts: [
+    { name: "QuantityInput", slot: "quantity-input", description: "Bordered root; data-state is min, max or between." },
+    { name: "—", slot: "quantity-input-decrement", description: "Minus button (or remove at the minimum when onRemove is set)." },
+    { name: "—", slot: "quantity-input-value", description: "The spinbutton text input." },
+    { name: "—", slot: "quantity-input-increment", description: "Plus button." },
+  ],
+  variants: [{ name: "size", values: ["sm", "md"], default: "md" }],
+  props: [
+    { name: "value / defaultValue", type: "number", description: "Controlled or initial quantity." },
+    { name: "onValueChange", type: "(value: number) => void", description: "Fires with the clamped value." },
+    { name: "min", type: "number", default: "1", description: "Lowest value." },
+    { name: "max", type: "number", description: "Stock or per-order limit." },
+    { name: "step", type: "number", default: "1", description: "Increment." },
+    { name: "onRemove", type: "() => void", description: "Turns − into Remove at the minimum (carts)." },
+    { name: "itemName", type: "string", description: "Names the product in button labels." },
+    { name: "label", type: "string", default: "\"Quantity\"", description: "Accessible name outside a Field." },
+    { name: "name", type: "string", description: "Form field name." },
+    { name: "disabled", type: "boolean", default: "false", description: "Disables everything." },
+  ],
+  states: ["data-state=min|max|between", "data-size", "data-disabled", "aria-valuenow"],
+  tokens: ["input", "ring", "accent", "accent-foreground", "muted-foreground", "foreground", "destructive"],
+  motion: ["hover"],
+  accessibility: {
+    role: "spinbutton",
+    keyboard: [
+      { keys: "ArrowUp / ArrowDown", action: "Add or remove one step" },
+      { keys: "PageUp / PageDown", action: "Ten steps" },
+      { keys: "Home / End", action: "Jump to min / max" },
+      { keys: "Enter", action: "Commit a typed value (clamped)" },
+      { keys: "Escape", action: "Discard a typed value" },
+    ],
+    notes: [
+      "The text input is the single tab stop (APG spinbutton); the − and + buttons are pointer affordances with their own labels.",
+      "Typing is committed on Enter or blur and clamped to min/max, so the value can never be invalid.",
+      "Inside a Field the FieldLabel names it; otherwise label + itemName do.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "field"],
+  dependencies: ["lucide-react"],
+  example: `<QuantityInput defaultValue={1} max={5} itemName="Field Notebook" />\n<QuantityInput size="sm" value={qty} onValueChange={setQty} onRemove={remove} />`,
+});

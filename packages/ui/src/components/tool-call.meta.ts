@@ -22,8 +22,8 @@ export default defineMeta({
     { name: "input / output", type: "ReactNode", description: "Expanded detail." },
   ],
   states: ["data-status", "data-state=open|closed"],
-  tokens: ["foreground", "muted-foreground", "accent", "border", "ai", "success", "destructive", "font-mono", "text-code"],
-  motion: ["stream", "enter-content", "loading"],
+  tokens: ["foreground", "muted-foreground", "accent", "ai-muted", "ink", "ink-foreground", "border", "ai", "success", "destructive", "font-mono", "text-code"],
+  motion: ["stream", "enter-content", "morph", "reveal", "release", "tick", "loading", "ambient"],
   accessibility: {
     role: "button (when expandable)",
     keyboard: [{ keys: "Enter / Space", action: "Expands or collapses the detail" }],

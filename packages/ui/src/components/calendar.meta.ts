@@ -1,0 +1,50 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Calendar",
+  slug: "calendar",
+  kind: "core",
+  group: "Inputs",
+  summary: "A month grid for picking a day, several days or a range, built on react-day-picker.",
+  use: ["Inline date picking where the month context matters: schedules, availability", "Inside DatePicker's popover"],
+  avoid: ["A date the person already knows by heart, like a birthday: a text input with a format hint is faster", "Times of day: pair with a time input"],
+  parts: [
+    { name: "Calendar", slot: "calendar", description: "DayPicker root." },
+    { name: "CalendarDayButton", slot: "calendar-day", description: "One day; data-today, data-selected-single, data-range-start/middle/end." },
+    { name: "(internal)", slot: "calendar-chevron", description: "Navigation glyph." },
+  ],
+  variants: [],
+  props: [
+    { name: "mode", type: "\"single\" | \"multiple\" | \"range\"", description: "Selection mode; selected / onSelect follow it." },
+    { name: "selected / onSelect", type: "Date | Date[] | DateRange", description: "Controlled selection." },
+    { name: "disabled", type: "Matcher | Matcher[]", description: "Days that cannot be picked, e.g. { before: new Date() }." },
+    { name: "numberOfMonths", type: "number", default: "1", description: "Months side by side." },
+    { name: "captionLayout", type: "\"label\" | \"dropdown\" | \"dropdown-months\" | \"dropdown-years\"", default: "\"label\"", description: "Month and year dropdowns for far jumps." },
+    { name: "showOutsideDays", type: "boolean", default: "true", description: "Show the neighbouring months' days." },
+    { name: "locale", type: "string", default: "LocaleProvider", description: "BCP 47 tag. Month and weekday names, digits, day labels and direction come from Intl, with no date-fns locale import." },
+    { name: "weekStartsOn / firstWeekContainsDate / timeZone", type: "0–6 / 1 | 4 / string", default: "LocaleProvider", description: "First day of the week (Sunday in en-US and ja-JP, Monday in es-ES and de-DE, Saturday in ar-EG), week numbering and zone. Pass to override." },
+    { name: "...DayPickerProps", type: "DayPickerProps", description: "Every other react-day-picker v10 prop: showWeekNumber, footer, startMonth, endMonth…" },
+  ],
+  states: ["data-today", "data-selected-single", "data-range-start", "data-range-middle", "data-range-end", "data-outside", "data-disabled"],
+  tokens: ["primary", "primary-foreground", "accent", "accent-foreground", "foreground", "muted-foreground", "input", "ring", "radius-md"],
+  motion: ["hover"],
+  accessibility: {
+    role: "grid",
+    keyboard: [
+      { keys: "Arrow keys", action: "Move by day / week" },
+      { keys: "PageUp / PageDown", action: "Previous / next month" },
+      { keys: "Shift + PageUp / PageDown", action: "Previous / next year" },
+      { keys: "Home / End", action: "Start / end of the week" },
+      { keys: "Enter / Space", action: "Select the focused day" },
+    ],
+    notes: [
+      "Today is marked by a short rule under the number, not colour alone.",
+      "The month caption and footer are polite live regions, so navigation and selection are announced.",
+      "Day buttons are named with the full localized date (\"Tuesday, March 10, 2026, today\").",
+      "Reads LocaleProvider: lang and dir are set on the root, so Arabic calendars run right to left.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "button", "locale-provider"],
+  dependencies: ["react-day-picker"],
+  example: `const [day, setDay] = React.useState<Date>();\n\n<Calendar mode="single" selected={day} onSelect={setDay} disabled={{ before: new Date() }} />`,
+});

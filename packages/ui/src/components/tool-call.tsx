@@ -31,18 +31,19 @@ export function ToolCall({ name, target, status, startedAt, duration, input, out
       <StatusGlyph status={status} />
       <span className="font-mono text-code text-foreground">{name}</span>
       {target != null ? <span className="min-w-0 truncate font-mono text-code text-muted-foreground">{target}</span> : null}
-      <span className="ml-auto flex shrink-0 items-center gap-2 font-mono text-overline text-muted-foreground tabular-nums">
+      <span className="ml-auto flex shrink-0 items-center gap-2 font-mono text-caption text-muted-foreground tabular-nums">
         {status === "running" && startedAt !== undefined ? <Elapsed since={startedAt} /> : null}
         {status !== "running" && duration !== undefined ? <span>{formatDuration(duration)}</span> : null}
         {expandable ? (
-          <ChevronRightIcon className="size-3.5 transition-transform motion-press group-data-[state=open]/tool:rotate-90 rtl:rotate-180" />
+          <ChevronRightIcon className="size-3.5 transition-[rotate] motion-release group-data-[state=open]/tool:rotate-90 rtl:rotate-180" />
         ) : null}
       </span>
     </>
   );
   const rowClasses = cn(
-    "flex w-full min-w-0 items-center gap-2 rounded-sm px-2 py-1.5 text-left",
+    "relative flex w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-lg px-3 py-2 text-left",
     status === "error" && "text-destructive",
+    status === "running" && "bg-ai-muted",
   );
   return (
     <CollapsiblePrimitive.Root
@@ -56,7 +57,7 @@ export function ToolCall({ name, target, status, startedAt, duration, input, out
           aria-label={`${name}${typeof target === "string" ? ` ${target}` : ""}, ${statusLabel[status]}`}
           className={cn(
             rowClasses,
-            "transition-colors motion-hover hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
+            "transition-colors motion-hover hover:bg-accent focus-ring data-[state=open]:bg-accent",
           )}
         >
           {row}
@@ -67,18 +68,18 @@ export function ToolCall({ name, target, status, startedAt, duration, input, out
       {expandable ? (
         <CollapsiblePrimitive.Content
           data-slot="tool-call-content"
-          className="ml-[1.375rem] grid gap-2 border-l border-border py-2 pl-3 data-[state=open]:animate-enter-content"
+          className="grid gap-3 px-3 pt-1 pb-3 data-[state=open]:animate-enter-content"
         >
           {input != null ? (
             <div>
-              <div className="font-mono text-overline uppercase text-muted-foreground">Input</div>
-              <div className="overflow-x-auto font-mono text-code whitespace-pre-wrap">{input}</div>
+              <div className="text-caption font-semibold text-muted-foreground">Input</div>
+              <div className="mt-1.5 overflow-x-auto rounded-lg bg-ink px-3 py-2.5 font-mono text-code whitespace-pre-wrap text-ink-foreground">{input}</div>
             </div>
           ) : null}
           {output != null ? (
             <div>
-              <div className="font-mono text-overline uppercase text-muted-foreground">{status === "error" ? "Error" : "Output"}</div>
-              <div className={cn("max-h-64 overflow-auto font-mono text-code whitespace-pre-wrap", status === "error" && "text-destructive")}>{output}</div>
+              <div className="text-caption font-semibold text-muted-foreground">{status === "error" ? "Error" : "Output"}</div>
+              <div className={cn("mt-1.5 max-h-64 overflow-auto rounded-lg bg-ink px-3 py-2.5 font-mono text-code whitespace-pre-wrap text-ink-foreground", status === "error" && "text-destructive bg-destructive/10")}>{output}</div>
             </div>
           ) : null}
         </CollapsiblePrimitive.Content>

@@ -1,0 +1,55 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "TagInput",
+  slug: "tag-input",
+  kind: "core",
+  group: "Inputs",
+  summary: "Free-form values entered as chips: type and press Enter or comma, paste a list, Backspace twice to remove.",
+  use: ["Allowed domains, stop sequences, labels, email recipients", "Any list of short values not drawn from a fixed set"],
+  avoid: ["Picking from a known list: use Combobox with multiple", "Long text: use Textarea"],
+  parts: [
+    { name: "TagInput", slot: "tag-input", description: "The bordered box." },
+    { name: "(internal)", slot: "tag-input-list", description: "List of tags." },
+    { name: "(internal)", slot: "tag-input-tag", description: "One tag; data-state armed before Backspace removes it." },
+    { name: "(internal)", slot: "tag-input-remove", description: "The tag's remove button." },
+    { name: "(internal)", slot: "tag-input-input", description: "The text input." },
+  ],
+  variants: [
+    { name: "variant", values: ["mono", "sans"], default: "mono", description: "Mono for machine values, sans for human labels." },
+    { name: "size", values: ["sm", "md"], default: "md" },
+  ],
+  props: [
+    { name: "tagIcon", type: "ReactNode | (tag: string) => ReactNode", description: "Decorative leading icon in each tag. Any source: svg, icon font in a data-icon span, img." },
+    { name: "value / defaultValue", type: "string[]", description: "The tags." },
+    { name: "onValueChange", type: "(value: string[]) => void", description: "Called on add and remove." },
+    { name: "delimiters", type: "string[]", default: "[\"Enter\", \",\"]", description: "Keys or characters that commit a tag; paste is split on them, newlines and tabs." },
+    { name: "maxTags", type: "number", description: "Most tags." },
+    { name: "allowDuplicates", type: "boolean", default: "false", description: "Allow repeats." },
+    { name: "transform", type: "(tag: string) => string", description: "Clean a tag, e.g. lowercase." },
+    { name: "validate", type: "(tag, tags) => string | null", description: "Return a message to refuse a tag; it is announced and the text stays." },
+    { name: "name", type: "string", description: "One hidden input per tag." },
+  ],
+  states: ["data-state (tag: idle | armed)", "data-disabled", "aria-invalid"],
+  tokens: ["input", "card", "ring", "secondary", "secondary-foreground", "foreground", "background", "destructive", "shadow-xs", "radius-lg", "radius-full"],
+  motion: ["hover", "press"],
+  accessibility: {
+    role: "textbox + list",
+    keyboard: [
+      { keys: "Enter / ,", action: "Add the typed text as a tag" },
+      { keys: "Backspace (empty field)", action: "First press marks the last tag, second removes it" },
+      { keys: "ArrowLeft (caret at start)", action: "Move focus to the last tag" },
+      { keys: "ArrowLeft / ArrowRight (on a tag)", action: "Move between tags; past the last returns to the field" },
+      { keys: "Backspace / Delete (on a tag)", action: "Remove it; focus moves to the neighbour" },
+      { keys: "Escape", action: "Unmark / return to the field" },
+    ],
+    notes: [
+      "Additions, removals, duplicates and refusals are announced through the shared live region.",
+      "The two-step Backspace prevents losing a tag to a stray key press.",
+      "Inside a Field the text input gets the label, description and error.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "announce", "field"],
+  dependencies: [],
+  example: `<Field>\n  <FieldLabel>Allowed domains</FieldLabel>\n  <TagInput defaultValue={["docs.example.com"]} transform={(t) => t.toLowerCase()} placeholder="Add a domain" />\n</Field>`,
+});

@@ -1,0 +1,174 @@
+"use client";
+
+import * as React from "react";
+import { announce } from "../lib/announce.ts";
+import { cn } from "../lib/cn.ts";
+import { CloseIcon, MicIcon, StopIcon } from "../lib/icons.tsx";
+import { Elapsed } from "./elapsed.tsx";
+
+export type VoiceInputStatus = "idle" | "recording" | "transcribing";
+
+export interface VoiceInputProps extends Omit<React.ComponentProps<"div">, "children"> {
+  status: VoiceInputStatus;
+  /** Input level, 0–1, from your audio analyser. Drawn as a short history, newest on the right. */
+  level?: number;
+  /** When recording (or transcribing) began. Defaults to the moment the status changed. */
+  startedAt?: Date | number;
+  onStart?: () => void;
+  /** Stop and keep the recording: the app transcribes it. */
+  onStop?: () => void;
+  /** Stop and throw the recording away. Escape does the same while recording. */
+  onCancel?: () => void;
+  /** Number of level bars. Default 16. */
+  bars?: number;
+  disabled?: boolean;
+  /** Replaces the microphone glyph. Any icon source (SVG, `data-icon` span, `<img>`). */
+  micIcon?: React.ReactNode;
+  /** Replaces the stop glyph shown while recording. */
+  stopIcon?: React.ReactNode;
+}
+
+/**
+ * Dictation for a prompt. It never touches the microphone itself: you
+ * pass the status and the live level, it draws a record control, the
+ * elapsed time and a short level history, so the person can see they are
+ * being heard. While recording, the dot is the one pink mark: a person is
+ * speaking.
+ */
+export function VoiceInput({
+  status,
+  level = 0,
+  startedAt,
+  onStart,
+  onStop,
+  onCancel,
+  bars = 16,
+  disabled,
+  micIcon,
+  stopIcon,
+  className,
+  onKeyDown,
+  ...props
+}: VoiceInputProps) {
+  const [history, setHistory] = React.useState<number[]>(() => Array(bars).fill(0));
+  const [since, setSince] = React.useState(() => Date.now());
+  const previous = React.useRef(status);
+
+  React.useEffect(() => {
+    if (previous.current === status) return;
+    setSince(Date.now());
+    if (status === "recording") {
+      setHistory(Array(bars).fill(0));
+      announce("Recording. Press Escape to discard.");
+    } else if (status === "transcribing") announce("Recording stopped. Transcribing.");
+    else if (previous.current === "transcribing") announce("Transcription ready");
+    else if (previous.current === "recording") announce("Recording discarded");
+    previous.current = status;
+  }, [status, bars]);
+
+  // Sample the level at most ~12 times a second, so the history reads as time.
+  const lastSample = React.useRef(0);
+  React.useEffect(() => {
+    if (status !== "recording") return;
+    const now = performance.now();
+    if (now - lastSample.current < 80) return;
+    lastSample.current = now;
+    setHistory((h) => [...h.slice(-(bars - 1)), Math.min(1, Math.max(0, level))]);
+  }, [level, status, bars]);
+
+  const begin = startedAt ?? since;
+  const recording = status === "recording";
+  const transcribing = status === "transcribing";
+  const mainRef = React.useRef<HTMLButtonElement>(null);
+
+  return (
+    <div
+      data-slot="voice-input"
+      data-status={status}
+      className={cn("inline-flex h-9 items-center gap-1 rounded-full", recording && "border border-border bg-card pr-0.5 pl-3 animate-snap-in", className)}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (!event.defaultPrevented && recording && event.key === "Escape" && onCancel) {
+          event.preventDefault();
+          onCancel();
+        }
+      }}
+      {...props}
+    >
+      {recording ? (
+        <>
+          <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
+          <Elapsed since={begin} format="duration" className="min-w-10 font-mono text-caption text-foreground tabular-nums" />
+          <span data-slot="voice-input-level" aria-hidden="true" className="mx-1 flex h-5 items-center gap-px">
+            {history.map((v, i) => (
+              <span
+                key={i}
+                className="h-full w-0.5 rounded-full bg-ai transition-[scale] motion-press"
+                style={{ scale: `1 ${Math.max(0.1, v)}` }}
+              />
+            ))}
+          </span>
+          {onCancel ? (
+            <VoiceButton
+              label="Discard recording"
+              onClick={() => {
+                onCancel();
+                // The discard button leaves with the recording; keep focus on the record control.
+                mainRef.current?.focus();
+              }}
+            >
+              <CloseIcon />
+            </VoiceButton>
+          ) : null}
+        </>
+      ) : null}
+      {transcribing ? (
+        <span data-slot="voice-input-transcribing" className="inline-flex items-center gap-2 pl-2 text-body-sm text-muted-foreground">
+          Transcribing
+          <Elapsed since={begin} className="text-inherit" />
+        </span>
+      ) : null}
+      {/* One control throughout, so focus stays put as the state changes. */}
+      <VoiceButton
+        ref={mainRef}
+        label="Dictate"
+        aria-pressed={recording}
+        aria-disabled={transcribing || undefined}
+        disabled={disabled}
+        variant={recording ? "solid" : "ghost"}
+        onClick={() => {
+          if (transcribing) return;
+          if (recording) onStop?.();
+          else onStart?.();
+        }}
+        title={recording ? "Stop and transcribe" : transcribing ? "Transcribing" : "Dictate"}
+      >
+        {recording ? (stopIcon ?? <StopIcon />) : (micIcon ?? <MicIcon />)}
+      </VoiceButton>
+    </div>
+  );
+}
+
+interface VoiceButtonProps extends React.ComponentProps<"button"> {
+  label: string;
+  variant?: "ghost" | "solid";
+}
+
+function VoiceButton({ label, variant = "ghost", className, title, ...props }: VoiceButtonProps) {
+  return (
+    <button
+      type="button"
+      data-slot="voice-input-button"
+      aria-label={label}
+      title={title ?? label}
+      className={cn(
+        "aria-disabled:cursor-progress aria-disabled:opacity-50",
+        "grid size-8 shrink-0 place-content-center rounded-full pressable focus-ring disabled:pointer-events-none disabled:opacity-50",
+        variant === "ghost" ? "text-muted-foreground hover:bg-accent hover:text-foreground" : "bg-foreground text-background hover:bg-foreground/85",
+        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4 [&_img]:size-4",
+        className,
+      )}
+      {...props}
+    />
+  );
+}

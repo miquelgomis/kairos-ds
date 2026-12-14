@@ -1,0 +1,58 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "PricingTable",
+  slug: "pricing-table",
+  kind: "core",
+  group: "Marketing",
+  summary: "Plans side by side with a monthly/yearly switch that shows the saving, one recommended plan, and a feature comparison table.",
+  use: ["A pricing page", "Upgrade screens inside a product", "Comparing every feature across plans (PricingComparison)"],
+  avoid: [
+    "More than four plans side by side: split by audience",
+    "Colouring the whole recommended card: the accent belongs to its one button",
+    "A single product price in a store: use Price",
+  ],
+  parts: [
+    { name: "PricingTable", slot: "pricing-table", description: "Section, size container and period state." },
+    { name: "PricingHeader / PricingTitle / PricingDescription", slot: "pricing-header", description: "Centred heading block." },
+    { name: "PricingPeriodToggle", slot: "pricing-period-toggle", description: "Monthly/yearly radio group with an optional savings label." },
+    { name: "PricingPlans", slot: "pricing-plans", description: "The plan list." },
+    { name: "PricingPlan", slot: "pricing-plan", description: "One plan. highlighted adds a heavier rule and a label." },
+    { name: "PricingPlanHeader / PricingPlanName / PricingPlanDescription", slot: "pricing-plan-header", description: "Name (h3) and audience." },
+    { name: "PricingPrice", slot: "pricing-price", description: "Price for the selected period, per month, with the yearly total beneath." },
+    { name: "PricingPlanAction", slot: "pricing-plan-action", description: "Full-width call to action." },
+    { name: "PricingPlanFeatures / PricingPlanFeature", slot: "pricing-plan-features", description: "Included (check) and excluded (dash) features." },
+    { name: "PricingComparison", slot: "pricing-comparison", description: "Scrollable comparison table with a pinned feature column." },
+  ],
+  variants: [{ name: "period", values: ["monthly", "yearly"], default: "monthly" }],
+  props: [
+    { name: "period / defaultPeriod / onPeriodChange", type: "\"monthly\" | \"yearly\"", description: "Controlled or uncontrolled billing period." },
+    { name: "currency", type: "string", default: "\"EUR\"", description: "ISO 4217 code for Intl formatting." },
+    { name: "locale", type: "string", description: "BCP 47 locale for numbers." },
+    { name: "PricingPeriodToggle.savings", type: "ReactNode", description: "Shown on the yearly option; compute with pricingSavings(monthly, yearly)." },
+    { name: "PricingPlan.highlighted", type: "boolean", default: "false", description: "The recommended plan." },
+    { name: "PricingPrice.monthly / yearly", type: "number", description: "Monthly price, and yearly total." },
+    { name: "PricingPrice.custom / note / unit", type: "ReactNode", description: "\"Custom\" instead of a number; override the line beneath; unit text." },
+    { name: "PricingPlanFeature.included", type: "boolean", default: "true", description: "false draws a dash and says \"not included\"." },
+    { name: "PricingComparison.plans / sections / highlight", type: "ReactNode[] / {title?, rows: {label, values}[]}[] / number", description: "Columns, grouped rows (true, false or text per plan), highlighted column." },
+  ],
+  states: ["data-period", "data-highlighted", "data-included", "data-state=checked (toggle items)"],
+  tokens: ["card", "card-foreground", "border", "foreground", "muted", "muted-foreground", "moment-muted", "moment-border", "success", "background", "font-mono", "text-heading-1"],
+  motion: ["press", "hover"],
+  accessibility: {
+    role: "region; the toggle is a radiogroup; the comparison is a table with row and column headers",
+    keyboard: [
+      { keys: "ArrowLeft / ArrowRight", action: "Switches billing period in the toggle" },
+      { keys: "Tab", action: "Moves to each plan's action, then into the comparison table" },
+      { keys: "ArrowLeft / ArrowRight", action: "Scrolls the focused comparison region on narrow screens" },
+    ],
+    notes: [
+      "Checks and dashes carry visually hidden text (Included / Not included).",
+      "The recommended label is linked to its plan with aria-describedby.",
+      "Prices use tabular numerals so they do not jump when the period changes.",
+    ],
+  },
+  registryDependencies: ["utils", "icons"],
+  dependencies: ["radix-ui"],
+  example: `<PricingTable currency="EUR">\n  <PricingHeader>\n    <PricingTitle>Pricing</PricingTitle>\n    <PricingPeriodToggle savings={\`Save \${pricingSavings(20, 192)}%\`} />\n  </PricingHeader>\n  <PricingPlans>\n    <PricingPlan highlighted>\n      <PricingPlanHeader><PricingPlanName>Team</PricingPlanName></PricingPlanHeader>\n      <PricingPrice monthly={20} yearly={192} unit="/ seat / month" />\n      <PricingPlanAction><Button>Start a trial</Button></PricingPlanAction>\n      <PricingPlanFeatures>\n        <PricingPlanFeature>Unlimited runs</PricingPlanFeature>\n        <PricingPlanFeature included={false}>SSO</PricingPlanFeature>\n      </PricingPlanFeatures>\n    </PricingPlan>\n  </PricingPlans>\n</PricingTable>`,
+});

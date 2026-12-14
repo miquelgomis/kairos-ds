@@ -1,0 +1,329 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
+import { useFieldControl } from "./field.tsx";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface RatingProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
+  value?: number;
+  defaultValue?: number;
+  onValueChange?: (value: number) => void;
+  /** Highest value: the number of stars, or the top of a numeric scale. Default 5 (stars) or 10 (numeric). */
+  max?: number;
+  /** Lowest value a numeric scale offers: 0 for NPS-style 0–10, 1 for 1–10. Default 0. Stars always start at 0 (no rating). */
+  min?: number;
+  /** 1 for whole stars, 0.5 for halves. Default 1. Numeric scales always use whole steps when giving a score. */
+  step?: 0.5 | 1;
+  /** "stars" (default) or "numeric": a 0–10 score. Read-only numeric renders a score tile ("8.7"); interactive renders a row of numbers. */
+  variant?: "stars" | "numeric";
+  /** Display only: no focus, no input, read as an image with its value. */
+  readOnly?: boolean;
+  disabled?: boolean;
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
+  /** Filled colour. Default: accent (pink) when the person is giving a rating, ink when it is displayed. */
+  tone?: "ink" | "accent";
+  /** Prints the value next to the stars, e.g. "4.5". */
+  showValue?: boolean;
+  /** How many ratings the value summarises, printed as "(128)". */
+  count?: number;
+  /**
+   * A word for each whole value, lowest first: ["Terrible", "Poor", "Okay", "Good", "Excellent"] for 1–5 stars,
+   * or one per number of a numeric scale starting at `min`. Read aloud with the value and shown with `showLabel`.
+   */
+  labels?: readonly string[];
+  /** Print the label of the current (or hovered) value next to the control. */
+  showLabel?: boolean;
+  /** Spoken value. Default "4.5 out of 5 stars" (plus the label when `labels` is set). */
+  getValueText?: (value: number, max: number) => string;
+  /** Name for a hidden input, for native form posts. */
+  name?: string;
+  /** A rating is needed before the form can be sent. Sets aria-required. */
+  required?: boolean;
+  /**
+   * Your own glyph instead of the star (a heart, a tooth, an icon font span). Any ReactNode: it is drawn
+   * twice, faint for the empty mark and solid, clipped to the fill, for the value.
+   */
+  icon?: React.ReactNode;
+}
+
+const starPath =
+  "M8 1.6l1.98 4 4.42.66-3.2 3.12.76 4.4L8 11.7l-3.96 2.08.76-4.4L1.6 6.26l4.42-.65z";
+
+const sizes = { xs: "size-3", sm: "size-3.5", md: "size-4.5", lg: "size-6", xl: "size-8" } as const;
+const numericSizes = { xs: "h-7 text-caption", sm: "h-8 text-caption", md: "h-9 text-body-sm", lg: "h-11 text-body", xl: "h-12 text-body-lg" } as const;
+const tileSizes = {
+  xs: "h-5 min-w-7 rounded-xs px-1 text-caption",
+  sm: "h-6 min-w-8 rounded-sm px-1.5 text-caption",
+  md: "h-8 min-w-10 rounded-md px-2 text-body-sm",
+  lg: "h-10 min-w-12 rounded-lg px-2.5 text-heading-4",
+  xl: "h-14 min-w-16 rounded-xl px-3 text-heading-2",
+} as const;
+
+const iconHost =
+  "[&_svg]:pointer-events-none [&_svg]:size-full [&_svg]:shrink-0 [&_[data-icon]]:flex [&_[data-icon]]:size-full [&_[data-icon]]:items-center [&_[data-icon]]:justify-center [&_img]:size-full [&_img]:object-contain";
+
+function Star({ fill, className, icon }: { fill: number; className: string; icon?: React.ReactNode }) {
+  return (
+    <span
+      data-slot="rating-star"
+      data-fill={fill >= 1 ? "full" : fill > 0 ? "half" : "empty"}
+      className={cn("relative inline-block shrink-0", className)}
+    >
+      {icon ? (
+        <span aria-hidden="true" className={cn("absolute inset-0 opacity-30", iconHost)}>
+          {icon}
+        </span>
+      ) : (
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" className="absolute inset-0 size-full">
+          {/* the empty mark: an inactive outline, visible on card in both themes */}
+          <path d={starPath} fill="none" stroke="currentColor" strokeWidth={1.25} strokeLinejoin="round" className="text-foreground/30 group-data-invalid/rating:text-destructive" />
+        </svg>
+      )}
+      {fill > 0 && (
+        <span className="absolute inset-y-0 start-0 overflow-hidden" style={{ width: `${Math.min(1, fill) * 100}%` }}>
+          {icon ? (
+            <span aria-hidden="true" className={cn("block h-full max-w-none", className, iconHost)}>
+              {icon}
+            </span>
+          ) : (
+            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" className={cn("h-full max-w-none", className)}>
+              <path d={starPath} fill="currentColor" stroke="currentColor" strokeWidth={1.25} strokeLinejoin="round" />
+            </svg>
+          )}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A div with role="slider" is not labelable: find a Field's label and point aria-labelledby at it. */
+function useLabelledBy(id: string | undefined, enabled: boolean) {
+  const [labelId, setLabelId] = React.useState<string>();
+  React.useEffect(() => {
+    if (!id || !enabled) return;
+    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
+    if (!label) return;
+    if (!label.id) label.id = `${id}-label`;
+    setLabelId(label.id);
+  }, [id, enabled]);
+  return labelId;
+}
+
+const defaultValueText = (value: number, max: number) => `${value} out of ${max} ${max === 1 ? "star" : "stars"}`;
+const numericValueText = (value: number, max: number) => `${value} out of ${max}`;
+
+/** The label for a value: labels[0] is the lowest whole value (1 star, or `min` on a numeric scale). */
+function labelFor(labels: readonly string[] | undefined, value: number, base: number) {
+  if (!labels || value < base) return undefined;
+  return labels[Math.round(value) - base];
+}
+
+/**
+ * Stars (or a 0–10 score) to give or to show. As an input it is a slider:
+ * arrows move by a step, Home and End clear and fill, digits jump; the
+ * pointer previews before it commits. Read-only it is one image with its
+ * value as the text alternative.
+ */
+export function Rating({
+  value: valueProp,
+  defaultValue,
+  onValueChange,
+  variant = "stars",
+  max = variant === "numeric" ? 10 : 5,
+  min = 0,
+  step = 1,
+  readOnly = false,
+  disabled = false,
+  size = "md",
+  tone,
+  showValue = false,
+  count,
+  labels,
+  showLabel = false,
+  getValueText,
+  name,
+  required,
+  icon,
+  className,
+  onKeyDown,
+  ...props
+}: RatingProps) {
+  const numeric = variant === "numeric";
+  const floor = numeric ? min : 0;
+  const field = useFieldControl(props);
+  const { locale } = useLocale();
+  const [internal, setInternal] = React.useState(defaultValue ?? (numeric ? -1 : 0));
+  const value = valueProp ?? internal;
+  const hasValue = numeric ? value >= floor : value > 0;
+  const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
+  const [hover, setHover] = React.useState<number | null>(null);
+  const shown = hover ?? value;
+  const interactive = !readOnly && !disabled;
+  const fillTone = (tone ?? (interactive ? "accent" : "ink")) === "accent" ? "text-primary" : "text-foreground";
+  const stepSize = numeric && interactive ? 1 : step;
+  const invalid = field["aria-invalid"] === true || field["aria-invalid"] === "true" || props["aria-invalid"] === true || props["aria-invalid"] === "true";
+
+  const set = (next: number) => {
+    const clamped = Math.min(max, Math.max(floor, Math.round(next / stepSize) * stepSize));
+    if (valueProp === undefined) setInternal(clamped);
+    if (clamped !== value) onValueChange?.(clamped);
+  };
+
+  const fromPointer = (event: React.PointerEvent<HTMLElement>, index: number) => {
+    if (step === 1) return index + 1;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    const x = rtl ? rect.right - event.clientX : event.clientX - rect.left;
+    return index + (x < rect.width / 2 ? 0.5 : 1);
+  };
+
+  const format = (n: number) =>
+    formatNumber(n, locale, { minimumFractionDigits: numeric || step < 1 || !Number.isInteger(n) ? 1 : 0, maximumFractionDigits: 1 });
+  const word = labelFor(labels, value, numeric ? floor : 1);
+  const baseText = (getValueText ?? (numeric ? numericValueText : defaultValueText))(Math.max(value, 0), max);
+  const label = !hasValue && interactive ? (numeric ? "No score" : `No rating, out of ${max} stars`) : word && !getValueText ? `${baseText}, ${word}` : baseText;
+  const shownWord = labelFor(labels, shown, numeric ? floor : 1);
+
+  const onKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    onKeyDown?.(event);
+    if (event.defaultPrevented) return;
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    const forward = rtl ? "ArrowLeft" : "ArrowRight";
+    const back = rtl ? "ArrowRight" : "ArrowLeft";
+    const from = hasValue ? value : floor - stepSize;
+    let next: number | undefined;
+    if (event.key === forward || event.key === "ArrowUp") next = from + stepSize;
+    else if (event.key === back || event.key === "ArrowDown") next = from - stepSize;
+    else if (event.key === "Home") next = floor;
+    else if (event.key === "End") next = max;
+    else if (/^\d$/.test(event.key) && Number(event.key) <= max) next = Number(event.key);
+    if (next === undefined) return;
+    event.preventDefault();
+    set(next);
+  };
+
+  let marks: React.ReactNode;
+  if (numeric && interactive) {
+    marks = Array.from({ length: max - floor + 1 }, (_, i) => {
+      const n = floor + i;
+      const selected = hasValue && n === value;
+      const previewed = hover === n;
+      return (
+        <span
+          key={n}
+          data-slot="rating-item"
+          data-state={selected ? "on" : "off"}
+          onPointerEnter={() => setHover(n)}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            (event.currentTarget.parentElement as HTMLElement | null)?.focus();
+            set(n);
+          }}
+          className={cn(
+            "flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full border border-input font-mono tabular-nums",
+            "transition-[scale,background-color,border-color] motion-press active:scale-90",
+            numericSizes[size],
+            selected
+              ? "border-primary bg-primary text-primary-foreground"
+              : previewed
+                ? "border-foreground bg-accent text-accent-foreground"
+                : "text-foreground",
+            invalid && !selected && "border-destructive",
+          )}
+        >
+          {formatNumber(n, locale)}
+        </span>
+      );
+    });
+  } else if (numeric) {
+    marks = (
+      <span
+        data-slot="rating-score"
+        className={cn(
+          "inline-flex items-center justify-center bg-foreground font-display font-bold text-background tabular-nums",
+          tileSizes[size],
+        )}
+      >
+        {hasValue ? format(value) : "–"}
+      </span>
+    );
+  } else {
+    const starClass = cn(sizes[size], fillTone);
+    marks = Array.from({ length: max }, (_, i) => {
+      const fill = Math.min(1, Math.max(0, shown - i));
+      return interactive ? (
+        <span
+          key={i}
+          data-slot="rating-item"
+          className="cursor-pointer p-0.5 transition-[scale] motion-press active:scale-90"
+          onPointerMove={(event) => setHover(fromPointer(event, i))}
+          onPointerDown={(event) => {
+            event.preventDefault();
+            (event.currentTarget.parentElement as HTMLElement | null)?.focus();
+            const next = fromPointer(event, i);
+            // Clicking the current value again clears it.
+            set(next === value ? 0 : next);
+          }}
+        >
+          <Star fill={fill} className={starClass} icon={icon} />
+        </span>
+      ) : (
+        <span key={i} data-slot="rating-item" className="p-px">
+          <Star fill={fill} className={starClass} icon={icon} />
+        </span>
+      );
+    });
+  }
+
+  return (
+    <div
+      data-slot="rating"
+      data-variant={variant}
+      data-invalid={invalid || undefined}
+      className={cn("group/rating inline-flex items-center gap-2", numeric && interactive && "flex w-full max-w-md flex-wrap", disabled && "opacity-50", className)}
+    >
+      {interactive ? (
+        <div
+          role="slider"
+          tabIndex={0}
+          aria-valuemin={floor}
+          aria-valuemax={max}
+          aria-valuenow={hasValue ? value : floor}
+          aria-valuetext={label}
+          aria-labelledby={labelId}
+          aria-required={required || undefined}
+          data-slot="rating-control"
+          data-state={hover !== null ? "previewing" : "idle"}
+          onPointerLeave={() => setHover(null)}
+          onKeyDown={onKey}
+          className={cn(
+            "inline-flex items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            numeric ? "w-full gap-1" : "-m-0.5",
+          )}
+          {...props}
+          {...field}
+        >
+          {marks}
+        </div>
+      ) : (
+        <div role="img" aria-label={label} data-slot="rating-control" className="inline-flex items-center" {...props}>
+          {marks}
+        </div>
+      )}
+      {(showValue || count !== undefined) && (
+        <span data-slot="rating-value" aria-hidden={interactive || undefined} className="text-label text-muted-foreground tabular-nums">
+          {showValue && !(numeric && !interactive) && <span className="font-display font-bold text-foreground">{hasValue ? format(value) : "–"}</span>}
+          {count !== undefined && ` (${formatNumber(count, locale)})`}
+        </span>
+      )}
+      {showLabel && (
+        <span data-slot="rating-label" aria-hidden={interactive || undefined} className="text-label text-foreground">
+          {shownWord ?? (interactive ? <span className="text-muted-foreground">{numeric ? "Pick a number" : "Tap a star"}</span> : null)}
+        </span>
+      )}
+      {name && <input type="hidden" name={name} value={hasValue ? value : ""} />}
+    </div>
+  );
+}

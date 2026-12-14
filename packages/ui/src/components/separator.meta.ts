@@ -5,7 +5,7 @@ export default defineMeta({
   slug: "separator",
   kind: "core",
   group: "Layout",
-  summary: "A hairline between groups of content.",
+  summary: "A 1px divider between groups of content.",
   use: ["Dividing groups inside menus, toolbars and cards"],
   avoid: ["Spacing alone already separates the groups"],
   parts: [{ name: "Separator", slot: "separator", description: "The line." }],

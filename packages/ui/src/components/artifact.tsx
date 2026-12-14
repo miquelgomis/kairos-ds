@@ -1,0 +1,308 @@
+"use client";
+
+import * as React from "react";
+import { announce } from "../lib/announce.ts";
+import { cn } from "../lib/cn.ts";
+import { CheckIcon, ChevronRightIcon, CopyIcon, DownloadIcon, ExternalLinkIcon } from "../lib/icons.tsx";
+import { Slot } from "../lib/slot.tsx";
+import { StatusGlyph } from "../lib/status.tsx";
+import { Elapsed } from "./elapsed.tsx";
+
+export type ArtifactStatus = "generating" | "ready" | "failed";
+
+interface ArtifactContextValue {
+  status: ArtifactStatus;
+  startedAt?: Date | number;
+  titleId: string;
+}
+
+const ArtifactContext = React.createContext<ArtifactContextValue | null>(null);
+
+function useArtifact(part: string) {
+  const ctx = React.useContext(ArtifactContext);
+  if (!ctx) throw new Error(`<${part}> must be used inside <Artifact>`);
+  return ctx;
+}
+
+export interface ArtifactProps extends React.ComponentProps<"section"> {
+  status?: ArtifactStatus;
+  /** When generation started; the header shows how long it has taken. */
+  startedAt?: Date | number;
+}
+
+/**
+ * Something the agent made: a document, a file, a preview. It has a name,
+ * versions and the actions a person takes on a finished thing.
+ */
+export function Artifact({ status = "ready", startedAt, className, ...props }: ArtifactProps) {
+  const id = React.useId();
+  const titleId = `${id}-title`;
+  const ref = React.useRef<HTMLElement>(null);
+  const previous = React.useRef(status);
+  React.useEffect(() => {
+    if (previous.current === "generating" && status !== "generating") {
+      const title = ref.current?.querySelector(`[id="${titleId}"]`)?.textContent ?? "Artifact";
+      announce(status === "ready" ? `${title} is ready` : `${title} failed`);
+    }
+    previous.current = status;
+  }, [status, titleId]);
+  const value = React.useMemo(() => ({ status, startedAt, titleId }), [status, startedAt, titleId]);
+  return (
+    <ArtifactContext value={value}>
+      <section
+        ref={ref}
+        data-slot="artifact"
+        data-status={status}
+        aria-labelledby={titleId}
+        aria-busy={status === "generating" || undefined}
+        className={cn(
+          "grid overflow-hidden rounded-2xl border bg-card text-card-foreground transition-colors motion-hover",
+          status === "failed" ? "border-destructive/50" : status === "generating" ? "border-ai-border" : "border-border",
+          className,
+        )}
+        {...props}
+      />
+    </ArtifactContext>
+  );
+}
+
+export function ArtifactHeader({ className, ...props }: React.ComponentProps<"header">) {
+  return (
+    <header
+      data-slot="artifact-header"
+      className={cn("flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border py-2.5 pr-2.5 pl-4", className)}
+      {...props}
+    />
+  );
+}
+
+export function ArtifactTitle({ className, children, ...props }: React.ComponentProps<"h3">) {
+  const { titleId } = useArtifact("ArtifactTitle");
+  return (
+    <h3 data-slot="artifact-title" id={titleId} className={cn("min-w-0 truncate font-display text-heading-4", className)} {...props}>
+      {children}
+    </h3>
+  );
+}
+
+/**
+ * What kind of thing it is, as an icon from any source: an SVG (lucide,
+ * heroicons…), an icon font span marked `data-icon`, or an `<img>`. Decorative.
+ */
+export function ArtifactIcon({ className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="artifact-icon"
+      aria-hidden="true"
+      className={cn(
+        "grid size-9 shrink-0 place-content-center rounded-lg bg-ai-muted text-ai",
+        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4 [&_img]:size-4",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/** Kind, size, language: one quiet line. Shows generation time or failure while not ready. */
+export function ArtifactMeta({ className, children, ...props }: React.ComponentProps<"p">) {
+  const { status, startedAt } = useArtifact("ArtifactMeta");
+  return (
+    <p data-slot="artifact-meta" className={cn("flex items-center gap-2 text-caption tabular-nums text-muted-foreground", className)} {...props}>
+      {status === "generating" ? (
+        <>
+          <StatusGlyph status="running" label="" />
+          <span className="font-medium text-ai">Generating</span>
+          {startedAt !== undefined ? <Elapsed since={startedAt} /> : null}
+        </>
+      ) : status === "failed" ? (
+        <>
+          <StatusGlyph status="error" label="" />
+          <span className="font-medium text-destructive">Failed</span>
+        </>
+      ) : (
+        children
+      )}
+    </p>
+  );
+}
+
+export interface ArtifactVersionsProps extends Omit<React.ComponentProps<"div">, "onChange"> {
+  /** Number of versions. */
+  count: number;
+  /** 1-based version shown. */
+  value: number;
+  onValueChange: (version: number) => void;
+}
+
+/** Step between versions the agent produced: ‹ v2 of 3 ›. */
+export function ArtifactVersions({ count, value, onValueChange, className, ...props }: ArtifactVersionsProps) {
+  if (count < 2) return null;
+  const btn =
+    "inline-grid size-8 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50";
+  return (
+    <div data-slot="artifact-versions" role="group" aria-label="Version" className={cn("flex items-center text-caption tabular-nums", className)} {...props}>
+      <button type="button" aria-label="Previous version" disabled={value <= 1} onClick={() => onValueChange(value - 1)} className={btn}>
+        <ChevronRightIcon aria-hidden="true" className="size-3.5 rotate-180 rtl:rotate-0" />
+      </button>
+      <span className="px-1 text-muted-foreground">
+        <span className="font-semibold text-foreground">v{value}</span> of {count}
+      </span>
+      <button type="button" aria-label="Next version" disabled={value >= count} onClick={() => onValueChange(value + 1)} className={btn}>
+        <ChevronRightIcon aria-hidden="true" className="size-3.5 rtl:rotate-180" />
+      </button>
+    </div>
+  );
+}
+
+export function ArtifactActions({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="artifact-actions" className={cn("ml-auto flex items-center gap-0.5", className)} {...props} />;
+}
+
+export interface ArtifactActionProps extends React.ComponentProps<"button"> {
+  /** Accessible name; also the tooltip text via `title`. */
+  label: string;
+  asChild?: boolean;
+}
+
+/** An icon button in the header. Disabled until the artifact is ready. */
+export function ArtifactAction({ label, asChild = false, disabled, className, children, ...props }: ArtifactActionProps) {
+  const { status } = useArtifact("ArtifactAction");
+  const Comp = asChild ? Slot : "button";
+  const off = disabled ?? status !== "ready";
+  return (
+    <Comp
+      data-slot="artifact-action"
+      aria-label={label}
+      title={label}
+      {...(asChild ? { "aria-disabled": off || undefined, tabIndex: off ? -1 : undefined } : { type: "button" as const, disabled: off })}
+      className={cn(
+        "inline-grid size-9 place-content-center rounded-full text-muted-foreground pressable",
+        "hover:bg-accent hover:text-foreground focus-ring",
+        "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4 [&_img]:size-4",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+    </Comp>
+  );
+}
+
+export interface ArtifactCopyProps extends Omit<ArtifactActionProps, "label" | "asChild" | "value"> {
+  /** Text to copy, or a function that returns it at click time. */
+  value: string | (() => string);
+  label?: string;
+}
+
+export function ArtifactCopy({ value, label = "Copy", onClick, ...props }: ArtifactCopyProps) {
+  const [copied, setCopied] = React.useState(false);
+  React.useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <ArtifactAction
+      data-slot="artifact-copy"
+      label={copied ? "Copied" : label}
+      onClick={async (event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        try {
+          await navigator.clipboard.writeText(typeof value === "function" ? value() : value);
+          setCopied(true);
+          announce("Copied");
+        } catch {
+          announce("Could not copy");
+        }
+      }}
+      {...props}
+    >
+      {copied ? <CheckIcon /> : <CopyIcon />}
+    </ArtifactAction>
+  );
+}
+
+export interface ArtifactDownloadProps extends Omit<ArtifactActionProps, "label" | "asChild" | "type"> {
+  /** File name to save as. */
+  filename: string;
+  /** Content to save, or a URL with `href`. */
+  data?: string | Blob | (() => string | Blob);
+  href?: string;
+  /** MIME type when `data` is a string. Default text/plain. */
+  type?: string;
+  label?: string;
+}
+
+export function ArtifactDownload({ filename, data, href, type = "text/plain", label, onClick, ...props }: ArtifactDownloadProps) {
+  return (
+    <ArtifactAction
+      data-slot="artifact-download"
+      label={label ?? `Download ${filename}`}
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        const a = document.createElement("a");
+        let url = href;
+        if (!url && data !== undefined) {
+          const content = typeof data === "function" ? data() : data;
+          url = URL.createObjectURL(typeof content === "string" ? new Blob([content], { type }) : content);
+        }
+        if (!url) return;
+        a.href = url;
+        a.download = filename;
+        a.click();
+        if (!href) setTimeout(() => URL.revokeObjectURL(url), 0);
+      }}
+      {...props}
+    >
+      <DownloadIcon />
+    </ArtifactAction>
+  );
+}
+
+export interface ArtifactOpenProps extends Omit<React.ComponentProps<"a">, "children"> {
+  href: string;
+  label?: string;
+}
+
+/** Opens the artifact in a new tab. */
+export function ArtifactOpen({ href, label = "Open in new tab", ...props }: ArtifactOpenProps) {
+  return (
+    <ArtifactAction label={label} asChild>
+      <a data-slot="artifact-open" href={href} target="_blank" rel="noreferrer" {...props}>
+        <ExternalLinkIcon />
+      </a>
+    </ArtifactAction>
+  );
+}
+
+/** The body. While generating it shows what exists so far; when failed, put the error here. */
+export function ArtifactContent({ className, ...props }: React.ComponentProps<"div">) {
+  const { status } = useArtifact("ArtifactContent");
+  return (
+    <div
+      data-slot="artifact-content"
+      data-status={status}
+      className={cn(
+        "relative min-h-24 overflow-auto p-4 text-body-sm",
+        status === "generating" && "text-muted-foreground",
+        status === "failed" && "text-destructive",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function ArtifactFooter({ className, ...props }: React.ComponentProps<"footer">) {
+  return (
+    <footer
+      data-slot="artifact-footer"
+      className={cn("flex items-center gap-2 border-t border-border px-4 py-2.5 text-caption text-muted-foreground", className)}
+      {...props}
+    />
+  );
+}

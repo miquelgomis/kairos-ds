@@ -1,2 +1,18 @@
 // Barrel for the overlays-nav area. Each line: export * from "../components/<slug>.tsx";
+export * from "../components/accordion.tsx";
+export * from "../components/alert-dialog.tsx";
+export * from "../components/breadcrumb.tsx";
+export * from "../components/collapsible.tsx";
+export * from "../components/command.tsx";
+export * from "../components/context-menu.tsx";
+export * from "../components/hover-card.tsx";
+export * from "../components/menubar.tsx";
+export * from "../components/navigation-menu.tsx";
+export * from "../components/pagination.tsx";
+export * from "../components/sheet.tsx";
+export * from "../components/sidebar.tsx";
+export * from "../components/stepper.tsx";
+export * from "../components/toggle.tsx";
+export * from "../components/toggle-group.tsx";
+export * from "../components/tree-view.tsx";
 export {};

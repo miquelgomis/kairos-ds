@@ -1,0 +1,61 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "CardInput",
+  slug: "card-input",
+  kind: "core",
+  group: "Commerce",
+  summary: "Card number, expiry, security code and name inputs, alone or as one CardField, with brand detection, grouping, Luhn and expiry checks. For real payments, use your PSP's hosted fields.",
+  use: [
+    "Prototypes, demos and design reviews of checkout",
+    "Non-PCI contexts (gift cards, test environments)",
+    "Styling hosted fields to match: pass resolveStripeAppearance() to Stripe Elements",
+  ],
+  avoid: [
+    "Collecting real card data on your own page: IMPORTANT — for PCI DSS compliance use your payment provider's hosted fields (Stripe Elements, Adyen Components, Braintree Hosted Fields…). Raw card numbers must never touch your servers or your JavaScript.",
+    "Bank details: use Input with the right autocomplete tokens",
+  ],
+  parts: [
+    { name: "CardNumberInput", slot: "card-number-input", description: "Grouped number with a brand mark (Amex 4-6-5, others 4-4-4-4)." },
+    { name: "CardExpiryInput", slot: "card-expiry-input", description: "MM / YY with automatic slash; rejects past dates." },
+    { name: "CardCvcInput", slot: "card-cvc-input", description: "3 or 4 digits by brand, with a where-is-it hint." },
+    { name: "CardholderNameInput", slot: "cardholder-name-input", description: "Name on the card." },
+    { name: "CardField", slot: "card-field", description: "Number, expiry and code together, row or stacked, with auto-advance." },
+    { name: "CardBrandMark", slot: "card-brand-mark", description: "Typeset brand label (not a logo)." },
+    { name: "CardCvcHint", slot: "card-cvc-hint", description: "Popover showing where the code is printed." },
+    { name: "—", slot: "card-field-error", description: "First error of the row layout." },
+  ],
+  variants: [{ name: "layout", values: ["row", "stacked"], default: "row", description: "On CardField." }],
+  props: [
+    { name: "onChange", type: "(change: { brand, complete, valid, errors }) => void", description: "Status only; never the card data." },
+    { name: "messages", type: "Partial<CardMessages>", description: "Reword or translate errors." },
+    { name: "CardField.withName", type: "boolean", default: "false", description: "Add the cardholder name." },
+    { name: "CardField.label", type: "ReactNode", default: "\"Card details\"", description: "Group label." },
+    { name: "CardCvcInput.brand", type: "CardBrand", description: "Sets the length and hint (front for Amex)." },
+    { name: "stripeAppearance", type: "object", description: "Stripe Elements Appearance in Kairos tokens (var(--…))." },
+    { name: "resolveStripeAppearance(root?)", type: "() => Appearance", description: "Resolves the tokens to concrete rgb() values for the Stripe iframe." },
+  ],
+  states: ["data-brand", "data-layout", "aria-invalid"],
+  tokens: ["input", "ring", "foreground", "muted-foreground", "destructive", "popover"],
+  motion: ["hover", "enter-popover"],
+  accessibility: {
+    role: "group",
+    keyboard: [
+      { keys: "Digits", action: "Type; formatting keeps the caret in place" },
+      { keys: "(auto)", action: "CardField moves focus to the next part when one is complete and valid" },
+      { keys: "Backspace", action: "In an empty expiry or code, CardField moves back to the previous part" },
+      { keys: "Enter / Space", action: "Open the security-code hint" },
+    ],
+    notes: [
+      "PCI: these are UI inputs. For real payments use your PSP's hosted fields (Stripe Elements, Adyen, etc.); use stripeAppearance to make them look like Kairos.",
+      "CardField is the one place in Kairos where focus moves on its own: only forward on success, and back on Backspace in an empty part. People type a card as one string and expect it.",
+      "Values live only in the inputs' state: nothing is stored, logged, or passed to callbacks except brand, completeness and error messages.",
+      "inputMode=numeric and autocomplete cc-number, cc-exp, cc-csc, cc-name let phones and password managers fill the fields.",
+      "Errors appear after blur (or as soon as a complete value is wrong) and are linked with aria-describedby.",
+      "The CVC hint is a popover, not a hover tooltip, so it works on touch.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "field", "input", "popover"],
+  dependencies: ["radix-ui"],
+  example: `<CardField withName onChange={({ valid }) => setCanPay(valid)} />\n\n// Real payments: Stripe Elements styled with Kairos tokens\nconst appearance = resolveStripeAppearance();\n// <Elements stripe={stripe} options={{ appearance }}>…`,
+});

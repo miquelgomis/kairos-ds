@@ -1,0 +1,315 @@
+"use client";
+
+import * as React from "react";
+import type { Matcher } from "react-day-picker";
+import { cn } from "../lib/cn.ts";
+import { formatDate, formatRelativeTime, type HourCycle } from "../lib/format.ts";
+import { CalendarIcon } from "../lib/icons.tsx";
+import { Calendar } from "./calendar.tsx";
+import { DateField } from "./date-field.tsx";
+import { useFieldControl } from "./field.tsx";
+import { controlClasses } from "./input.tsx";
+import { useLocale } from "./locale-provider.tsx";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
+
+/** Icon hosts: SVGs and non-SVG icons wrapped in [data-icon] get a 16px box. */
+const iconHost =
+  "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:pointer-events-none [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4";
+
+/** A one-click choice next to the calendar. `value` may be a function so "Today" stays today. */
+export interface DatePreset<T> {
+  label: string;
+  value: T | (() => T);
+}
+
+const DAY = 86_400_000;
+
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function isSameDay(a: Date | null | undefined, b: Date | null | undefined) {
+  return !!a && !!b && startOfDay(a).getTime() === startOfDay(b).getTime();
+}
+
+function daysBetween(from: Date, to: Date) {
+  return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY);
+}
+
+export function resolvePreset<T>(value: T | (() => T)): T {
+  return typeof value === "function" ? (value as () => T)() : value;
+}
+
+/** The calendar button that sits at the end of a DateField. */
+export function DatePickerButton({ className, children, ...props }: React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      data-slot="date-picker-button"
+      aria-label="Choose from calendar"
+      className={cn(
+        "-me-1.5 grid size-7 shrink-0 place-content-center rounded-full text-muted-foreground",
+        "pressable hover:bg-accent hover:text-accent-foreground",
+        "focus-ring disabled:pointer-events-none",
+        iconHost,
+        className,
+      )}
+      {...props}
+    >
+      {children ?? <CalendarIcon aria-hidden />}
+    </button>
+  );
+}
+
+/** A button trigger showing the formatted value: the compact alternative to a typed field. */
+export function DatePickerTrigger({
+  className,
+  label,
+  empty,
+  icon,
+  ...props
+}: React.ComponentProps<"button"> & { label: React.ReactNode; empty: boolean; icon?: React.ReactNode }) {
+  const field = useFieldControl(props);
+  return (
+    <button
+      type="button"
+      data-slot="date-picker-trigger"
+      data-placeholder={empty || undefined}
+      className={cn(
+        controlClasses,
+        "flex h-9 items-center gap-2 px-3 text-start whitespace-nowrap",
+        "data-placeholder:text-muted-foreground",
+        iconHost,
+        className,
+      )}
+      {...props}
+      {...field}
+    >
+      <span data-slot="date-picker-trigger-icon" aria-hidden className="flex shrink-0 text-muted-foreground">
+        {icon ?? <CalendarIcon />}
+      </span>
+      <span className="truncate tabular-nums">{label}</span>
+    </button>
+  );
+}
+
+export function DatePickerPresets<T>({
+  presets,
+  isActive,
+  onPick,
+}: {
+  presets: readonly DatePreset<T>[];
+  isActive: (value: T) => boolean;
+  onPick: (value: T) => void;
+}) {
+  return (
+    <div
+      data-slot="date-picker-presets"
+      role="group"
+      aria-label="Presets"
+      className="flex gap-1 overflow-x-auto border-b border-border p-2 sm:w-40 sm:flex-col sm:border-e sm:border-b-0"
+    >
+      {presets.map((preset) => {
+        const value = resolvePreset(preset.value);
+        const active = isActive(value);
+        return (
+          <button
+            key={preset.label}
+            type="button"
+            data-slot="date-picker-preset"
+            aria-pressed={active}
+            onClick={() => onPick(value)}
+            className={cn(
+              "flex h-8 shrink-0 items-center rounded-full px-3 text-start text-body-sm whitespace-nowrap outline-none",
+              "pressable hover:bg-accent hover:text-accent-foreground",
+              "focus-ring",
+              "aria-pressed:bg-highlight aria-pressed:font-semibold aria-pressed:text-highlight-foreground",
+            )}
+          >
+            {preset.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export interface DatePickerProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
+  value?: Date | null;
+  defaultValue?: Date | null;
+  onValueChange?: (value: Date | null) => void;
+  presets?: readonly DatePreset<Date>[];
+  /**
+   * "field" (default): a typed DateField with a calendar button, segments in
+   * the locale's order. "button": a single button showing the formatted date.
+   */
+  variant?: "field" | "button";
+  /** Button variant: text while empty. */
+  placeholder?: string;
+  /** Default: the nearest LocaleProvider. */
+  locale?: string;
+  /** Button variant: how the date is printed. Default: Intl medium date. */
+  formatDate?: (date: Date) => string;
+  /** Days that cannot be picked: any react-day-picker matcher. */
+  disabledDays?: Matcher | Matcher[];
+  /** Typed-field bounds; also disable days outside them in the calendar. */
+  minValue?: Date;
+  maxValue?: Date;
+  /** "minute" adds a time to the typed field. */
+  granularity?: "day" | "minute";
+  hourCycle?: HourCycle;
+  /** Hidden input with the ISO date, for native forms. */
+  name?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  align?: "start" | "center" | "end";
+  size?: "sm" | "md" | "lg";
+  disabled?: boolean;
+  /** Footer under the calendar. Default: weekday and relative day ("Tuesday · tomorrow"). */
+  footer?: React.ReactNode;
+  /** Replace the calendar glyph (any source: svg, icon font in a data-icon span, img). */
+  icon?: React.ReactNode;
+}
+
+/**
+ * A single date: type it in segments ordered for the locale, or pick it from
+ * a calendar that starts the week on the locale's first day.
+ */
+export function DatePicker({
+  value,
+  defaultValue,
+  onValueChange,
+  presets,
+  variant = "field",
+  placeholder = "Pick a date",
+  locale: localeProp,
+  formatDate: formatProp,
+  disabledDays,
+  minValue,
+  maxValue,
+  granularity = "day",
+  hourCycle,
+  name,
+  open: openProp,
+  onOpenChange,
+  align = "start",
+  size,
+  disabled,
+  footer,
+  icon,
+  className,
+  ...props
+}: DatePickerProps) {
+  const ctx = useLocale(localeProp);
+  const [internal, setInternal] = React.useState<Date | null>(defaultValue ?? null);
+  const date = value !== undefined ? value : internal;
+  const setDate = (next: Date | null) => {
+    if (value === undefined) setInternal(next);
+    onValueChange?.(next);
+  };
+  const [openState, setOpenState] = React.useState(false);
+  const open = openProp ?? openState;
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
+  const format = formatProp ?? ((d: Date) => formatDate(d, ctx.locale, "medium"));
+  const pick = (next: Date | null | undefined) => {
+    if (!next) return;
+    // Keep the time of day when the field also carries one.
+    const merged = date && granularity === "minute" ? new Date(next.getFullYear(), next.getMonth(), next.getDate(), date.getHours(), date.getMinutes()) : next;
+    setDate(merged);
+    setOpen(false);
+  };
+  const bounds: Matcher[] = [
+    ...(minValue ? [{ before: minValue }] : []),
+    ...(maxValue ? [{ after: maxValue }] : []),
+    ...(disabledDays ? (Array.isArray(disabledDays) ? disabledDays : [disabledDays]) : []),
+  ];
+
+  const content = (
+    <PopoverContent dir={ctx.dir}
+      data-slot="date-picker-content"
+      aria-label="Choose a date"
+      align={align}
+      className="flex w-auto flex-col p-0 sm:flex-row"
+      onOpenAutoFocus={(event) => event.preventDefault()}
+    >
+      {presets && presets.length > 0 && (
+        <DatePickerPresets presets={presets} isActive={(v) => isSameDay(v, date)} onPick={pick} />
+      )}
+      <Calendar
+        mode="single"
+        locale={ctx.locale}
+        selected={date ?? undefined}
+        onSelect={pick}
+        defaultMonth={date ?? undefined}
+        disabled={bounds}
+        autoFocus
+        footer={footer ?? (date ? <RelativeDay date={date} locale={ctx.locale} /> : "No date picked")}
+      />
+    </PopoverContent>
+  );
+
+  if (variant === "button") {
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <DatePickerTrigger
+            label={date ? format(date) : placeholder}
+            empty={!date}
+            icon={icon}
+            aria-haspopup="dialog"
+            disabled={disabled}
+            className={className}
+            {...(props as React.ComponentProps<"button">)}
+          />
+        </PopoverTrigger>
+        {name && <input type="hidden" name={name} value={date ? date.toISOString() : ""} />}
+        {content}
+      </Popover>
+    );
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>
+        <div data-slot="date-picker" className={cn("w-full", className)}>
+          <DateField
+            value={date}
+            onValueChange={setDate}
+            locale={ctx.locale}
+            granularity={granularity}
+            hourCycle={hourCycle}
+            minValue={minValue}
+            maxValue={maxValue}
+            size={size}
+            disabled={disabled}
+            name={name}
+            trailing={
+              <PopoverTrigger asChild>
+                <DatePickerButton disabled={disabled} aria-haspopup="dialog">{icon}</DatePickerButton>
+              </PopoverTrigger>
+            }
+            {...props}
+          />
+        </div>
+      </PopoverAnchor>
+      {content}
+    </Popover>
+  );
+}
+
+function RelativeDay({ date, locale }: { date: Date; locale: string }) {
+  const days = daysBetween(new Date(), date);
+  const relative =
+    Math.abs(days) < 7
+      ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day")
+      : formatRelativeTime(startOfDay(date), locale, { now: startOfDay(new Date()) });
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
+  return (
+    <span>
+      {weekday} · {relative}
+    </span>
+  );
+}

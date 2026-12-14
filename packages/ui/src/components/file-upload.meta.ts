@@ -1,0 +1,50 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "FileUpload",
+  slug: "file-upload",
+  kind: "core",
+  group: "Inputs",
+  summary: "Drag-and-drop or pick files, then follow each upload in bytes and elapsed time. You own the list and the upload client.",
+  use: ["Giving an agent context: documents, datasets, screenshots", "Attachments on a form", "Bulk imports"],
+  avoid: ["Attaching files inside a chat composer: use the prompt input's attachments", "A single avatar or logo with crop: use a dedicated image picker"],
+  parts: [
+    { name: "FileUpload", slot: "file-upload", description: "Root: checks files against accept, maxSize, maxFiles and holds the native input." },
+    { name: "FileUploadDropzone", slot: "file-upload-dropzone", description: "The drop target; a real button that opens the picker." },
+    { name: "FileUploadList", slot: "file-upload-list", description: "List of files." },
+    { name: "FileUploadItem", slot: "file-upload-item", description: "One file: name, bytes, elapsed, rate, progress, remove/retry." },
+  ],
+  variants: [{ name: "status (item)", values: ["queued", "uploading", "done", "error"], default: "queued" }],
+  props: [
+    { name: "accept", type: "string", description: "Like the native attribute: \".csv,.pdf,image/*\"." },
+    { name: "multiple", type: "boolean", default: "true", description: "Allow several files." },
+    { name: "maxSize", type: "number", description: "Largest file in bytes." },
+    { name: "maxFiles", type: "number", description: "Most files per drop or pick." },
+    { name: "onFilesAdded", type: "(files: File[]) => void", description: "Files that passed the checks: start uploads here." },
+    { name: "onFilesRejected", type: "(rejections: { file; reason; message }[]) => void", description: "Files that did not, with a ready-to-show message." },
+    { name: "name / size / loaded / status (item)", type: "string / number / number / FileUploadStatus", description: "What the row shows." },
+    { name: "startedAt / endedAt (item)", type: "number", description: "Epoch ms; drive the elapsed time and the rate." },
+    { name: "onRemove / onRetry (item)", type: "() => void", description: "Show the remove (cancel while uploading) and retry buttons." },
+    { name: "icon (dropzone / item)", type: "ReactNode", description: "Replace the upload or file glyph. Any source: svg, icon font in a data-icon span, img." },
+  ],
+  states: ["data-dragging", "data-state (dropzone: idle | dragging)", "data-status (item)", "data-disabled"],
+  tokens: ["input", "border", "card", "secondary", "foreground", "muted-foreground", "accent", "primary", "ring", "destructive", "destructive-foreground", "radius-2xl", "radius-xl", "radius-lg", "radius-full"],
+  motion: ["hover", "press", "layout"],
+  accessibility: {
+    role: "button (dropzone) + list + progressbar",
+    keyboard: [
+      { keys: "Enter / Space (dropzone)", action: "Open the file picker" },
+      { keys: "Tab", action: "Move to each row's retry and remove buttons" },
+      { keys: "Enter (remove)", action: "Remove the file; focus moves to the next row, else the dropzone" },
+    ],
+    notes: [
+      "Drag and drop is never the only way: the dropzone is a button.",
+      "Additions and rejections are announced once through the shared live region, with the reason.",
+      "Progress is a progressbar whose aria-valuetext reads percent, bytes and elapsed time. No spinner.",
+      "Sizes follow LocaleProvider and SI units: \"312 kB\", \"1,4 MB\" in es-ES. formatFileSize(bytes, locale) is exported.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "announce", "time", "field", "locale-provider"],
+  dependencies: [],
+  example: `<FileUpload accept=".pdf,.md,.csv" maxSize={20_000_000} onFilesAdded={(files) => upload(files)}>\n  <FileUploadDropzone />\n  <FileUploadList>\n    <FileUploadItem name="q3-report.pdf" size={4_800_000} loaded={1_200_000} status="uploading" startedAt={startedAt} onRemove={cancel} />\n  </FileUploadList>\n</FileUpload>`,
+});

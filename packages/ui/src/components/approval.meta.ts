@@ -17,8 +17,8 @@ export default defineMeta({
   ],
   parts: [
     { name: "Approval", slot: "approval", description: "Section labelled by the title; owns the status." },
-    { name: "ApprovalHeader", slot: "approval-header", description: "Overline with the waiting timer." },
-    { name: "ApprovalTitle", slot: "approval-title", description: "The question, in the serif human voice." },
+    { name: "ApprovalHeader", slot: "approval-header", description: "Sentence-case tag (\"Decision needed\") with the waiting timer." },
+    { name: "ApprovalTitle", slot: "approval-title", description: "The question, set in the display face." },
     { name: "ApprovalDescription", slot: "approval-description", description: "Consequences of each answer." },
     { name: "ApprovalDetails", slot: "approval-details", description: "Collapsible evidence: diff, command, payload." },
     { name: "ApprovalActions", slot: "approval-actions", description: "Buttons while pending; the decision record afterwards." },
@@ -35,8 +35,8 @@ export default defineMeta({
     { name: "announceRequest", type: "boolean", default: "true", description: "Politely announce \"Decision needed: <title>\" when it appears." },
   ],
   states: ["data-status=pending|approved|rejected|expired"],
-  tokens: ["moment-muted", "moment-border", "primary", "primary-foreground", "muted-foreground", "border", "font-serif", "text-statement"],
-  motion: ["enter-content", "layout", "loading"],
+  tokens: ["moment-muted", "moment-border", "primary", "primary-foreground", "muted-foreground", "border", "font-display", "text-heading-3", "shadow-sm"],
+  motion: ["enter-content", "morph", "reveal", "release", "tick", "loading", "ambient"],
   accessibility: {
     role: "region (section labelled by its title)",
     keyboard: [{ keys: "Tab", action: "Reaches Details, Approve and Reject in reading order" }],

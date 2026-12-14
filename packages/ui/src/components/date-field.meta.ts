@@ -1,0 +1,56 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "DateField",
+  slug: "date-field",
+  kind: "core",
+  group: "Inputs",
+  summary: "A typed date (or date and time) split into spin-button segments in the locale's order: MM/DD/YYYY in en-US, DD/MM/YYYY in es-ES, YYYY/MM/DD in ja-JP.",
+  use: ["Dates people already know: birthdays, invoice dates, a deadline typed from an email", "The typed part of DatePicker, DateRangePicker and DateTimePicker", "TimeField: a time without a date"],
+  avoid: ["Picking by looking at a month: use DatePicker", "Free-text dates (\"next Friday\"): parse them yourself into a Date"],
+  parts: [
+    { name: "DateField", slot: "date-field", description: "Root: role group, a box holding the segments." },
+    { name: "TimeField", slot: "time-field", description: "Hours, minutes and AM/PM when the locale uses a 12-hour clock." },
+    { name: "(internal)", slot: "date-field-segment", description: "One segment, role spinbutton, with data-placeholder while empty. time-field-segment in TimeField." },
+  ],
+  variants: [
+    { name: "size", values: ["sm", "md", "lg"], default: "md", description: "Height, matching Input." },
+    { name: "granularity", values: ["day", "minute"], default: "day", description: "minute adds hour, minute and day period." },
+  ],
+  props: [
+    { name: "value / defaultValue", type: "Date | null", description: "TimeField: { hour, minute } | null." },
+    { name: "onValueChange", type: "(value: Date | null) => void", description: "Called with a Date once every segment is filled, and with null when one is cleared." },
+    { name: "minValue / maxValue", type: "Date", description: "Outside them the field is marked aria-invalid." },
+    { name: "locale", type: "string", default: "LocaleProvider", description: "Segment order, separators, placeholders (mm/dd/yyyy, dd/mm/aaaa, TT.MM.JJJJ), digits and segment names." },
+    { name: "hourCycle", type: "\"h12\" | \"h23\"", default: "LocaleProvider", description: "12-hour adds an AM/PM segment." },
+    { name: "name", type: "string", description: "Hidden input with the ISO value (YYYY-MM-DD, or HH:mm for TimeField)." },
+    { name: "trailing", type: "ReactNode", description: "Content at the end of the box, such as a picker button." },
+    { name: "disabled / readOnly", type: "boolean", description: "Native-like states." },
+  ],
+  states: ["data-placeholder (segment)", "aria-invalid", "aria-disabled", ":focus-within"],
+  tokens: ["input", "card", "foreground", "muted-foreground", "accent", "highlight", "highlight-foreground", "ring", "destructive", "shadow-xs", "radius-lg", "radius-xs"],
+  motion: [],
+  accessibility: {
+    role: "group of spinbutton segments",
+    keyboard: [
+      { keys: "0–9", action: "Type into the focused segment; moves on when the segment is full" },
+      { keys: "ArrowUp / ArrowDown", action: "Step the segment by one (wraps, except the year)" },
+      { keys: "PageUp / PageDown", action: "Step by a larger amount (years by 5, minutes by 15, other segments by 2)" },
+      { keys: "Home / End", action: "Smallest / largest value of the segment" },
+      { keys: "ArrowLeft / ArrowRight", action: "Previous / next segment (mirrored in right-to-left locales)" },
+      { keys: "Backspace", action: "Delete a digit; on an empty segment, go back one" },
+      { keys: "a / p", action: "Set AM / PM in the day-period segment" },
+      { keys: "Separator (/ . - :)", action: "Jump to the next segment" },
+      { keys: "Tab", action: "Leave the field (segments are one stop each)" },
+    ],
+    notes: [
+      "Each segment is named by Intl.DisplayNames (\"month\", \"Monat\", \"mes\") and reads its value as text: \"3 – March\", or \"Empty\".",
+      "The group is labelled by the Field label through aria-labelledby; description and error wire automatically.",
+      "Segments are contentEditable so mobile keyboards open the numeric pad (inputmode numeric) and paste works.",
+      "Reads LocaleProvider: order, separators and digits follow the locale, and Arabic locales render Arabic-Indic digits in RTL.",
+    ],
+  },
+  registryDependencies: ["utils", "field", "locale-provider"],
+  dependencies: [],
+  example: `<Field>\n  <FieldLabel>Contract start</FieldLabel>\n  <DateField defaultValue={new Date(2026, 2, 1)} name="start" />\n</Field>`,
+});

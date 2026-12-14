@@ -1,0 +1,55 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Video",
+  slug: "video",
+  kind: "core",
+  group: "Media",
+  summary: "A video player with calm controls under the picture: play, the media clock, a scrubber, captions, mute and full screen. Autoplay is always muted and skipped under reduced motion.",
+  use: ["Product tours and demos", "Recorded sessions and screen captures", "Silent loops (controls=\"none\", autoPlay)"],
+  avoid: ["YouTube or Vimeo embeds: use an iframe in AspectRatio", "Animated illustrations: use CSS or Lottie with a pause control"],
+  parts: [
+    { name: "Video", slot: "video", description: "The player (role=group). data-state is playing or paused; data-controls." },
+    { name: "(stage)", slot: "video-stage", description: "The ratio box holding the <video>." },
+    { name: "(play overlay)", slot: "video-play-overlay", description: "Large play button before the first play." },
+    { name: "(controls)", slot: "video-controls", description: "The control strip." },
+    { name: "(time)", slot: "video-time", description: "Current time / duration." },
+    { name: "(scrubber)", slot: "video-scrubber", description: "Native range input." },
+    { name: "(button)", slot: "video-button", description: "Control buttons; data-state on/off for captions." },
+    { name: "(figure)", slot: "video-figure", description: "Wraps player and caption when caption is set." },
+  ],
+  variants: [
+    { name: "controls", values: ["custom", "native", "none"], default: "custom" },
+    { name: "rounded", values: ["none", "md", "lg", "xl"], default: "lg" },
+  ],
+  props: [
+    { name: "src / sources", type: "string / { src, type? }[]", description: "One source or several formats." },
+    { name: "tracks", type: "{ src, srclang, label, kind?, default? }[]", description: "Captions and subtitles." },
+    { name: "poster", type: "string", description: "Still shown before playing." },
+    { name: "ratio", type: "AspectRatioValue", default: '"16:9"', description: "Picture ratio." },
+    { name: "title", type: "string", description: "Names the player: \"Video: {title}\"." },
+    { name: "caption", type: "ReactNode", description: "Wraps the player in a figure." },
+    { name: "autoPlay", type: "boolean", default: "false", description: "Always muted; ignored under prefers-reduced-motion." },
+    { name: "frameClassName", type: "string", description: "Classes for the player; className goes to the <video>." },
+  ],
+  states: ["data-state", "data-controls"],
+  tokens: ["card", "muted", "popover", "border", "foreground", "muted-foreground", "accent", "ring", "font-mono", "text-overline"],
+  motion: ["press", "hover"],
+  accessibility: {
+    role: "group",
+    keyboard: [
+      { keys: "Space / K", action: "Play or pause (Space when not on a button)" },
+      { keys: "ArrowLeft / ArrowRight", action: "Seek 5 seconds (on the scrubber: native steps)" },
+      { keys: "M", action: "Mute or unmute" },
+      { keys: "C", action: "Captions on or off" },
+      { keys: "F", action: "Full screen" },
+    ],
+    notes: [
+      "Every control is a native button or range with a label; the scrubber's value is spoken as words (\"12 seconds of 1 minute 30 seconds\").",
+      "Provide captions for speech (WCAG 1.2.2). Autoplay never plays sound.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "time", "aspect-ratio", "figure"],
+  dependencies: ["radix-ui"],
+  example: `<Video\n  src="/media/tour.mp4"\n  poster="/media/tour.jpg"\n  title="Product tour"\n  tracks={[{ src: "/media/tour.en.vtt", srclang: "en", label: "English", default: true }]}\n/>`,
+});

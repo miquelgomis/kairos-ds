@@ -19,8 +19,8 @@ export default defineMeta({
     { name: "onCheckedChange", type: "(checked: boolean | \"indeterminate\") => void", description: "Change handler." },
   ],
   states: ["data-state=checked|unchecked|indeterminate", "data-disabled", "aria-invalid"],
-  tokens: ["input", "primary", "primary-foreground", "ring", "destructive", "radius-xs"],
-  motion: ["press", "enter-popover"],
+  tokens: ["input", "primary", "primary-foreground", "ring", "destructive", "radius-sm"],
+  motion: ["press", "hover", "release", "reveal"],
   accessibility: {
     role: "checkbox",
     keyboard: [{ keys: "Space", action: "Toggles the checkbox" }],

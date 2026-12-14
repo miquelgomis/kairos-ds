@@ -19,7 +19,7 @@ export default defineMeta({
   props: [{ name: "invalid", type: "boolean", default: "false", description: "Sets aria-invalid on the control and shows FieldError." }],
   states: ["data-invalid"],
   tokens: ["muted-foreground", "destructive"],
-  motion: [],
+  motion: ["enter-content"],
   accessibility: {
     keyboard: [],
     notes: [

@@ -1,0 +1,50 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Story Viewer",
+  slug: "story-viewer",
+  kind: "core",
+  group: "Media",
+  summary: "Stories in sequence: a segment per story that fills with its time, tap right to go on, tap left to go back, press and hold to pause, arrow keys and Space on a keyboard.",
+  use: ["Customer stories and short updates", "Product tours on mobile", "Release highlights"],
+  avoid: ["Anything people need to study: auto-advance takes it away", "Long text"],
+  parts: [
+    { name: "StoryViewer", slot: "story-viewer", description: "The frame (9:16); owns index and the clock." },
+    { name: "StoryViewerProgress", slot: "story-viewer-progress", description: "Segments; the current one fills with time." },
+    { name: "StoryViewerHeader", slot: "story-viewer-header", description: "Author, time and Pause." },
+    { name: "StoryViewerPlayPause", slot: "story-viewer-play-pause", description: "Pause/Play stories." },
+    { name: "StoryViewerContent", slot: "story-viewer-content", description: "Holds the stories and the two tap zones." },
+    { name: "StoryViewerItem", slot: "story-viewer-item", description: "One story, named \"2 of 5\"." },
+    { name: "StoryViewerContent (zones)", slot: "story-viewer-previous", description: "\"Previous story\" (left third) and \"Next story\" (story-viewer-next, right two thirds) buttons." },
+    { name: "StoryViewerFooter", slot: "story-viewer-footer", description: "Interactive content above the tap zones." },
+  ],
+  variants: [],
+  props: [
+    { name: "label", type: "string", description: "Accessible name (required)." },
+    { name: "duration", type: "number", default: "5000", description: "Time on each story in ms." },
+    { name: "durations", type: "number[]", description: "Per-story durations." },
+    { name: "index / defaultIndex / onIndexChange", type: "number", description: "Controlled or uncontrolled story." },
+    { name: "onComplete", type: "() => void", description: "The last story played out or Next was pressed on it." },
+    { name: "playing / defaultPlaying / onPlayingChange", type: "boolean", description: "Controlled or uncontrolled playing." },
+  ],
+  states: ["data-state=playing|paused", "data-state=active|past|future (segment)", "data-state=active|inactive (item)"],
+  tokens: ["muted", "foreground", "background", "ring"],
+  motion: ["fade-in", "press"],
+  accessibility: {
+    role: "region (carousel) with group (slide) children",
+    keyboard: [
+      { keys: "Left / Right", action: "Previous / next story; mirrored in RTL" },
+      { keys: "Space or K", action: "Pause / play" },
+      { keys: "Tab", action: "Pause button, Previous story, Next story, then footer content" },
+    ],
+    notes: [
+      "Tap zones are buttons, so keyboard and switch users have the same moves as a thumb.",
+      "Press and hold pauses; release resumes. A hold is never read as a tap.",
+      "The content is aria-live=\"polite\" only while paused.",
+      "Under reduced motion stories wait for the person instead of advancing.",
+    ],
+  },
+  registryDependencies: ["utils", "button", "carousel-autoplay"],
+  dependencies: [],
+  example: `<StoryViewer label="Stories from Lena" onComplete={close}>\n  <StoryViewerProgress />\n  <StoryViewerHeader><Avatar …/> Lena Ortiz <StoryViewerPlayPause /></StoryViewerHeader>\n  <StoryViewerContent>\n    {stories.map((s) => <StoryViewerItem key={s.id}>{s.body}</StoryViewerItem>)}\n  </StoryViewerContent>\n</StoryViewer>`,
+});

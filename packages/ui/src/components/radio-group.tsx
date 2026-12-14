@@ -13,9 +13,9 @@ export function RadioGroupItem({ className, ...props }: React.ComponentProps<typ
     <RadioGroupPrimitive.Item
       data-slot="radio-group-item"
       className={cn(
-        "peer grid aspect-square size-4 shrink-0 place-content-center rounded-full border border-input bg-transparent",
-        "transition-[border-color] motion-press data-[state=checked]:border-primary",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "peer grid aspect-square size-[1.125rem] shrink-0 place-content-center rounded-full border-[1.5px] border-input bg-transparent",
+        "pressable hover:border-foreground data-[state=checked]:border-primary",
+        "focus-ring",
         "aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
@@ -23,7 +23,7 @@ export function RadioGroupItem({ className, ...props }: React.ComponentProps<typ
     >
       <RadioGroupPrimitive.Indicator
         data-slot="radio-group-indicator"
-        className="size-2 rounded-full bg-primary data-[state=checked]:animate-enter-popover [--kairos-enter-y:0px]"
+        className="size-2.5 rounded-full bg-primary data-[state=checked]:animate-enter-popover [--kairos-enter-scale:0.2] [--kairos-enter-y:0px]"
       />
     </RadioGroupPrimitive.Item>
   );

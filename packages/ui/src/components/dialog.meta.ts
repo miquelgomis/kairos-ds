@@ -30,8 +30,8 @@ export default defineMeta({
     { name: "showClose", type: "boolean", default: "true", description: "On DialogContent: corner close button." },
   ],
   states: ["data-state=open|closed"],
-  tokens: ["popover", "popover-foreground", "background", "border", "muted-foreground", "accent", "shadow-lg", "radius-xl"],
-  motion: ["enter-overlay", "exit-overlay"],
+  tokens: ["popover", "popover-foreground", "background", "border", "muted-foreground", "accent", "ink", "shadow-lg", "radius-3xl", "font-display"],
+  motion: ["enter-overlay", "exit-overlay", "hover", "release"],
   accessibility: {
     role: "dialog",
     keyboard: [

@@ -1,0 +1,56 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Task queue",
+  slug: "task-queue",
+  kind: "agent",
+  group: "Execution",
+  summary: "Background work an agent is doing: each task with its state, progress or elapsed time, and the one control that fits (cancel or retry).",
+  use: [
+    "Parallel or background agent jobs: indexing, crawling, exports, bulk edits",
+    "A sidebar or tray of what is still running",
+  ],
+  avoid: [
+    "Sequential steps of one plan: use StepList",
+    "A full history of a run: use RunTimeline",
+  ],
+  parts: [
+    { name: "TaskQueue", slot: "task-queue", description: "Section labelled by its heading." },
+    { name: "TaskQueue (part)", slot: "task-queue-header", description: "Heading and the automatic summary (\"2 running · 1 queued\")." },
+    { name: "TaskQueue (part)", slot: "task-queue-list", description: "The list of tasks." },
+    { name: "TaskQueueItem", slot: "task-queue-item", description: "One task; data-status." },
+    { name: "TaskQueueItem (part)", slot: "task-queue-progress", description: "role=progressbar when progress is known." },
+    { name: "TaskQueueItem (part)", slot: "task-queue-cancel", description: "Icon button, while pending or running." },
+    { name: "TaskQueueItem (part)", slot: "task-queue-retry", description: "Icon button, once failed or cancelled." },
+    { name: "TaskQueueItem (icon)", slot: "task-queue-icon", description: "A custom status icon host." },
+  ],
+  variants: [],
+  props: [
+    { name: "title", type: "ReactNode", default: "\"Background tasks\"", description: "TaskQueue heading." },
+    { name: "summary", type: "ReactNode", description: "TaskQueue: replaces the automatic count summary." },
+    { name: "status", type: "ActivityStatus", description: "TaskQueueItem state; \"waiting\" marks a task that needs the person." },
+    { name: "title", type: "ReactNode", description: "TaskQueueItem name." },
+    { name: "detail", type: "ReactNode", description: "One quiet line of context." },
+    { name: "progress", type: "number", description: "0–1. Omit when unknown: elapsed time is shown instead." },
+    { name: "startedAt", type: "Date | number", description: "Drives elapsed time while running." },
+    { name: "duration", type: "number", description: "ms, once finished." },
+    { name: "onCancel", type: "() => void", description: "Shows Cancel while pending or running." },
+    { name: "onRetry", type: "() => void", description: "Shows Retry once failed or cancelled." },
+    { name: "name", type: "string", description: "Plain name for button labels when title is not a string." },
+    { name: "icon (TaskQueueItem)", type: "ReactNode", description: "Replaces the status glyph with your own icon (any source), tinted by status. The status is still spoken." },
+  ],
+  states: ["task-queue-item: data-status=pending|running|success|error|cancelled|waiting"],
+  tokens: ["foreground", "muted-foreground", "ai", "ai-muted", "moment-muted", "moment-border", "destructive", "accent", "ring", "font-display", "font-mono", "text-heading-4", "text-caption"],
+  motion: ["layout", "snap-in", "press", "hover"],
+  accessibility: {
+    role: "region with a list",
+    keyboard: [{ keys: "Tab", action: "Reaches each task's Cancel or Retry button, labelled with the task name" }],
+    notes: [
+      "Transitions to done, failed or waiting are announced once; ticking time is never announced.",
+      "No spinner when progress is known: a determinate bar and a percentage.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "status", "time", "announce", "elapsed"],
+  dependencies: [],
+  example: `<TaskQueue>\n  <TaskQueueItem status="running" title="Index the repository" progress={0.42} onCancel={cancel} />\n  <TaskQueueItem status="error" title="Fetch prices" detail="Timed out after 30 s" onRetry={retry} />\n</TaskQueue>`,
+});

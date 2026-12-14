@@ -1,0 +1,50 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Price",
+  slug: "price",
+  kind: "core",
+  group: "Commerce",
+  summary: "A price formatted with Intl.NumberFormat for any currency and locale, with sale, range and unit-price forms that read correctly aloud.",
+  use: ["Every amount of money shown to a shopper", "Sale prices with the original struck through", "Variant ranges (From €40) and legally required unit prices (€2.40 / 100 g)"],
+  avoid: ["Totals in an order breakdown: use OrderSummaryRow, which formats with the same function", "Non-money numbers: use Intl.NumberFormat directly"],
+  parts: [
+    { name: "Price", slot: "price", description: "Root; data-state is regular, sale, range or free." },
+    { name: "—", slot: "price-current", description: "The amount to pay (or the range)." },
+    { name: "—", slot: "price-original", description: "The struck-through previous price, read as \"Was …\"." },
+    { name: "—", slot: "price-discount", description: "Optional percentage saved." },
+    { name: "—", slot: "price-unit", description: "Optional unit price on its own line." },
+  ],
+  variants: [
+    { name: "size", values: ["sm", "md", "lg", "xl"], default: "md" },
+    { name: "rangeDisplay", values: ["range", "from"], default: "range" },
+  ],
+  props: [
+    { name: "amount", type: "number", description: "Amount to pay; the lowest for ranges." },
+    { name: "compareAt", type: "number", description: "Previous price. Shown struck through when higher than amount." },
+    { name: "maxAmount", type: "number", description: "Highest amount of a range." },
+    { name: "unit", type: "{ amount: number; per: string }", description: "Unit price." },
+    { name: "currency", type: "string", default: "\"EUR\"", description: "ISO 4217 currency code." },
+    { name: "locale", type: "string", description: "BCP 47 locale. Defaults to the runtime's." },
+    { name: "currencyDisplay", type: "\"symbol\" | \"narrowSymbol\" | \"code\" | \"name\"", default: "\"symbol\"", description: "How the currency is written." },
+    { name: "trimZeros", type: "boolean", default: "false", description: "Drop .00 on whole amounts." },
+    { name: "showDiscount", type: "boolean", default: "false", description: "Show the percentage saved on sale." },
+    { name: "freeLabel", type: "boolean", default: "false", description: "Render 0 as \"Free\"." },
+    { name: "labels", type: "Partial<PriceLabels>", description: "Translate was/now/from/to/free/unit/save." },
+  ],
+  states: ["data-state=regular|sale|range|free", "data-size"],
+  tokens: ["foreground", "muted-foreground"],
+  motion: [],
+  accessibility: {
+    keyboard: [],
+    notes: [
+      "Strikethrough is not announced by most screen readers, so sale prices carry visually hidden \"Now\" and \"Was\".",
+      "Ranges read \"€40.00 to €120.00\"; the visual dash is hidden.",
+      "Sale prices stay in ink: the accent is reserved for the act of buying.",
+      "formatPrice() and discountPercent() are exported for use outside the component.",
+    ],
+  },
+  registryDependencies: ["utils"],
+  dependencies: [],
+  example: `<Price amount={96} compareAt={120} currency="EUR" locale="en-IE" showDiscount />\n<Price amount={40} maxAmount={120} rangeDisplay="from" currency="USD" />\n<Price amount={12} unit={{ amount: 2.4, per: "100 g" }} />`,
+});

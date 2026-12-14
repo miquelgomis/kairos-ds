@@ -1,0 +1,112 @@
+"use client";
+
+import * as React from "react";
+import {
+  getDefaultCurrency,
+  getDirection,
+  getHourCycle,
+  getWeekInfo,
+  type DayOfWeek,
+  type HourCycle,
+} from "../lib/format.ts";
+
+// The most used helpers are re-exported here; the full set (formatBytes, toLatinDigits…) lives in lib/format.
+export {
+  formatCompact,
+  formatCurrency,
+  formatDate,
+  formatDateRange,
+  formatDateTime,
+  formatList,
+  formatNumber,
+  formatPercent,
+  formatRelativeTime,
+  formatTime,
+  formatTimeZone,
+  formatUnit,
+  getCurrencyDigits,
+  getDateFieldOrder,
+  getDefaultCurrency,
+  getHourCycle,
+  getMonthNames,
+  getWeekInfo,
+  getWeekNumber,
+  getWeekdayNames,
+  parseNumberInput,
+  type DayOfWeek,
+  type HourCycle,
+  type WeekInfo,
+} from "../lib/format.ts";
+
+export interface LocaleContextValue {
+  /** BCP 47 tag: "en-US", "es-ES", "ja-JP", "ar-EG". */
+  locale: string;
+  /** ISO 4217 code used by currency components when they get none. */
+  currency: string;
+  /** IANA zone for date and time display. undefined = the device's zone. */
+  timeZone: string | undefined;
+  /** 0 = Sunday … 6 = Saturday. */
+  weekStartsOn: DayOfWeek;
+  /** Weekend days, 0 = Sunday. */
+  weekend: DayOfWeek[];
+  /** 4 for ISO week numbers (most of Europe), 1 for US week numbers. */
+  firstWeekContainsDate: 1 | 4;
+  hourCycle: HourCycle;
+  dir: "ltr" | "rtl";
+}
+
+export interface LocaleProviderProps {
+  /** BCP 47 tag. Default "en-US". */
+  locale?: string;
+  /** Default: the usual currency of the locale's region (en-US → USD, es-ES → EUR). */
+  currency?: string;
+  timeZone?: string;
+  /** Override the locale's first day of the week (0 = Sunday). */
+  weekStartsOn?: DayOfWeek;
+  /** Override the locale's week numbering. */
+  firstWeekContainsDate?: 1 | 4;
+  /** Override 12/24-hour time. */
+  hourCycle?: HourCycle;
+  children?: React.ReactNode;
+}
+
+export function resolveLocale(options: Omit<LocaleProviderProps, "children"> = {}): LocaleContextValue {
+  const locale = options.locale ?? "en-US";
+  const week = getWeekInfo(locale);
+  return {
+    locale,
+    currency: options.currency ?? getDefaultCurrency(locale),
+    timeZone: options.timeZone,
+    weekStartsOn: options.weekStartsOn ?? week.firstDay,
+    weekend: week.weekend,
+    firstWeekContainsDate: options.firstWeekContainsDate ?? week.minimalDays,
+    hourCycle: options.hourCycle ?? getHourCycle(locale),
+    dir: getDirection(locale),
+  };
+}
+
+const defaultLocale = resolveLocale();
+const LocaleContext = React.createContext<LocaleContextValue>(defaultLocale);
+
+/**
+ * Sets the locale every date, time, number and currency component reads:
+ * formats, separators, first day of the week, week numbering, 12/24 h.
+ * It does not render an element; set lang and dir on your own root.
+ */
+export function LocaleProvider({ children, ...options }: LocaleProviderProps) {
+  const { locale, currency, timeZone, weekStartsOn, firstWeekContainsDate, hourCycle } = options;
+  const value = React.useMemo(
+    () => resolveLocale({ locale, currency, timeZone, weekStartsOn, firstWeekContainsDate, hourCycle }),
+    [locale, currency, timeZone, weekStartsOn, firstWeekContainsDate, hourCycle],
+  );
+  return <LocaleContext value={value}>{children}</LocaleContext>;
+}
+
+/** The nearest LocaleProvider's settings, or en-US defaults. Pass a locale to override just the tag. */
+export function useLocale(override?: string): LocaleContextValue {
+  const context = React.useContext(LocaleContext);
+  return React.useMemo(
+    () => (override && override !== context.locale ? { ...resolveLocale({ locale: override, timeZone: context.timeZone }), currency: context.currency } : context),
+    [override, context],
+  );
+}

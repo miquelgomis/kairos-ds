@@ -8,3 +8,29 @@
 
 /* Let Tailwind see the classes used inside the compiled components. */
 @source "./dist";
+
+@layer base {
+  /* Selecting text is a human act: it is marked with the pink highlight, in ink, like a marker pen. */
+  ::selection {
+    background-color: var(--highlight);
+    color: var(--highlight-foreground);
+  }
+  mark {
+    background-color: var(--highlight);
+    color: var(--highlight-foreground);
+    border-radius: var(--radius-xs);
+    padding-inline: 0.15em;
+  }
+  /* Machine numerals never jitter: timecodes, counters and meters are tabular wherever they appear. */
+  time, [data-slot="elapsed"], [data-slot="usage-meter"] {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* View Transitions use the page-transition token and respect the motion tiers. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--motion-page-transition-duration);
+  animation-timing-function: var(--motion-page-transition-easing);
+}

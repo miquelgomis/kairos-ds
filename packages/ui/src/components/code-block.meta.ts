@@ -1,0 +1,62 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "CodeBlock",
+  slug: "code-block",
+  kind: "agent",
+  group: "Conversation",
+  summary: "Source code highlighted with a theme built from Kairos tokens, with filename, language, line numbers, marked lines, copy and wrap.",
+  use: [
+    "Code in agent answers, tool output and docs",
+    "Code that streams in: once the grammar is loaded, highlighting is synchronous and never flashes",
+  ],
+  avoid: [
+    "Showing changes to a file: use DiffView",
+    "Terminal sessions with prompts and exit codes: use Terminal",
+  ],
+  parts: [
+    { name: "CodeBlock", slot: "code-block", description: "A <figure> labelled by its filename or language." },
+    { name: "CodeBlock (header)", slot: "code-block-header", description: "<figcaption> with filename, language and actions." },
+    { name: "CodeBlock (pre)", slot: "code-block-pre", description: "Focusable scroll area." },
+    { name: "CodeBlock (code)", slot: "code-block-code", description: "The code element." },
+    { name: "CodeBlock (line)", slot: "code-block-line", description: "One line; data-line and data-highlighted." },
+    { name: "CodeBlock (line number)", slot: "code-block-line-number", description: "Not selectable and hidden from assistive tech." },
+    { name: "CodeBlockAction", slot: "code-block-action", description: "Quiet icon button for the header; pass extra ones through `actions`." },
+    { name: "CodeBlockCopy", slot: "code-block-action", description: "Copy with in-place and spoken confirmation (data-state=idle|copied|failed)." },
+  ],
+  variants: [],
+  props: [
+    { name: "code", type: "string", description: "The source." },
+    { name: "language", type: "string", default: "\"text\"", description: "Shiki id or alias. Unknown ids render as plain text." },
+    { name: "filename", type: "string", description: "Shown in the header." },
+    { name: "showLineNumbers", type: "boolean", default: "false", description: "Numbered gutter." },
+    { name: "startingLineNumber", type: "number", default: "1", description: "First line number, for excerpts." },
+    { name: "highlightLines", type: "string | number[]", description: "Lines to mark: \"3-5, 8\" or [3, 4, 5, 8]." },
+    { name: "wrap / defaultWrap / onWrapChange", type: "boolean", default: "false", description: "Soft-wrap long lines." },
+    { name: "copyable", type: "boolean", default: "true", description: "Show the copy button." },
+    { name: "actions", type: "ReactNode", description: "Extra header controls." },
+    { name: "preloadLanguage(lang)", type: "function", description: "Load shiki and a grammar ahead of time." },
+    { name: "kairosSyntaxColors", type: "Record<string, string>", description: "The theme's role → token map; override with --kairos-syntax-* properties." },
+  ],
+  states: ["data-state=loading|highlighted|plain", "data-wrap", "data-language", "data-highlighted (line)"],
+  tokens: ["ink", "ink-foreground", "border", "foreground", "muted-foreground", "ai", "ai-muted", "success", "info", "warning", "destructive", "accent", "ring", "font-mono", "text-code", "text-caption"],
+  motion: ["press", "hover", "fade-in"],
+  accessibility: {
+    role: "figure",
+    keyboard: [
+      { keys: "Tab", action: "Moves to wrap, copy, then the code area" },
+      { keys: "Arrow keys (code area)", action: "Scroll long lines horizontally" },
+      { keys: "Enter / Space", action: "Toggle wrap (aria-pressed) or copy" },
+    ],
+    notes: [
+      "The figure is labelled by the filename (and language) in its caption.",
+      "Marked lines are described in words (\"Lines 3 to 5 highlighted\"), not only by tint.",
+      "Copying announces success or failure through the shared live region.",
+      "Line numbers are aria-hidden and unselectable, so copied text is only code.",
+      "Shiki loads with a dynamic import and the JavaScript regex engine: no WebAssembly, nothing in the initial bundle.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "announce"],
+  dependencies: ["shiki"],
+  example: `<CodeBlock filename="src/session.ts" language="ts" showLineNumbers highlightLines="2-3" code={source} />`,
+});

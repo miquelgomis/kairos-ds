@@ -1,0 +1,50 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "NotificationCenter",
+  slug: "notification-center",
+  kind: "core",
+  group: "Feedback",
+  summary: "A bell with an unread count that opens a list of notifications, with an unread filter and mark-all-read.",
+  use: ["App headers in SaaS and agent products", "Gathering agent requests that wait for a person (tone \"moment\")"],
+  avoid: ["Confirming the action someone just took: use Toast", "Page-wide incidents: use Banner", "The full inbox: link to it from footer"],
+  parts: [
+    { name: "NotificationCenter", slot: "notification-center", description: "The popover content." },
+    { name: "(trigger)", slot: "notification-center-trigger", description: "Bell button, named with the unread count." },
+    { name: "(count)", slot: "notification-center-count", description: "Unread count; vermilion only when something needs you." },
+    { name: "(header)", slot: "notification-center-header", description: "Heading, All/Unread filter, Mark all read." },
+    { name: "(list)", slot: "notification-center-list", description: "The list; each row is notification." },
+    { name: "(notification)", slot: "notification", description: "A row: media, title, description, relative time, unread dot." },
+    { name: "(empty)", slot: "notification-center-empty", description: "Caught-up state." },
+    { name: "(footer)", slot: "notification-center-footer", description: "Your link to the full inbox or settings." },
+  ],
+  variants: [{ name: "tone", values: ["default", "moment"], default: "default", description: "Per notification. moment: needs a person." }],
+  props: [
+    { name: "notifications", type: "NotificationEntry[]", description: "{ id, title, description?, time, read?, tone?, media?, href? }." },
+    { name: "onOpen", type: "(id: string) => void", description: "A row was opened; mark it read here." },
+    { name: "onMarkAllRead", type: "() => void", description: "Shows the Mark all read button." },
+    { name: "label", type: "string", default: "\"Notifications\"", description: "Heading and accessible name." },
+    { name: "empty / footer", type: "ReactNode", description: "Custom empty state; footer content." },
+    { name: "open / defaultOpen / onOpenChange", type: "boolean", description: "Popover state." },
+    { name: "trigger", type: "ReactElement", description: "Replace the bell button." },
+  ],
+  states: ["data-state=read|unread (notification)", "data-tone", "data-state=open|closed (popover)", "aria-pressed (filter)"],
+  tokens: ["popover", "popover-foreground", "border", "foreground", "background", "muted", "muted-foreground", "accent", "primary", "primary-foreground", "moment-muted", "ring", "font-mono", "font-serif"],
+  motion: ["enter-popover", "exit-popover", "hover"],
+  accessibility: {
+    role: "dialog (popover)",
+    keyboard: [
+      { keys: "Enter / Space", action: "On the bell: opens the list" },
+      { keys: "Tab", action: "Moves through the filter, Mark all read and rows" },
+      { keys: "Escape", action: "Closes and returns focus to the bell" },
+    ],
+    notes: [
+      "The bell's name includes the unread count (\"Notifications, 3 unread\").",
+      "New arrivals are announced once through the shared live region; focus never moves on its own.",
+      "Unread rows say \"Unread\" (or \"Unread, needs you\") to screen readers; the dot is not the only signal.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "announce", "button", "popover"],
+  dependencies: ["radix-ui"],
+  example: `<NotificationCenter\n  notifications={items}\n  onOpen={(id) => markRead(id)}\n  onMarkAllRead={markAllRead}\n  footer={<a href="/inbox">Open inbox</a>}\n/>`,
+});

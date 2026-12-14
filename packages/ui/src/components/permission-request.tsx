@@ -1,0 +1,268 @@
+"use client";
+
+import * as React from "react";
+import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
+import { cn } from "../lib/cn.ts";
+import { StatusGlyph } from "../lib/status.tsx";
+import { formatDuration } from "../lib/time.ts";
+import {
+  Approval,
+  ApprovalApprove,
+  ApprovalDescription,
+  ApprovalDetails,
+  ApprovalHeader,
+  ApprovalReject,
+  ApprovalTitle,
+  type ApprovalDetailsProps,
+} from "./approval.tsx";
+import type { ButtonProps } from "./button.tsx";
+
+export type PermissionGrant = "once" | "session" | "always";
+export type PermissionStatus = "pending" | "allowed" | "denied" | "expired";
+
+export interface PermissionDecision {
+  allowed: boolean;
+  /** How long the grant lasts. Undefined when denied. */
+  grant?: PermissionGrant;
+}
+
+interface PermissionContextValue {
+  status: PermissionStatus;
+  grant: PermissionGrant;
+  setGrant: (grant: PermissionGrant) => void;
+  grants: readonly PermissionGrant[];
+  requestedAt?: number;
+  decidedAt?: number;
+  decidedBy?: string;
+}
+
+const PermissionContext = React.createContext<PermissionContextValue | null>(null);
+
+function usePermission(part: string) {
+  const ctx = React.useContext(PermissionContext);
+  if (!ctx) throw new Error(`<${part}> must be used inside <PermissionRequest>`);
+  return ctx;
+}
+
+const toMs = (d?: Date | number) => (d === undefined ? undefined : typeof d === "number" ? d : d.getTime());
+
+export const permissionGrantLabel: Record<PermissionGrant, string> = {
+  once: "Just this once",
+  session: "For this session",
+  always: "Always",
+};
+
+export interface PermissionRequestProps extends Omit<React.ComponentProps<"section">, "onChange"> {
+  status: PermissionStatus;
+  onDecision?: (decision: PermissionDecision) => void;
+  /** Durations the person may choose from. Spending and deleting should offer only "once". Default all three. */
+  grants?: readonly PermissionGrant[];
+  /** Controlled grant. */
+  grant?: PermissionGrant;
+  defaultGrant?: PermissionGrant;
+  onGrantChange?: (grant: PermissionGrant) => void;
+  requestedAt?: Date | number;
+  decidedAt?: Date | number;
+  decidedBy?: string;
+  announceRequest?: boolean;
+}
+
+/**
+ * An agent asks for a capability: read a folder, reach a domain, spend
+ * money. The scope is spelled out, the person picks how long the grant
+ * lasts, and the answer is kept as a record. Built on Approval.
+ */
+export function PermissionRequest({
+  status,
+  onDecision,
+  grants = ["once", "session", "always"],
+  grant: grantProp,
+  defaultGrant,
+  onGrantChange,
+  requestedAt,
+  decidedAt,
+  decidedBy,
+  className,
+  children,
+  ...props
+}: PermissionRequestProps) {
+  const [uncontrolled, setUncontrolled] = React.useState<PermissionGrant>(defaultGrant ?? grants[0] ?? "once");
+  const grant = grantProp ?? uncontrolled;
+  const value = React.useMemo<PermissionContextValue>(
+    () => ({
+      status,
+      grant,
+      grants,
+      setGrant: (g) => {
+        setUncontrolled(g);
+        onGrantChange?.(g);
+      },
+      requestedAt: toMs(requestedAt),
+      decidedAt: toMs(decidedAt),
+      decidedBy,
+    }),
+    [status, grant, grants, onGrantChange, requestedAt, decidedAt, decidedBy],
+  );
+  const approvalStatus = status === "allowed" ? "approved" : status === "denied" ? "rejected" : status;
+  return (
+    <PermissionContext value={value}>
+      <Approval
+        data-slot="permission-request"
+        data-permission-status={status}
+        data-grant={status === "allowed" ? grant : undefined}
+        status={approvalStatus}
+        requestedAt={requestedAt}
+        decidedAt={decidedAt}
+        decidedBy={decidedBy}
+        onDecision={(d) => onDecision?.(d === "approved" ? { allowed: true, grant } : { allowed: false })}
+        className={className}
+        {...props}
+      >
+        {children}
+      </Approval>
+    </PermissionContext>
+  );
+}
+
+export function PermissionRequestHeader({ children, ...props }: React.ComponentProps<typeof ApprovalHeader>) {
+  const { status } = usePermission("PermissionRequestHeader");
+  return (
+    <ApprovalHeader data-slot="permission-request-header" {...props}>
+      {children ?? (status === "pending" ? "Permission needed" : "Permission")}
+    </ApprovalHeader>
+  );
+}
+
+export function PermissionRequestTitle(props: React.ComponentProps<typeof ApprovalTitle>) {
+  return <ApprovalTitle data-slot="permission-request-title" {...props} />;
+}
+
+export function PermissionRequestDescription(props: React.ComponentProps<typeof ApprovalDescription>) {
+  return <ApprovalDescription data-slot="permission-request-description" {...props} />;
+}
+
+export function PermissionRequestDetails(props: ApprovalDetailsProps) {
+  return <ApprovalDetails data-slot="permission-request-details" {...props} />;
+}
+
+/** Exactly what is being granted, as label/value rows. Stays visible after the decision. */
+export function PermissionScope({ className, ...props }: React.ComponentProps<"dl">) {
+  return (
+    <dl
+      data-slot="permission-scope"
+      className={cn("grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 text-body-sm", className)}
+      {...props}
+    />
+  );
+}
+
+export interface PermissionScopeItemProps extends Omit<React.ComponentProps<"div">, "children"> {
+  label: React.ReactNode;
+  children: React.ReactNode;
+}
+
+export function PermissionScopeItem({ label, children, className, ...props }: PermissionScopeItemProps) {
+  return (
+    <div data-slot="permission-scope-item" className={cn("contents", className)} {...props}>
+      <dt className="text-caption leading-5 font-semibold text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words">{children}</dd>
+    </div>
+  );
+}
+
+export interface PermissionDurationProps extends React.ComponentProps<"div"> {
+  /** Override option labels, e.g. { session: "Until I close this tab" }. */
+  labels?: Partial<Record<PermissionGrant, string>>;
+}
+
+/** How long the grant lasts. Hidden once decided, and when only one duration is offered. */
+export function PermissionDuration({ labels, className, ...props }: PermissionDurationProps) {
+  const { status, grant, setGrant, grants } = usePermission("PermissionDuration");
+  const id = React.useId();
+  if (status !== "pending" || grants.length < 2) return null;
+  return (
+    <div data-slot="permission-duration" className={cn("grid gap-1.5", className)} {...props}>
+      <span id={id} className="text-label text-foreground">Allow for</span>
+      <RadioGroupPrimitive.Root
+        aria-labelledby={id}
+        value={grant}
+        onValueChange={(v) => setGrant(v as PermissionGrant)}
+        orientation="horizontal"
+        className="flex w-fit max-w-full flex-wrap rounded-3xl bg-foreground/10 p-1"
+      >
+        {grants.map((g) => (
+          <RadioGroupPrimitive.Item
+            key={g}
+            value={g}
+            data-slot="permission-duration-option"
+            className={cn(
+              "h-8 rounded-full px-3.5 text-body-sm text-muted-foreground pressable",
+              "hover:text-foreground focus-ring",
+              // the segmented thumb: a raised pill, so the pink stays on Allow
+              "data-[state=checked]:bg-card data-[state=checked]:font-semibold data-[state=checked]:text-foreground data-[state=checked]:shadow-sm",
+            )}
+          >
+            {labels?.[g] ?? permissionGrantLabel[g]}
+          </RadioGroupPrimitive.Item>
+        ))}
+      </RadioGroupPrimitive.Root>
+      {grant === "always" ? (
+        <p className="text-caption text-muted-foreground">The agent will not ask again. You can revoke this in settings.</p>
+      ) : null}
+    </div>
+  );
+}
+
+const outcome = (status: PermissionStatus, grant: PermissionGrant) =>
+  status === "allowed"
+    ? grant === "once"
+      ? "Allowed once"
+      : grant === "session"
+        ? "Allowed for this session"
+        : "Always allowed"
+    : status === "denied"
+      ? "Denied"
+      : "Expired without an answer";
+
+export interface PermissionRequestActionsProps extends React.ComponentProps<"div"> {
+  allowLabel?: React.ReactNode;
+  denyLabel?: React.ReactNode;
+  allowProps?: ButtonProps;
+  denyProps?: ButtonProps;
+}
+
+/** Allow and Deny while pending; the record ("Allowed for this session by you · 12:04 · after 8 s") afterwards. */
+export function PermissionRequestActions({
+  allowLabel = "Allow",
+  denyLabel = "Deny",
+  allowProps,
+  denyProps,
+  className,
+  ...props
+}: PermissionRequestActionsProps) {
+  const { status, grant, decidedAt, decidedBy, requestedAt } = usePermission("PermissionRequestActions");
+  if (status !== "pending") {
+    const waited = decidedAt !== undefined && requestedAt !== undefined ? decidedAt - requestedAt : undefined;
+    return (
+      <p data-slot="permission-request-record" className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground animate-morph", className)}>
+        <StatusGlyph status={status === "allowed" ? "success" : status === "denied" ? "cancelled" : "error"} label="" />
+        <span className="text-foreground">
+          {outcome(status, grant)}
+          {decidedBy && status !== "expired" ? ` by ${decidedBy}` : ""}
+        </span>
+        {decidedAt !== undefined ? (
+          <time dateTime={new Date(decidedAt).toISOString()} suppressHydrationWarning className="font-mono tabular-nums before:mr-2 before:font-sans before:content-['·']">
+            {new Date(decidedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          </time>
+        ) : null}
+        {waited !== undefined ? <span className="before:mr-2 before:content-['·']">after {formatDuration(waited)}</span> : null}
+      </p>
+    );
+  }
+  return (
+    <div data-slot="permission-request-actions" className={cn("flex flex-wrap items-center gap-2 pt-1 stagger [&>*]:animate-enter-content", className)} {...props}>
+      <ApprovalApprove {...allowProps}>{allowLabel}</ApprovalApprove>
+      <ApprovalReject {...denyProps}>{denyLabel}</ApprovalReject>
+    </div>
+  );
+}

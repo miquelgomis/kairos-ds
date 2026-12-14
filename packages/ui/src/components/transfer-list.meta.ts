@@ -1,0 +1,50 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "TransferList",
+  slug: "transfer-list",
+  kind: "core",
+  group: "Inputs",
+  summary: "Two searchable lists with buttons between them: select items and move them across with the buttons, Enter, or by dragging.",
+  use: ["Choosing table columns, permissions, team members, fields to export", "Picking a subset from a long list while seeing what is left"],
+  avoid: ["A short multi-pick: use checkboxes or a multi-select Combobox", "Workflow stages: use Kanban"],
+  parts: [
+    { name: "TransferList", slot: "transfer-list", description: "Two panes and the move buttons; stacks on small screens." },
+    { name: "(pane)", slot: "transfer-list-pane", description: "Title, count, search and the listbox." },
+    { name: "(listbox)", slot: "transfer-list-options", description: "Multi-select listbox; a drop target." },
+    { name: "(option)", slot: "transfer-list-option", description: "One item." },
+    { name: "(move)", slot: "transfer-list-move", description: "Move selected / move all, both ways." },
+  ],
+  variants: [],
+  props: [
+    { name: "source / target", type: "{ id, label, description?, disabled? }[]", description: "Not chosen / chosen." },
+    { name: "onChange", type: "(source, target, { ids, to }) => void", description: "Every move and reorder." },
+    { name: "sourceTitle / targetTitle", type: "string", default: '"Available" / "Selected"', description: "Pane titles." },
+    { name: "searchable", type: "boolean", default: "true", description: "Search field in each pane." },
+    { name: "filter", type: "(item, query) => boolean", description: "Custom match." },
+    { name: "renderItem", type: "(item) => ReactNode", description: "Row content." },
+  ],
+  states: ["data-state=idle|dragging", "aria-selected on options", "data-over on the listbox under a drag"],
+  tokens: ["card", "border", "accent", "foreground", "background", "muted", "rule"],
+  motion: ["layout", "hover", "press"],
+  accessibility: {
+    role: "listbox",
+    keyboard: [
+      { keys: "Up / Down, Home / End", action: "Move between items (roving focus)" },
+      { keys: "Space", action: "Select or unselect" },
+      { keys: "Shift + Up / Down", action: "Extend the selection" },
+      { keys: "Ctrl/Cmd + A", action: "Select all shown" },
+      { keys: "Enter", action: "Move the selection (or the focused item) to the other list" },
+      { keys: "Alt + Up / Down", action: "Reorder the focused item in its list" },
+    ],
+    notes: [
+      "Move buttons use aria-disabled, so focus is never lost when a list empties; their names say how many move where.",
+      "Dragging a selected item carries the whole selection; the overlay shows the count.",
+      "Moves are announced: \"3 items moved to Selected. Selected has 5.\"",
+      "With a search active, Move all moves only the items shown.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "announce", "input", "sortable"],
+  dependencies: ["@dnd-kit/core", "@dnd-kit/sortable", "@dnd-kit/modifiers", "@dnd-kit/utilities"],
+  example: `<TransferList\n  source={available}\n  target={chosen}\n  onChange={(s, t) => { setAvailable(s); setChosen(t); }}\n  sourceTitle="Columns"\n  targetTitle="In the export"\n/>`,
+});

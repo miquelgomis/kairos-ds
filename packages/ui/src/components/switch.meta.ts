@@ -19,8 +19,8 @@ export default defineMeta({
     { name: "onCheckedChange", type: "(checked: boolean) => void", description: "Change handler." },
   ],
   states: ["data-state=checked|unchecked", "data-disabled"],
-  tokens: ["primary", "input", "background", "ring"],
-  motion: ["press", "spring-snappy"],
+  tokens: ["primary", "input", "background", "ring", "shadow-xs"],
+  motion: ["hover", "release"],
   accessibility: {
     role: "switch",
     keyboard: [{ keys: "Space / Enter", action: "Toggles the switch" }],

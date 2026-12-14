@@ -19,16 +19,18 @@ export default defineMeta({
     { name: "DropdownMenuLabel", slot: "dropdown-menu-label", description: "Group heading." },
     { name: "DropdownMenuSeparator", slot: "dropdown-menu-separator", description: "Divider." },
     { name: "DropdownMenuShortcut", slot: "dropdown-menu-shortcut", description: "Shortcut hint." },
+    { name: "(row icons)", slot: "dropdown-menu-item-icon", description: "startIcon / endIcon wrappers on items; data-position is start or end." },
     { name: "DropdownMenuSub / SubTrigger / SubContent", slot: "dropdown-menu-sub-*", description: "Nested menu." },
   ],
   variants: [{ name: "variant", values: ["default", "destructive"], default: "default", description: "On DropdownMenuItem." }],
   props: [
     { name: "inset", type: "boolean", description: "On items and labels: aligns text with checkable items." },
     { name: "onSelect", type: "(event: Event) => void", description: "On items: runs the action. Call event.preventDefault() to keep the menu open." },
+    { name: "startIcon / endIcon", type: "React.ReactNode", description: "On items, checkbox and radio items (startIcon also on SubTrigger): icons from any source, 16px, muted, aria-hidden. Children-based icons keep working." },
   ],
   states: ["data-state=open|closed", "data-highlighted", "data-disabled", "data-variant", "data-side"],
   tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "destructive", "border", "muted-foreground"],
-  motion: ["enter-popover", "exit-popover"],
+  motion: ["enter-popover", "exit-popover", "hover", "release"],
   accessibility: {
     role: "menu",
     keyboard: [
@@ -37,7 +39,7 @@ export default defineMeta({
       { keys: "Type a letter", action: "Jumps to a matching item" },
       { keys: "Escape", action: "Closes and returns focus" },
     ],
-    notes: ["Destructive items say what they destroy: \"Delete run\", not \"Delete\"."],
+    notes: ["Destructive items say what they destroy: \"Delete run\", not \"Delete\".", "Row icons are decorative; the item text names the action."],
   },
   registryDependencies: ["utils", "icons", "surface"],
   dependencies: ["radix-ui"],

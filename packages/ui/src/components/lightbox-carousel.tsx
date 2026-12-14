@@ -1,0 +1,440 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "../lib/cn.ts";
+import { Slot } from "../lib/slot.tsx";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, ZoomInIcon, ZoomOutIcon } from "../lib/icons.tsx";
+import { Button } from "./button.tsx";
+import { Carousel, CarouselContent, CarouselItem, useCarousel, type CarouselApi } from "./carousel.tsx";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "./dialog.tsx";
+
+export interface LightboxImage {
+  src: string;
+  /** Describes the picture. Also its name in the viewer. */
+  alt: string;
+  /** Shown under the picture and announced with it. */
+  caption?: React.ReactNode;
+  srcSet?: string;
+  /** Intrinsic size, so the frame reserves the right space before the file arrives. */
+  width?: number;
+  height?: number;
+}
+
+interface LightboxContextValue {
+  open: (index: number) => void;
+  register: (index: number, node: HTMLElement | null) => void;
+}
+
+const LightboxContext = React.createContext<LightboxContextValue | null>(null);
+
+export interface LightboxCarouselProps {
+  images: readonly LightboxImage[];
+  /** Name of the viewer, e.g. "Photos of the flat". Default "Image viewer". */
+  label?: string;
+  /** Open image (controlled); null when closed. */
+  activeIndex?: number | null;
+  defaultActiveIndex?: number | null;
+  onActiveIndexChange?: (index: number | null) => void;
+  /** Wrap from the last image to the first. Default true. */
+  loop?: boolean;
+  /** Largest zoom. Default 4. */
+  maxZoom?: number;
+  /** The triggers (thumbnails). */
+  children?: React.ReactNode;
+}
+
+const ZOOM_STEPS = [1, 1.5, 2, 3, 4, 6, 8];
+
+/**
+ * A full-screen viewer for a set of images. Swipe or use the arrow keys to
+ * move, pinch, double-tap, Ctrl + wheel or the + and − keys to zoom, drag to
+ * pan a zoomed picture, Escape to close. Focus returns to the thumbnail of
+ * the image you were looking at, not the one you opened.
+ */
+export function LightboxCarousel({
+  images,
+  label = "Image viewer",
+  activeIndex: activeProp,
+  defaultActiveIndex = null,
+  onActiveIndexChange,
+  loop = true,
+  maxZoom = 4,
+  children,
+}: LightboxCarouselProps) {
+  const [internal, setInternal] = React.useState<number | null>(defaultActiveIndex);
+  const active = activeProp === undefined ? internal : activeProp;
+  const triggers = React.useRef(new Map<number, HTMLElement>());
+  const lastIndex = React.useRef(0);
+  const [api, setApi] = React.useState<CarouselApi>();
+  const [zoom, setZoom] = React.useState(1);
+  const [pan, setPan] = React.useState({ x: 0, y: 0 });
+
+  const setActive = React.useCallback(
+    (next: number | null) => {
+      if (next !== null) lastIndex.current = next;
+      if (activeProp === undefined) setInternal(next);
+      onActiveIndexChange?.(next);
+    },
+    [activeProp, onActiveIndexChange],
+  );
+
+  const context = React.useMemo<LightboxContextValue>(
+    () => ({
+      open: (index) => setActive(index),
+      register: (index, node) => {
+        if (node) triggers.current.set(index, node);
+        else triggers.current.delete(index);
+      },
+    }),
+    [setActive],
+  );
+
+  // Keep the parent's index in step with swipes and keys.
+  React.useEffect(() => {
+    if (!api) return;
+    const onSelect = () => {
+      const i = api.selectedScrollSnap();
+      setZoom(1);
+      setPan({ x: 0, y: 0 });
+      if (i !== active) setActive(i);
+    };
+    api.on("select", onSelect);
+    return () => {
+      api.off("select", onSelect);
+    };
+  }, [api, active, setActive]);
+
+  // An index changed from outside (controlled) moves the carousel.
+  React.useEffect(() => {
+    if (api && active !== null && api.selectedScrollSnap() !== active) api.scrollTo(active, true);
+  }, [api, active]);
+
+  const zoomTo = React.useCallback(
+    (next: number) => {
+      const clamped = Math.max(1, Math.min(maxZoom, next));
+      setZoom(clamped);
+      if (clamped === 1) setPan({ x: 0, y: 0 });
+      else setPan((p) => ({ x: (p.x * clamped) / Math.max(zoom, 1), y: (p.y * clamped) / Math.max(zoom, 1) }));
+    },
+    [maxZoom, zoom],
+  );
+  const zoomIn = () => zoomTo(ZOOM_STEPS.find((s) => s > zoom + 0.01) ?? maxZoom);
+  const zoomOut = () => zoomTo([...ZOOM_STEPS].reverse().find((s) => s < zoom - 0.01) ?? 1);
+
+  const index = active ?? lastIndex.current;
+
+  // Stable options: changing them re-initialises Embla, which would jump.
+  const zoomRef = React.useRef(zoom);
+  zoomRef.current = zoom;
+  const watchDrag = React.useCallback(() => zoomRef.current === 1, []);
+  // Where Embla starts: the image that opened the viewer, captured when it opens.
+  const [openedAt, setOpenedAt] = React.useState(active ?? 0);
+  const [prevActive, setPrevActive] = React.useState(active);
+  if (active !== prevActive) {
+    setPrevActive(active);
+    if (prevActive === null && active !== null) setOpenedAt(active);
+  }
+  const opts = React.useMemo(() => ({ startIndex: openedAt, loop, watchDrag, duration: 22 }), [openedAt, loop, watchDrag]);
+
+  const onKeyDownCapture = (event: React.KeyboardEvent) => {
+    if (event.key === "+" || event.key === "=") {
+      event.preventDefault();
+      zoomIn();
+    } else if (event.key === "-" || event.key === "_") {
+      event.preventDefault();
+      zoomOut();
+    } else if (event.key === "0") {
+      event.preventDefault();
+      zoomTo(1);
+    } else if (zoom > 1 && event.key.startsWith("Arrow")) {
+      // zoomed: arrows pan instead of turning the page
+      event.preventDefault();
+      event.stopPropagation();
+      const d = 60;
+      setPan((p) => ({
+        x: p.x + (event.key === "ArrowLeft" ? d : event.key === "ArrowRight" ? -d : 0),
+        y: p.y + (event.key === "ArrowUp" ? d : event.key === "ArrowDown" ? -d : 0),
+      }));
+    }
+  };
+
+  return (
+    <LightboxContext value={context}>
+      {children}
+      <Dialog
+        open={active !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setActive(null);
+          setApi(undefined);
+          setZoom(1);
+          setPan({ x: 0, y: 0 });
+        }}
+      >
+        <DialogContent
+          showClose={false}
+          data-slot="lightbox-carousel"
+          onKeyDownCapture={onKeyDownCapture}
+          onCloseAutoFocus={(event) => {
+            const trigger = triggers.current.get(lastIndex.current);
+            if (trigger) {
+              event.preventDefault();
+              trigger.focus();
+            }
+          }}
+          className="m-0 flex h-dvh max-h-none w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 bg-background p-0 sm:m-0"
+        >
+          <DialogTitle className="sr-only">{label}</DialogTitle>
+          <DialogDescription className="sr-only">
+            Use the arrow keys to move between images, plus and minus to zoom, Escape to close.
+          </DialogDescription>
+          <Carousel
+            label={label}
+            setApi={setApi}
+            opts={opts}
+            className="flex min-h-0 flex-1 flex-col"
+          >
+            <div data-slot="lightbox-carousel-toolbar" className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 sm:px-4">
+              <LightboxCounter />
+              <div className="ms-auto flex items-center gap-1">
+                <Button variant="ghost" size="icon" aria-label="Zoom out" aria-disabled={zoom <= 1 || undefined} onClick={() => zoom > 1 && zoomOut()} className="aria-disabled:opacity-50">
+                  <ZoomOutIcon />
+                </Button>
+                <output
+                  data-slot="lightbox-carousel-zoom"
+                  aria-label="Zoom"
+                  className="min-w-12 text-center text-caption font-semibold tabular-nums text-muted-foreground"
+                >
+                  {Math.round(zoom * 100)}%
+                </output>
+                <Button variant="ghost" size="icon" aria-label="Zoom in" aria-disabled={zoom >= maxZoom || undefined} onClick={() => zoom < maxZoom && zoomIn()} className="aria-disabled:opacity-50">
+                  <ZoomInIcon />
+                </Button>
+                <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+                <DialogClose asChild>
+                  <Button variant="ghost" size="icon" aria-label="Close">
+                    <CloseIcon />
+                  </Button>
+                </DialogClose>
+              </div>
+            </div>
+            <div className="relative min-h-0 flex-1">
+              <CarouselContent className="ml-0 h-full rtl:mr-0">
+                {images.map((image, i) => (
+                  <LightboxSlide
+                    key={image.src + i}
+                    image={image}
+                    index={i}
+                    zoom={i === index ? zoom : 1}
+                    pan={i === index ? pan : { x: 0, y: 0 }}
+                    onPan={setPan}
+                    onZoom={zoomTo}
+                    maxZoom={maxZoom}
+                    near={Math.abs(i - index) <= 1 || (loop && Math.abs(i - index) === images.length - 1)}
+                  />
+                ))}
+              </CarouselContent>
+              <LightboxArrow side="previous" />
+              <LightboxArrow side="next" />
+            </div>
+            <LightboxCaption images={images} />
+          </Carousel>
+        </DialogContent>
+      </Dialog>
+    </LightboxContext>
+  );
+}
+
+function LightboxCounter() {
+  const { selected, count } = useCarousel();
+  return (
+    <span data-slot="lightbox-carousel-counter" className="ps-1 text-label tabular-nums text-muted-foreground">
+      <span className="text-foreground">{String(selected + 1).padStart(2, "0")}</span>
+      <span aria-hidden="true"> / </span>
+      <span className="sr-only"> of </span>
+      {String(count).padStart(2, "0")}
+    </span>
+  );
+}
+
+function LightboxCaption({ images }: { images: readonly LightboxImage[] }) {
+  const { selected, count } = useCarousel();
+  const image = images[selected];
+  return (
+    <div
+      data-slot="lightbox-carousel-caption"
+      aria-live="polite"
+      aria-atomic="true"
+      className="flex min-h-14 shrink-0 items-center justify-center border-t border-border px-4 py-3 text-center text-body-sm text-muted-foreground"
+    >
+      <p className="max-w-prose text-pretty">
+        <span className="sr-only">
+          {image?.alt}, {selected + 1} of {count}.{" "}
+        </span>
+        {image?.caption}
+      </p>
+    </div>
+  );
+}
+
+function LightboxArrow({ side }: { side: "previous" | "next" }) {
+  const { scrollPrev, scrollNext, canScrollPrev, canScrollNext } = useCarousel();
+  const can = side === "previous" ? canScrollPrev : canScrollNext;
+  return (
+    <Button
+      variant="outline"
+      size="icon"
+      data-slot={`lightbox-carousel-${side}`}
+      aria-label={side === "previous" ? "Previous slide" : "Next slide"}
+      aria-disabled={!can || undefined}
+      onClick={() => can && (side === "previous" ? scrollPrev() : scrollNext())}
+      className={cn(
+        "absolute top-1/2 -mt-5 hidden size-10 rounded-full border-border bg-card shadow-sm hover:bg-raised aria-disabled:opacity-50 sm:inline-flex",
+        side === "previous" ? "start-4" : "end-4",
+      )}
+    >
+      {side === "previous" ? <ChevronLeftIcon className="rtl:rotate-180" /> : <ChevronRightIcon className="rtl:rotate-180" />}
+    </Button>
+  );
+}
+
+interface LightboxSlideProps {
+  image: LightboxImage;
+  index: number;
+  zoom: number;
+  pan: { x: number; y: number };
+  onPan: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>;
+  onZoom: (zoom: number) => void;
+  maxZoom: number;
+  near: boolean;
+}
+
+function LightboxSlide({ image, index, zoom, pan, onPan, onZoom, maxZoom, near }: LightboxSlideProps) {
+  const [seen, setSeen] = React.useState(near);
+  React.useEffect(() => {
+    if (near) setSeen(true);
+  }, [near]);
+  const pointers = React.useRef(new Map<number, { x: number; y: number }>());
+  const pinch = React.useRef<{ dist: number; zoom: number } | null>(null);
+  const lastTap = React.useRef(0);
+  const [gesturing, setGesturing] = React.useState(false);
+
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      pinch.current = { dist: Math.hypot(a!.x - b!.x, a!.y - b!.y) || 1, zoom };
+      setGesturing(true);
+    } else if (zoom > 1) {
+      setGesturing(true);
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    }
+  };
+
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const prev = pointers.current.get(event.pointerId);
+    if (!prev) return;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pinch.current && pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      const dist = Math.hypot(a!.x - b!.x, a!.y - b!.y);
+      onZoom(pinch.current.zoom * (dist / pinch.current.dist));
+      return;
+    }
+    if (zoom > 1) onPan((p) => ({ x: p.x + event.clientX - prev.x, y: p.y + event.clientY - prev.y }));
+  };
+
+  const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = pointers.current.get(event.pointerId);
+    pointers.current.delete(event.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+    if (pointers.current.size === 0) setGesturing(false);
+    // double-tap toggles 2×
+    if (start && event.pointerType !== "mouse") {
+      const now = Date.now();
+      if (now - lastTap.current < 280) {
+        onZoom(zoom > 1 ? 1 : Math.min(2, maxZoom));
+        lastTap.current = 0;
+      } else lastTap.current = now;
+    }
+  };
+
+  return (
+    <CarouselItem
+      index={index}
+      data-slot="lightbox-carousel-slide"
+      className="h-full pl-0 rtl:pr-0"
+    >
+      <figure className="m-0 grid size-full place-items-center overflow-hidden p-4 sm:px-20">
+        <div
+          data-slot="lightbox-carousel-stage"
+          data-zoomed={zoom > 1 || undefined}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onDoubleClick={() => onZoom(zoom > 1 ? 1 : Math.min(2, maxZoom))}
+          onWheel={(event) => {
+            if (!event.ctrlKey && zoom === 1) return;
+            if (event.ctrlKey) onZoom(zoom * (event.deltaY < 0 ? 1.1 : 0.9));
+            else onPan((p) => ({ x: p.x - event.deltaX, y: p.y - event.deltaY }));
+          }}
+          className={cn(
+            "grid size-full place-items-center",
+            zoom > 1 ? "cursor-grab touch-none active:cursor-grabbing" : "cursor-zoom-in touch-pan-y",
+          )}
+        >
+          {seen ? (
+            <img
+              src={image.src}
+              srcSet={image.srcSet}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              loading={near ? "eager" : "lazy"}
+              decoding="async"
+              draggable={false}
+              style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+              className={cn(
+                "max-h-full max-w-full object-contain select-none",
+                !gesturing && "transition-transform motion-layout",
+              )}
+            />
+          ) : (
+            <span aria-hidden="true" className="block size-full" />
+          )}
+        </div>
+      </figure>
+    </CarouselItem>
+  );
+}
+
+export interface LightboxCarouselTriggerProps extends React.ComponentProps<"button"> {
+  /** The image this opens. */
+  index: number;
+  asChild?: boolean;
+}
+
+/** Opens the viewer at an image. Wrap a thumbnail; its name should say what opens ("Open photo 3: the kitchen"). */
+export function LightboxCarouselTrigger({ index, asChild = false, className, onClick, ...props }: LightboxCarouselTriggerProps) {
+  const ctx = React.use(LightboxContext);
+  if (!ctx) throw new Error("LightboxCarouselTrigger must be used within <LightboxCarousel>");
+  const Comp = asChild ? Slot : "button";
+  return (
+    <Comp
+      ref={(node: HTMLElement | null) => {
+        ctx.register(index, node);
+        return () => ctx.register(index, null);
+      }}
+      type={asChild ? undefined : "button"}
+      data-slot="lightbox-carousel-trigger"
+      aria-haspopup="dialog"
+      onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) ctx.open(index);
+      }}
+      className={cn("block cursor-zoom-in overflow-hidden rounded-xl bg-foreground/10 focus-ring [&>img]:size-full [&>img]:object-cover", className)}
+      {...(props as React.HTMLAttributes<HTMLElement>)}
+    />
+  );
+}

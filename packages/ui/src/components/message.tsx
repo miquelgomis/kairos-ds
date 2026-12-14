@@ -1,8 +1,9 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn.ts";
+import { iconHost, iconHostSm } from "./icon.tsx";
 
-const messageVariants = cva("group/message grid gap-1.5", {
+const messageVariants = cva("group/message grid gap-1.5 animate-enter-content", {
   variants: {
     from: {
       // The person speaks in the serif voice; the agent in the interface voice.
@@ -14,17 +15,29 @@ const messageVariants = cva("group/message grid gap-1.5", {
   defaultVariants: { from: "agent" },
 });
 
-export interface MessageProps extends React.ComponentProps<"article">, VariantProps<typeof messageVariants> {}
+export interface MessageProps extends React.ComponentProps<"article">, VariantProps<typeof messageVariants> {
+  /** Delivery of a message the person sent. "sending" is drawn lighter; "failed" pairs with MessageFailed. */
+  status?: "sending" | "sent" | "failed";
+}
 
-export function Message({ from = "agent", className, ...props }: MessageProps) {
-  return <article data-slot="message" data-from={from} className={cn(messageVariants({ from }), className)} {...props} />;
+export function Message({ from = "agent", status, className, ...props }: MessageProps) {
+  return (
+    <article
+      data-slot="message"
+      data-from={from}
+      data-status={status}
+      aria-busy={status === "sending" || undefined}
+      className={cn(messageVariants({ from }), "data-[status=sending]:opacity-70", className)}
+      {...props}
+    />
+  );
 }
 
 export function MessageAuthor({ className, ...props }: React.ComponentProps<"header">) {
   return (
     <header
       data-slot="message-author"
-      className={cn("flex items-center gap-2 font-mono text-overline uppercase text-muted-foreground", className)}
+      className={cn(iconHostSm, "flex items-center gap-2 text-caption font-semibold text-muted-foreground group-data-[from=agent]/message:before:size-2.5 group-data-[from=agent]/message:before:shrink-0 group-data-[from=agent]/message:before:rounded-full group-data-[from=agent]/message:before:bg-ai group-data-[from=agent]/message:before:content-['']", className)}
       {...props}
     />
   );
@@ -36,8 +49,8 @@ export function MessageContent({ className, ...props }: React.ComponentProps<"di
       data-slot="message-content"
       className={cn(
         "text-body [&>*+*]:mt-3",
-        "group-data-[from=user]/message:rounded-lg group-data-[from=user]/message:bg-muted group-data-[from=user]/message:px-4 group-data-[from=user]/message:py-2.5 group-data-[from=user]/message:font-serif group-data-[from=user]/message:text-body-lg",
-        "group-data-[from=system]/message:font-mono group-data-[from=system]/message:text-overline group-data-[from=system]/message:text-muted-foreground",
+        "group-data-[from=user]/message:rounded-2xl group-data-[from=user]/message:rounded-br-md group-data-[from=user]/message:bg-muted group-data-[from=user]/message:px-4 group-data-[from=user]/message:py-2.5",
+        "group-data-[from=system]/message:text-caption group-data-[from=system]/message:text-muted-foreground",
         className,
       )}
       {...props}
@@ -57,5 +70,31 @@ export function MessageActions({ className, ...props }: React.ComponentProps<"di
       )}
       {...props}
     />
+  );
+}
+
+export interface MessageFailedProps extends React.ComponentProps<"p"> {
+  /** Shows a Retry control. */
+  onRetry?: () => void;
+  /** What happened. Default "Not sent." */
+  reason?: React.ReactNode;
+}
+
+/** Says a message did not go out, and offers to send it again. */
+export function MessageFailed({ onRetry, reason = "Not sent.", className, children, ...props }: MessageFailedProps) {
+  return (
+    <p data-slot="message-failed" className={cn("flex items-center gap-2 text-body-sm text-destructive", iconHost, className)} {...props}>
+      <span>{reason}</span>
+      {onRetry ? (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="rounded-xs font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-3 focus-ring"
+        >
+          Retry
+        </button>
+      ) : null}
+      {children}
+    </p>
   );
 }

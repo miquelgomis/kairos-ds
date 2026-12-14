@@ -1,0 +1,65 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "MobileNav",
+  slug: "mobile-nav",
+  kind: "core",
+  group: "Navigation",
+  summary: "The hamburger menu: an animated toggle that opens a full-screen or side-sheet panel with links and accordion sections.",
+  use: [
+    "Site navigation on narrow screens, usually inside SiteHeaderMobile",
+    "Nested destinations that need grouping (sections become accordions)",
+    "Moving header actions (sign in, call to action, language) into the panel's footer on phones",
+  ],
+  avoid: [
+    "Desktop navigation: use SiteHeaderNav",
+    "App sidebars that stay open: use Sidebar",
+    "A handful of links that fit on screen: show them, do not hide them",
+  ],
+  parts: [
+    { name: "MobileNav", slot: "(provider)", description: "State: open, onOpenChange, closeKey (closes on route change)." },
+    { name: "MobileNavTrigger", slot: "mobile-nav-trigger", description: "The hamburger button. aria-expanded, aria-controls and aria-haspopup=dialog are set for you." },
+    { name: "HamburgerIcon", slot: "hamburger-icon", description: "Two bars that fold into a cross; data-state=open|closed." },
+    { name: "MobileNavContent", slot: "mobile-nav-content", description: "The dialog panel: a top bar with the brand and the close toggle, then your content." },
+    { name: "MobileNavBody", slot: "mobile-nav-body", description: "The scrolling navigation landmark; an accordion of sections and links." },
+    { name: "MobileNavLink", slot: "mobile-nav-link", description: "A link that closes the menu when followed. active sets aria-current=\"page\"." },
+    { name: "MobileNavSection", slot: "mobile-nav-section", description: "A disclosure grouping nested links." },
+    { name: "MobileNavFooter", slot: "mobile-nav-footer", description: "Pinned actions at the bottom: buttons stretch full width." },
+  ],
+  variants: [
+    { name: "variant", values: ["fullscreen", "sheet"], default: "fullscreen", description: "On MobileNavContent: cover the viewport, or slide in from a side." },
+    { name: "side", values: ["left", "right"], default: "right", description: "Edge for the sheet variant." },
+  ],
+  props: [
+    { name: "open / defaultOpen / onOpenChange", type: "boolean / boolean / (open: boolean) => void", description: "Controlled or uncontrolled open state." },
+    { name: "closeKey", type: "unknown", description: "Pass the pathname: the menu closes when it changes." },
+    { name: "MobileNavTrigger.label", type: "string", default: "\"Menu\"", description: "Accessible name; constant, since aria-expanded carries the state." },
+    { name: "MobileNavTrigger.showLabel", type: "boolean", default: "false", description: "Show the label beside the icon." },
+    { name: "MobileNavContent.brand", type: "ReactNode", description: "Logo in the panel's top bar." },
+    { name: "MobileNavContent.title", type: "string", default: "\"Menu\"", description: "Visually hidden dialog title." },
+    { name: "MobileNavBody.defaultValue", type: "string[]", description: "Sections open on first render." },
+    { name: "MobileNavLink.active / nested / asChild", type: "boolean", description: "Current page; indented inside a section; render your router's link." },
+  ],
+  states: ["data-state=open|closed (trigger, icon, content)", "data-variant", "aria-expanded", "aria-current=page"],
+  tokens: ["background", "foreground", "muted-foreground", "border", "accent", "accent-foreground", "popover", "ring", "text-heading-4"],
+  motion: ["morph", "enter-overlay", "exit-overlay", "enter-content", "layout", "hover"],
+  accessibility: {
+    role: "dialog (modal) containing a navigation landmark",
+    keyboard: [
+      { keys: "Enter / Space", action: "On the trigger: opens the menu and moves focus inside" },
+      { keys: "Tab / Shift+Tab", action: "Cycles within the open menu (focus is trapped)" },
+      { keys: "Escape", action: "Closes the menu and returns focus to the trigger" },
+      { keys: "Enter / Space", action: "On a section: expands or collapses it" },
+      { keys: "ArrowUp / ArrowDown", action: "Moves between section headers" },
+    ],
+    notes: [
+      "Built on Sheet (Radix Dialog): focus trap, scroll lock, inert background and focus return come with it.",
+      "Following a link closes the menu; so does a change of closeKey, and the layout growing past the breakpoint.",
+      "The hamburger's morph uses the morph motion token and is instant under reduced or off motion.",
+      "Tap targets are at least 44px tall.",
+    ],
+  },
+  registryDependencies: ["utils", "slot", "sheet", "accordion"],
+  dependencies: ["radix-ui"],
+  example: `<MobileNav closeKey={pathname}>\n  <MobileNavTrigger />\n  <MobileNavContent brand={<Logo />}>\n    <MobileNavBody>\n      <MobileNavSection title="Product">\n        <MobileNavLink nested href="/agents">Agents</MobileNavLink>\n        <MobileNavLink nested href="/site">Site kit</MobileNavLink>\n      </MobileNavSection>\n      <MobileNavLink href="/pricing" active>Pricing</MobileNavLink>\n      <MobileNavLink href="/docs">Docs</MobileNavLink>\n    </MobileNavBody>\n    <MobileNavFooter>\n      <Button variant="outline" asChild><a href="/login">Sign in</a></Button>\n      <Button asChild><a href="/start">Start free</a></Button>\n    </MobileNavFooter>\n  </MobileNavContent>\n</MobileNav>`,
+});

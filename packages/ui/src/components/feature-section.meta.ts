@@ -1,0 +1,41 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "FeatureSection",
+  slug: "feature-section",
+  kind: "core",
+  group: "Marketing",
+  summary: "A titled section that explains features as columns under hairlines, an icon list, or specification-sheet rows.",
+  use: ["Explaining what a product does, three to nine features at a time", "A numbered process (FeatureIndex)", "A spec sheet of capabilities (layout=\"rows\")"],
+  avoid: ["Bento grids of unequal tiles as a substitute for structure", "Feature comparison between plans: use PricingComparison"],
+  parts: [
+    { name: "FeatureSection", slot: "feature-section", description: "Section and size container." },
+    { name: "FeatureSectionHeader", slot: "feature-section-header", description: "Eyebrow, title, description; align start or center." },
+    { name: "FeatureSectionEyebrow", slot: "feature-section-eyebrow", description: "Overline." },
+    { name: "FeatureSectionTitle", slot: "feature-section-title", description: "The h2." },
+    { name: "FeatureSectionDescription", slot: "feature-section-description", description: "Lead paragraph." },
+    { name: "FeatureList", slot: "feature-list", description: "The list; owns the layout." },
+    { name: "Feature", slot: "feature", description: "One list item." },
+    { name: "FeatureIcon", slot: "feature-icon", description: "Decorative icon in a hairline frame." },
+    { name: "FeatureIndex", slot: "feature-index", description: "01, 02, 03 in the mono voice instead of an icon." },
+    { name: "FeatureTitle", slot: "feature-title", description: "The h3." },
+    { name: "FeatureDescription", slot: "feature-description", description: "One or two sentences." },
+  ],
+  variants: [
+    { name: "layout", values: ["columns", "list", "rows"], default: "columns", description: "On FeatureList." },
+    { name: "columns", values: ["2", "3", "4"], default: "3", description: "On FeatureList, for the columns layout." },
+    { name: "align", values: ["start", "center"], default: "start", description: "On FeatureSectionHeader." },
+  ],
+  props: [{ name: "contained", type: "boolean", default: "true", description: "Constrain content to max-w-7xl." }],
+  states: ["data-layout", "data-align"],
+  tokens: ["foreground", "muted-foreground", "border", "card", "background", "font-mono", "text-heading-1", "text-heading-2", "text-heading-4"],
+  motion: [],
+  accessibility: {
+    role: "region (section) with a list of features",
+    keyboard: [],
+    notes: ["Icons are aria-hidden: the feature title names it.", "Heading levels follow the page: h2 for the section, h3 per feature."],
+  },
+  registryDependencies: ["utils"],
+  dependencies: [],
+  example: `<FeatureSection>\n  <FeatureSectionHeader>\n    <FeatureSectionTitle>Everything around the agent</FeatureSectionTitle>\n  </FeatureSectionHeader>\n  <FeatureList layout="columns">\n    <Feature>\n      <FeatureIcon><ShieldIcon /></FeatureIcon>\n      <FeatureTitle>Approvals</FeatureTitle>\n      <FeatureDescription>Stop before anything irreversible.</FeatureDescription>\n    </Feature>\n  </FeatureList>\n</FeatureSection>`,
+});

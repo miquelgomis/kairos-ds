@@ -16,9 +16,17 @@ export type ComponentGroup =
   | "Data display"
   | "Feedback"
   | "Layout"
+  | "Typography"
+  | "Media"
+  | "Commerce"
+  | "Marketing"
   | "Conversation"
   | "Execution"
-  | "Trust & control";
+  | "Trust & control"
+  | "Editor"
+  | "Booking"
+  | "Reviews"
+  | "Account";
 
 export interface PropMeta {
   name: string;

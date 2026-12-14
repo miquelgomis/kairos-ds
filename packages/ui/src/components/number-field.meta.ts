@@ -1,0 +1,51 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "NumberField",
+  slug: "number-field",
+  kind: "core",
+  group: "Inputs",
+  summary: "A number with a stepper: type it, nudge it with arrow keys, or hold a button. Formats through Intl.",
+  use: ["Exact numbers with bounds: max tokens, retries, seats", "Currency and percentages (formatOptions)", "Values people both type and fine-tune"],
+  avoid: ["Approximate values on a scale: use Slider", "Identifiers that only look like numbers (phone, card, postcode): use Input or InputGroup"],
+  parts: [
+    { name: "NumberField", slot: "number-field", description: "The bordered group." },
+    { name: "(internal)", slot: "number-field-input", description: "The input (role spinbutton)." },
+    { name: "(internal)", slot: "number-field-decrement", description: "The − button." },
+    { name: "(internal)", slot: "number-field-increment", description: "The + button." },
+  ],
+  variants: [{ name: "size", values: ["sm", "md", "lg"], default: "md" }],
+  props: [
+    { name: "value / defaultValue", type: "number | null", description: "null means empty." },
+    { name: "onValueChange", type: "(value: number | null) => void", description: "Called with the parsed, clamped, step-snapped value." },
+    { name: "min / max", type: "number", description: "Bounds. Buttons disable at the edges." },
+    { name: "step", type: "number", default: "1", description: "Increment; typed values snap to it." },
+    { name: "largeStep", type: "number", default: "step × 10", description: "PageUp/Down and Shift+Arrow." },
+    { name: "formatOptions", type: "Intl.NumberFormatOptions", description: "Currency, percent, units, digits." },
+    { name: "locale", type: "string", default: "LocaleProvider", description: "Formatting and parsing locale: 1,234.5 in en-US, 1.234,5 in de-DE, 1 234,5 in fr-FR, ١٬٢٣٤٫٥ in ar-EG. Typed text in any of these forms (and Arabic-Indic digits) parses." },
+    { name: "stepper", type: "boolean", default: "true", description: "Show the − / + buttons." },
+    { name: "name", type: "string", description: "Hidden input with the raw number." },
+  ],
+  states: ["data-disabled", "aria-invalid", "disabled (buttons at bounds)"],
+  tokens: ["input", "card", "ring", "foreground", "muted-foreground", "accent", "accent-foreground", "destructive", "shadow-xs", "radius-lg", "radius-full"],
+  motion: ["hover"],
+  accessibility: {
+    role: "spinbutton",
+    keyboard: [
+      { keys: "ArrowUp / ArrowDown", action: "Increase / decrease by step" },
+      { keys: "Shift + ArrowUp / ArrowDown", action: "By largeStep" },
+      { keys: "PageUp / PageDown", action: "By largeStep" },
+      { keys: "Home / End", action: "Jump to min / max (when set)" },
+      { keys: "Enter", action: "Commit typed text" },
+    ],
+    notes: [
+      "aria-valuetext carries the formatted value (\"$1,200.00\"), aria-valuenow the raw number.",
+      "The buttons are out of the tab order (the keys do the same) but labelled for pointer and switch users.",
+      "Parsing is lenient: \"1.2k\" is not understood, but \"$1,200\" and \"15%\" are. The parser is parseNumberInput in lib/format.",
+      "Reads LocaleProvider for the locale.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "field", "locale-provider"],
+  dependencies: [],
+  example: `<Field>\n  <FieldLabel>Monthly spend cap</FieldLabel>\n  <NumberField defaultValue={250} min={0} step={10} formatOptions={{ style: "currency", currency: "USD" }} />\n</Field>`,
+});

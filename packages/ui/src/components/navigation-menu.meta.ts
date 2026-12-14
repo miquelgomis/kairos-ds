@@ -1,0 +1,46 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Navigation Menu",
+  slug: "navigation-menu",
+  kind: "core",
+  group: "Navigation",
+  summary: "Top-level site navigation whose items open panels of links in one shared, resizing viewport.",
+  use: ["Marketing and docs headers with grouped destinations: Product, Solutions, Resources", "App headers with a few sections that each hold several pages"],
+  avoid: ["Application commands: use Menubar or Dropdown Menu", "In-app section navigation: use Sidebar or Tabs", "Mobile: collapse it into a Sheet"],
+  parts: [
+    { name: "NavigationMenu", slot: "navigation-menu", description: "Root (nav). Renders the viewport unless viewport={false}." },
+    { name: "NavigationMenuList", slot: "navigation-menu-list", description: "The top-level list." },
+    { name: "NavigationMenuItem", slot: "navigation-menu-item", description: "One top-level entry." },
+    { name: "NavigationMenuTrigger", slot: "navigation-menu-trigger", description: "Opens the item's panel." },
+    { name: "NavigationMenuContent", slot: "navigation-menu-content", description: "The panel; slides in the direction of travel between items." },
+    { name: "NavigationMenuLink", slot: "navigation-menu-link", description: "A destination. active marks the current page with the pink highlight pill." },
+    { name: "NavigationMenuViewport", slot: "navigation-menu-viewport", description: "Shared surface that animates its size between panels." },
+    { name: "NavigationMenuIndicator", slot: "navigation-menu-indicator", description: "Optional short pill mark that follows the open trigger." },
+  ],
+  variants: [],
+  props: [
+    { name: "viewport", type: "boolean", default: "true", description: "Shared viewport. false: each panel floats under its own trigger." },
+    { name: "value / defaultValue", type: "string", description: "Open item." },
+    { name: "onValueChange", type: "(value: string) => void", description: "Open item handler." },
+    { name: "delayDuration", type: "number", default: "200", description: "Hover delay before opening." },
+    { name: "active", type: "boolean", description: "On NavigationMenuLink: the current page (aria-current)." },
+  ],
+  states: ["data-state=open|closed", "data-motion=from-start|from-end|to-start|to-end", "data-active", "data-viewport", "data-orientation"],
+  tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "border", "foreground", "muted-foreground", "ring", "highlight", "highlight-foreground", "radius-full", "radius-xl", "shadow-md"],
+  motion: ["enter-popover", "exit-popover", "layout", "hover"],
+  accessibility: {
+    role: "navigation",
+    keyboard: [
+      { keys: "Tab", action: "Moves through triggers and, when a panel is open, into its links" },
+      { keys: "Enter / Space", action: "Opens or closes the focused trigger's panel" },
+      { keys: "ArrowLeft / ArrowRight", action: "Moves between top-level items" },
+      { keys: "ArrowDown", action: "Moves into the open panel" },
+      { keys: "Escape", action: "Closes the panel and returns focus to its trigger" },
+    ],
+    notes: ["Triggers expose aria-expanded and aria-controls; links use aria-current when active.", "Export navigationMenuTriggerStyle() to style a plain top-level link like a trigger."],
+  },
+  registryDependencies: ["utils", "icons"],
+  dependencies: ["radix-ui", "class-variance-authority"],
+  example: `<NavigationMenu>\n  <NavigationMenuList>\n    <NavigationMenuItem>\n      <NavigationMenuTrigger>Product</NavigationMenuTrigger>\n      <NavigationMenuContent>\n        <ul className="grid w-96 gap-1">\n          <li><NavigationMenuLink href="/agents">Agents<span className="text-muted-foreground">Run work in the background</span></NavigationMenuLink></li>\n          <li><NavigationMenuLink href="/evals">Evals<span className="text-muted-foreground">Measure every change</span></NavigationMenuLink></li>\n        </ul>\n      </NavigationMenuContent>\n    </NavigationMenuItem>\n    <NavigationMenuItem>\n      <NavigationMenuLink href="/pricing" className={navigationMenuTriggerStyle()}>Pricing</NavigationMenuLink>\n    </NavigationMenuItem>\n  </NavigationMenuList>\n</NavigationMenu>`,
+});

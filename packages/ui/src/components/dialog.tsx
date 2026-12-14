@@ -4,6 +4,7 @@ import * as React from "react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { CloseIcon } from "../lib/icons.tsx";
+import { overlaySurface } from "../lib/surface.ts";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -15,7 +16,7 @@ export function DialogOverlay({ className, ...props }: React.ComponentProps<type
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-background/70 backdrop-blur-[2px]",
+        "fixed inset-0 z-50 bg-ink/60",
         "data-[state=open]:animate-scrim-in data-[state=closed]:animate-scrim-out",
         className,
       )}
@@ -38,7 +39,8 @@ export function DialogContent({ className, children, showClose = true, ...props 
         className={cn(
           // Centred with inset + auto margins, not translate: the enter keyframes own `translate`.
           "fixed inset-0 z-50 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg gap-4 overflow-y-auto",
-          "rounded-xl border border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none",
+          overlaySurface,
+          "p-6 sm:p-7",
           "data-[state=open]:animate-enter-overlay data-[state=closed]:animate-exit-overlay",
           className,
         )}
@@ -49,9 +51,9 @@ export function DialogContent({ className, children, showClose = true, ...props 
           <DialogPrimitive.Close
             data-slot="dialog-close"
             className={cn(
-              "absolute top-4 right-4 grid size-7 place-content-center rounded-sm text-muted-foreground",
-              "transition-colors motion-hover hover:bg-accent hover:text-accent-foreground",
-              "focus-visible:outline-2 focus-visible:outline-ring",
+              "absolute top-4 right-4 grid size-8 place-content-center rounded-full text-muted-foreground",
+              "pressable hover:bg-accent hover:text-accent-foreground",
+              "focus-ring",
             )}
           >
             <CloseIcon className="size-4" />
@@ -78,7 +80,7 @@ export function DialogFooter({ className, ...props }: React.ComponentProps<"div"
 }
 
 export function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title data-slot="dialog-title" className={cn("text-heading-4", className)} {...props} />;
+  return <DialogPrimitive.Title data-slot="dialog-title" className={cn("font-display text-heading-3 text-balance", className)} {...props} />;
 }
 
 export function DialogDescription({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Description>) {

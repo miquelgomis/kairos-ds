@@ -1,0 +1,50 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "MonthPicker",
+  slug: "month-picker",
+  kind: "core",
+  group: "Inputs",
+  summary: "Picks a month and year from a 12-month grid with localized month names, in a popover or inline.",
+  use: ["Billing periods, monthly reports, card expiry", "Filtering by month where a day would be noise"],
+  avoid: ["A specific day: use DatePicker", "A span of months: use DateRangePicker with month presets"],
+  parts: [
+    { name: "MonthPicker", slot: "month-picker", description: "Trigger button (popover variant) or the grid (inline)." },
+    { name: "(internal)", slot: "month-picker-content", description: "Popover \"Choose a month\"." },
+    { name: "PeriodGrid", slot: "period-grid", description: "Shared grid with a header (title in a live region, previous and next) and cells. Exported for custom periods (quarters, fiscal years)." },
+    { name: "(internal)", slot: "period-grid-cell", description: "One period: aria-pressed when picked, data-current for this month." },
+  ],
+  variants: [{ name: "variant", values: ["popover", "inline"], default: "popover", description: "A trigger with a popover, or the grid alone." }],
+  props: [
+    { name: "icon", type: "ReactNode", default: "calendar glyph", description: "Replaces the calendar glyph on the trigger. Any source: svg, icon font in a data-icon span, img." },
+    { name: "value / defaultValue", type: "{ year: number; month: number } | null", description: "month is 1–12." },
+    { name: "onValueChange", type: "(value: MonthValue) => void", description: "Called when a month is picked." },
+    { name: "minValue / maxValue", type: "MonthValue", description: "Months outside are disabled; the header stops paging past them." },
+    { name: "locale", type: "string", default: "LocaleProvider", description: "Month names (Jan, ene, Jan., 1月, يناير) and digits." },
+    { name: "placeholder", type: "string", default: "\"Pick a month\"", description: "Trigger text while empty." },
+    { name: "name", type: "string", description: "Hidden input with YYYY-MM." },
+    { name: "formatMonthValue(value, locale)", type: "function", description: "Exported helper: \"March 2026\", \"marzo de 2026\", \"2026年3月\"." },
+  ],
+  states: ["aria-pressed (cell)", "data-current (cell)", "aria-expanded", "data-placeholder", "disabled"],
+  tokens: ["input", "popover", "popover-foreground", "primary", "primary-foreground", "accent", "accent-foreground", "foreground", "muted-foreground", "card", "ring", "font-display", "radius-full", "radius-2xl"],
+  motion: ["enter-popover", "exit-popover", "hover"],
+  accessibility: {
+    role: "button + dialog + group of toggle buttons",
+    keyboard: [
+      { keys: "Arrow keys", action: "Move between cells (left and right mirror in right-to-left locales)" },
+      { keys: "Home / End", action: "First / last cell of the page" },
+      { keys: "PageUp / PageDown", action: "Previous / next page" },
+      { keys: "Enter / Space", action: "Pick the focused cell" },
+      { keys: "Escape", action: "Close the popover; focus returns to the trigger" },
+    ],
+    notes: [
+      "Cells use roving tabindex: one Tab stop for the grid, arrows inside.",
+      "The year title is a polite live region, so paging announces the new year.",
+      "The current month is marked with a rule under the name, not by colour alone.",
+      "Reads LocaleProvider for month names, digits and direction.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "button", "field", "input", "popover", "locale-provider"],
+  dependencies: ["radix-ui"],
+  example: `<Field>\n  <FieldLabel>Billing month</FieldLabel>\n  <MonthPicker defaultValue={{ year: 2026, month: 3 }} name="period" />\n</Field>`,
+});

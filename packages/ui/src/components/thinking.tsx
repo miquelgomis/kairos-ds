@@ -32,9 +32,9 @@ export function Thinking({ active, startedAt, duration, label = "Thinking", clas
       <CollapsiblePrimitive.Trigger
         aria-busy={active || undefined}
         className={cn(
-          "inline-flex w-fit items-center gap-1.5 rounded-sm text-body-sm text-muted-foreground",
+          "inline-flex w-fit items-center gap-1.5 rounded-full text-body-sm font-medium text-muted-foreground",
           "transition-colors motion-hover hover:text-foreground",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          "focus-ring",
         )}
       >
         {active ? (
@@ -50,11 +50,11 @@ export function Thinking({ active, startedAt, duration, label = "Thinking", clas
         ) : (
           <span>{duration !== undefined ? `Thought for ${formatDuration(duration)}` : "Thought"}</span>
         )}
-        <ChevronRightIcon className="size-3.5 transition-transform motion-press group-data-[state=open]/thinking:rotate-90 rtl:rotate-180" />
+        <ChevronRightIcon className="size-3.5 transition-[rotate] motion-release group-data-[state=open]/thinking:rotate-90 rtl:rotate-180" />
       </CollapsiblePrimitive.Trigger>
       <CollapsiblePrimitive.Content
         data-slot="thinking-content"
-        className="border-l border-border pl-3 text-body-sm text-muted-foreground data-[state=open]:animate-enter-content"
+        className="rounded-xl border border-ai-border bg-ai-muted px-4 py-3 text-body-sm text-muted-foreground data-[state=open]:animate-enter-content"
       >
         {children}
       </CollapsiblePrimitive.Content>

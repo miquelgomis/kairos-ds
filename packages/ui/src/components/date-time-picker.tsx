@@ -1,0 +1,154 @@
+"use client";
+
+import * as React from "react";
+import type { Matcher } from "react-day-picker";
+import { cn } from "../lib/cn.ts";
+import { formatDateTime, formatTimeZone, type HourCycle } from "../lib/format.ts";
+import { Calendar } from "./calendar.tsx";
+import { DateField, TimeField } from "./date-field.tsx";
+import { DatePickerButton } from "./date-picker.tsx";
+import { useLocale } from "./locale-provider.tsx";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
+
+export interface DateTimePickerProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
+  value?: Date | null;
+  defaultValue?: Date | null;
+  onValueChange?: (value: Date | null) => void;
+  /** Default: the nearest LocaleProvider. */
+  locale?: string;
+  hourCycle?: HourCycle;
+  /** Shown next to the field so nobody guesses which zone a time is in. Default: the provider's zone or the device's. */
+  timeZone?: string;
+  /** Show the zone label. Default true. */
+  showTimeZone?: boolean;
+  minValue?: Date;
+  maxValue?: Date;
+  disabledDays?: Matcher | Matcher[];
+  name?: string;
+  disabled?: boolean;
+  size?: "sm" | "md" | "lg";
+  /** Replace the calendar glyph (any source: svg, icon font in a data-icon span, img). */
+  icon?: React.ReactNode;
+}
+
+/**
+ * A date and a time: typed in locale-ordered segments, or picked on a
+ * calendar with a time field below. The time zone is always on screen.
+ */
+export function DateTimePicker({
+  value,
+  defaultValue,
+  onValueChange,
+  locale,
+  hourCycle,
+  timeZone,
+  showTimeZone = true,
+  minValue,
+  maxValue,
+  disabledDays,
+  name,
+  disabled,
+  size,
+  icon,
+  className,
+  ...props
+}: DateTimePickerProps) {
+  const ctx = useLocale(locale);
+  const zone = timeZone ?? ctx.timeZone;
+  const [internal, setInternal] = React.useState<Date | null>(defaultValue ?? null);
+  const date = value !== undefined ? value : internal;
+  const set = (next: Date | null) => {
+    if (value === undefined) setInternal(next);
+    onValueChange?.(next);
+  };
+  const [open, setOpen] = React.useState(false);
+  const uid = React.useId();
+  const [zoneLabel, setZoneLabel] = React.useState("");
+  React.useEffect(() => {
+    setZoneLabel(formatTimeZone(date ?? new Date(), ctx.locale, zone, "short"));
+  }, [date, ctx.locale, zone]);
+  const bounds: Matcher[] = [
+    ...(minValue ? [{ before: minValue }] : []),
+    ...(maxValue ? [{ after: maxValue }] : []),
+    ...(disabledDays ? (Array.isArray(disabledDays) ? disabledDays : [disabledDays]) : []),
+  ];
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor asChild>
+        <div data-slot="date-time-picker" className={cn("w-full", className)}>
+          <DateField
+            granularity="minute"
+            value={date}
+            onValueChange={set}
+            locale={ctx.locale}
+            hourCycle={hourCycle}
+            minValue={minValue}
+            maxValue={maxValue}
+            name={name}
+            disabled={disabled}
+            size={size}
+            trailing={
+              <>
+                {showTimeZone && zoneLabel && (
+                  <span data-slot="date-time-picker-zone" className="ms-2 rounded-full bg-secondary px-2 py-0.5 text-caption font-semibold whitespace-nowrap text-secondary-foreground" title={zone}>
+                    {zoneLabel}
+                  </span>
+                )}
+                <PopoverTrigger asChild>
+                  <DatePickerButton disabled={disabled} aria-haspopup="dialog" className="ms-1">{icon}</DatePickerButton>
+                </PopoverTrigger>
+              </>
+            }
+            {...props}
+          />
+        </div>
+      </PopoverAnchor>
+      <PopoverContent dir={ctx.dir}
+        data-slot="date-time-picker-content"
+        aria-label="Choose a date and time"
+        align="start"
+        className="w-auto p-0"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
+        <Calendar
+          mode="single"
+          locale={ctx.locale}
+          selected={date ?? undefined}
+          defaultMonth={date ?? undefined}
+          disabled={bounds}
+          autoFocus
+          onSelect={(day) => {
+            if (!day) return;
+            const base = date ?? new Date(new Date().setMinutes(0, 0, 0));
+            set(new Date(day.getFullYear(), day.getMonth(), day.getDate(), base.getHours(), base.getMinutes()));
+          }}
+        />
+        <div className="grid gap-1.5 border-t border-border p-3">
+          <span className="flex items-center justify-between text-caption font-semibold text-muted-foreground">
+            <span>Time</span>
+            {zoneLabel && <span>{zoneLabel}</span>}
+          </span>
+          <TimeField
+            id={`${uid}-time`}
+            aria-label="Time"
+            locale={ctx.locale}
+            hourCycle={hourCycle}
+            value={date ? { hour: date.getHours(), minute: date.getMinutes() } : null}
+            onValueChange={(t) => {
+              if (!t) return;
+              const base = date ?? new Date();
+              set(new Date(base.getFullYear(), base.getMonth(), base.getDate(), t.hour, t.minute));
+            }}
+            size="sm"
+          />
+          {date && (
+            <p className="text-body-sm text-muted-foreground" aria-live="polite">
+              {formatDateTime(date, ctx.locale, { dateStyle: "full", timeStyle: "short", timeZone: zone })}
+            </p>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

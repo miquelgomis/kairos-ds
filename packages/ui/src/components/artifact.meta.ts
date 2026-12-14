@@ -1,0 +1,57 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Artifact",
+  slug: "artifact",
+  kind: "agent",
+  group: "Execution",
+  summary: "A panel for something the agent produced — a document, code, a preview — with versions and the actions a person takes on a finished thing.",
+  use: [
+    "Files, documents, reports, images or code the agent generated",
+    "Iterations of the same output (v1, v2, v3)",
+  ],
+  avoid: [
+    "Ordinary chat text: use Message",
+    "A changed file that still needs review: use ChangeReview or DiffView",
+  ],
+  parts: [
+    { name: "Artifact", slot: "artifact", description: "Section labelled by the title; data-status generating|ready|failed, aria-busy while generating." },
+    { name: "ArtifactHeader", slot: "artifact-header", description: "Title row." },
+    { name: "ArtifactTitle", slot: "artifact-title", description: "Name of the artifact." },
+    { name: "ArtifactMeta", slot: "artifact-meta", description: "Kind and size; replaced by \"Generating · 12 s\" or \"Failed\"." },
+    { name: "ArtifactVersions", slot: "artifact-versions", description: "Previous / next with \"v2 of 3\"." },
+    { name: "ArtifactActions", slot: "artifact-actions", description: "Right-aligned action group." },
+    { name: "ArtifactAction", slot: "artifact-action", description: "Icon button; disabled until ready. asChild for links." },
+    { name: "ArtifactCopy", slot: "artifact-copy", description: "Copies text; confirms in place." },
+    { name: "ArtifactDownload", slot: "artifact-download", description: "Saves data or a URL under a file name." },
+    { name: "ArtifactOpen", slot: "artifact-open", description: "Opens in a new tab." },
+    { name: "ArtifactContent", slot: "artifact-content", description: "The body." },
+    { name: "ArtifactFooter", slot: "artifact-footer", description: "Provenance line: model, sources, time." },
+    { name: "ArtifactIcon", slot: "artifact-icon", description: "What kind of thing it is, as an icon from any source (SVG, data-icon span, <img>). Decorative." },
+  ],
+  variants: [{ name: "status", values: ["generating", "ready", "failed"], default: "ready" }],
+  props: [
+    { name: "status", type: "\"generating\" | \"ready\" | \"failed\"", default: "\"ready\"", description: "Artifact state." },
+    { name: "startedAt", type: "Date | number", description: "Generation start; ArtifactMeta shows the elapsed time." },
+    { name: "count / value / onValueChange", type: "number / number / (v: number) => void", description: "ArtifactVersions: number of versions and the 1-based one shown." },
+    { name: "label", type: "string", description: "ArtifactAction accessible name." },
+    { name: "value", type: "string | () => string", description: "ArtifactCopy text." },
+    { name: "filename / data / href / type", type: "string / string | Blob | () => string | Blob / string / string", description: "ArtifactDownload source." },
+    { name: "href", type: "string", description: "ArtifactOpen target." },
+  ],
+  states: ["data-status=generating|ready|failed", "aria-busy while generating"],
+  tokens: ["card", "card-foreground", "border", "ai", "ai-muted", "ai-border", "muted-foreground", "destructive", "accent", "ring", "font-display", "text-heading-4", "text-caption"],
+  motion: ["press", "hover"],
+  accessibility: {
+    role: "region labelled by its title",
+    keyboard: [{ keys: "Tab", action: "Reaches version buttons and actions" }],
+    notes: [
+      "Completion or failure of generation is announced once.",
+      "Icon actions carry accessible names and a title tooltip.",
+      "Actions are disabled, not hidden, while generating, so the layout does not jump.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "slot", "status", "announce", "elapsed"],
+  dependencies: [],
+  example: `<Artifact status="ready">\n  <ArtifactHeader>\n    <ArtifactTitle>supplier-comparison.md</ArtifactTitle>\n    <ArtifactMeta>Markdown · 1.2 kB</ArtifactMeta>\n    <ArtifactVersions count={3} value={version} onValueChange={setVersion} />\n    <ArtifactActions>\n      <ArtifactCopy value={text} />\n      <ArtifactDownload filename="supplier-comparison.md" data={text} />\n    </ArtifactActions>\n  </ArtifactHeader>\n  <ArtifactContent>{rendered}</ArtifactContent>\n</Artifact>`,
+});

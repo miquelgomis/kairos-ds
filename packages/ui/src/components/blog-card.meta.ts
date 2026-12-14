@@ -1,0 +1,45 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "BlogCard",
+  slug: "blog-card",
+  kind: "core",
+  group: "Marketing",
+  summary: "An article teaser: cover, category, date, reading time, title and excerpt; the whole card is one link.",
+  use: ["Blog indexes, related posts, changelog highlights"],
+  avoid: ["Product tiles: use ProductCard", "Several links per card competing for the click"],
+  parts: [
+    { name: "BlogCard", slot: "blog-card", description: "The article (inside a size container)." },
+    { name: "BlogCardMedia", slot: "blog-card-media", description: "Cover frame at a fixed ratio." },
+    { name: "BlogCardBody", slot: "blog-card-body", description: "Text column." },
+    { name: "BlogCardMeta", slot: "blog-card-meta", description: "Category · date · reading time." },
+    { name: "BlogCardCategory", slot: "blog-card-category", description: "Category; its own link with asChild." },
+    { name: "BlogCardDate", slot: "blog-card-date", description: "A time element, formatted with Intl." },
+    { name: "BlogCardReadingTime", slot: "blog-card-reading-time", description: "\"6 min read\"." },
+    { name: "BlogCardTitle", slot: "blog-card-title", description: "The h3; its link stretches over the card." },
+    { name: "BlogCardExcerpt", slot: "blog-card-excerpt", description: "Three lines at most." },
+    { name: "BlogCardAuthor", slot: "blog-card-author", description: "Author name and portrait." },
+  ],
+  variants: [
+    { name: "orientation", values: ["vertical", "horizontal"], default: "vertical" },
+    { name: "ratio", values: ["16/9", "4/3", "3/2", "1/1"], default: "16/9", description: "On BlogCardMedia." },
+  ],
+  props: [
+    { name: "BlogCardTitle.href", type: "string", description: "Article URL." },
+    { name: "BlogCardTitle.asChild", type: "boolean", description: "Use your router's link." },
+    { name: "BlogCardDate.date", type: "Date | string | number", description: "Publication date." },
+    { name: "BlogCardDate.locale", type: "string", description: "Formatting locale." },
+    { name: "BlogCardReadingTime.minutes", type: "number", description: "Estimated minutes." },
+  ],
+  states: ["data-orientation"],
+  tokens: ["foreground", "muted", "muted-foreground", "border", "ring", "font-mono", "text-heading-4"],
+  motion: ["reveal", "hover"],
+  accessibility: {
+    role: "article",
+    keyboard: [{ keys: "Tab", action: "One stop per card (the title link), plus the category if it links" }],
+    notes: ["The title link's hit area covers the card, so pointer users can click anywhere and keyboard users meet one link.", "Cover images are decorative (alt=\"\")."],
+  },
+  registryDependencies: ["utils", "slot"],
+  dependencies: [],
+  example: `<BlogCard>\n  <BlogCardMedia><img src="/cover.jpg" alt="" /></BlogCardMedia>\n  <BlogCardBody>\n    <BlogCardMeta>\n      <BlogCardCategory>Engineering</BlogCardCategory>\n      <BlogCardDate date="2026-12-01" />\n      <BlogCardReadingTime minutes={6} />\n    </BlogCardMeta>\n    <BlogCardTitle href="/blog/approvals">Designing the approval moment</BlogCardTitle>\n    <BlogCardExcerpt>Why the button that stops an agent should not look like every other button.</BlogCardExcerpt>\n  </BlogCardBody>\n</BlogCard>`,
+});

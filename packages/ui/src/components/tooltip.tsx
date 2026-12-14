@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { iconHostXs } from "./icon.tsx";
 import { anchoredMotion } from "../lib/surface.ts";
 
 /** Put one provider near the root so tooltips share their open delay. */
@@ -20,7 +21,10 @@ export function TooltipContent({ className, sideOffset = 6, children, ...props }
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 max-w-64 rounded-sm bg-foreground px-2 py-1 text-caption text-background text-balance",
+          "z-50 max-w-64 rounded-md bg-foreground px-2.5 py-1.5 text-caption font-medium text-background text-balance shadow-sm",
+          // icons inside a tooltip sit at caption size
+          "[&_svg]:inline [&_svg]:align-[-0.15em]",
+          iconHostXs,
           "origin-(--radix-tooltip-content-transform-origin)",
           anchoredMotion,
           "data-[state=delayed-open]:animate-enter-popover data-[state=instant-open]:animate-enter-popover",

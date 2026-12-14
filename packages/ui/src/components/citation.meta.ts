@@ -21,8 +21,8 @@ export default defineMeta({
     { name: "quote", type: "string", description: "Supporting passage." },
   ],
   states: ["data-state=open|closed (preview)"],
-  tokens: ["ai", "ai-muted", "ai-border", "ai-foreground", "popover", "muted-foreground", "font-serif"],
-  motion: ["hover", "enter-popover"],
+  tokens: ["ai", "ai-muted", "ai-border", "ai-foreground", "popover", "muted-foreground", "font-display"],
+  motion: ["hover", "release", "enter-popover", "exit-popover"],
   accessibility: {
     role: "link",
     keyboard: [{ keys: "Enter", action: "Opens the source" }, { keys: "Focus", action: "Shows the preview" }],

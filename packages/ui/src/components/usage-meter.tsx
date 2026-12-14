@@ -21,9 +21,9 @@ export function UsageMeter({ label, value, max, format = compact, warnAt = 0.8, 
   const id = React.useId();
   return (
     <div data-slot="usage-meter" data-level={level} className={cn("grid gap-1.5", className)} {...props}>
-      <div className="flex items-baseline justify-between gap-3 font-mono text-overline">
-        <span id={id} className="uppercase text-muted-foreground">{label}</span>
-        <span className={cn("tabular-nums text-foreground", level === "full" && "text-destructive")}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span id={id} className="text-label">{label}</span>
+        <span className={cn("font-mono text-caption tabular-nums text-foreground", level === "full" && "text-destructive")}>
           {format(value)} <span className="text-muted-foreground">/ {format(max)}</span>
         </span>
       </div>
@@ -34,17 +34,24 @@ export function UsageMeter({ label, value, max, format = compact, warnAt = 0.8, 
         aria-valuemax={max}
         aria-valuenow={Math.min(value, max)}
         aria-valuetext={`${format(value)} of ${format(max)}${level === "warn" ? ", nearly full" : level === "full" ? ", full" : ""}`}
-        className="h-1 overflow-hidden rounded-full bg-muted"
+        className="relative"
       >
-        <div
-          className={cn(
-            "h-full origin-left rounded-full transition-[scale,background-color] motion-layout rtl:origin-right",
-            level === "ok" && "bg-foreground/60",
-            level === "warn" && "bg-warning",
-            level === "full" && "bg-destructive",
-          )}
-          style={{ scale: `${ratio} 1` }}
-        />
+        <div className="h-2.5 overflow-hidden rounded-full bg-foreground/15">
+          <div
+            data-slot="usage-meter-fill"
+            className={cn(
+              "h-full origin-left rounded-full animate-draw-x transition-[scale,background-color] motion-morph rtl:origin-right",
+              level === "ok" && "bg-foreground",
+              level === "warn" && "bg-warning",
+              level === "full" && "bg-destructive",
+            )}
+            style={{ scale: `${ratio} 1` }}
+          />
+        </div>
+        {/* a notch where it starts to warn */}
+        {warnAt > 0 && warnAt < 1 ? (
+          <div aria-hidden="true" className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-warning forced-colors:hidden" style={{ insetInlineStart: `${warnAt * 100}%` }} />
+        ) : null}
       </div>
     </div>
   );

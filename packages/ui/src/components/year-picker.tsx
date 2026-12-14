@@ -1,0 +1,123 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "../lib/cn.ts";
+import { CalendarIcon } from "../lib/icons.tsx";
+import { useFieldControl } from "./field.tsx";
+import { controlClasses } from "./input.tsx";
+import { useLocale } from "./locale-provider.tsx";
+import { PeriodGrid } from "./month-picker.tsx";
+import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+
+const PAGE = 12;
+
+export interface YearPickerProps extends Omit<React.ComponentProps<"button">, "value" | "defaultValue" | "onChange"> {
+  value?: number | null;
+  defaultValue?: number | null;
+  onValueChange?: (value: number) => void;
+  minValue?: number;
+  maxValue?: number;
+  /** Default: the nearest LocaleProvider (digits and era follow it). */
+  locale?: string;
+  /** "popover" (default): a trigger button. "inline": the grid alone. */
+  variant?: "popover" | "inline";
+  placeholder?: string;
+  name?: string;
+  /** Replace the calendar glyph on the trigger (any source: svg, icon font in a data-icon span, img). */
+  icon?: React.ReactNode;
+}
+
+/** Picks a year from pages of twelve: fiscal years, model cut-offs, birth years. */
+export function YearPicker({
+  value,
+  defaultValue,
+  onValueChange,
+  minValue,
+  maxValue,
+  locale,
+  variant = "popover",
+  placeholder = "Pick a year",
+  name,
+  icon,
+  className,
+  disabled,
+  ...props
+}: YearPickerProps) {
+  const ctx = useLocale(locale);
+  const field = useFieldControl(props);
+  const [internal, setInternal] = React.useState<number | null>(defaultValue ?? null);
+  const current = value !== undefined ? value : internal;
+  const thisYear = new Date().getFullYear();
+  const pageStart = (y: number) => Math.floor(y / PAGE) * PAGE;
+  const [start, setStart] = React.useState(pageStart(current ?? thisYear));
+  const [open, setOpen] = React.useState(false);
+  const fmt = new Intl.DateTimeFormat(ctx.locale, { year: "numeric" });
+  const label = (y: number) => fmt.format(new Date(y, 6, 1));
+  const select = (y: number) => {
+    if (value === undefined) setInternal(y);
+    onValueChange?.(y);
+    setOpen(false);
+  };
+  const grid = (
+    <PeriodGrid
+      title={`${label(start)} – ${label(start + PAGE - 1)}`}
+      previousLabel="Previous years"
+      nextLabel="Next years"
+      canPrevious={minValue === undefined || start > minValue}
+      canNext={maxValue === undefined || start + PAGE <= maxValue}
+      onPrevious={() => setStart((s) => s - PAGE)}
+      onNext={() => setStart((s) => s + PAGE)}
+      autoFocus={variant === "popover"}
+      onSelect={(i) => select(start + i)}
+      cells={Array.from({ length: PAGE }, (_, i) => {
+        const y = start + i;
+        return {
+          key: String(y),
+          label: label(y),
+          fullLabel: label(y),
+          selected: current === y,
+          current: y === thisYear,
+          disabled: (minValue !== undefined && y < minValue) || (maxValue !== undefined && y > maxValue),
+        };
+      })}
+    />
+  );
+  const hidden = name && <input type="hidden" name={name} value={current ?? ""} />;
+  if (variant === "inline") {
+    return (
+      <div data-slot="year-picker" className={cn("w-fit rounded-2xl border border-border bg-card", className)}>
+        {grid}
+        {hidden}
+      </div>
+    );
+  }
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setStart(pageStart(current ?? thisYear));
+        setOpen(next);
+      }}
+    >
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-slot="year-picker"
+          data-placeholder={current === null || undefined}
+          aria-haspopup="dialog"
+          disabled={disabled}
+          className={cn(controlClasses, "flex h-9 items-center gap-2 px-3 text-start tabular-nums data-placeholder:text-muted-foreground data-[state=open]:border-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]:not([class*='size-'])]:size-4", className)}
+          {...props}
+          {...field}
+        >
+          <span aria-hidden className="flex shrink-0 text-muted-foreground">{icon ?? <CalendarIcon className="size-4" />}</span>
+          <span className="truncate">{current !== null ? label(current) : placeholder}</span>
+        </button>
+      </PopoverTrigger>
+      {hidden}
+      <PopoverContent dir={ctx.dir} data-slot="year-picker-content" aria-label="Choose a year" align="start" className="w-auto p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+        {grid}
+      </PopoverContent>
+    </Popover>
+  );
+}

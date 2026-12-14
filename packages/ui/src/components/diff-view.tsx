@@ -43,12 +43,20 @@ export function DiffView({ file, lines, className, ...props }: DiffViewProps) {
   const added = lines.filter((l) => l.type === "add").length;
   const removed = lines.filter((l) => l.type === "remove").length;
   return (
-    <figure data-slot="diff-view" className={cn("overflow-hidden rounded-md border border-border bg-card", className)} {...props}>
+    <figure data-slot="diff-view" className={cn("overflow-hidden rounded-xl border border-border bg-card", className)} {...props}>
       {file ? (
-        <figcaption className="flex items-center gap-3 border-b border-border px-3 py-2 font-mono text-overline text-muted-foreground">
-          <span className="min-w-0 truncate text-foreground">{file}</span>
-          <span className="ml-auto shrink-0 tabular-nums">
+        <figcaption className="flex items-center gap-3 border-b border-border px-4 py-2.5 text-caption text-muted-foreground">
+          <span className="min-w-0 truncate font-mono text-foreground">{file}</span>
+          <span className="ml-auto shrink-0 font-mono tabular-nums">
             <span className="text-success">+{added}</span> <span className="text-destructive">−{removed}</span>
+            {/* a five-cell change bar, like a ledger: how the edit splits between additions and removals */}
+            <span aria-hidden="true" className="ml-2 inline-flex gap-px align-[-1px]">
+              {Array.from({ length: 5 }, (_, i) => {
+                const total = added + removed;
+                const plus = total ? Math.round((added / total) * 5) : 0;
+                return <span key={i} className={cn("inline-block size-2 rounded-full", !total ? "bg-muted" : i < plus ? "bg-success" : "bg-destructive")} />;
+              })}
+            </span>
             <span className="sr-only">
               {added} {added === 1 ? "line" : "lines"} added, {removed} removed
             </span>
@@ -62,8 +70,11 @@ export function DiffView({ file, lines, className, ...props }: DiffViewProps) {
             <Tag
               key={i}
               data-type={line.type}
+              style={{ animationDelay: `calc(var(--kairos-stagger) * ${Math.min(i, 24)} / 2)` }}
               className={cn(
-                "grid grid-cols-[2.5rem_2.5rem_1.25rem_1fr] no-underline",
+                "grid grid-cols-[2.5rem_2.5rem_1.25rem_1fr] no-underline animate-stream shadow-[inset_2px_0_0_transparent]",
+                line.type === "add" && "shadow-[inset_2px_0_0_var(--success)]",
+                line.type === "remove" && "shadow-[inset_2px_0_0_var(--destructive)]",
                 line.type === "add" && "bg-success/10",
                 line.type === "remove" && "bg-destructive/10",
               )}

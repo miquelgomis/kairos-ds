@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Label as LabelPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { iconHost, iconHostSm } from "./icon.tsx";
 
 interface FieldContextValue {
   id: string;
@@ -67,7 +68,7 @@ export function Field({ className, invalid = false, ...props }: FieldProps) {
       <div
         data-slot="field"
         data-invalid={invalid || undefined}
-        className={cn("group/field grid gap-1.5", className)}
+        className={cn("group/field grid gap-1.5 data-invalid:[&_[data-slot=label]]:text-destructive", className)}
         {...props}
       />
     </FieldContext>
@@ -80,6 +81,7 @@ export function Label({ className, ...props }: React.ComponentProps<typeof Label
       data-slot="label"
       className={cn(
         "flex items-center gap-2 text-label select-none",
+        iconHost,
         "peer-disabled:cursor-not-allowed peer-disabled:opacity-50 group-has-disabled/field:opacity-50",
         className,
       )}
@@ -104,7 +106,7 @@ export function FieldDescription({ className, id, ...props }: React.ComponentPro
     <p
       data-slot="field-description"
       id={id ?? field?.descriptionId}
-      className={cn("text-body-sm text-muted-foreground", className)}
+      className={cn("text-body-sm text-muted-foreground [&_svg]:inline [&_svg]:align-[-0.125em]", iconHostSm, className)}
       {...props}
     />
   );
@@ -124,7 +126,7 @@ export function FieldError({ className, id, children, ...props }: React.Componen
     <p
       data-slot="field-error"
       id={id ?? field?.errorId}
-      className={cn("text-body-sm text-destructive", className)}
+      className={cn("flex items-center gap-1.5 text-body-sm font-medium text-destructive animate-enter-content before:size-1.5 before:shrink-0 before:rounded-full before:bg-destructive before:content-['']", className)}
       {...props}
     >
       {children}

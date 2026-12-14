@@ -1,0 +1,52 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Gallery",
+  slug: "gallery",
+  kind: "core",
+  group: "Media",
+  summary: "A responsive grid of images that open in a lightbox dialog with keyboard and swipe navigation, a counter and captions.",
+  use: ["Product image sets", "Portfolio and case-study images", "Screenshots attached to a report or a run"],
+  avoid: ["One hero image: use Image", "Slides with text and controls: use Carousel"],
+  parts: [
+    { name: "Gallery", slot: "gallery", description: "Root; holds the grid (a list) and the lightbox." },
+    { name: "(item)", slot: "gallery-item", description: "List item." },
+    { name: "(trigger)", slot: "gallery-trigger", description: "Thumbnail button that opens the lightbox." },
+    { name: "(lightbox)", slot: "gallery-lightbox", description: "The DialogContent." },
+    { name: "(stage)", slot: "gallery-stage", description: "The large image; swipe area." },
+    { name: "(bar)", slot: "gallery-bar", description: "Counter, caption, previous, next, close." },
+    { name: "(nav)", slot: "gallery-nav", description: "Previous / next / close buttons." },
+  ],
+  variants: [],
+  props: [
+    { name: "images", type: "{ src, alt, caption?, thumbnailSrc?, width?, height? }[]", description: "The images." },
+    { name: "cols", type: "Responsive<GridColumns>", default: "{ base: 2, md: 3 }", description: "Columns per breakpoint." },
+    { name: "minItemWidth", type: "Responsive<Space>", description: "Auto-fit columns instead." },
+    { name: "gap", type: "Responsive<Space>", default: "2", description: "Gutter." },
+    { name: "ratio", type: "AspectRatioValue", default: '"1:1"', description: "Thumbnail ratio." },
+    { name: "lightbox", type: "boolean", default: "true", description: "Open images in a dialog." },
+    { name: "loop", type: "boolean", default: "true", description: "Wrap from last to first." },
+    { name: "activeIndex / onActiveIndexChange", type: "number | null", description: "Controlled open image." },
+    { name: "renderImage", type: "(image, { variant, index }) => ReactElement", description: "Render with next/image." },
+    { name: "label", type: "string", default: '"Gallery"', description: "Accessible name of the list." },
+  ],
+  states: ["data-state (image)"],
+  tokens: ["background", "popover", "border", "accent", "muted-foreground", "ring"],
+  motion: ["enter-overlay", "exit-overlay", "enter-content", "hover", "press"],
+  accessibility: {
+    role: "list + dialog",
+    keyboard: [
+      { keys: "Enter / Space", action: "Opens the image in the lightbox" },
+      { keys: "ArrowRight / ArrowLeft", action: "Next / previous image" },
+      { keys: "Home / End", action: "First / last image" },
+      { keys: "Escape", action: "Closes; focus returns to the thumbnail" },
+    ],
+    notes: [
+      "The lightbox title is the image's alt text; moving between images is announced politely (\"Image 3 of 12: …\").",
+      "Neighbouring images are preloaded.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "aspect-ratio", "box", "grid", "dialog", "image"],
+  dependencies: ["radix-ui"],
+  example: `<Gallery\n  cols={{ base: 2, md: 4 }}\n  ratio="4:5"\n  images={[\n    { src: "/p/1.jpg", alt: "Overshirt, front", caption: "Washed oak" },\n    { src: "/p/2.jpg", alt: "Overshirt, back" },\n    { src: "/p/3.jpg", alt: "Horn button detail" },\n  ]}\n/>`,
+});

@@ -21,7 +21,7 @@ export default defineMeta({
   ],
   states: ["data-state=checked|unchecked", "data-disabled", "data-orientation"],
   tokens: ["input", "primary", "ring", "destructive"],
-  motion: ["press", "enter-popover"],
+  motion: ["press", "hover", "release", "enter-popover"],
   accessibility: {
     role: "radiogroup",
     keyboard: [

@@ -1,0 +1,47 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "TimeRangePicker",
+  slug: "time-range-picker",
+  kind: "core",
+  group: "Inputs",
+  summary: "A start and an end time typed side by side, with the length of the span; an end before the start reads as the next day.",
+  use: ["Working hours, quiet hours, a maintenance window", "Night shifts that cross midnight"],
+  avoid: ["Spans across several days: use DateRangePicker with a time on each end", "One time: use TimePicker"],
+  parts: [
+    { name: "TimeRangePicker", slot: "time-range-picker", description: "Root: role group with two TimeFields." },
+    { name: "(internal)", slot: "time-range-picker-duration", description: "Length of the span (\"8 hr 30 min\", \"+1\" when overnight)." },
+  ],
+  variants: [{ name: "size", values: ["sm", "md", "lg"], default: "md", description: "Height, matching Input." }],
+  props: [
+    { name: "value / defaultValue", type: "{ start: TimeValue | null; end: TimeValue | null }", description: "24-hour values." },
+    { name: "onValueChange", type: "(value: TimeRange) => void", description: "Called whenever either end changes." },
+    { name: "allowOvernight", type: "boolean", default: "true", description: "false marks an end before the start as invalid." },
+    { name: "showDuration", type: "boolean", default: "true", description: "Show the length, formatted with Intl.DurationFormat where available." },
+    { name: "startLabel / endLabel", type: "string", default: "\"Start time\" / \"End time\"", description: "Accessible names of the two fields." },
+    { name: "hourCycle / locale", type: "string", default: "LocaleProvider", description: "12/24-hour, digits and names." },
+    { name: "name", type: "string", description: "Hidden inputs name.start and name.end as HH:mm." },
+    { name: "formatTimeSpan(minutes, locale)", type: "function", description: "Exported helper for the length." },
+  ],
+  states: ["data-overnight", "data-invalid", "aria-invalid"],
+  tokens: ["input", "card", "foreground", "muted-foreground", "ring", "destructive", "shadow-xs", "radius-lg"],
+  motion: [],
+  accessibility: {
+    role: "group of two spinbutton groups",
+    keyboard: [
+      { keys: "0–9", action: "Type into the focused segment; moves on when the segment is full" },
+      { keys: "ArrowUp / ArrowDown", action: "Step the segment by one (wraps, except the year)" },
+      { keys: "PageUp / PageDown", action: "Step by a larger amount (years by 5, minutes by 15, other segments by 2)" },
+      { keys: "Home / End", action: "Smallest / largest value of the segment" },
+      { keys: "ArrowLeft / ArrowRight", action: "Previous / next segment (mirrored in right-to-left locales)" },
+      { keys: "Backspace", action: "Delete a digit; on an empty segment, go back one" },
+      { keys: "a / p", action: "Set AM / PM in the day-period segment" },
+      { keys: "Separator (/ . - :)", action: "Jump to the next segment" },
+      { keys: "Tab", action: "Move from the start time to the end time" },
+    ],
+    notes: ["The group is labelled by the Field label; each time has its own name.", "The duration is plain text after the fields, so it is read in order.", "Reads LocaleProvider for the hour cycle and digits."],
+  },
+  registryDependencies: ["utils", "date-field", "field", "locale-provider"],
+  dependencies: [],
+  example: `<Field>\n  <FieldLabel>Quiet hours</FieldLabel>\n  <TimeRangePicker defaultValue={{ start: { hour: 22, minute: 0 }, end: { hour: 7, minute: 0 } }} />\n</Field>`,
+});

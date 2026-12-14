@@ -4,6 +4,7 @@ import * as React from "react";
 import { Collapsible as CollapsiblePrimitive } from "radix-ui";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { iconHostSm } from "./icon.tsx";
 import { ChevronDownIcon } from "../lib/icons.tsx";
 import { StatusGlyph } from "../lib/status.tsx";
 import { formatDuration } from "../lib/time.ts";
@@ -33,7 +34,7 @@ function useApproval(part: string) {
 const toMs = (d?: Date | number) => (d === undefined ? undefined : typeof d === "number" ? d : d.getTime());
 
 export interface ApprovalProps extends Omit<React.ComponentProps<"section">, "onChange"> {
-  /** Controlled state. While "pending" the block spends the colour budget; afterwards it collapses to a record. */
+  /** Controlled state. While "pending" the block is the pink moment; afterwards it collapses to a record. */
   status: ApprovalStatus;
   /** Called by ApprovalApprove and ApprovalReject. */
   onDecision?: (decision: "approved" | "rejected") => void;
@@ -48,7 +49,7 @@ export interface ApprovalProps extends Omit<React.ComponentProps<"section">, "on
 }
 
 /**
- * The kairos moment: an agent stops and a person decides. It appears inline,
+ * The human moment: an agent stops and a person decides. It appears inline,
  * where the context is, and never steals focus.
  */
 export function Approval({
@@ -95,9 +96,12 @@ export function Approval({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         className={cn(
-          "group/approval grid gap-3 border-l-2 py-4 pr-4 pl-5",
-          "transition-[background-color,border-color] motion-layout",
-          status === "pending" ? "border-moment-border bg-moment-muted animate-enter-content" : "border-border bg-transparent",
+          "group/approval relative grid gap-3 rounded-2xl border",
+          "transition-[background-color,border-color,box-shadow,padding] motion-morph",
+          // pending: a pink-framed card that snaps into place; decided: it shrinks to a quiet record
+          status === "pending"
+            ? "border-2 border-moment-border bg-moment-muted p-5 shadow-sm animate-snap-in"
+            : "border-border bg-transparent px-4 py-3",
           className,
         )}
         {...props}
@@ -108,21 +112,23 @@ export function Approval({
   );
 }
 
-/** The overline: "Decision needed" and how long it has waited. */
+/** The tag line: "Decision needed" and how long it has waited. */
 export function ApprovalHeader({ className, children, ...props }: React.ComponentProps<"div">) {
   const { status, requestedAt } = useApproval("ApprovalHeader");
   return (
     <div
       data-slot="approval-header"
-      className={cn("flex items-center gap-2 font-mono text-overline uppercase text-muted-foreground", className)}
+      className={cn("flex items-center gap-2 text-overline text-muted-foreground", iconHostSm, className)}
       {...props}
     >
       {status === "pending" ? <StatusGlyph status="waiting" label="" /> : null}
       <span className={cn(status === "pending" && "text-foreground")}>{children ?? (status === "pending" ? "Decision needed" : "Decision")}</span>
       {status === "pending" && requestedAt !== undefined ? (
-        <span className="ml-auto normal-case">
-          waiting <Elapsed since={requestedAt} className="text-inherit" />
-        </span>
+        <>
+          <span className="ms-auto font-normal">
+            waiting <Elapsed since={requestedAt} className="text-inherit text-foreground" />
+          </span>
+        </>
       ) : null}
     </div>
   );
@@ -136,8 +142,8 @@ export function ApprovalTitle({ className, ...props }: React.ComponentProps<"h3"
       data-slot="approval-title"
       id={titleId}
       className={cn(
-        "font-serif text-statement text-balance",
-        status !== "pending" && "text-body-lg text-muted-foreground",
+        "font-display text-heading-3 text-balance transition-[color] motion-morph",
+        status !== "pending" && "text-body font-sans font-medium text-muted-foreground animate-morph",
         className,
       )}
       {...props}
@@ -192,13 +198,12 @@ export function ApprovalDetails({
     >
       <CollapsiblePrimitive.Trigger
         className={cn(
-          "inline-flex w-fit items-center gap-1 rounded-sm text-label text-muted-foreground",
-          "transition-colors motion-hover hover:text-foreground",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          "inline-flex w-fit items-center gap-1 rounded-full text-label text-muted-foreground",
+          "pressable hover:text-foreground focus-ring",
         )}
       >
         {open ? openLabel : label}
-        <ChevronDownIcon className={cn("size-3.5 transition-transform motion-press", open && "rotate-180")} />
+        <ChevronDownIcon className={cn("size-3.5 transition-[rotate] motion-release", open && "rotate-180")} />
       </CollapsiblePrimitive.Trigger>
       <CollapsiblePrimitive.Content className="data-[state=open]:animate-enter-content">{children}</CollapsiblePrimitive.Content>
     </CollapsiblePrimitive.Root>
@@ -220,23 +225,23 @@ export function ApprovalActions({ className, children, ...props }: React.Compone
   if (status !== "pending") {
     const waited = decidedAt !== undefined && requestedAt !== undefined ? decidedAt - requestedAt : undefined;
     return (
-      <p data-slot="approval-record" className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-overline text-muted-foreground", className)}>
+      <p data-slot="approval-record" className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground animate-morph", className)}>
         <StatusGlyph status={status === "approved" ? "success" : status === "rejected" ? "cancelled" : "error"} label="" />
         <span className="text-foreground">
           {outcomeText[status]}
           {decidedBy && status !== "expired" ? ` by ${decidedBy}` : ""}
         </span>
         {decidedAt !== undefined ? (
-          <time dateTime={new Date(decidedAt).toISOString()} suppressHydrationWarning>
+          <time dateTime={new Date(decidedAt).toISOString()} suppressHydrationWarning className="font-mono tabular-nums before:mr-2 before:font-sans before:content-['·']">
             {new Date(decidedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
           </time>
         ) : null}
-        {waited !== undefined ? <span>after {formatDuration(waited)}</span> : null}
+        {waited !== undefined ? <span className="before:mr-2 before:content-['·']">after {formatDuration(waited)}</span> : null}
       </p>
     );
   }
   return (
-    <div data-slot="approval-actions" className={cn("flex flex-wrap items-center gap-2 pt-1", className)} {...props}>
+    <div data-slot="approval-actions" className={cn("flex flex-wrap items-center gap-2 pt-1 stagger [&>*]:animate-enter-content", className)} {...props}>
       {children}
     </div>
   );

@@ -1,0 +1,73 @@
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "../lib/cn.ts";
+import { Slot } from "../lib/slot.tsx";
+import { ExternalLinkIcon } from "../lib/icons.tsx";
+
+export const linkVariants = cva(
+  [
+    "rounded-xs underline-offset-4 transition-[color,text-decoration-color] motion-hover focus-ring",
+    "[&_svg]:pointer-events-none [&_svg]:shrink-0",
+  ],
+  {
+    variants: {
+      variant: {
+        /** In running text: foreground with a quiet underline that firms up on hover. */
+        inline: "text-foreground decoration-rule hover:decoration-foreground",
+        /** On its own line (a "Read more", a footer link): medium weight. */
+        standalone: "inline-flex items-center gap-1 font-medium text-foreground decoration-foreground/40",
+        /** Metadata and secondary navigation: muted until hovered. */
+        muted: "text-muted-foreground decoration-muted-foreground/40 hover:text-foreground hover:decoration-foreground/60",
+      },
+      underline: {
+        always: "underline",
+        hover: "no-underline hover:underline",
+        none: "no-underline",
+      },
+    },
+    defaultVariants: { variant: "inline", underline: "always" },
+  },
+);
+
+const isAbsolute = (href: unknown) => typeof href === "string" && /^(https?:)?\/\//.test(href);
+
+export interface LinkProps extends React.ComponentProps<"a">, VariantProps<typeof linkVariants> {
+  /**
+   * Leaves the site: opens in a new tab with rel="noopener noreferrer", shows
+   * an arrow and tells screen readers. Defaults to true for absolute http(s) URLs.
+   */
+  external?: boolean;
+  /** Show the external arrow. Default true when external. */
+  showExternalIcon?: boolean;
+  /**
+   * Render your router's link (e.g. next/link) with Kairos styles. With
+   * asChild, pass `external` explicitly and the arrow is not added.
+   */
+  asChild?: boolean;
+}
+
+/** A link styled for running text, standalone use or metadata. Works with next/link through asChild. */
+export function Link({ variant, underline, external, showExternalIcon = true, asChild = false, href, target, rel, className, children, ...props }: LinkProps) {
+  const isExternal = external ?? isAbsolute(href);
+  const linkProps = {
+    "data-slot": "link",
+    "data-variant": variant ?? "inline",
+    "data-external": isExternal || undefined,
+    href,
+    target: target ?? (isExternal ? "_blank" : undefined),
+    rel: rel ?? (isExternal ? "noopener noreferrer" : undefined),
+    className: cn(linkVariants({ variant, underline: underline ?? (variant === "standalone" ? "hover" : undefined) }), className),
+    ...props,
+  };
+  if (asChild) return <Slot {...linkProps}>{children}</Slot>;
+  const opensNewTab = (target ?? linkProps.target) === "_blank";
+  return (
+    <a {...linkProps}>
+      {children}
+      {isExternal && showExternalIcon ? (
+        <ExternalLinkIcon data-slot="link-external-icon" className="ml-0.5 inline-block size-[0.85em] -translate-y-px align-baseline opacity-70" />
+      ) : null}
+      {opensNewTab ? <span className="sr-only">, opens in a new tab</span> : null}
+    </a>
+  );
+}

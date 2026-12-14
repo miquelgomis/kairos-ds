@@ -1,0 +1,37 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Carousel Dots",
+  slug: "carousel-dots",
+  kind: "core",
+  group: "Media",
+  summary: "Pagination for a carousel as a tab list: dots, numbers or a segmented hairline, plus a continuous scroll hairline for free-scrolling rows.",
+  use: ["Showing how many slides there are and jumping to one", "Short carousels (up to about 10 pages)", "CarouselProgress: long or free-scrolling rows of cards"],
+  avoid: ["Dozens of slides: use the counter or thumbnails", "As the only navigation on touch: keep Previous/Next"],
+  parts: [
+    { name: "CarouselDots", slot: "carousel-dots", description: "Tab list with one tab per snap (page)." },
+    { name: "CarouselDots (tab)", slot: "carousel-dot", description: "Each mark; data-state=active|past|future." },
+    { name: "CarouselProgress", slot: "carousel-progress", description: "Decorative hairline that follows the scroll position." },
+  ],
+  variants: [{ name: "variant", values: ["dots", "numbers", "progress"], default: "dots", description: "Marks, 01 02 03 in mono, or a segmented rule filled to the current slide." }],
+  props: [
+    { name: "variant", type: "\"dots\" | \"numbers\" | \"progress\"", default: "\"dots\"", description: "Look of the marks." },
+    { name: "getLabel", type: "(index, count) => string", default: "Slide n of m", description: "Name of each tab." },
+    { name: "label", type: "string", default: "\"Choose slide\"", description: "Name of the tab list." },
+  ],
+  states: ["data-variant", "data-state=active|past|future (tab)", "aria-selected", "data-state=scrollable|static (progress)"],
+  tokens: ["border", "foreground", "muted-foreground", "ring"],
+  motion: ["morph", "release", "layout", "hover"],
+  accessibility: {
+    role: "tablist / tab",
+    keyboard: [
+      { keys: "Tab", action: "Lands on the current tab only (roving tabindex)" },
+      { keys: "Left / Right (Up / Down when vertical)", action: "Select the previous / next slide and move focus; wraps; mirrored in RTL" },
+      { keys: "Home / End", action: "First / last slide" },
+    ],
+    notes: ["Tabs are named \"Slide 3 of 8\".", "Follows the carousel's orientation.", "CarouselProgress is aria-hidden; the counter or tabs carry the position.", "Renders nothing with fewer than two pages."],
+  },
+  registryDependencies: ["utils", "carousel"],
+  dependencies: ["embla-carousel-react"],
+  example: `<Carousel label="Plans">\n  <CarouselContent>…</CarouselContent>\n  <div className="mt-3 flex items-center justify-between">\n    <CarouselDots variant="numbers" />\n    <div className="flex gap-2"><CarouselPrevious /><CarouselNext /></div>\n  </div>\n</Carousel>`,
+});

@@ -16,7 +16,7 @@ export default defineMeta({
   ],
   states: ["data-type=add|remove|context (on lines)"],
   tokens: ["card", "border", "success", "destructive", "muted-foreground", "font-mono", "text-code"],
-  motion: [],
+  motion: ["stream"],
   accessibility: {
     role: "figure",
     keyboard: [],

@@ -15,7 +15,7 @@ export default defineMeta({
   variants: [],
   props: [],
   states: [],
-  tokens: ["muted", "muted-foreground", "border"],
+  tokens: ["card", "foreground", "input"],
   motion: [],
   accessibility: { keyboard: [], notes: ["Write the key name for screen readers when the glyph is ambiguous: <Kbd aria-label=\"Command\">⌘</Kbd>."] },
   registryDependencies: ["utils"],

@@ -58,7 +58,7 @@ describe("Button", () => {
     render(<Button asChild><a href="/docs">Docs</a></Button>);
     const link = screen.getByRole("link", { name: "Docs" });
     expect(link).toHaveAttribute("data-slot", "button");
-    expect(link.className).toContain("rounded-md");
+    expect(link.className).toContain("rounded-full");
   });
 });
 

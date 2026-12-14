@@ -1,0 +1,52 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "Command",
+  slug: "command",
+  kind: "core",
+  group: "Navigation",
+  summary: "A filterable list of commands, inline or as a ⌘K palette.",
+  use: ["A global command palette: jump to pages, run actions, switch workspaces", "Searchable pickers inside a Popover (combobox-style)"],
+  avoid: ["Choosing one value from a short list: use Select", "Free-text prompts to an agent: use Prompt Input"],
+  parts: [
+    { name: "Command", slot: "command", description: "Root; owns the filter and selection." },
+    { name: "CommandDialog", slot: "command-dialog", description: "The palette in a modal, anchored to the upper third. Has a visually hidden title." },
+    { name: "CommandInput", slot: "command-input", description: "The search field (role=combobox), with a search glyph (command-input-wrapper)." },
+    { name: "CommandList", slot: "command-list", description: "Results (role=listbox); height animates with the result count." },
+    { name: "CommandEmpty", slot: "command-empty", description: "Shown when nothing matches." },
+    { name: "CommandLoading", slot: "command-loading", description: "Shown while async results load; text, not a spinner." },
+    { name: "CommandGroup", slot: "command-group", description: "A titled group (sentence-case caption heading)." },
+    { name: "CommandItem", slot: "command-item", description: "A result (role=option)." },
+    { name: "CommandShortcut", slot: "command-shortcut", description: "Keyboard hint, decorative." },
+    { name: "CommandSeparator", slot: "command-separator", description: "Decorative divider between groups; hidden while searching unless alwaysRender." },
+  ],
+  variants: [],
+  props: [
+    { name: "value / onValueChange", type: "string", description: "On Command: the highlighted item." },
+    { name: "filter / shouldFilter", type: "function / boolean", description: "On Command: custom ranking, or turn filtering off for server results." },
+    { name: "loop", type: "boolean", default: "false", description: "On Command: arrows wrap." },
+    { name: "onSelect", type: "(value: string) => void", description: "On CommandItem: run it." },
+    { name: "keywords", type: "string[]", description: "On CommandItem: extra search terms." },
+    { name: "title / description", type: "string", description: "On CommandDialog: accessible name and description." },
+    { name: "commandProps", type: "ComponentProps<Command>", description: "On CommandDialog: props for the inner Command." },
+  ],
+  states: ["data-selected=true", "data-disabled=true", "aria-selected", "--cmdk-list-height"],
+  tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "text-caption", "font-mono (shortcuts)", "radius-xl", "shadow-lg"],
+  motion: ["enter-overlay", "exit-overlay", "layout"],
+  accessibility: {
+    role: "combobox + listbox",
+    keyboard: [
+      { keys: "ArrowDown / ArrowUp", action: "Moves the highlight" },
+      { keys: "Home / End", action: "First or last item" },
+      { keys: "Enter", action: "Runs the highlighted item" },
+      { keys: "Escape", action: "Closes the dialog" },
+    ],
+    notes: [
+      "Focus stays in the input; the highlighted option is exposed with aria-activedescendant.",
+      "Bind the opening shortcut (⌘K / Ctrl+K) yourself; see the example.",
+    ],
+  },
+  registryDependencies: ["utils", "icons", "dialog"],
+  dependencies: ["cmdk", "radix-ui"],
+  example: `const [open, setOpen] = React.useState(false);\nReact.useEffect(() => {\n  const onKey = (e: KeyboardEvent) => {\n    if (e.key === "k" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setOpen((o) => !o); }\n  };\n  window.addEventListener("keydown", onKey);\n  return () => window.removeEventListener("keydown", onKey);\n}, []);\n\n<CommandDialog open={open} onOpenChange={setOpen}>\n  <CommandInput placeholder="Search runs, agents, settings…" />\n  <CommandList>\n    <CommandEmpty>No matches.</CommandEmpty>\n    <CommandGroup heading="Agents">\n      <CommandItem>Start triage agent<CommandShortcut>⌘T</CommandShortcut></CommandItem>\n    </CommandGroup>\n  </CommandList>\n</CommandDialog>`,
+});

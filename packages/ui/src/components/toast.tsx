@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Toast as ToastPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { iconHost } from "./icon.tsx";
 import { CloseIcon } from "../lib/icons.tsx";
 
 export type ToastTone = "neutral" | "success" | "danger" | "ai";
@@ -10,6 +11,8 @@ export type ToastTone = "neutral" | "success" | "danger" | "ai";
 export interface ToastOptions {
   description?: React.ReactNode;
   tone?: ToastTone;
+  /** Icon before the title, from any source; replaces the tone dot. Decorative. */
+  icon?: React.ReactNode;
   /** ms before it closes. Pauses while hovered, focused, or the window is blurred. Default 5000. */
   duration?: number;
   /** One action. `altText` says how to do it without the toast, for screen-reader users. */
@@ -48,10 +51,10 @@ function subscribe(listener: () => void) {
 }
 
 const toneClasses: Record<ToastTone, string> = {
-  neutral: "",
-  success: "border-l-success",
-  danger: "border-l-destructive",
-  ai: "border-l-ai",
+  neutral: "[--toast-tone:transparent] [&_[data-slot=toast-title]]:before:hidden",
+  success: "[--toast-tone:var(--success)]",
+  danger: "[--toast-tone:var(--destructive)]",
+  ai: "[--toast-tone:var(--ai)]",
 };
 
 /** Mount once, near the root. Toasts stack in the bottom-right corner (bottom on small screens). */
@@ -72,13 +75,36 @@ export function Toaster({ label = "Notifications ({hotkey})", ...props }: React.
             if (!open) setTimeout(() => { records = records.filter((r) => r.id !== t.id); emit(); }, 400);
           }}
           className={cn(
-            "group pointer-events-auto relative grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-1 rounded-lg border border-border border-l-2 bg-popover p-4 pr-10 text-popover-foreground shadow-lg",
+            "group pointer-events-auto relative grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-1 overflow-hidden rounded-2xl border border-border bg-popover p-4 pr-10 text-popover-foreground shadow-lg",
             toneClasses[t.tone ?? "neutral"],
             "data-[state=open]:animate-enter-toast data-[state=closed]:animate-exit-toast",
             "data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x) data-[swipe=cancel]:translate-x-0 data-[swipe=cancel]:transition-transform data-[swipe=end]:animate-exit-toast",
           )}
         >
-          <ToastPrimitive.Title data-slot="toast-title" className="text-label">{t.title}</ToastPrimitive.Title>
+          <ToastPrimitive.Title
+            data-slot="toast-title"
+            className={cn(
+              "flex items-center gap-2 text-label",
+              t.icon == null && "before:size-2.5 before:shrink-0 before:rounded-full before:bg-(--toast-tone) before:content-['']",
+              iconHost,
+            )}
+          >
+            {t.icon != null ? (
+              <span data-slot="toast-icon" aria-hidden="true" className="inline-flex shrink-0 items-center text-(--toast-tone) group-data-[tone=neutral]:text-muted-foreground">
+                {t.icon}
+              </span>
+            ) : null}
+            {t.title}
+          </ToastPrimitive.Title>
+          {/* Time left before it closes, as a hairline that runs down. It holds while hovered or focused. */}
+          {(t.duration ?? 5000) !== Infinity ? (
+            <span
+              aria-hidden="true"
+              data-slot="toast-timer"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 origin-left bg-primary/60 animate-draw-x group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] rtl:origin-right"
+              style={{ animationDuration: `${t.duration ?? 5000}ms`, animationTimingFunction: "linear", animationDirection: "reverse", animationFillMode: "both" }}
+            />
+          ) : null}
           {t.description ? (
             <ToastPrimitive.Description data-slot="toast-description" className="col-start-1 text-body-sm text-muted-foreground">
               {t.description}
@@ -90,8 +116,8 @@ export function Toaster({ label = "Notifications ({hotkey})", ...props }: React.
               altText={t.action.altText}
               onClick={t.action.onClick}
               className={cn(
-                "col-start-2 row-span-2 row-start-1 self-center rounded-md border border-border px-2.5 py-1 text-label",
-                "transition-colors motion-hover hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
+                "col-start-2 row-span-2 row-start-1 self-center rounded-full border border-input px-3 py-1 text-label",
+                "pressable hover:bg-accent focus-ring",
               )}
             >
               {t.action.label}
@@ -100,7 +126,7 @@ export function Toaster({ label = "Notifications ({hotkey})", ...props }: React.
           <ToastPrimitive.Close
             data-slot="toast-close"
             aria-label="Dismiss"
-            className="absolute top-3 right-3 grid size-6 place-content-center rounded-sm text-muted-foreground transition-colors motion-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+            className="absolute top-3 right-3 grid size-7 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring"
           >
             <CloseIcon className="size-3.5" />
           </ToastPrimitive.Close>

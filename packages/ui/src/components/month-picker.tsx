@@ -1,0 +1,292 @@
+"use client";
+
+import * as React from "react";
+import { cn } from "../lib/cn.ts";
+import { getMonthNames } from "../lib/format.ts";
+import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "../lib/icons.tsx";
+import { buttonVariants } from "./button.tsx";
+import { useFieldControl } from "./field.tsx";
+import { controlClasses } from "./input.tsx";
+import { useLocale } from "./locale-provider.tsx";
+import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+
+export interface PeriodCell {
+  key: string;
+  /** Short visible text: "Nov", "2026". */
+  label: string;
+  /** Full accessible name: "November 2026". */
+  fullLabel: string;
+  selected?: boolean;
+  disabled?: boolean;
+  /** The current period (this month, this year): marked with a rule. */
+  current?: boolean;
+}
+
+export interface PeriodGridProps extends Omit<React.ComponentProps<"div">, "onSelect" | "title"> {
+  title: string;
+  cells: readonly PeriodCell[];
+  onSelect: (index: number) => void;
+  onPrevious: () => void;
+  onNext: () => void;
+  previousLabel: string;
+  nextLabel: string;
+  canPrevious?: boolean;
+  canNext?: boolean;
+  columns?: number;
+  /** Focus the selected (or current) cell on mount. */
+  autoFocus?: boolean;
+}
+
+/**
+ * A page of periods (months of a year, years of a span) with arrow-key
+ * navigation. Arrows move by cell and row, Page Up/Down turn the page.
+ */
+export function PeriodGrid({
+  title,
+  cells,
+  onSelect,
+  onPrevious,
+  onNext,
+  previousLabel,
+  nextLabel,
+  canPrevious = true,
+  canNext = true,
+  columns = 3,
+  autoFocus = false,
+  className,
+  ...props
+}: PeriodGridProps) {
+  const initial = Math.max(0, cells.findIndex((c) => c.selected) >= 0 ? cells.findIndex((c) => c.selected) : cells.findIndex((c) => c.current));
+  const [focused, setFocused] = React.useState(initial);
+  const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
+  const pendingFocus = React.useRef<number | null>(autoFocus ? initial : null);
+  const titleId = React.useId();
+
+  React.useEffect(() => {
+    if (pendingFocus.current !== null) {
+      refs.current[pendingFocus.current]?.focus();
+      pendingFocus.current = null;
+    }
+  });
+
+  const move = (index: number, event: React.KeyboardEvent) => {
+    event.preventDefault();
+    if (index < 0) {
+      if (!canPrevious) return;
+      onPrevious();
+      const next = cells.length + index;
+      setFocused(next);
+      pendingFocus.current = next;
+      return;
+    }
+    if (index >= cells.length) {
+      if (!canNext) return;
+      onNext();
+      const next = index - cells.length;
+      setFocused(next);
+      pendingFocus.current = next;
+      return;
+    }
+    setFocused(index);
+    refs.current[index]?.focus();
+  };
+
+  const navButton = cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-8 aria-disabled:pointer-events-none aria-disabled:opacity-40");
+
+  return (
+    <div data-slot="period-grid" className={cn("grid w-64 gap-2 p-3", className)} {...props}>
+      <div className="flex items-center justify-between">
+        <button type="button" className={navButton} aria-label={previousLabel} aria-disabled={!canPrevious || undefined} onClick={() => canPrevious && onPrevious()}>
+          <ChevronLeftIcon aria-hidden className="size-4 rtl:-scale-x-100" />
+        </button>
+        <span id={titleId} role="status" aria-live="polite" className="font-display text-heading-4 tabular-nums">
+          {title}
+        </span>
+        <button type="button" className={navButton} aria-label={nextLabel} aria-disabled={!canNext || undefined} onClick={() => canNext && onNext()}>
+          <ChevronRightIcon aria-hidden className="size-4 rtl:-scale-x-100" />
+        </button>
+      </div>
+      <div role="group" aria-labelledby={titleId} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+        {cells.map((cell, i) => (
+          <button
+            key={cell.key}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            data-slot="period-grid-cell"
+            data-current={cell.current || undefined}
+            aria-pressed={!!cell.selected}
+            aria-label={cell.fullLabel}
+            aria-current={cell.current ? "date" : undefined}
+            disabled={cell.disabled}
+            tabIndex={i === focused ? 0 : -1}
+            onFocus={() => setFocused(i)}
+            onClick={() => onSelect(i)}
+            onKeyDown={(event) => {
+              const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+              const forward = rtl ? "ArrowLeft" : "ArrowRight";
+              const back = rtl ? "ArrowRight" : "ArrowLeft";
+              if (event.key === forward) move(i + 1, event);
+              else if (event.key === back) move(i - 1, event);
+              else if (event.key === "ArrowDown") move(i + columns, event);
+              else if (event.key === "ArrowUp") move(i - columns, event);
+              else if (event.key === "Home") move(0, event);
+              else if (event.key === "End") move(cells.length - 1, event);
+              else if (event.key === "PageUp" && canPrevious) {
+                event.preventDefault();
+                onPrevious();
+                pendingFocus.current = i;
+              } else if (event.key === "PageDown" && canNext) {
+                event.preventDefault();
+                onNext();
+                pendingFocus.current = i;
+              }
+            }}
+            className={cn(
+              "relative h-10 rounded-full text-body-sm tabular-nums",
+              "pressable hover:bg-accent hover:text-accent-foreground",
+              "focus-ring",
+              "data-current:font-semibold data-current:after:absolute data-current:after:bottom-1 data-current:after:inset-x-0 data-current:after:mx-auto data-current:after:h-0.5 data-current:after:w-3 data-current:after:rounded-full data-current:after:bg-foreground",
+              // the picked period: the human's choice, as on the calendar
+              "aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:after:bg-primary-foreground",
+              "disabled:pointer-events-none disabled:opacity-40",
+            )}
+          >
+            {cell.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A calendar month. `month` is 1–12. */
+export interface MonthValue {
+  year: number;
+  month: number;
+}
+
+const toIndex = (v: MonthValue) => v.year * 12 + (v.month - 1);
+
+export interface MonthPickerProps extends Omit<React.ComponentProps<"button">, "value" | "defaultValue" | "onChange"> {
+  value?: MonthValue | null;
+  defaultValue?: MonthValue | null;
+  onValueChange?: (value: MonthValue) => void;
+  minValue?: MonthValue;
+  maxValue?: MonthValue;
+  /** Default: the nearest LocaleProvider. */
+  locale?: string;
+  /** "popover" (default): a trigger button. "inline": the grid alone. */
+  variant?: "popover" | "inline";
+  placeholder?: string;
+  /** Hidden input with "YYYY-MM", for native forms. */
+  name?: string;
+  /** Replace the calendar glyph on the trigger (any source: svg, icon font in a data-icon span, img). */
+  icon?: React.ReactNode;
+}
+
+/** Picks a month: billing periods, report months, card expiry. Names come from the locale. */
+export function MonthPicker({
+  value,
+  defaultValue,
+  onValueChange,
+  minValue,
+  maxValue,
+  locale,
+  variant = "popover",
+  placeholder = "Pick a month",
+  name,
+  icon,
+  className,
+  disabled,
+  ...props
+}: MonthPickerProps) {
+  const ctx = useLocale(locale);
+  const field = useFieldControl(props);
+  const [internal, setInternal] = React.useState<MonthValue | null>(defaultValue ?? null);
+  const current = value !== undefined ? value : internal;
+  const today = new Date();
+  const [year, setYear] = React.useState(current?.year ?? today.getFullYear());
+  const [open, setOpen] = React.useState(false);
+  const short = getMonthNames(ctx.locale, "short");
+  const longFmt = new Intl.DateTimeFormat(ctx.locale, { month: "long", year: "numeric" });
+  const yearFmt = new Intl.DateTimeFormat(ctx.locale, { year: "numeric" });
+  const label = (v: MonthValue) => longFmt.format(new Date(v.year, v.month - 1, 1));
+
+  const select = (v: MonthValue) => {
+    if (value === undefined) setInternal(v);
+    onValueChange?.(v);
+    setOpen(false);
+  };
+
+  const grid = (
+    <PeriodGrid
+      title={yearFmt.format(new Date(year, 0, 1))}
+      previousLabel="Previous year"
+      nextLabel="Next year"
+      canPrevious={!minValue || year > minValue.year}
+      canNext={!maxValue || year < maxValue.year}
+      onPrevious={() => setYear((y) => y - 1)}
+      onNext={() => setYear((y) => y + 1)}
+      autoFocus={variant === "popover"}
+      onSelect={(i) => select({ year, month: i + 1 })}
+      cells={short.map((name, i) => {
+        const v = { year, month: i + 1 };
+        return {
+          key: `${year}-${i}`,
+          label: name,
+          fullLabel: label(v),
+          selected: !!current && toIndex(current) === toIndex(v),
+          current: today.getFullYear() === year && today.getMonth() === i,
+          disabled: (minValue && toIndex(v) < toIndex(minValue)) || (maxValue && toIndex(v) > toIndex(maxValue)),
+        };
+      })}
+    />
+  );
+  const hidden = name && <input type="hidden" name={name} value={current ? `${current.year}-${String(current.month).padStart(2, "0")}` : ""} />;
+
+  if (variant === "inline") {
+    return (
+      <div data-slot="month-picker" className={cn("w-fit rounded-2xl border border-border bg-card", className)}>
+        {grid}
+        {hidden}
+      </div>
+    );
+  }
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        if (next) setYear(current?.year ?? today.getFullYear());
+        setOpen(next);
+      }}
+    >
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-slot="month-picker"
+          data-placeholder={!current || undefined}
+          aria-haspopup="dialog"
+          disabled={disabled}
+          className={cn(controlClasses, "flex h-9 items-center gap-2 px-3 text-start data-placeholder:text-muted-foreground data-[state=open]:border-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]:not([class*='size-'])]:size-4", className)}
+          {...props}
+          {...field}
+        >
+          <span aria-hidden className="flex shrink-0 text-muted-foreground">{icon ?? <CalendarIcon className="size-4" />}</span>
+          <span className="truncate">{current ? label(current) : placeholder}</span>
+        </button>
+      </PopoverTrigger>
+      {hidden}
+      <PopoverContent dir={ctx.dir} data-slot="month-picker-content" aria-label="Choose a month" align="start" className="w-auto p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+        {grid}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Formats a MonthValue: "November 2026", "noviembre de 2026". */
+export function formatMonthValue(value: MonthValue, locale = "en"): string {
+  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(value.year, value.month - 1, 1));
+}
+

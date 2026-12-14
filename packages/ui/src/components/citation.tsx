@@ -39,9 +39,9 @@ export function Citation({ index, href, title, source, quote, className, ...prop
           rel="noreferrer"
           aria-label={`Source ${index}: ${title}, ${host} (opens in a new tab)`}
           className={cn(
-            "mx-0.5 inline-grid h-4 min-w-4 -translate-y-px place-content-center rounded-xs border border-ai-border bg-ai-muted px-1 align-baseline font-mono text-[0.625rem] leading-none text-ai no-underline",
-            "transition-colors motion-hover hover:border-ai hover:bg-ai hover:text-ai-foreground",
-            "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+            "mx-0.5 inline-grid h-4 min-w-4 -translate-y-px place-content-center rounded-full border border-ai-border bg-ai-muted px-1.5 align-baseline font-mono text-[0.625rem] leading-none text-ai no-underline",
+            "pressable hover:border-ai hover:bg-ai hover:text-ai-foreground",
+            "focus-ring",
             className,
           )}
           {...props}
@@ -55,9 +55,12 @@ export function Citation({ index, href, title, source, quote, className, ...prop
           sideOffset={6}
           className={cn(popoverSurface, anchoredMotion, "grid w-80 gap-2 p-4")}
         >
-          <span className="font-mono text-overline text-muted-foreground">{host}</span>
-          <span className="text-label">{title}</span>
-          {quote ? <blockquote className="border-l-2 border-ai-border pl-3 font-serif text-body-sm text-muted-foreground">{quote}</blockquote> : null}
+          <span className="flex items-center gap-2 text-caption text-muted-foreground">
+            <span className="font-mono text-ai">[{index}]</span>
+            {host}
+          </span>
+          <span className="font-display text-heading-4">{title}</span>
+          {quote ? <blockquote className="rounded-lg bg-ai-muted px-3 py-2 text-body-sm text-foreground">{quote}</blockquote> : null}
         </HoverCardPrimitive.Content>
       </HoverCardPrimitive.Portal>
     </HoverCardPrimitive.Root>

@@ -18,7 +18,7 @@ export default defineMeta({
   ],
   states: ["data-level=ok|warn|full"],
   tokens: ["muted", "foreground", "warning", "destructive", "muted-foreground", "font-mono"],
-  motion: ["layout"],
+  motion: ["morph", "reveal"],
   accessibility: {
     role: "meter",
     keyboard: [],

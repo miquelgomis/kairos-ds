@@ -27,8 +27,8 @@ export default defineMeta({
     { name: "priority", type: "\"foreground\" | \"background\"", default: "\"background\"", description: "Assertive or polite announcement." },
   ],
   states: ["data-state=open|closed", "data-swipe", "data-tone"],
-  tokens: ["popover", "popover-foreground", "border", "success", "destructive", "ai", "muted-foreground", "shadow-lg"],
-  motion: ["enter-toast", "exit-toast"],
+  tokens: ["popover", "popover-foreground", "border", "success", "destructive", "ai", "muted-foreground", "primary", "shadow-lg"],
+  motion: ["enter-toast", "exit-toast", "hover", "release", "reveal"],
   accessibility: {
     role: "status",
     keyboard: [

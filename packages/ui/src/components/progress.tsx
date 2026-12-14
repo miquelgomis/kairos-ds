@@ -1,0 +1,101 @@
+"use client";
+
+import * as React from "react";
+import { Progress as ProgressPrimitive } from "radix-ui";
+import { cn } from "../lib/cn.ts";
+import { describeDuration, formatDuration } from "../lib/time.ts";
+
+export interface ProgressProps extends Omit<React.ComponentProps<typeof ProgressPrimitive.Root>, "children"> {
+  /**
+   * Work done, from 0 to `max`. Pass `null` only when the amount of work is
+   * truly unknown: an indeterminate bar tells people nothing about when it ends.
+   */
+  value: number | null;
+  /** Default 100. */
+  max?: number;
+  /** What is progressing: "Indexing repository". Also the accessible name. */
+  label?: React.ReactNode;
+  /** Estimated time remaining in ms. Shown as "About 2 min left". */
+  eta?: number;
+  /** Show the percentage next to the label. Default true when determinate. */
+  showValue?: boolean;
+  /** Override the printed value, e.g. "1,204 of 3,800 files". */
+  valueText?: string;
+  size?: "sm" | "md";
+}
+
+const percent = (value: number, max: number) => Math.round((Math.min(max, Math.max(0, value)) / max) * 100);
+
+/** Roughly, as a person would say it: precise ETAs are false precision. */
+function roughEta(ms: number): string {
+  if (ms < 10_000) return "A few seconds left";
+  return `About ${formatDuration(ms).replace(/ \d+ s$/, "")} left`;
+}
+
+/**
+ * How much of a known amount of work is done. Prefer it to a spinner whenever
+ * the total is known; add an ETA when you can estimate one honestly.
+ */
+export function Progress({
+  value,
+  max = 100,
+  label,
+  eta,
+  showValue,
+  valueText,
+  size = "md",
+  className,
+  "aria-label": ariaLabel,
+  ...props
+}: ProgressProps) {
+  const labelId = React.useId();
+  const indeterminate = value === null;
+  const pct = indeterminate ? 0 : percent(value, max);
+  const printed = valueText ?? (indeterminate ? undefined : `${pct}%`);
+  const showPrinted = (showValue ?? !indeterminate) && printed !== undefined;
+  const spoken = [printed, eta !== undefined ? `about ${describeDuration(eta)} left` : undefined].filter(Boolean).join(", ");
+  const hasHeader = label != null || showPrinted || eta !== undefined;
+
+  return (
+    <div data-slot="progress-field" className={cn("grid gap-1.5", className)}>
+      {hasHeader ? (
+        <div className="flex items-baseline justify-between gap-3">
+          {label != null ? (
+            <span id={labelId} data-slot="progress-label" className="min-w-0 truncate text-label text-foreground">
+              {label}
+            </span>
+          ) : (
+            <span />
+          )}
+          <span data-slot="progress-value" aria-hidden="true" className="flex shrink-0 gap-2 text-caption tabular-nums text-muted-foreground">
+            {showPrinted ? <span className="font-semibold text-foreground">{printed}</span> : null}
+            {eta !== undefined ? <span>{roughEta(eta)}</span> : null}
+          </span>
+        </div>
+      ) : null}
+      <ProgressPrimitive.Root
+        data-slot="progress"
+        data-size={size}
+        value={value}
+        max={max}
+        aria-labelledby={label != null && !ariaLabel ? labelId : undefined}
+        aria-label={ariaLabel}
+        aria-valuetext={spoken || undefined}
+        getValueLabel={() => spoken}
+        className={cn("relative w-full overflow-hidden rounded-full bg-foreground/15", size === "sm" ? "h-1.5" : "h-2")}
+        {...props}
+      >
+        <ProgressPrimitive.Indicator
+          data-slot="progress-indicator"
+          className={cn(
+            "h-full rounded-full bg-foreground rtl:origin-right",
+            indeterminate
+              ? "w-1/3 animate-progress"
+              : "w-full origin-left transition-[scale] motion-layout data-[state=complete]:bg-success",
+          )}
+          style={indeterminate ? undefined : { scale: `${pct / 100} 1` }}
+        />
+      </ProgressPrimitive.Root>
+    </div>
+  );
+}

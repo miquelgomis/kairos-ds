@@ -1,0 +1,65 @@
+import { defineMeta } from "../lib/meta.ts";
+
+export default defineMeta({
+  name: "SiteHeader",
+  slug: "site-header",
+  kind: "core",
+  group: "Navigation",
+  summary: "The bar at the top of a site: brand, navigation with dropdowns and mega menus, search, actions, and the mobile menu below a container breakpoint.",
+  use: [
+    "The top of every marketing page, docs site or storefront",
+    "Primary navigation with up to ~7 destinations, some grouped in dropdowns or mega menus",
+    "Sticky headers that should get out of the way while reading (hideOnScroll)",
+    "A header laid over a hero image (variant=\"transparent\")",
+  ],
+  avoid: [
+    "App navigation with many sections: use Sidebar",
+    "In-page section switching: use Tabs",
+    "Putting every link in the header: secondary links belong in the Footer",
+  ],
+  parts: [
+    { name: "SiteHeader", slot: "site-header", description: "The header landmark and size container. Owns sticky, hide-on-scroll and the transparent variant." },
+    { name: "SiteHeaderBrand", slot: "site-header-brand", description: "Logo and name, linking home. asChild for router links." },
+    { name: "SiteHeaderNav", slot: "site-header-nav", description: "Desktop navigation (NavigationMenu). Hidden below collapseBelow." },
+    { name: "SiteHeaderLink", slot: "site-header-link", description: "A top-level link. active sets aria-current=\"page\" and draws a hairline under it." },
+    { name: "SiteHeaderMenu", slot: "site-header-menu", description: "A dropdown or mega menu: trigger plus a panel of 1–3 columns and an optional aside." },
+    { name: "SiteHeaderMenuItem", slot: "site-header-menu-item", description: "A destination in a menu panel: icon, title, one-line description." },
+    { name: "SiteHeaderSearch", slot: "site-header-search", description: "Search landmark slot for a field or command-palette button." },
+    { name: "SiteHeaderActions", slot: "site-header-actions", description: "Sign in, primary call to action, cart, theme." },
+    { name: "SiteHeaderMobile", slot: "site-header-mobile", description: "Holds MobileNav. Shown only below collapseBelow." },
+  ],
+  variants: [
+    { name: "variant", values: ["solid", "transparent"], default: "solid", description: "transparent has no fill over the hero and takes the page colour once scrolled." },
+    { name: "collapseBelow", values: ["sm", "md", "lg"], default: "md", description: "Container width (36, 48, 64rem) below which the mobile menu replaces the nav." },
+  ],
+  props: [
+    { name: "sticky", type: "boolean", default: "true", description: "Stick to the top of the scroll container." },
+    { name: "hideOnScroll", type: "boolean", default: "false", description: "Slide away on scroll down, return on scroll up. Never hides while it holds focus." },
+    { name: "contained", type: "boolean", default: "true", description: "Constrain the row to max-w-7xl." },
+    { name: "scrollContainer", type: "RefObject<HTMLElement | null>", description: "Watch this element instead of the window." },
+    { name: "SiteHeaderLink.active", type: "boolean", description: "Marks the current page." },
+    { name: "SiteHeaderMenu.columns", type: "1 | 2 | 3", default: "1", description: "Panel columns; 2–3 make a mega menu." },
+    { name: "SiteHeaderSearch/Actions.desktopOnly", type: "boolean", default: "false", description: "Hide below the breakpoint (move it into MobileNavFooter)." },
+  ],
+  states: ["data-state=visible|hidden", "data-scrolled", "data-variant", "aria-current=page", "data-active"],
+  tokens: ["background", "foreground", "muted-foreground", "border", "accent", "popover", "ring", "radius-md"],
+  motion: ["layout", "release", "hover", "enter-popover"],
+  accessibility: {
+    role: "banner (header) containing navigation and search landmarks",
+    keyboard: [
+      { keys: "Tab", action: "Moves through brand, links, menu triggers, search and actions" },
+      { keys: "Enter / Space", action: "Opens a menu trigger's panel" },
+      { keys: "ArrowDown", action: "Moves into an open panel" },
+      { keys: "Escape", action: "Closes the open panel and returns focus to its trigger" },
+    ],
+    notes: [
+      "The header reveals itself whenever anything in it receives focus, so keyboard users never tab into a hidden bar.",
+      "The current page is marked with aria-current=\"page\" and a hairline, not colour alone.",
+      "Layouts switch on the header's own width (container queries), so it works in embedded previews.",
+      "Give the brand an accessible name when it is only a logo.",
+    ],
+  },
+  registryDependencies: ["utils", "slot", "navigation-menu", "mobile-nav"],
+  dependencies: ["radix-ui"],
+  example: `<SiteHeader hideOnScroll>\n  <SiteHeaderBrand href="/">Kairos</SiteHeaderBrand>\n  <SiteHeaderNav>\n    <SiteHeaderMenu label="Product" columns={2}>\n      <SiteHeaderMenuItem href="/agents" title="Agents" description="Tool calls, approvals, timelines" />\n      <SiteHeaderMenuItem href="/site" title="Site kit" description="Headers, pricing, footers" />\n    </SiteHeaderMenu>\n    <SiteHeaderLink href="/pricing" active>Pricing</SiteHeaderLink>\n    <SiteHeaderLink href="/docs">Docs</SiteHeaderLink>\n  </SiteHeaderNav>\n  <SiteHeaderActions desktopOnly>\n    <Button variant="ghost" size="sm" asChild><a href="/login">Sign in</a></Button>\n    <Button size="sm" asChild><a href="/start">Start free</a></Button>\n  </SiteHeaderActions>\n  <SiteHeaderMobile>\n    <MobileNav closeKey={pathname}>\n      <MobileNavTrigger />\n      <MobileNavContent brand="Kairos">\n        <MobileNavBody>\n          <MobileNavLink href="/pricing" active>Pricing</MobileNavLink>\n        </MobileNavBody>\n      </MobileNavContent>\n    </MobileNav>\n  </SiteHeaderMobile>\n</SiteHeader>`,
+});
