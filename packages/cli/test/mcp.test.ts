@@ -21,6 +21,16 @@ const call = async (handle: ReturnType<typeof createHandler>, name: string, args
 };
 
 describe("data", () => {
+  it("knows other libraries' names and shorthand, and suggests a slug for a one-word typo", async () => {
+    const top = (q: string) => searchComponents(components, q)[0]?.component.slug;
+    expect(top("sonner")).toBe("toast");
+    expect(top("btn")).toBe("button");
+    expect(top("infinite scroll")).toBe("data-table");
+    expect(top("virtual list")).toBe("data-table");
+    const handle = createHandler({ cwd: tmpdir(), manifest: manifestPath });
+    expect((await call(handle, "search_components", { query: "buton" })).text).toContain("Did you mean button");
+  });
+
   it("checks a manifest's shape once: clear errors, defaults, first slug wins", () => {
     expect(() => checkManifest({ components: [{ name: "X" }] }, "m.json")).toThrow("component 1 has no name or slug");
     const m = checkManifest({ components: [{ name: "Minimal", slug: "minimal" }, { name: "Again", slug: "minimal" }] }, "m.json");

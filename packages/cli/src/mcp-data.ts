@@ -312,6 +312,12 @@ const spanishPhrases: [RegExp, string][] = [
   [/\b(?:dos|2) (?:pasos|factores)\b|\b2fa\b|\bdoble factor\b/g, "two factor"],
   [/\bcrear cuenta\b|\bregistrarse\b/g, "sign up"],
 ];
+/** English shorthand and other libraries' names for what Kairos calls something else. */
+const synonyms: Record<string, string> = { btn: "button", bttn: "button", sonner: "toast", snackbar: "toast", toaster: "toast", virtualized: "virtualize", virtualised: "virtualize" };
+const englishPhrases: [RegExp, string][] = [
+  [/\binfinite scroll(?:ing)?\b|\bvirtual(?:ized|ised)? (?:list|table|grid|scroll(?:ing)?)\b|\bwindowed list\b/g, "data table virtualize"],
+];
+
 /** Light suffix stripping so "approve", "approval" and "approving" meet; keeps at least four letters. */
 const suffixes = ["ations", "ation", "ings", "ing", "ions", "ion", "als", "al", "ers", "er", "es", "ed", "s", "e"];
 const stem = (w: string) => {
@@ -343,16 +349,16 @@ export function componentsExporting(components: ManifestComponent[], name: strin
 
 /** Rank components for a need written in plain words ("searchable country select"). */
 export function searchComponents(components: ManifestComponent[], query: string, limit = 8): { component: ManifestComponent; score: number }[] {
-  const phrase = spanishPhrases.reduce((text, [pattern, english]) => text.replace(pattern, english), normalize(query));
+  const phrase = [...spanishPhrases, ...englishPhrases].reduce((text, [pattern, english]) => text.replace(pattern, english), normalize(query));
   const english = phrase
     .split(" ")
     .filter((w) => w && !stopWords.has(w))
-    .map((w) => spanish[w] ?? w);
+    .map((w) => spanish[w] ?? synonyms[w] ?? w);
   const words = english.map(stem);
   // Only stop words ("a", "the"): nothing to look for, rather than every name starting with them.
   if (!phrase || words.length === 0) return [];
   // The query in English, in both orders for two words ("contraseña olvidada" → forgot password).
-  const englishPhrases = [english.join(" "), ...(english.length === 2 ? [`${english[1]} ${english[0]}`] : [])];
+  const queryPhrases = [english.join(" "), ...(english.length === 2 ? [`${english[1]} ${english[0]}`] : [])];
   const results = components.map((c) => {
     const name = normalize(`${c.name} ${c.slug.replace(/-/g, " ")}`);
     const nameWords = name.split(" ").map(stem);
@@ -362,11 +368,11 @@ export function searchComponents(components: ManifestComponent[], query: string,
     const parts = normalize(exportNames(c).join(" ").replace(/([a-z])([A-Z])/g, "$1 $2"));
     let score = 0;
     if (normalize(c.slug.replace(/-/g, " ")) === phrase || normalize(c.name) === phrase) score += 100;
-    else if (name.includes(phrase) || englishPhrases.some((p) => name.includes(p))) score += 40;
+    else if (name.includes(phrase) || queryPhrases.some((p) => name.includes(p))) score += 40;
     // A name the query covers completely ("button" for "primary button") beats a longer one that shares a word.
     if (nameWords.every((n) => words.includes(n))) score += 12;
     // The whole idea written out in what it's for ("opening hours" in TimePicker's uses).
-    if (english.length > 1 && englishPhrases.some((p) => use.includes(p) || summary.includes(p))) score += 20;
+    if (english.length > 1 && queryPhrases.some((p) => use.includes(p) || summary.includes(p))) score += 20;
     for (const w of words) {
       if (nameWords.some((n) => n === w)) score += 14;
       else if (nameWords.some((n) => n.startsWith(w))) score += 8;
