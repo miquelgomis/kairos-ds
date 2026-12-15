@@ -30,6 +30,9 @@ export interface Options {
   log: (line: string) => void;
 }
 
+/** A change's line: done, or in a dry run what would be done (a ✓ there reads as written). */
+export const did = (options: Pick<Options, "dryRun">, done: string, would: string) => (options.dryRun ? `→ would ${would}` : `✓ ${done}`);
+
 const TOKENS_IMPORT = '@import "@kairos-ds/tokens/theme.css";';
 
 /** Rewrite registry imports (@/components/ui, @/lib) to the project's aliases. */
@@ -101,6 +104,13 @@ export async function init(options: Options): Promise<void> {
     throw new Error(`${CONFIG_FILE} points "css" at ${configured}, which doesn't exist. Fix the path (e.g. src/app/globals.css) and run again.`);
   }
   const css = configured ?? findCss(cwd);
+  // kairos.json must not point at a file that isn't there: theme and the docs would follow it nowhere.
+  if (!css) {
+    throw new Error(
+      `No global CSS that imports Tailwind (looked in app/, src/ and styles/). Create ${defaultCss(cwd)} with @import "tailwindcss"; ` +
+        `and import it from your root layout, then run again.`,
+    );
+  }
   let cssSource: string | null = null;
   if (css) {
     cssSource = await readFile(resolve(cwd, css), "utf8");
@@ -131,7 +141,7 @@ export async function init(options: Options): Promise<void> {
     log(`✓ ${CONFIG_FILE} already exists (aliases ${existing.aliases.components}, ${existing.aliases.lib})`);
   } else {
     if (!options.dryRun) await writeFile(join(cwd, CONFIG_FILE), `${JSON.stringify(config, null, 2)}\n`);
-    log(`✓ wrote ${CONFIG_FILE} (aliases ${aliases.components}, ${aliases.lib})`);
+    log(did(options, `wrote ${CONFIG_FILE}`, `write ${CONFIG_FILE}`) + ` (aliases ${aliases.components}, ${aliases.lib})`);
   }
 
   if (css && cssSource !== null) {
@@ -143,12 +153,12 @@ export async function init(options: Options): Promise<void> {
       const tw = lines.findIndex((l) => /@import\s+["']tailwindcss["']/.test(l));
       lines.splice(tw + 1, 0, TOKENS_IMPORT);
       next = lines.join("\n");
-      log(`✓ added the Kairos theme to ${css}`);
+      log(did(options, `added the Kairos theme to ${css}`, `add the Kairos theme to ${css}`));
     }
     const cleaned = removeStarterCss(next);
     if (cleaned.removed.length) {
       next = cleaned.css;
-      log(`✓ removed create-next-app's ${cleaned.removed.join(", ")} from ${css}: they overrode the Kairos colours and font`);
+      log(did(options, "removed", "remove") + ` create-next-app's ${cleaned.removed.join(", ")} from ${css}: they overrode the Kairos colours and font`);
     }
     for (const line of cleaned.conflicts) log(`! ${css}:${line} redefines a colour or font Kairos sets; remove it, or Kairos's background and type won't apply`);
     if (next !== cssSource && !options.dryRun) await writeFile(resolve(cwd, css), next);
@@ -194,7 +204,7 @@ async function addItems(names: string[], options: Options, config: KairosConfig)
       const path = target(file);
       const status = await write(path, rewriteImports(file.content, config.aliases), options);
       const rel = relative(cwd, path);
-      if (status === "written") log(`✓ ${rel}`);
+      if (status === "written") log(did(options, rel, `write ${rel}`));
       else if (status === "unchanged") log(`· ${rel} (up to date)`);
       else log(`– ${rel} exists and differs; kept yours (use --overwrite, or see: npx kairos-ds diff ${item.name})`);
     }

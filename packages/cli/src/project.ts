@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, type Dirent } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 
@@ -107,7 +107,9 @@ export function aliasesFromPaths(cwd: string, paths: Record<string, string[]>): 
   const candidates = Object.entries(paths)
     .filter(([pattern, targets]) => pattern.endsWith("/*") && targets[0]?.endsWith("/*"))
     .map(([pattern, targets]) => ({ prefix: pattern.slice(0, -1), dir: resolve(cwd, targets[0]!.slice(0, -2)) }));
-  const best = candidates.find((c) => c.dir === resolve(cwd, base)) ?? candidates.find((c) => c.dir === resolve(cwd));
+  // "@/*" → ./src/* with the app still at the root is a valid alias too: files go where it points.
+  const best =
+    candidates.find((c) => c.dir === resolve(cwd, base)) ?? candidates.find((c) => c.dir === resolve(cwd)) ?? candidates.find((c) => c.dir === resolve(cwd, "src"));
   if (best) return { components: `${best.prefix}components/ui`, lib: `${best.prefix}lib`, utils: `${best.prefix}lib/utils` };
   // Per-folder aliases: "@components/*" → src/components, "@lib/*" → src/lib.
   const to = (dir: string) => candidates.find((c) => c.dir === resolve(cwd, base, dir) || c.dir === resolve(cwd, dir));
@@ -263,9 +265,36 @@ export function defaultCss(cwd: string): string {
   return existsSync(join(cwd, "src", "app")) || existsSync(join(cwd, "src")) ? "src/app/globals.css" : "app/globals.css";
 }
 
+/**
+ * The global CSS: a usual place first, else the first stylesheet that imports Tailwind in the app's
+ * folders (src/styles/index.css, app/(site)/global.css...). A bounded walk: node_modules and dot
+ * folders are skipped and it stops a few levels down.
+ */
 export function findCss(cwd: string): string | null {
   for (const file of ["app/globals.css", "src/app/globals.css", "styles/globals.css", "src/styles/globals.css"]) {
     if (existsSync(join(cwd, file))) return file;
   }
-  return null;
+  const found: string[] = [];
+  const walk = (dir: string, depth: number) => {
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(join(cwd, dir), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const rel = dir ? `${dir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (depth < 4 && !entry.name.startsWith(".") && entry.name !== "node_modules" && entry.name !== "public") walk(rel, depth + 1);
+      } else if (entry.name.endsWith(".css")) {
+        try {
+          if (/@import\s+["']tailwindcss["']/.test(readFileSync(join(cwd, rel), "utf8"))) found.push(rel);
+        } catch {
+          // unreadable: not ours
+        }
+      }
+    }
+  };
+  for (const dir of ["app", "src", "styles"]) walk(dir, 1);
+  return found[0] ?? null;
 }

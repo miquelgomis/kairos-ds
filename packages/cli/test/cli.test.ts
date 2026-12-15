@@ -175,11 +175,26 @@ describe("init and add", () => {
     }
   });
 
-  it("points kairos.json at src/app when the CSS is missing in a src project", async () => {
-    const { cwd, options, lines } = await project({ css: null });
+  it("stops without a global CSS instead of pointing kairos.json at nothing", async () => {
+    const { cwd, options } = await project({ css: null });
+    await expect(init(options)).rejects.toThrow(/No global CSS that imports Tailwind.*Create src\/app\/globals.css/);
+    expect(existsSync(join(cwd, "kairos.json"))).toBe(false);
+  });
+
+  it("finds a global CSS outside the usual places by its Tailwind import", async () => {
+    const { cwd, options } = await project({ css: null });
+    await mkdir(join(cwd, "src/styles"), { recursive: true });
+    await writeFile(join(cwd, "src/styles/plain.css"), "body {}\n");
+    await writeFile(join(cwd, "src/styles/index.css"), '@import "tailwindcss";\n');
     await init(options);
-    expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).css).toBe("src/app/globals.css");
-    expect(lines.join("\n")).toContain("No global CSS found at src/app/globals.css");
+    expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).css).toBe("src/styles/index.css");
+    expect(await readFile(join(cwd, "src/styles/index.css"), "utf8")).toContain("@kairos-ds/tokens/theme.css");
+  });
+
+  it("accepts @/* → ./src/* before the src folder exists", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "kairos-cli-"));
+    await mkdir(join(cwd, "app"));
+    expect(aliasesFromPaths(cwd, { "@/*": ["./src/*"] })).toEqual({ components: "@/components/ui", lib: "@/lib", utils: "@/lib/utils" });
   });
 
   it("removes create-next-app's colours and font, and reports the user's own", async () => {

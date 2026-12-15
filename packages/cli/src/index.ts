@@ -24,9 +24,13 @@ Theme options
   --radius <r>           none, small, medium, large, full, or rem
   --font-sans <family>   Google Fonts family for the interface, e.g. "Inter"
   --font-mono <family>   Google Fonts family for code, e.g. "JetBrains Mono"
+  --font-subsets <list>  next/font subsets, e.g. latin,latin-ext,cyrillic (default latin)
   --density <d>          compact, comfortable or spacious
   --intensity <i>        calm, subtle or expressive
-  --force                Write colours even if they fail the contrast check
+  --force                Write colours even if they fail the contrast check, or
+                         replace a hand-edited theme block or fonts file
+  Each run adds to the last: --radius small keeps an earlier --preset. --preset kairos
+  goes back to the default colours.
 
 MCP options
   --manifest <path|url>  Manifest to serve (default: the installed @kairos-ds/ui,
@@ -71,6 +75,7 @@ async function main() {
       radius: { type: "string" },
       "font-sans": { type: "string" },
       "font-mono": { type: "string" },
+      "font-subsets": { type: "string" },
       density: { type: "string" },
       intensity: { type: "string" },
       force: { type: "boolean", default: false },
@@ -84,7 +89,7 @@ async function main() {
     return;
   }
   // A flag another command reads would be silently ignored here (init --preset): say so instead.
-  const themeFlags = ["preset", "primary", "neutral", "radius", "font-sans", "font-mono", "density", "intensity", "force", "dry-run"];
+  const themeFlags = ["preset", "primary", "neutral", "radius", "font-sans", "font-mono", "font-subsets", "density", "intensity", "force", "dry-run"];
   const flagsOf: Record<string, string[]> = {
     init: ["overwrite", "dry-run", "no-install", "registry"],
     add: ["overwrite", "dry-run", "no-install", "registry"],
@@ -142,6 +147,7 @@ async function main() {
           radius: values.radius,
           fontSans: values["font-sans"],
           fontMono: values["font-mono"],
+          fontSubsets: values["font-subsets"]?.split(",").map((x) => x.trim()).filter(Boolean),
           density: values.density,
           intensity: values.intensity,
           force: values.force,

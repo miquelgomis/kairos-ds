@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Options } from "../src/commands.ts";
-import { THEME_END, THEME_START, fontsModule, hexToOklch, patchLayout, resolveTheme, theme, upsertThemeBlock } from "../src/theme.ts";
+import { THEME_END, THEME_START, fontsModule, hexToOklch, mergeChoices, patchLayout, readFontsModule, readThemeBlock, resolveTheme, theme, upsertThemeBlock } from "../src/theme.ts";
 
 async function app(layout = 'import "./globals.css";\n\nexport default function RootLayout({ children }) {\n  return (\n    <html lang="en">\n      <body>{children}</body>\n    </html>\n  );\n}\n') {
   const cwd = await mkdtemp(join(tmpdir(), "kairos-theme-"));
@@ -89,5 +89,83 @@ describe("kairos-ds theme", () => {
     const { options } = await app();
     await expect(theme({}, { ...options, interactive: false })).rejects.toThrow(/Nothing to change.*--neutral/);
     await expect(theme({ neutral: "bogus" as never }, { ...options, interactive: false })).rejects.toThrow(/--neutral must be one of: tinted, warm, cool, pure/);
+  });
+
+  it("adds each run to the last instead of starting over", async () => {
+    const { cwd, options, lines } = await app();
+    const css = () => readFile(join(cwd, "app/globals.css"), "utf8");
+    await theme({ preset: "cobalt" }, options);
+    const cobalt = await css();
+    await theme({ radius: "small" }, options);
+    let now = await css();
+    expect(readThemeBlock(now)?.choices).toEqual({ preset: "cobalt", radius: "small" });
+    expect(now).toContain("--radius-lg: 0.25rem");
+    // The cobalt colours are still there.
+    const hue = /--kairos-kairos-500: [^;]+;/.exec(cobalt)![0];
+    expect(now).toContain(hue);
+    expect(lines.at(-3)).toMatch(/✓ app\/globals.css: preset "cobalt", radius 0.25rem; kept the preset from before/);
+    await theme({ neutral: "warm" }, options);
+    expect(readThemeBlock(await css())?.choices).toEqual({ preset: "cobalt", radius: "small", neutral: "warm" });
+    await theme({ primary: "#0066ff" }, options);
+    expect(readThemeBlock(await css())?.choices).toEqual({ preset: "cobalt", radius: "small", primary: "#0066ff" });
+    // Back to the defaults: the block goes.
+    lines.length = 0;
+    await theme({ preset: "kairos" }, options);
+    now = await css();
+    expect(now).not.toContain(THEME_START);
+    expect(now).toBe('@import "tailwindcss";\n@import "@kairos-ds/tokens/theme.css";\n\nbody {}\n');
+    expect(lines[0]).toMatch(/✓ app\/globals.css: back to the Kairos colours/);
+  });
+
+  it("merges choices: a new preset replaces a brand colour, kairos clears", () => {
+    expect(mergeChoices({ primary: "#123456", neutral: "warm", radius: "small" }, { preset: "grove" }).merged).toEqual({ preset: "grove", radius: "small" });
+    expect(mergeChoices({ preset: "mono" }, { primary: "#0066ff" }).merged).toEqual({ preset: "mono", primary: "#0066ff" });
+    expect(mergeChoices({ preset: "mono", radius: "large" }, { preset: "kairos" }).merged).toEqual({});
+    expect(mergeChoices({ preset: "mono" }, { preset: "kairos", radius: "full" }).merged).toEqual({ radius: "full" });
+  });
+
+  it("refuses to discard hand edits to the block, or to update one of two blocks", async () => {
+    const { cwd, options } = await app();
+    await theme({ preset: "grove" }, options);
+    const path = join(cwd, "app/globals.css");
+    const css = await readFile(path, "utf8");
+    await writeFile(path, css.replace(/--radius-lg: [^;]+;/, "--radius-lg: 9rem;"));
+    await expect(theme({ radius: "small" }, options)).rejects.toThrow(/edited by hand.*--force/);
+    await theme({ radius: "small", force: true }, options);
+    expect(await readFile(path, "utf8")).not.toContain("9rem");
+    await writeFile(path, `${css}\n${css.slice(css.indexOf(THEME_START))}`);
+    await expect(theme({ radius: "large" }, options)).rejects.toThrow(/2 Kairos theme blocks/);
+  });
+
+  it("keeps the other font, and won't overwrite a fonts file it didn't write", async () => {
+    const { cwd, options } = await app();
+    await theme({ fontSans: "Inter" }, options);
+    await theme({ fontMono: "JetBrains Mono", fontSubsets: ["latin", "latin-ext"] }, options);
+    const mod = await readFile(join(cwd, "app/kairos-fonts.ts"), "utf8");
+    expect(readFontsModule(mod)).toEqual({ generated: true, sans: "Inter", mono: "JetBrains Mono", subsets: ["latin", "latin-ext"] });
+    await writeFile(join(cwd, "app/kairos-fonts.ts"), "export const mine = 1;\n");
+    await expect(theme({ fontSans: "Inter" }, options)).rejects.toThrow(/wasn't made by kairos-ds theme/);
+    await expect(theme({ fontSubsets: ["Latin Ext"] }, options)).rejects.toThrow(/isn't a subset name/);
+  });
+
+  it("leaves data-density set by code alone instead of duplicating it", async () => {
+    const { cwd, options, lines } = await app('export default function L({ children, density }) {\n  return <html lang="en" data-density={density}><body>{children}</body></html>;\n}\n');
+    const before = await readFile(join(cwd, "app/layout.tsx"), "utf8");
+    await theme({ density: "compact" }, options);
+    expect(await readFile(join(cwd, "app/layout.tsx"), "utf8")).toBe(before);
+    expect(lines.join("\n")).toMatch(/Couldn't edit your root layout safely[\s\S]*data-density="compact"/);
+  });
+
+  it("says what a dry run would do, warns about a brand colour with no colour, and errors clearly without a layout", async () => {
+    const { cwd, options, lines } = await app();
+    const before = await readFile(join(cwd, "app/globals.css"), "utf8");
+    await theme({ primary: "#ffffff", neutral: "pure", force: true }, { ...options, dryRun: true });
+    expect(await readFile(join(cwd, "app/globals.css"), "utf8")).toBe(before);
+    expect(lines.some((l) => l.startsWith("✓"))).toBe(false);
+    expect(lines.some((l) => l.startsWith("→ would update app/globals.css"))).toBe(true);
+    expect(lines.some((l) => /#ffffff has almost no colour/.test(l))).toBe(true);
+    const bare = await mkdtemp(join(tmpdir(), "kairos-theme-"));
+    await writeFile(join(bare, "package.json"), "{}");
+    await expect(theme({ fontSans: "Inter" }, { ...options, cwd: bare })).rejects.toThrow(/nowhere to put the fonts/);
   });
 });
