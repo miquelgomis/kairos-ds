@@ -66,11 +66,9 @@ export function StatusComponentList({
 }: StatusComponentListProps) {
   const { locale } = useLocale(localeProp);
   const labels = useStatusPageLabels(labelsProp);
-  const initial = React.useMemo(
+  // Only on mount: groups do not jump open or shut while someone reads.
+  const [initial] = React.useState(
     () => defaultValue ?? items.filter(isStatusGroup).filter((g) => worstStatus(g.components.map((c) => c.status)) !== "operational").map((g) => g.id),
-    // Only on mount: groups do not jump open or shut while someone reads.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
   );
   const row = (c: StatusComponent, nested: boolean) => (
     <ComponentRow

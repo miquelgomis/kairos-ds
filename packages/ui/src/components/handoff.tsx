@@ -61,10 +61,12 @@ export function Handoff({
   }, [state, agentName, reason]);
 
   // A request present on first render is announced too: it needs the person.
+  const [firstRequest] = React.useState(() =>
+    state === "requested" ? `${agentName} asks you to take over${typeof reason === "string" ? `: ${reason}` : ""}` : null,
+  );
   React.useEffect(() => {
-    if (state === "requested") announce(`${agentName} asks you to take over${typeof reason === "string" ? `: ${reason}` : ""}`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (firstRequest) announce(firstRequest);
+  }, [firstRequest]);
 
   const headline =
     state === "agent" ? `${agentName} is in control` : state === "requested" ? `${agentName} needs you to take over` : "You are in control";

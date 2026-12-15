@@ -410,11 +410,8 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
 
   const virtual = Boolean(virtualize);
   const paginate = pagination ?? (!virtual && !onLoadMore);
-  const engineDefault = React.useMemo(
-    () => ({ ...(paginate ? {} : { pageSize: 0 }), ...defaultState }),
-    // Only the first render's defaults matter.
-    [], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  // Only the first render's defaults matter.
+  const [engineDefault] = React.useState(() => ({ ...(paginate ? {} : { pageSize: 0 }), ...defaultState }));
   const table = useDataTableEngine<TRow>({
     columns,
     data,
