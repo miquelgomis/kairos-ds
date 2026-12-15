@@ -252,8 +252,10 @@ export function DateRangePicker({
           {...rest}
         >
           <DateField
-            id={`${uid}-start`}
+            // The Field's label targets the start date: clicking it focuses the first segment.
+            id={field.id ?? `${uid}-start`}
             aria-label={startLabel}
+            aria-invalid={field["aria-invalid"]}
             locale={ctx.locale}
             value={range?.from ?? null}
             onValueChange={(from) => setRange({ from: from ?? undefined, to: range?.to })}
@@ -268,7 +270,7 @@ export function DateRangePicker({
           <DateField
             id={`${uid}-end`}
             aria-label={endLabel}
-            aria-invalid={reversed || undefined}
+            aria-invalid={reversed || field["aria-invalid"] || undefined}
             locale={ctx.locale}
             value={range?.to ?? null}
             onValueChange={(to) => setRange({ from: range?.from, to: to ?? undefined })}

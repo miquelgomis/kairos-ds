@@ -231,6 +231,23 @@ describe("DateRangePicker", () => {
     expect(await axeViolations(baseElement)).toEqual([]);
   });
 
+  it("lets its Field label and error reach the dates", async () => {
+    const { container } = render(
+      <Field invalid>
+        <FieldLabel>Stay</FieldLabel>
+        <DateRangePicker />
+        <FieldError>Pick your dates.</FieldError>
+      </Field>,
+    );
+    const label = container.querySelector("label")!;
+    const target = document.getElementById(label.htmlFor);
+    expect(target).not.toBeNull();
+    expect(container.querySelector("[data-slot=date-range-picker]")!.contains(target)).toBe(true);
+    await waitFor(() => expect(screen.getByRole("group", { name: "Stay" })).toHaveAccessibleDescription("Pick your dates."));
+    for (const el of container.querySelectorAll("[data-slot=date-range-picker] [aria-invalid]")) expect(el).toHaveAttribute("aria-invalid", "true");
+    expect(container.querySelectorAll("[data-slot=date-range-picker] [aria-invalid=true]").length).toBeGreaterThan(0);
+  });
+
   it("types both ends", async () => {
     const onChange = vi.fn();
     render(
