@@ -60,7 +60,7 @@ export default function Home() {
 
       <main id="main">
         {/* ── 1 · What it is and how to get it ── */}
-        <section aria-labelledby="hero-title" className="mx-auto grid max-w-[84rem] gap-x-10 gap-y-12 px-5 pt-6 pb-20 sm:px-8 sm:pt-16 lg:grid-cols-12 lg:pt-20">
+        <section aria-labelledby="hero-title" className="mx-auto grid max-w-[84rem] grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-12 px-5 pt-6 pb-20 sm:px-8 sm:pt-16 lg:grid-cols-12 lg:pt-20">
           <div className="lg:col-span-7">
             <div className="k-wiggle mb-5 inline-block sm:mb-8" aria-hidden="true">
               <KMark animate className="size-14 sm:size-24" />
@@ -119,6 +119,15 @@ export default function Home() {
             <div className="mt-10">
               <Workbench />
             </div>
+            <p className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border pt-8 text-body text-pretty">
+              <span className="max-w-[60ch]">
+                Want whole products instead of panels? Four demos built the same way: a support agent, a back office, a shop
+                and a magazine.
+              </span>
+              <Link href="/demo" className="pressable inline-flex h-11 items-center rounded-full bg-foreground px-5 text-label text-background focus-ring">
+                Open the demos
+              </Link>
+            </p>
           </div>
         </section>
 
@@ -184,7 +193,7 @@ export default function Home() {
 
         {/* ── 5 · For agents ── */}
         <section id="agents" aria-labelledby="agents-title" className="mx-auto mt-28 max-w-[84rem] scroll-mt-6 px-5 sm:px-8">
-          <div className="grid gap-10 lg:grid-cols-12">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <SectionHead id="agents-title" shape="kits" title="Your coding agent reads the same docs you do.">
                 Every page has a plain-text twin, generated from the same component metadata, so Claude Code or Cursor
