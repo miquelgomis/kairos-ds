@@ -67,6 +67,8 @@ export function FileInput({
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const namesId = React.useId();
   const field = useFieldControl({ id, "aria-describedby": describedBy, "aria-invalid": invalid });
+  const isInvalid = (field["aria-invalid"] ?? invalid) === true || (field["aria-invalid"] ?? invalid) === "true";
+  const stateId = React.useId();
 
   const set = (next: File[]) => {
     if (valueProp === undefined) setInternal(next);
@@ -121,7 +123,7 @@ export function FileInput({
         "has-[[data-slot=file-input-button]:focus-visible]:border-ring",
         "data-[state=accept]:border-foreground data-[state=accept]:bg-foreground/[0.06]",
         "data-[state=partial]:border-warning data-[state=reject]:border-destructive data-[state=reject]:bg-destructive/6",
-        (field["aria-invalid"] ?? invalid) && "border-destructive",
+        isInvalid && "border-destructive",
         disabled && "pointer-events-none opacity-50",
         className,
       )}
@@ -158,9 +160,10 @@ export function FileInput({
         data-slot="file-input-button"
         id={field.id ?? id}
         disabled={disabled}
-        aria-describedby={[namesId, field["aria-describedby"] ?? describedBy].filter(Boolean).join(" ")}
-        aria-invalid={field["aria-invalid"] ?? invalid}
-        aria-required={required || undefined}
+        // A button supports neither aria-invalid nor aria-required: both states are spoken through
+        // the description, from the hidden line below, next to the field's error.
+        aria-describedby={[namesId, field["aria-describedby"] ?? describedBy, (isInvalid || required) && stateId].filter(Boolean).join(" ")}
+        data-invalid={isInvalid ? "" : undefined}
         onClick={() => inputRef.current?.click()}
         className={cn(
           "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-secondary px-3 text-label text-secondary-foreground shadow-xs pressable focus-ring",
@@ -182,6 +185,11 @@ export function FileInput({
           <span className="shrink-0 text-caption text-muted-foreground tabular-nums">{formatBytes(total, locale)}</span>
         )}
       </span>
+      {isInvalid || required ? (
+        <span id={stateId} hidden>
+          {[required && "Required.", isInvalid && "Invalid."].filter(Boolean).join(" ")}
+        </span>
+      ) : null}
       {files.length > 0 && !disabled && (
         <button
           type="button"

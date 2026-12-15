@@ -23,7 +23,7 @@ export default defineMeta({
     { name: "name", type: "string", description: "Native input name; dropped and pasted files are written into it so plain form posts carry them." },
     { name: "placeholder / buttonLabel", type: "string", description: "Texts." },
   ],
-  states: ["data-state=idle|accept|partial|reject|disabled", "data-empty"],
+  states: ["data-state=idle|accept|partial|reject|disabled", "data-empty", "data-invalid (button)"],
   tokens: ["input", "secondary", "raised", "muted-foreground", "warning", "destructive", "ring"],
   motion: ["hover", "press"],
   accessibility: {

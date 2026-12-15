@@ -138,7 +138,7 @@ export default defineMeta({
       }
     ],
     "notes": [
-      "The date fields carry aria-invalid and describe the error, which is also a role=alert line.",
+      "The dates button is described by the error (a role=alert line) and carries data-invalid; a button can't take aria-invalid.",
       "With no dates, the action opens the calendar instead of failing.",
       "Prices use Intl currency formatting from the locale."
     ]

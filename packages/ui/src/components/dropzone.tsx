@@ -322,6 +322,8 @@ export function Dropzone({
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const [rejections, setRejections] = React.useState<FileRejection[]>([]);
   const field = useFieldControl({ id, "aria-describedby": describedBy, "aria-invalid": invalid });
+  const isInvalid = (field["aria-invalid"] ?? invalid) === true || (field["aria-invalid"] ?? invalid) === "true";
+  const invalidId = React.useId();
   const fileRules = useStableRules({ accept, maxSize, minSize, maxFiles, count, multiple });
 
   const add = React.useCallback(
@@ -421,8 +423,10 @@ export function Dropzone({
         data-slot="dropzone-area"
         data-state={drop.state}
         disabled={disabled}
-        aria-describedby={field["aria-describedby"] ?? describedBy}
-        aria-invalid={field["aria-invalid"] ?? invalid}
+        // aria-invalid isn't supported on a button: the state is spoken through the description
+        // (a hidden "Invalid." plus the field's error) and styled from data-invalid.
+        aria-describedby={[field["aria-describedby"] ?? describedBy, isInvalid && invalidId].filter(Boolean).join(" ") || undefined}
+        data-invalid={isInvalid ? "" : undefined}
         id={field.id ?? id}
         onClick={() => inputRef.current?.click()}
         className={cn(
@@ -432,7 +436,7 @@ export function Dropzone({
           "data-[state=accept]:border-solid data-[state=accept]:border-foreground data-[state=accept]:bg-foreground/[0.06]",
           "data-[state=partial]:border-solid data-[state=partial]:border-warning data-[state=partial]:bg-foreground/[0.06]",
           "data-[state=reject]:border-solid data-[state=reject]:border-destructive data-[state=reject]:bg-destructive/6",
-          "aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
+          "data-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
         )}
       >
         {typeof children === "function" ? (
@@ -470,6 +474,7 @@ export function Dropzone({
           </>
         )}
       </button>
+      {isInvalid ? <span id={invalidId} hidden>Invalid.</span> : null}
       {showRejections && rejections.length > 0 && (
         <DropzoneRejections rejections={rejections} onDismiss={() => {
           setRejections([]);

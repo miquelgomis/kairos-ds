@@ -36,7 +36,7 @@ export default defineMeta({
     { name: "readOnly", type: "boolean", default: "false", description: "Display only." },
     { name: "showValue / count", type: "boolean / number", description: "Print \"4.5 (128)\"." },
     { name: "labels / showLabel", type: "string[] / boolean", description: "A word per whole value (\"Terrible\" … \"Excellent\"), read aloud and optionally printed." },
-    { name: "required", type: "boolean", description: "Sets aria-required; with an invalid Field the empty marks turn destructive." },
+    { name: "required", type: "boolean", description: "Adds \"Required.\" to the slider's description (a slider can't take aria-required); with an invalid Field the empty marks turn destructive." },
     { name: "emojis", type: "React.ReactNode[]", default: "😞 🙁 😐 🙂 😍 (or 🙁 😐 😍 with max 3)", description: "Emoji variant: the faces, lowest first; their count sets max. Default faces come with default labels (\"Very unhappy\" … \"Very happy\", or \"Not helpful\", \"Okay\", \"Very helpful\")." },
     { name: "icon", type: "React.ReactNode", description: "Your own glyph instead of the star, from any icon source." },
     { name: "getValueText", type: "(value, max) => string", description: "Spoken value." },

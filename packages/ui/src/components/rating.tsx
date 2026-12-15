@@ -173,6 +173,7 @@ export function Rating({
   const value = valueProp ?? internal;
   const hasValue = numeric ? value >= floor : value > 0;
   const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
+  const requiredId = React.useId();
   const [hover, setHover] = React.useState<number | null>(null);
   const shown = hover ?? value;
   const interactive = !readOnly && !disabled;
@@ -356,7 +357,6 @@ export function Rating({
           aria-valuenow={hasValue ? value : floor}
           aria-valuetext={label}
           aria-labelledby={labelId}
-          aria-required={required || undefined}
           data-slot="rating-control"
           data-state={hover !== null ? "previewing" : "idle"}
           onPointerLeave={() => setHover(null)}
@@ -367,6 +367,8 @@ export function Rating({
           )}
           {...props}
           {...field}
+          // A slider can't be aria-required: "Required." is part of its description instead.
+          aria-describedby={[field["aria-describedby"] ?? props["aria-describedby"], required && requiredId].filter(Boolean).join(" ") || undefined}
         >
           {marks}
         </div>
@@ -386,6 +388,7 @@ export function Rating({
           {shownWord ?? (interactive ? <span className="text-muted-foreground">{numeric ? "Pick a number" : isEmoji ? "Pick a face" : "Tap a star"}</span> : null)}
         </span>
       )}
+      {interactive && required ? <span id={requiredId} hidden>Required.</span> : null}
       {name && <input type="hidden" name={name} value={hasValue ? value : ""} />}
     </Root>
   );

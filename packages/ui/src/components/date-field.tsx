@@ -257,7 +257,6 @@ function SegmentedInput({
       role="group"
       aria-labelledby={labelId}
       aria-describedby={field["aria-describedby"]}
-      aria-invalid={isInvalid || undefined}
       aria-disabled={disabled || undefined}
       data-invalid={isInvalid ? "" : undefined}
       dir={ctx.dir}
@@ -308,6 +307,8 @@ function SegmentedInput({
               aria-valuemax={max}
               aria-valuenow={segments[type]}
               aria-valuetext={d.valueText}
+              // A group can't be invalid in ARIA; each segment can, so the state is read on whichever one has focus.
+              aria-invalid={isInvalid || undefined}
               aria-readonly={readOnly || undefined}
               aria-disabled={disabled || undefined}
               onKeyDown={(event) => onKey(event, type, index)}

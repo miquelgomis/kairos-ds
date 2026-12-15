@@ -531,6 +531,14 @@ describe("SegmentedControl", () => {
 });
 
 describe("Rating", () => {
+  it("says it is required in the slider's description", () => {
+    render(<Rating aria-label="Your rating" aria-describedby="hint" required />);
+    const slider = screen.getByRole("slider", { name: "Your rating" });
+    expect(slider).not.toHaveAttribute("aria-required");
+    expect(slider.getAttribute("aria-describedby")).toMatch(/^hint /);
+    expect(slider).toHaveAccessibleDescription("Required.");
+  });
+
   it("is a slider with half steps", async () => {
     const onChange = vi.fn();
     const { container } = render(<Rating aria-label="Rate this answer" step={0.5} defaultValue={3} onValueChange={onChange} />);
@@ -706,6 +714,12 @@ describe("LocaleProvider", () => {
 });
 
 describe("DateField and TimeField", () => {
+  it("marks each segment invalid, not the group", () => {
+    render(<DateField aria-label="Due" aria-invalid />);
+    expect(screen.getByRole("group", { name: "Due" })).not.toHaveAttribute("aria-invalid");
+    for (const segment of screen.getAllByRole("spinbutton")) expect(segment).toHaveAttribute("aria-invalid", "true");
+  });
+
   it.each([
     ["en-US", ["month", "day", "year"]],
     ["es-ES", ["día", "mes", "año"]],
