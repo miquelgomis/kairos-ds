@@ -656,7 +656,7 @@ export function defaultDataTableState<TRow>(columns: readonly DataTableColumn<TR
 
 /** The table engine. Pure state and derived rows; render them however you like. */
 export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>): DataTableInstance<TRow> {
-  const { columns, data, getSubRows, manual = false, onStateChange, onCellEdit } = options;
+  const { columns, data, getSubRows, manual = false, onStateChange, onCellEdit, getRowId: getRowIdOption, getRowLabel: getRowLabelOption } = options;
   const { locale: contextLocale, currency, timeZone } = useLocale(options.locale);
   const locale = contextLocale;
   // Dates and date-times are instants: print them in a zone the server and the hydrating render share.
@@ -704,8 +704,8 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
   const visibleColumns = React.useMemo(() => allColumns.filter((c) => c.visible), [allColumns]);
 
   const getRowId = React.useCallback(
-    (row: TRow, index: number, parentId?: string) => options.getRowId?.(row, index, parentId) ?? (parentId ? `${parentId}.${index}` : String(index)),
-    [options.getRowId],
+    (row: TRow, index: number, parentId?: string) => getRowIdOption?.(row, index, parentId) ?? (parentId ? `${parentId}.${index}` : String(index)),
+    [getRowIdOption],
   );
 
   const tree = React.useMemo(() => {
@@ -765,8 +765,8 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
 
   const primary = allColumns.find((c) => c.primary) ?? allColumns[0];
   const getRowLabel = React.useCallback(
-    (row: TRow) => options.getRowLabel?.(row) ?? (primary ? valueToText(primary.accessor?.(row)) : ""),
-    [options.getRowLabel, primary],
+    (row: TRow) => getRowLabelOption?.(row) ?? (primary ? valueToText(primary.accessor?.(row)) : ""),
+    [getRowLabelOption, primary],
   );
 
   /* ---- filtering ---- */

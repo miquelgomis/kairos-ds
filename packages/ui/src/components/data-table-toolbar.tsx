@@ -29,10 +29,15 @@ export function DataTableSearch({ label = "Search rows", placeholder = "Searchâ€
     setSyncedSearch(table.state.search);
     setValue(table.state.search);
   }
+  // The table instance is new on every render; the pause below restarts only when the text changes.
+  const latestTable = React.useRef(table);
+  React.useLayoutEffect(() => {
+    latestTable.current = table;
+  });
   // Filter after a short pause so typing stays fluid on large tables.
   React.useEffect(() => {
-    if (value === table.state.search) return;
-    const id = window.setTimeout(() => table.setSearch(value), 150);
+    if (value === latestTable.current.state.search) return;
+    const id = window.setTimeout(() => latestTable.current.setSearch(value), 150);
     return () => window.clearTimeout(id);
   }, [value]);
   return (
