@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -44,6 +44,14 @@ describe("data", () => {
       for (const name of c.exports!) expect(exportsIndex.entries[c.importPath ?? "@kairos-ds/ui"], `${c.slug}: ${name}`).toContain(name);
     }
     expect(findComponent(components, "toast")!.exports).toContain("toast");
+  });
+
+  it("copies files whose imports, static and dynamic, all go through the app's aliases", () => {
+    const dir = join(import.meta.dirname, "../../ui/dist/registry");
+    for (const name of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "index.json")) {
+      const item = JSON.parse(readFileSync(join(dir, name), "utf8")) as { files?: { content: string }[] };
+      for (const f of item.files ?? []) expect(f.content, name).not.toMatch(/(?:from |import\()"\.\.?\/|(?:from |import\()"[^"]*\.tsx?"/);
+    }
   });
 
   it("declares the registry dependencies the registry installs", () => {

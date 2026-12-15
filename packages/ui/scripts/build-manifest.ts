@@ -106,14 +106,16 @@ for (const meta of components) {
  * so the copied source compiles in an app: @/lib/utils, @/lib/kairos/<name>, @/components/ui/<name>.
  */
 export function toAppImports(source: string, from: "lib" | "components"): string {
+  // Static imports (from "…") and dynamic ones (import("…")) alike.
   const out = source
-    .replace(/from "\.\.\/lib\/cn\.ts"/g, 'from "@/lib/utils"')
-    .replace(/from "\.\/cn\.ts"/g, 'from "@/lib/utils"')
-    .replace(/from "\.\.\/lib\/([\w-]+)\.tsx?"/g, 'from "@/lib/kairos/$1"')
-    .replace(/from "\.\.\/components\/([\w-]+)\.tsx?"/g, 'from "@/components/ui/$1"')
+    .replace(/(from |import\()"\.\.\/lib\/cn\.ts"/g, '$1"@/lib/utils"')
+    .replace(/(from |import\()"\.\/cn\.ts"/g, '$1"@/lib/utils"')
+    .replace(/(from |import\()"\.\.\/lib\/([\w-]+)\.tsx?"/g, '$1"@/lib/kairos/$2"')
+    .replace(/(from |import\()"\.\.\/components\/([\w-]+)\.tsx?"/g, '$1"@/components/ui/$2"')
     // "./x" is a sibling: another lib file for lib/, another component for components/.
-    .replace(/from "\.\/([\w-]+)\.tsx?"/g, from === "lib" ? 'from "@/lib/kairos/$1"' : 'from "@/components/ui/$1"');
-  if (/from "\.\.?\//.test(out)) throw new Error(`relative import left after rewriting: ${/from "\.\.?\/[^"]*"/.exec(out)![0]}`);
+    .replace(/(from |import\()"\.\/([\w-]+)\.tsx?"/g, from === "lib" ? '$1"@/lib/kairos/$2"' : '$1"@/components/ui/$2"');
+  const left = /(?:from |import\()"\.\.?\/[^"]*"/.exec(out);
+  if (left) throw new Error(`relative import left after rewriting: ${left[0]}`);
   return out;
 }
 
