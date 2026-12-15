@@ -277,6 +277,8 @@ export function createHandler(options: ServerOptions) {
   const load = () => {
     data ??= loadManifest(options.cwd, options.manifest).then((d) => {
       options.log?.(`kairos mcp: ${d.manifest.components.length} components from ${d.source}`);
+      const stale = staleNote(d.manifest.version);
+      if (stale) options.log?.(`kairos mcp: ${stale}`);
       return d;
     });
     data.catch(() => (data = null)); // retry on the next call, e.g. after a network blip

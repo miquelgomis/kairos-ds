@@ -164,7 +164,8 @@ async function readManifest(cwd: string, source: string): Promise<LoadedManifest
   }
   if (!Array.isArray(manifest?.components)) throw new Error(`${source} is not a Kairos manifest.`);
   const exports = await loadExports(exportsSource);
-  return { manifest: withExports(manifest, exports ?? (await bundledExports())), source, exports };
+  const bundled = await bundledExports();
+  return { manifest: withExports(manifest, exports ?? bundled, bundled?.modules), source, exports };
 }
 
 async function bundledExports(): Promise<ExportsIndex | null> {
@@ -177,7 +178,7 @@ async function bundledExports(): Promise<ExportsIndex | null> {
  * (ToastTitle...). Derive the import line from the parts that the entry really exports, so
  * get_component never suggests a name validate_code rejects, whatever @kairos-ds/ui is installed.
  */
-export function withExports(manifest: Manifest, index: ExportsIndex | null): Manifest {
+export function withExports(manifest: Manifest, index: ExportsIndex | null, modules: ExportsIndex["modules"] = index?.modules): Manifest {
   if (!index || manifest.components.every((c) => c.exports)) return manifest;
   const types = new Set(index.types);
   return {
@@ -185,7 +186,12 @@ export function withExports(manifest: Manifest, index: ExportsIndex | null): Man
     components: manifest.components.map((c) => {
       if (c.exports) return c;
       const real = new Set(index.entries[entryOf(c)] ?? []);
-      return { ...c, exports: exportNames(c).filter((n) => real.has(n) || types.has(n)) };
+      // Candidates: the parts, what the component's module exports in this CLI's build (toast,
+      // buttonVariants are no parts) and the component's own name ("ModelSelector (trigger)" parts).
+      const own = c.name.replace(/[^A-Za-z0-9]+/g, "");
+      const candidates = [...new Set([...exportNames(c), ...(modules?.[`@kairos-ds/ui/${c.slug}`] ?? []), own])];
+      // Only what the installed version really exports.
+      return { ...c, exports: candidates.filter((n) => real.has(n) || types.has(n)) };
     }),
   };
 }

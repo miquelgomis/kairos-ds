@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { checkArgs, createHandler, serve, staleNote, tokenText, tools } from "../src/mcp.ts";
-import { componentMarkdown, entryPeers, findComponent, findLocalManifest, findProjectConfig, loadManifest, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
+import { componentMarkdown, entryPeers, withExports, findComponent, findLocalManifest, findProjectConfig, loadManifest, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
 import { jsxElements, validateCode } from "../src/validate.ts";
 
 const manifestPath = join(import.meta.dirname, "../../ui/dist/manifest.json");
@@ -120,7 +120,7 @@ describe("data", () => {
     await writeFile(join(dir, "exports.json"), JSON.stringify(exportsIndex));
     const loaded = await loadManifest(dir, join(dir, "manifest.json"));
     const toast = findComponent(loaded.manifest.components, "toast")!;
-    expect(toast.exports).toEqual(["Toaster"]);
+    expect(toast.exports).toEqual(["Toaster", "toast"]);
     const md = componentMarkdown(toast);
     expect(validateCode(/`(import [^`]*)`/.exec(md)![1]!, loaded.manifest.components, exportsIndex)).toEqual([]);
     expect(staleNote("0.4.2")).toContain("0.4.2");
@@ -207,6 +207,21 @@ describe("validate_code", () => {
     const f = validateCode('import { Button, KairosHeroCard } from "@kairos-ds/ui";', components, exportsIndex);
     expect(f.map((x) => x.rule)).toEqual(["unknown-export"]);
     expect(f[0]!.message).toContain("KairosHeroCard");
+  });
+
+  it("gives old manifests' components their real exports: own name, module exports, never an empty import", () => {
+    const strip = (slug: string) => {
+      const { exports: _e, ...c } = components.find((x) => x.slug === slug)!;
+      return c as typeof components[number];
+    };
+    // Parts named like "ModelSelector (trigger)" or "spotlight": no part is an export.
+    const tour = { ...strip("tour"), parts: [{ name: "spotlight", description: "" }] } as typeof components[number];
+    const old = withExports({ ...manifest, components: [tour, strip("toast"), strip("button")] }, exportsIndex);
+    const byslug = Object.fromEntries(old.components.map((c) => [c.slug, c.exports]));
+    expect(byslug.tour).toEqual(["Tour"]);
+    expect(byslug.toast).toEqual(expect.arrayContaining(["Toaster", "toast"]));
+    expect(byslug.button).toEqual(expect.arrayContaining(["Button", "buttonVariants"]));
+    for (const c of old.components) expect(c.exports!.length).toBeGreaterThan(0);
   });
 
   it("falls back to component names without exports.json", () => {
