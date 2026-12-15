@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { checkArgs, createHandler, serve, tokenText, tools } from "../src/mcp.ts";
-import { componentMarkdown, entryPeers, findComponent, findLocalManifest, findProjectConfig, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
+import { checkArgs, createHandler, serve, staleNote, tokenText, tools } from "../src/mcp.ts";
+import { componentMarkdown, entryPeers, findComponent, findLocalManifest, findProjectConfig, loadManifest, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
 import { jsxElements, validateCode } from "../src/validate.ts";
 
 const manifestPath = join(import.meta.dirname, "../../ui/dist/manifest.json");
@@ -92,6 +92,20 @@ describe("data", () => {
     const md = componentMarkdown(findComponent(components, "button")!, project);
     expect(md).toContain('from "~/components/ui/button"');
     expect(componentMarkdown(findComponent(components, "button")!)).not.toContain("~/components");
+  });
+
+  it("keeps import lines real with a manifest from before exports existed", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "kairos-old-"));
+    const old = { ...manifest, version: "0.4.2", components: manifest.components.map(({ exports: _e, ...c }) => c) };
+    await writeFile(join(dir, "manifest.json"), JSON.stringify(old));
+    await writeFile(join(dir, "exports.json"), JSON.stringify(exportsIndex));
+    const loaded = await loadManifest(dir, join(dir, "manifest.json"));
+    const toast = findComponent(loaded.manifest.components, "toast")!;
+    expect(toast.exports).toEqual(["Toaster"]);
+    const md = componentMarkdown(toast);
+    expect(validateCode(/`(import [^`]*)`/.exec(md)![1]!, loaded.manifest.components, exportsIndex)).toEqual([]);
+    expect(staleNote("0.4.2")).toContain("0.4.2");
+    expect(staleNote("99.0.0")).toBeNull();
   });
 
   it("checks tool arguments against the schema", () => {

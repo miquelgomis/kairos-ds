@@ -159,7 +159,31 @@ async function readManifest(cwd: string, source: string): Promise<LoadedManifest
     exportsSource = join(dirname(file), "exports.json");
   }
   if (!Array.isArray(manifest?.components)) throw new Error(`${source} is not a Kairos manifest.`);
-  return { manifest, source, exports: await loadExports(exportsSource) };
+  const exports = await loadExports(exportsSource);
+  return { manifest: withExports(manifest, exports ?? (await bundledExports())), source, exports };
+}
+
+async function bundledExports(): Promise<ExportsIndex | null> {
+  const file = bundledManifest();
+  return file ? loadExports(join(dirname(file), "exports.json")) : null;
+}
+
+/**
+ * Manifests before 0.4.3 have no `exports`, and their parts include names that are not exports
+ * (ToastTitle...). Derive the import line from the parts that the entry really exports, so
+ * get_component never suggests a name validate_code rejects, whatever @kairos-ds/ui is installed.
+ */
+export function withExports(manifest: Manifest, index: ExportsIndex | null): Manifest {
+  if (!index || manifest.components.every((c) => c.exports)) return manifest;
+  const types = new Set(index.types);
+  return {
+    ...manifest,
+    components: manifest.components.map((c) => {
+      if (c.exports) return c;
+      const real = new Set(index.entries[entryOf(c)] ?? []);
+      return { ...c, exports: exportNames(c).filter((n) => real.has(n) || types.has(n)) };
+    }),
+  };
 }
 
 async function loadExports(source: string): Promise<ExportsIndex | null> {

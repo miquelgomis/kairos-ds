@@ -88,7 +88,7 @@ export const tools: Tool[] = [
     run(args, { manifest, project }) {
       const name = str(args.name);
       const c = findComponent(manifest.components, name);
-      if (c) return componentMarkdown(c, project);
+      if (c) return [componentMarkdown(c, project), staleNote(manifest.version)].filter(Boolean).join("\n\n");
       const owners = componentsExporting(manifest.components, name);
       if (owners.length > 1) {
         throw new ToolError(`"${name}" is a part of several components: ${owners.map((o) => o.slug).join(", ")}. Ask for one of them.`);
@@ -125,6 +125,7 @@ export const tools: Tool[] = [
       }
       return [
         `Kairos ${manifest.version}: ${all.length} components. Pass a group for summaries.`,
+        ...(staleNote(manifest.version) ? ["", staleNote(manifest.version)!] : []),
         "",
         ...[...groups.entries()]
           .sort(([a], [b]) => a.localeCompare(b))
@@ -247,6 +248,20 @@ interface Request {
   id?: string | number | null;
   method: string;
   params?: Record<string, unknown>;
+}
+
+/** Compare dotted versions numerically: -1, 0 or 1. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split(/[.-]/).map((n) => Number.parseInt(n, 10) || 0);
+  const pb = b.split(/[.-]/).map((n) => Number.parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) < (pb[i] ?? 0) ? -1 : 1;
+  return 0;
+}
+
+/** A project pinned to an older @kairos-ds/ui is answered from its own manifest: say so. */
+export function staleNote(manifestVersion: string | undefined): string | null {
+  if (!manifestVersion || compareVersions(manifestVersion, version) >= 0) return null;
+  return `Note: these docs come from @kairos-ds/ui ${manifestVersion} (the manifest this project resolves to); this MCP is ${version}. They match that version; update with npm i @kairos-ds/ui@latest for the newer ones.`;
 }
 
 export interface ServerOptions {
