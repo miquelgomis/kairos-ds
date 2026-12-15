@@ -16,6 +16,7 @@ import {
   readPaths,
   type KairosConfig,
 } from "./project.ts";
+import { bundledManifest, type Manifest } from "./mcp-data.ts";
 import { removeStarterCss } from "./starter-css.ts";
 import { fetchRegistry, resolveItems, type RegistryFile, type RegistryIndex } from "./registry.ts";
 
@@ -220,7 +221,21 @@ export async function add(names: string[], options: Options): Promise<void> {
 
 export async function list(filters: string[], options: Options): Promise<void> {
   const config = await readConfig(options.cwd);
-  const index = await fetchRegistry<RegistryIndex>(options.registry ?? config?.registry ?? DEFAULT_REGISTRY, "index");
+  const registry = options.registry ?? config?.registry ?? DEFAULT_REGISTRY;
+  let index: RegistryIndex;
+  try {
+    index = await fetchRegistry<RegistryIndex>(registry, "index");
+  } catch (error) {
+    // Offline: the manifest bundled with this release still lists the components (add needs the registry).
+    const bundled = registry === DEFAULT_REGISTRY ? bundledManifest() : null;
+    if (!bundled) throw error;
+    const manifest = JSON.parse(await readFile(bundled, "utf8")) as Manifest;
+    options.log(`${error instanceof Error ? error.message : String(error)}\nListing the components bundled with this CLI (${manifest.version}) instead.\n`);
+    index = {
+      name: "kairos",
+      items: manifest.components.map((c) => ({ name: c.slug, type: "registry:ui", description: c.summary, meta: { kind: c.kind } })),
+    };
+  }
   const words = filters.map((f) => f.toLowerCase());
   const ui = index.items.filter(
     (i) => i.type === "registry:ui" && words.every((w) => i.name.includes(toItemName(w)) || (i.description ?? "").toLowerCase().includes(w)),

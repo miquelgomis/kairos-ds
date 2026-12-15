@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { add, closest, diff, init, lineDiff, list, rewriteImports, type Options } from "../src/commands.ts";
-import { aliasToDir, aliasesFromPaths, parseJsonc } from "../src/project.ts";
+import { aliasProblem, aliasToDir, aliasesFromPaths, parseJsonc } from "../src/project.ts";
+import { fetchRegistry } from "../src/registry.ts";
 import { removeStarterCss } from "../src/starter-css.ts";
 
 const registry = join(import.meta.dirname, "../../ui/dist/registry");
@@ -186,6 +187,33 @@ describe("init and add", () => {
     expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).aliases.utils).toBe("@/lib/utils");
     await writeFile(join(cwd, "package.json"), "{ nope");
     await expect(init(options)).rejects.toThrow("package.json is not valid JSON");
+  });
+
+  it("refuses aliases that would write broken imports, and recreates the config on --overwrite", async () => {
+    for (const bad of ["", "./src/components", "/abs", "@/components/ui/", "../../evil", "@/lib//utils", "@/x/../y"]) expect(aliasProblem(bad), bad).not.toBeNull();
+    for (const good of ["@/components/ui", "~/lib", "#/lib/utils", "@components"]) expect(aliasProblem(good), good).toBeNull();
+    const { cwd, options } = await project();
+    const config = { registry, css: "src/app/globals.css", aliases: { components: "@/components/ui/", lib: "", utils: "@/lib/utils" } };
+    await writeFile(join(cwd, "kairos.json"), JSON.stringify(config));
+    await expect(add(["button"], options)).rejects.toThrow(/"aliases.components" \("@\/components\/ui\/"\) ends with a slash.*"aliases.lib" \(""\) is empty/);
+    await writeFile(join(cwd, "kairos.json"), JSON.stringify({ ...config, aliases: { components: "@/components/ui", lib: "@/lib", utils: "@/lib/utils" }, extra: 1 }));
+    await expect(add(["button"], options)).rejects.toThrow('unknown key "extra"');
+    await writeFile(join(cwd, "kairos.json"), "null");
+    await expect(add(["button"], options)).rejects.toThrow("it must be an object");
+    await init({ ...options, overwrite: true });
+    expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).aliases.components).toBe("@/components/ui");
+  });
+
+  it("names the registry URL and a remedy when the network fails", async () => {
+    const real = globalThis.fetch;
+    globalThis.fetch = (() => Promise.reject(Object.assign(new TypeError("fetch failed"), { cause: new Error("getaddrinfo ENOTFOUND example.invalid") }))) as typeof fetch;
+    try {
+      await expect(fetchRegistry("https://example.invalid/r", "button")).rejects.toThrow(
+        /Could not reach the Kairos registry at https:\/\/example\.invalid\/r\/button\.json \(getaddrinfo ENOTFOUND example\.invalid\)\. Check the connection/,
+      );
+    } finally {
+      globalThis.fetch = real;
+    }
   });
 
   it("derives aliases from tsconfig paths", () => {

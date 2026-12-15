@@ -62,17 +62,36 @@ export async function readJsonFile<T>(path: string): Promise<T | null> {
 }
 
 /** kairos.json, checked: null when there is none, an error naming the field when it is malformed. */
+/** Why an alias can't be used in an import, or null. Aliases are import prefixes, not paths. */
+export function aliasProblem(alias: string): string | null {
+  if (!alias.trim()) return "is empty";
+  if (/\s/.test(alias)) return "contains spaces";
+  if (/^\.{1,2}(\/|$)|^\//.test(alias)) return "is a path; use the import alias from tsconfig paths";
+  if (alias.split("/").includes("..")) return 'contains ".."';
+  if (alias.endsWith("/")) return "ends with a slash";
+  if (alias.includes("//")) return "contains an empty segment";
+  return null;
+}
+
 export async function readConfig(cwd: string): Promise<KairosConfig | null> {
-  const config = await readJsonFile<Partial<KairosConfig>>(join(cwd, CONFIG_FILE));
-  if (config === null) return null;
+  const file = join(cwd, CONFIG_FILE);
+  if (!existsSync(file)) return null;
+  const config = await readJsonFile<Partial<KairosConfig>>(file);
   const problems: string[] = [];
-  if (typeof config !== "object" || Array.isArray(config)) problems.push("it must be an object");
+  if (typeof config !== "object" || config === null || Array.isArray(config)) problems.push("it must be an object");
   else {
     if (typeof config.registry !== "string") problems.push('"registry" must be a URL or a directory');
     if (typeof config.css !== "string") problems.push('"css" must be the path to your global CSS');
+    else if (!config.css.trim() || config.css.split(/[\\/]/).includes("..")) problems.push('"css" must be a path inside the project, such as "src/app/globals.css"');
+    if (typeof config.registry === "string" && !config.registry.trim()) problems.push('"registry" must not be empty');
     for (const key of ["components", "lib", "utils"] as const) {
-      if (typeof config.aliases?.[key] !== "string") problems.push(`"aliases.${key}" must be an import alias such as "${DEFAULT_ALIASES[key]}"`);
+      const alias = config.aliases?.[key];
+      if (typeof alias !== "string") problems.push(`"aliases.${key}" must be an import alias such as "${DEFAULT_ALIASES[key]}"`);
+      else if (aliasProblem(alias)) problems.push(`"aliases.${key}" ("${alias}") ${aliasProblem(alias)}, e.g. "${DEFAULT_ALIASES[key]}"`);
     }
+    const known = new Set(["$schema", "registry", "css", "aliases"]);
+    for (const key of Object.keys(config)) if (!known.has(key)) problems.push(`unknown key "${key}"`);
+    for (const key of Object.keys(config.aliases ?? {})) if (!(key in DEFAULT_ALIASES)) problems.push(`unknown key "aliases.${key}"`);
   }
   if (problems.length) throw new Error(`${CONFIG_FILE} is not valid: ${problems.join("; ")}. Fix it, or recreate it with npx kairos-ds init --overwrite.`);
   return config as KairosConfig;

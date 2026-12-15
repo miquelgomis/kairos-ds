@@ -28,7 +28,15 @@ export interface RegistryIndex {
 export async function fetchRegistry<T>(registry: string, name: string): Promise<T> {
   if (/^https?:\/\//.test(registry)) {
     const url = `${registry.replace(/\/$/, "")}/${name}.json`;
-    const res = await fetch(url);
+    let res: Response;
+    try {
+      res = await fetch(url);
+    } catch (error) {
+      const reason = error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : String(error);
+      throw new Error(
+        `Could not reach the Kairos registry at ${url} (${reason}). Check the connection and the "registry" URL in kairos.json, or point it at a local copy of the registry.`,
+      );
+    }
     if (!res.ok) throw new Error(res.status === 404 ? `"${name}" is not in the registry (${url}).` : `Could not fetch ${url}: HTTP ${res.status}`);
     return (await res.json()) as T;
   }
