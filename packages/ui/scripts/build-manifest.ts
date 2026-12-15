@@ -7,6 +7,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ComponentMeta } from "../src/lib/meta.ts";
+import { importSpecifiers } from "./import-specifiers.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const componentsDir = join(root, "src/components");
@@ -70,8 +71,7 @@ const IGNORED_PACKAGES = new Set(["react", "react-dom"]);
 function detectImports(source: string, from: "lib" | "components") {
   const registry = new Set<string>();
   const npm = new Set<string>();
-  for (const [, spec] of source.matchAll(/(?:from|import)\s*\(?\s*"([^"]+)"/g)) {
-    if (!spec) continue;
+  for (const spec of importSpecifiers(source)) {
     const lib = /^(?:\.\.\/lib|\.)\/([\w-]+)\.tsx?$/.exec(spec);
     const comp = /^(?:\.\.\/components|\.)\/([\w-]+)\.tsx?$/.exec(spec);
     if (from === "components" && spec.startsWith("../lib/") && lib?.[1]) {

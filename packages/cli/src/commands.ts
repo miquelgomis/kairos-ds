@@ -105,6 +105,8 @@ export async function init(options: Options): Promise<void> {
   log("then add components: npx kairos-ds add approval");
 }
 
+const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
+
 async function addItems(names: string[], options: Options, config: KairosConfig) {
   const { cwd, log } = options;
   const paths = await readPaths(cwd);
@@ -116,7 +118,11 @@ async function addItems(names: string[], options: Options, config: KairosConfig)
     return join(aliasToDir(cwd, config.aliases.lib, paths), (file.target ?? file.path).replace(/^lib\//, ""));
   };
   for (const item of items) {
-    for (const dep of item.dependencies ?? []) dependencies.add(dep);
+    for (const dep of item.dependencies ?? []) {
+      // A malformed name would make the whole install fail with a cryptic 404.
+      if (NPM_NAME.test(dep)) dependencies.add(dep);
+      else log(`! ${item.name}: skipped invalid dependency ${JSON.stringify(dep.slice(0, 40))}`);
+    }
     for (const file of item.files) {
       const path = target(file);
       const status = await write(path, rewriteImports(file.content, config.aliases), options);
