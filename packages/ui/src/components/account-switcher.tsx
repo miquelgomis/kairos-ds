@@ -146,7 +146,7 @@ export function AccountSwitcher({ accounts, value, onValueChange, onAddAccount, 
         ) : null}
         {onSignOutAll ? (
           <DropdownMenuItem onSelect={onSignOutAll}>
-            <LogOutIcon />
+            <LogOutIcon className="rtl:-scale-x-100" />
             {accounts.length > 1 ? l.signOutAll : l.signOut}
           </DropdownMenuItem>
         ) : null}

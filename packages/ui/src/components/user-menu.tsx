@@ -186,7 +186,7 @@ export function UserMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={onSignOut}>
-              <LogOutIcon />
+              <LogOutIcon className="rtl:-scale-x-100" />
               {l.signOut}
             </DropdownMenuItem>
           </>

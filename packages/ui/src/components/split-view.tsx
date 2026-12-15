@@ -118,7 +118,7 @@ export function SplitViewList({ asChild = false, className, ref, ...props }: Spl
       tabIndex={-1}
       className={cn(
         "flex min-h-0 min-w-0 flex-col overflow-y-auto outline-none",
-        breakpoint === "md" ? "md:border-r md:border-border" : "lg:border-r lg:border-border",
+        breakpoint === "md" ? "md:border-e md:border-border" : "lg:border-e lg:border-border",
         detailOpen && hiddenWhenNarrow[breakpoint],
         className,
       )}
@@ -156,14 +156,14 @@ export function SplitViewBack({ className, children = "Back", onClick, ...props 
         if (!event.defaultPrevented) setDetailOpen(false);
       }}
       className={cn(
-        "inline-flex h-8 w-fit items-center gap-1 rounded-full pr-3 pl-2 text-body-sm font-medium text-muted-foreground",
+        "inline-flex h-8 w-fit items-center gap-1 rounded-full pe-3 ps-2 text-body-sm font-medium text-muted-foreground",
         "pressable hover:bg-accent hover:text-foreground focus-ring",
         breakpoint === "md" ? "md:hidden" : "lg:hidden",
         className,
       )}
       {...props}
     >
-      <ChevronLeftIcon className="size-4" />
+      <ChevronLeftIcon className="size-4 rtl:-scale-x-100" />
       {children}
     </button>
   );

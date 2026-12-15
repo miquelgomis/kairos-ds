@@ -38,6 +38,8 @@ export const menuItem = [
   "relative flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-body-sm outline-none select-none",
   "transition-colors motion-hover",
   "data-highlighted:bg-accent data-highlighted:text-accent-foreground",
+  // forced colours flatten the accent fill to Canvas: use the system highlight instead
+  "forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:bg-[Highlight] forced-colors:data-highlighted:text-[HighlightText]",
   "data-disabled:pointer-events-none data-disabled:opacity-50",
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   "[&_[data-icon]]:pointer-events-none [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4",

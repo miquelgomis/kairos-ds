@@ -5,7 +5,7 @@ import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { formatCurrency } from "../lib/format.ts";
 import { CheckIcon, MinusIcon } from "../lib/icons.tsx";
-import { useLocale } from "./locale-provider.tsx";
+import { useLocale, useProvidedCurrency } from "./locale-provider.tsx";
 
 export type BillingPeriod = "monthly" | "yearly";
 
@@ -81,7 +81,7 @@ export interface PricingTableProps extends React.ComponentProps<"section"> {
   period?: BillingPeriod;
   defaultPeriod?: BillingPeriod;
   onPeriodChange?: (period: BillingPeriod) => void;
-  /** ISO 4217 code. Default "EUR". */
+  /** ISO 4217 code. Default: the nearest LocaleProvider's currency, else "EUR". */
   currency?: string;
   /** BCP 47 locale for number formatting. Defaults to the LocaleProvider's. */
   locale?: string;
@@ -95,7 +95,7 @@ export function PricingTable({
   period: periodProp,
   defaultPeriod = "monthly",
   onPeriodChange,
-  currency = "EUR",
+  currency: currencyProp,
   locale,
   contained = true,
   labels: labelsProp,
@@ -105,6 +105,8 @@ export function PricingTable({
 }: PricingTableProps) {
   const labels = React.useMemo(() => ({ ...defaultPricingTableLabels, ...labelsProp }), [labelsProp]);
   const { locale: contextLocale } = useLocale();
+  const providedCurrency = useProvidedCurrency();
+  const currency = currencyProp ?? providedCurrency ?? "EUR";
   const resolvedLocale = locale ?? contextLocale;
   const [uncontrolled, setUncontrolled] = React.useState<BillingPeriod>(defaultPeriod);
   const period = periodProp ?? uncontrolled;

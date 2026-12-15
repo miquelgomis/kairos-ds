@@ -211,7 +211,7 @@ export function ReviewInbox({
                 ) : (
                   <div>
                     <Button variant="secondary" size="sm" onClick={() => setOpenId(review.id)}>
-                      <ReplyIcon aria-hidden="true" />
+                      <ReplyIcon aria-hidden="true" className="rtl:-scale-x-100" />
                       {l.replyButton}
                     </Button>
                   </div>

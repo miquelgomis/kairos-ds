@@ -77,8 +77,10 @@ export const defaultInviteMembersLabels: InviteMembersLabels = {
   optional: "(optional)",
   notePlaceholder: "Joining us for the spring launch.",
   outside: (addresses, count, domains) => `${addresses} ${count === 1 ? "is" : "are"} outside ${domains}. Check before you send.`,
-  overSeats: (invites, seats, extra) => `${invites} invites, ${seats} seats left. Add seats or remove ${extra}.`,
-  seatsAfter: (left, seats) => `${left} of ${seats} seats left after this.`,
+  // The counts arrive formatted; Number() reads Latin digits, and anything else falls back to the plural.
+  overSeats: (invites, seats, extra) =>
+    `${invites} ${Number(invites) === 1 ? "invite" : "invites"}, ${seats} ${Number(seats) === 1 ? "seat" : "seats"} left. Add seats or remove ${extra}.`,
+  seatsAfter: (left, seats) => `${left} of ${seats} ${Number(seats) === 1 ? "seat" : "seats"} left after this.`,
   people: (n, count) => `${count} ${n === 1 ? "person" : "people"}`,
   send: "Send invite",
   sendMany: (count) => `Send ${count} invites`,

@@ -1345,8 +1345,9 @@ function surfaceAttributes(o: { id?: string; label?: string; labelledBy?: string
 }
 
 /**
- * Creates a Kairos-configured Tiptap editor: SSR-safe (nothing Tiptap runs on
- * the server, so it prerenders without Suspense), controlled or uncontrolled,
+ * Creates a Kairos-configured Tiptap editor: safe to prerender (nothing Tiptap
+ * runs on the server, so no Suspense is needed), but the document itself is
+ * client-only: the server sends the frame, not the content. Controlled or uncontrolled,
  * in HTML, JSON or Markdown. Returns null until the editor exists on the
  * client, after mount.
  */

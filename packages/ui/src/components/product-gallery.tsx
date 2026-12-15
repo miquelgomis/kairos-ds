@@ -290,7 +290,7 @@ export function ProductGalleryMain({ className, ...props }: React.ComponentProps
         <>
           <GalleryArrow direction="prev" label={labels.previous} disabled={index === 0} onClick={() => select(index - 1)} />
           <GalleryArrow direction="next" label={labels.next} disabled={index === count - 1} onClick={() => select(index + 1)} />
-          <ProductGalleryCounter className="absolute bottom-3 left-3" />
+          <ProductGalleryCounter className="absolute bottom-3 start-3" />
         </>
       ) : null}
     </div>
@@ -309,11 +309,11 @@ function GalleryArrow({ direction, label, ...props }: React.ComponentProps<"butt
         "hover:bg-raised disabled:pointer-events-none disabled:opacity-0",
         "transition-opacity motion-hover [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/main:opacity-100",
         "max-sm:hidden",
-        direction === "prev" ? "left-3" : "right-3",
+        direction === "prev" ? "start-3" : "end-3",
       )}
       {...props}
     >
-      {direction === "prev" ? <ChevronLeftIcon className="size-4" /> : <ChevronRightIcon className="size-4" />}
+      {direction === "prev" ? <ChevronLeftIcon className="size-4 rtl:-scale-x-100" /> : <ChevronRightIcon className="size-4 rtl:-scale-x-100" />}
     </button>
   );
 }

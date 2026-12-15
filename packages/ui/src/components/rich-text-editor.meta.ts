@@ -235,7 +235,7 @@ export default defineMeta({
     notes: [
       "The surface is a labelled textbox; pass `label` or aria-label, or put it in a Field: it takes the Field's id, label, description, error and invalid state.",
       "Before the editor exists (the server HTML) a stand-in carries the same id, name, description and invalid state, so every idref resolves before hydration.",
-      "SSR-safe: the editor is created after mount and no Tiptap code runs on the server, so Next.js prerenders it without a Suspense boundary; the server renders an empty frame of the same size.",
+      "Prerenders without a Suspense boundary: the editor is created after mount and no Tiptap code runs on the server. The content is client-only: the server renders the toolbar and an empty frame, and the document appears on hydration. Where the text must exist without JavaScript (SEO, a read-only view), render the stored HTML or Markdown yourself with Prose or Markdown.",
       "Images ask for alt text until it is written or the image is marked decorative.",
       "Embeds wait behind a consent placeholder and load sandboxed, privacy-enhanced iframes.",
     ],

@@ -263,6 +263,7 @@ export function TreeItem({
           "transition-colors motion-hover hover:bg-accent hover:text-accent-foreground",
           // the selected item: the pink selected fill
           "data-selected:bg-highlight data-selected:font-semibold data-selected:text-highlight-foreground",
+          "forced-colors:data-selected:forced-color-adjust-none forced-colors:data-selected:bg-[Highlight] forced-colors:data-selected:text-[HighlightText]",
           "data-disabled:pointer-events-none data-disabled:opacity-50",
           // icons from any source: svg, or an icon font / img wrapped in [data-icon]
           "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",

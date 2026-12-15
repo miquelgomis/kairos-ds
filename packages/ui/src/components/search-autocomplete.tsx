@@ -761,7 +761,7 @@ export function SearchAutocomplete({
                           <SearchIcon />
                         </span>
                         <span className="min-w-0 flex-1 truncate text-muted-foreground">{messages.seeAll(trimmed)}</span>
-                        <ArrowRightIcon aria-hidden className="text-muted-foreground" />
+                        <ArrowRightIcon aria-hidden className="text-muted-foreground rtl:-scale-x-100" />
                       </>,
                       { slot: "search-autocomplete-see-all" },
                     )}

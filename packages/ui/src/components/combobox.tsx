@@ -158,6 +158,18 @@ const itemBase = menuItem.replace(/data-disabled:\S+/g, "");
 
 const sizes = { sm: "min-h-8 text-body-sm", md: "min-h-9 text-body-sm", lg: "min-h-11 text-body" } as const;
 
+const tabbableSelector =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+
+/** Focuses the first tabbable element after `from` in document order (or `from` itself if none). */
+function focusAfter(from: HTMLElement) {
+  const all = Array.from(from.ownerDocument.querySelectorAll<HTMLElement>(tabbableSelector)).filter(
+    (el) => el.tabIndex >= 0 && !el.closest("[hidden], [inert], [data-radix-popper-content-wrapper]"),
+  );
+  const next = all.find((el) => from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !from.contains(el));
+  (next ?? from).focus();
+}
+
 /**
  * A searchable select. Single mode looks and behaves like Select with a
  * search field; multiple mode keeps the picks as removable chips.
@@ -219,6 +231,7 @@ export function Combobox(props: ComboboxProps) {
   const [search, setSearch] = React.useState("");
   const listId = React.useId();
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const tabTarget = React.useRef<"trigger" | "next" | null>(null);
 
   const byValue = new Map(options.map((o) => [o.value, o]));
   const selectedOptions = selected.map((v) => byValue.get(v)).filter((o): o is ComboboxOption => !!o);
@@ -257,6 +270,12 @@ export function Combobox(props: ComboboxProps) {
         data-placeholder={selectedOptions.length === 0 || undefined}
         disabled={disabled}
         onKeyDown={(event) => {
+          // Like Select and the APG combobox: the arrows open the list from the closed trigger.
+          if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+            event.preventDefault();
+            setOpen(true);
+            return;
+          }
           if (multiple && !open && event.key === "Backspace" && selectedOptions.length > 0) {
             event.preventDefault();
             remove(selectedOptions[selectedOptions.length - 1]!);
@@ -354,9 +373,25 @@ export function Combobox(props: ComboboxProps) {
         data-slot="combobox-content"
         aria-label={ariaLabel ?? placeholder}
         align="start"
+        onCloseAutoFocus={(event) => {
+          const target = tabTarget.current;
+          tabTarget.current = null;
+          if (target === "next" && triggerRef.current) {
+            event.preventDefault();
+            focusAfter(triggerRef.current);
+          }
+        }}
         className={cn("w-(--radix-popover-trigger-width) min-w-56 p-0", contentClassName)}
       >
-        <CommandPrimitive data-slot="combobox-command" label={searchPlaceholder} loop filter={filter} className="flex flex-col">
+        <CommandPrimitive
+          data-slot="combobox-command"
+          label={searchPlaceholder}
+          loop
+          filter={filter}
+          // Opens on the current value, so the highlighted option (cmdk's aria-selected) starts on it.
+          defaultValue={selected[0]}
+          className="flex flex-col"
+        >
           <div data-slot="combobox-search" className="flex items-center gap-2 border-b border-border px-3">
             <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             <CommandPrimitive.Input
@@ -366,6 +401,15 @@ export function Combobox(props: ComboboxProps) {
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
               onKeyDown={(event) => {
+                // Tab leaves the list instead of staying in it: close, then go on from the trigger.
+                if (event.key === "Tab") {
+                  event.preventDefault();
+                  const back = event.shiftKey;
+                  setOpen(false);
+                  // Radix sends focus back to the trigger on close; onCloseAutoFocus redirects it.
+                  tabTarget.current = back ? "trigger" : "next";
+                  return;
+                }
                 if (multiple && event.key === "Backspace" && search === "" && selectedOptions.length > 0) {
                   remove(selectedOptions[selectedOptions.length - 1]!);
                 }
@@ -406,6 +450,7 @@ export function Combobox(props: ComboboxProps) {
                         itemBase,
                         iconHost,
                         "pe-8 data-[state=checked]:font-semibold data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground",
+                        "forced-colors:data-[selected=true]:forced-color-adjust-none forced-colors:data-[selected=true]:bg-[Highlight] forced-colors:data-[selected=true]:text-[HighlightText]",
                         "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50",
                       )}
                     >

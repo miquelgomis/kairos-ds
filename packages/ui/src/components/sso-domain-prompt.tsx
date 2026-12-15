@@ -185,7 +185,7 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
       </Field>
       <Button type="submit" size="lg" pending={state === "detecting"} className="w-full">
         {state === "detecting" ? l.finding : l.continue}
-        {state !== "detecting" ? <ArrowRightIcon /> : null}
+        {state !== "detecting" ? <ArrowRightIcon className="rtl:-scale-x-100" /> : null}
       </Button>
       {back ? <div className="text-center text-body-sm">{back}</div> : null}
     </form>

@@ -91,7 +91,7 @@ export function SettingsNav({ groups, value, onValueChange, searchable, renderLi
             {group.items.map((item) => {
               const current = item.id === value;
               const classes = cn(
-                "group/settings-item flex min-h-10 w-full items-center gap-3 rounded-full px-3 text-left text-body-sm font-medium",
+                "group/settings-item flex min-h-10 w-full items-center gap-3 rounded-full px-3 text-start text-body-sm font-medium",
                 "transition-colors motion-hover focus-ring pressable",
                 "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0",
                 current ? "bg-highlight text-highlight-foreground" : "hover:bg-accent hover:text-accent-foreground",
@@ -102,7 +102,7 @@ export function SettingsNav({ groups, value, onValueChange, searchable, renderLi
                   {item.icon ? <span aria-hidden="true" className={cn("grid place-items-center", !current && "text-muted-foreground group-hover/settings-item:text-current")}>{item.icon}</span> : null}
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
                   {item.badge != null ? <span className="rounded-full bg-foreground/10 px-2 text-caption tabular-nums">{item.badge}</span> : null}
-                  <ChevronRightIcon aria-hidden="true" className="hidden size-4 text-muted-foreground in-data-[slot=settings-layout]:@max-3xl/settings:block" />
+                  <ChevronRightIcon aria-hidden="true" className="rtl:-scale-x-100 hidden size-4 text-muted-foreground in-data-[slot=settings-layout]:@max-3xl/settings:block" />
                 </>
               );
               const common = {
@@ -177,7 +177,7 @@ export function SettingsLayout({ nav, title, showContent = false, onBack, backLa
         <div data-slot="settings-layout-content" className={cn("grid min-w-0 content-start gap-10", !showContent && "@max-3xl/settings:hidden")}>
           {onBack ? (
             <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ms-2 justify-self-start @3xl/settings:hidden">
-              <ChevronLeftIcon />
+              <ChevronLeftIcon className="rtl:-scale-x-100" />
               {backLabel}
             </Button>
           ) : null}
