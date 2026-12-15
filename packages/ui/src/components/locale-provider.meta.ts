@@ -11,7 +11,9 @@ export default defineMeta({
     "Around a region of the page that must follow another locale (a preview, an admin view of a customer)",
     "Overriding the week start or hour cycle when the user picked one in their settings",
   ],
-  avoid: ["Translating UI strings: it only drives Intl formatting; use your i18n library for copy"],
+  avoid: [
+    "Translating UI strings: it only drives Intl formatting (numbers, dates, relative times). Components with built-in words take a labels prop instead: a partial object merged over the English defaults, with functions for plurals and interpolation. Fill it from your i18n library.",
+  ],
   parts: [{ name: "LocaleProvider", slot: "locale-provider", description: "Context only: renders its children and no element of its own. Set lang and dir on your own wrapper." }],
   variants: [],
   props: [

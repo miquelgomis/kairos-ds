@@ -198,13 +198,13 @@ export function maskPhone(phone: string): string {
   return code ? `+${code} ••• ••• ${tail}` : `••• ••• ${tail}`;
 }
 
-/** The country of an E.164 number, in English, when its calling code tells it. */
-export function phoneCountry(phone: string): string | undefined {
+/** The country of an E.164 number, in the given locale (English by default), when its calling code tells it. */
+export function phoneCountry(phone: string, locale = "en"): string | undefined {
   const { code } = splitCallingCode(phone);
   const region = code ? callingCodes[code] : undefined;
   if (!region) return undefined;
   try {
-    return new Intl.DisplayNames(["en"], { type: "region" }).of(region);
+    return new Intl.DisplayNames([locale], { type: "region" }).of(region);
   } catch {
     return region;
   }
