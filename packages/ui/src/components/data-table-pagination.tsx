@@ -137,7 +137,7 @@ export function DataTablePagination({
             >
               {pageSizeOptions.map((o) => (
                 <option key={o} value={o}>
-                  {o}
+                  {n(o)}
                 </option>
               ))}
             </select>

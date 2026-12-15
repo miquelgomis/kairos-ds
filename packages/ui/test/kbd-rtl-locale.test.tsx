@@ -69,3 +69,17 @@ describe("forced colours", () => {
     expect(menuItem).toContain("forced-colors:data-highlighted:bg-[Highlight]");
   });
 });
+
+describe("DataTablePagination", () => {
+  it("marks the end buttons aria-disabled (focusable, so pressing Next onto the last page keeps focus) and localises the sizes", async () => {
+    const { DataTablePagination, LocaleProvider } = await import("../src/index.ts");
+    render(
+      <LocaleProvider locale="ar-EG">
+        <DataTablePagination pageIndex={0} pageSize={10} rowCount={20} pageSizeOptions={[10, 20]} onPageChange={() => {}} />
+      </LocaleProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Previous page" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Next page" })).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByRole("option", { name: "١٠" })).toBeInTheDocument();
+  });
+});
