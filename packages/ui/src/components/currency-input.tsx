@@ -263,8 +263,8 @@ export function CurrencyInput({
       {affix.position === "suffix" && !currencies && <InputGroupAddon align="inline-end">{symbol}</InputGroupAddon>}
       {name && (
         <>
-          <input type="hidden" name={name} value={value ?? ""} />
-          <input type="hidden" name={`${name}.currency`} value={currency} />
+          <input type="hidden" name={name} value={value ?? ""} disabled={disabled} />
+          <input type="hidden" name={`${name}.currency`} value={currency} disabled={disabled} />
         </>
       )}
     </InputGroup>

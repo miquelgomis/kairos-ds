@@ -267,6 +267,8 @@ export interface CsvImportProps extends Omit<React.ComponentProps<"section">, "t
   noun?: readonly [string, string];
   /** Largest file accepted, in bytes. Default 10 MB. */
   maxSize?: number;
+  /** Most data rows read; the rest of the file is left out and the person is told. Default 50,000. */
+  maxRows?: number;
   /** File name of the template download. Default "template.csv". Pass null to hide the link. */
   templateFilename?: string | null;
   /** File name of the problems download. Default "rows-with-problems.csv". */
@@ -293,6 +295,8 @@ export interface CsvImportLabels extends CsvImportValidationLabels {
   stepsLabel: string;
   noRows: (fileName: string) => string;
   noRowsAnnouncement: string;
+  /** Shown when the file had more rows than maxRows. */
+  truncated: (rows: string) => string;
   unreadable: (fileName: string) => string;
   /** `rows` is the count ("128 rows"). */
   readAnnouncement: (rows: string, matched: number, total: number) => string;
@@ -367,6 +371,7 @@ export const defaultCsvImportLabels: CsvImportLabels = {
   stepsLabel: "Import steps",
   noRows: (fileName) => `${fileName} has no rows under a header row. Check that the first line names the columns.`,
   noRowsAnnouncement: "The file has no rows.",
+  truncated: (rows) => `Only the first ${rows} were read. Split the file to import the rest.`,
   unreadable: (fileName) => `${fileName} could not be read. Save it as CSV (UTF-8) and try again.`,
   readAnnouncement: (rows, matched, total) => `${rows} read. ${matched} of ${total} columns matched.`,
   cancelledAnnouncement: "Import cancelled.",
@@ -443,6 +448,7 @@ export function CsvImport({
   title: titleProp,
   noun: nounProp,
   maxSize = 10_000_000,
+  maxRows = 50_000,
   templateFilename = "template.csv",
   errorsFilename = "rows-with-problems.csv",
   defaultCsv,
@@ -459,7 +465,7 @@ export function CsvImport({
   const noun = nounProp ?? t.noun;
   const id = React.useId();
   const [file, setFile] = React.useState<{ name: string; parsed: CsvParseResult } | null>(() =>
-    defaultCsv ? { name: defaultFileName, parsed: parseCsv(defaultCsv) } : null,
+    defaultCsv ? { name: defaultFileName, parsed: parseCsv(defaultCsv, { maxRows }) } : null,
   );
   const [mapping, setMapping] = React.useState<CsvImportMapping>(() => (file ? autoMapColumns(file.parsed.headers, fields) : {}));
   const [autoMapped, setAutoMapped] = React.useState<CsvImportMapping>(mapping);
@@ -490,7 +496,7 @@ export function CsvImport({
   const missingRequired = fields.filter((f) => f.required && !mapping[f.id]);
 
   const readText = (name: string, text: string) => {
-    const parsed = parseCsv(text);
+    const parsed = parseCsv(text, { maxRows });
     if (parsed.headers.length === 0 || parsed.records.length === 0) {
       setFileError(t.noRows(name));
       announce(t.noRowsAnnouncement, "assertive");
@@ -504,7 +510,11 @@ export function CsvImport({
     setFileError(null);
     setFilter("all");
     const matched = Object.values(auto).filter(Boolean).length;
-    announce(t.readAnnouncement(count(parsed.records.length), matched, fields.length));
+    announce(
+      [t.readAnnouncement(count(parsed.records.length), matched, fields.length), parsed.truncated ? t.truncated(count(parsed.records.length)) : ""]
+        .filter(Boolean)
+        .join(" "),
+    );
     setStep("map");
   };
 
@@ -722,6 +732,12 @@ export function CsvImport({
               <span className="truncate font-mono">{file.name}</span>
               <span className="shrink-0">· {count(records.length)}</span>
             </p>,
+          )}
+          {file.parsed.truncated && (
+            <p data-slot="csv-import-truncated" className="flex items-start gap-2 text-body-sm text-muted-foreground">
+              <OctagonAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {t.truncated(count(records.length))}
+            </p>
           )}
           <ul className="grid divide-y divide-border rounded-xl border border-border">
             {fields.map((f) => {

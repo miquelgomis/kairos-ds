@@ -14,6 +14,19 @@ export interface FormProps extends Omit<React.ComponentProps<"form">, "onSubmit"
   onSubmit?: (event: React.FormEvent<HTMLFormElement>) => unknown;
   /** Turn off the focus-first-error behaviour. */
   focusFirstInvalid?: boolean;
+  /**
+   * Default true: the browser's own validation is off, so `required` or
+   * `type="email"` alone stop nothing. Validate in onSubmit (or your schema),
+   * or pass noValidate={false} for the browser's bubbles.
+   */
+  noValidate?: boolean;
+  /**
+   * When onSubmit's promise rejects (a failed request). The form still leaves
+   * the pending state and moves focus to the first invalid field. Default:
+   * reportError, so the failure stays visible in the console without an
+   * unhandled rejection.
+   */
+  onSubmitError?: (error: unknown) => void;
   /** Strings, for translation (uses `needAttention`). Defaults in defaultFormLabels. */
   labels?: Partial<FormLabels>;
 }
@@ -30,14 +43,51 @@ export const defaultFormLabels: FormLabels = {
   problems: (count) => `${count} ${count === 1 ? "problem" : "problems"} to fix`,
 };
 
+const defaultSubmitError = (error: unknown) => {
+  if (typeof reportError === "function") reportError(error);
+  else console.error(error);
+};
+
 /**
  * A native form with Kairos's validation behaviour, and nothing else:
  * no state, no schema, no library. Pair it with Field (which wires
  * aria-invalid and the error text) and any validation you like.
+ *
+ * While an async onSubmit or a function `action` (a server action) runs,
+ * the form is busy (data-state="submitting", aria-busy) and ignores further
+ * submits: a second click or Enter does not send it twice.
  */
-export function Form({ className, onSubmit, focusFirstInvalid = true, noValidate = true, labels, ...props }: FormProps) {
+export function Form({
+  className,
+  onSubmit,
+  action,
+  focusFirstInvalid = true,
+  noValidate = true,
+  onSubmitError = defaultSubmitError,
+  labels,
+  ...props
+}: FormProps) {
   const needAttention = labels?.needAttention ?? defaultFormLabels.needAttention;
-  const [pending, setPending] = React.useState(false);
+  const [submitting, setSubmitting] = React.useState(false);
+  // An action runs inside a transition, where plain state would only show after it: optimistic state shows at once.
+  const [acting, setActing] = React.useOptimistic(false);
+  const busy = React.useRef(false);
+  const pending = submitting || acting;
+  const wrappedAction = React.useMemo(
+    () =>
+      typeof action === "function"
+        ? async (data: FormData) => {
+            busy.current = true;
+            setActing(true);
+            try {
+              await action(data);
+            } finally {
+              busy.current = false;
+            }
+          }
+        : action,
+    [action, setActing],
+  );
   return (
     <form
       data-slot="form"
@@ -45,16 +95,26 @@ export function Form({ className, onSubmit, focusFirstInvalid = true, noValidate
       noValidate={noValidate}
       aria-busy={pending || undefined}
       className={cn("grid gap-5", className)}
+      action={wrappedAction}
       onSubmit={async (event) => {
         const form = event.currentTarget;
+        // Already sending: drop this submit (and the action it would start).
+        if (busy.current) {
+          event.preventDefault();
+          return;
+        }
         if (!onSubmit) return;
         const result = onSubmit(event);
         if (result instanceof Promise) {
-          setPending(true);
+          busy.current = true;
+          setSubmitting(true);
           try {
             await result;
+          } catch (error) {
+            onSubmitError(error);
           } finally {
-            setPending(false);
+            busy.current = false;
+            setSubmitting(false);
           }
         }
         if (!focusFirstInvalid) return;

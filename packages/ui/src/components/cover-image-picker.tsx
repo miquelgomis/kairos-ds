@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAccept, RASTER_IMAGE_TYPES } from "../lib/files.ts";
 import * as React from "react";
 import { Crosshair, ImagePlus, Images, Replace, Trash2 } from "lucide-react";
 import { announce } from "../lib/announce.ts";
@@ -158,7 +159,7 @@ export function CoverImagePicker({
   const [dragOver, setDragOver] = React.useState(false);
 
   const take = async (file: File | undefined) => {
-    if (!file || !file.type.startsWith("image/")) {
+    if (!file || matchesAccept(file, RASTER_IMAGE_TYPES) !== true) {
       if (file) setError(t.notImage);
       return;
     }
@@ -212,7 +213,7 @@ export function CoverImagePicker({
     <input
       ref={inputRef}
       type="file"
-      accept="image/*"
+      accept={RASTER_IMAGE_TYPES}
       hidden
       tabIndex={-1}
       aria-hidden="true"

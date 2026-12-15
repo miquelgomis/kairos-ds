@@ -296,7 +296,7 @@ export function TagInput({
         {...props}
         {...field}
       />
-      {name && tags.map((tag, i) => <input key={i} type="hidden" name={name} value={tag} />)}
+      {name && tags.map((tag, i) => <input key={i} type="hidden" name={name} value={tag} disabled={disabled} />)}
     </div>
   );
 }

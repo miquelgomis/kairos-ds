@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_IMAGE_MAX_SIZE, RASTER_IMAGE_TYPES } from "../lib/files.ts";
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
@@ -96,7 +97,12 @@ export interface AvatarUploadProps extends Omit<React.ComponentProps<"div">, "on
   outputSize?: number;
   /** Output MIME type. Default "image/png"; "image/webp" or "image/jpeg" are smaller. */
   outputType?: string;
+  /**
+   * Default: raster images (PNG, JPEG, WebP, GIF, AVIF). SVG is opt-in: it can
+   * carry script. The check helps the person choosing; check again on the server.
+   */
   accept?: string;
+  /** In bytes. Default 20 MB. */
   maxSize?: number;
   onFilesRejected?: (rejections: FileRejection[]) => void;
   /** Accessible name of the picture. Default "Profile picture". */
@@ -121,8 +127,8 @@ export function AvatarUpload({
   size = 72,
   outputSize = 512,
   outputType = "image/png",
-  accept = "image/png,image/jpeg,image/webp,image/gif,image/avif",
-  maxSize,
+  accept = RASTER_IMAGE_TYPES,
+  maxSize = DEFAULT_IMAGE_MAX_SIZE,
   onFilesRejected,
   label: labelProp,
   disabled = false,

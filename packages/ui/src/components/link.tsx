@@ -1,4 +1,5 @@
 import * as React from "react";
+import { isExternalUrl } from "../lib/url.ts";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
@@ -29,7 +30,7 @@ export const linkVariants = cva(
   },
 );
 
-const isAbsolute = (href: unknown) => typeof href === "string" && /^(https?:)?\/\//.test(href);
+const isAbsolute = (href: unknown) => typeof href === "string" && isExternalUrl(href);
 
 export interface LinkProps extends React.ComponentProps<"a">, VariantProps<typeof linkVariants> {
   /**
@@ -64,7 +65,8 @@ export function Link({ variant, underline, external, showExternalIcon = true, as
     "data-external": isExternal || undefined,
     href,
     target: target ?? (isExternal ? "_blank" : undefined),
-    rel: rel ?? (isExternal ? "noopener noreferrer" : undefined),
+    // Any new tab gets noopener, internal ones too; an explicit rel wins.
+    rel: rel ?? (isExternal || target === "_blank" ? "noopener noreferrer" : undefined),
     className: cn(linkVariants({ variant, underline: underline ?? (variant === "standalone" ? "hover" : undefined) }), className),
     ...props,
   };

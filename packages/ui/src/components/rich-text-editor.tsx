@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAccept, RASTER_IMAGE_TYPES } from "../lib/files.ts";
 import * as React from "react";
 import {
   Editor,
@@ -44,6 +45,7 @@ import {
   Underline,
   Undo2,
 } from "lucide-react";
+import { sanitizeUrl } from "../lib/url.ts";
 import { cn } from "../lib/cn.ts";
 import { EditorContext, formatShortcut, useEditorFromContext, useEditorSelector as useEditorSelectorBase } from "../lib/editor-context.ts";
 import { proseVariants } from "./prose.tsx";
@@ -651,14 +653,8 @@ const escapeHtml = (s: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-/** Allows http(s), mailto, tel, relative and fragment URLs; refuses javascript: and friends. */
-export function sanitizeUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const value = url.trim();
-  if (/^(https?:|mailto:|tel:)/i.test(value)) return value;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return null;
-  return value;
-}
+/** Allows http(s), mailto, tel, relative and fragment URLs; refuses javascript: and friends (lib/url). */
+export { sanitizeUrl };
 
 function inlineMarkdownToHtml(text: string): string {
   const slots: string[] = [];
@@ -1576,7 +1572,7 @@ export function EditorRoot({
         <input
           ref={fileRef}
           type="file"
-          accept="image/*"
+          accept={RASTER_IMAGE_TYPES}
           hidden
           tabIndex={-1}
           aria-hidden="true"
@@ -1584,7 +1580,7 @@ export function EditorRoot({
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
-            if (file && editor)
+            if (file && editor && matchesAccept(file, RASTER_IMAGE_TYPES) === true)
               editor
                 .chain()
                 .focus()

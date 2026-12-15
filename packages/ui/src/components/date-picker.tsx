@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
-import { formatDate, formatRelativeTime, type HourCycle } from "../lib/format.ts";
+import { formatDate, formatRelativeTime, hiddenDateValue, type HourCycle } from "../lib/format.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
 import { Calendar } from "./calendar.tsx";
 import { DateField } from "./date-field.tsx";
@@ -182,7 +182,10 @@ export interface DatePickerProps extends Omit<React.ComponentProps<"div">, "defa
   /** "minute" adds a time to the typed field. */
   granularity?: "day" | "minute";
   hourCycle?: HourCycle;
-  /** Hidden input with the ISO date, for native forms. */
+  /**
+   * Hidden input for native forms: the local calendar date "2026-12-15" at day
+   * granularity, the ISO instant (UTC) at minute granularity. Not sent when disabled.
+   */
   name?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -294,7 +297,7 @@ export function DatePicker({
             {...(props as React.ComponentProps<"button">)}
           />
         </PopoverTrigger>
-        {name && <input type="hidden" name={name} value={date ? date.toISOString() : ""} />}
+        {name && <input type="hidden" name={name} value={hiddenDateValue(date, granularity)} disabled={disabled} />}
         {content}
       </Popover>
     );

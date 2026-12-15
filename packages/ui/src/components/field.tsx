@@ -18,6 +18,9 @@ interface FieldContextValue {
   generatedErrorId: string;
   invalid: boolean;
   register: (part: FieldPart, id: string | undefined) => void;
+  /** Id the control actually has (its own id prop wins over `id`); the label's htmlFor follows it. */
+  controlId: string;
+  registerControl: (id: string | undefined) => void;
 }
 
 type FieldPart = "label" | "description" | "error";
@@ -38,6 +41,14 @@ export function useFieldControl(props: {
   "aria-labelledby"?: string;
 }) {
   const field = React.useContext(FieldContext);
+  // A control with its own id tells the Field, so FieldLabel's htmlFor points at it.
+  const registerControl = field?.registerControl;
+  const ownId = props.id;
+  React.useLayoutEffect(() => {
+    if (!registerControl || !ownId) return;
+    registerControl(ownId);
+    return () => registerControl(undefined);
+  }, [registerControl, ownId]);
   if (!field) return {};
   const describedBy = [props["aria-describedby"], field.descriptionId, field.errorId]
     .filter(Boolean)
@@ -133,6 +144,7 @@ export function Field({ className, invalid = false, children, ...props }: FieldP
   const register = React.useCallback((part: FieldPart, value: string | undefined) => {
     setRegistered((prev) => (prev[part] === value ? prev : { ...prev, [part]: value }));
   }, []);
+  const [ownControlId, registerControl] = React.useState<string | undefined>(undefined);
   const scanned = mounted ? null : scanParts(children, invalid, generated, { ...noParts });
   const parts = scanned ?? registered;
   const value = React.useMemo(
@@ -146,8 +158,10 @@ export function Field({ className, invalid = false, children, ...props }: FieldP
       generatedErrorId: generated.error!,
       invalid,
       register,
+      controlId: ownControlId ?? `${id}-control`,
+      registerControl,
     }),
-    [id, parts.label, parts.description, parts.error, generated, invalid, register],
+    [id, parts.label, parts.description, parts.error, generated, invalid, register, ownControlId],
   );
   return (
     <FieldContext value={value}>
@@ -192,7 +206,7 @@ export function FieldLabel({ htmlFor, id: idProp, ...props }: React.ComponentPro
   const field = React.useContext(FieldContext);
   const id = idProp ?? field?.generatedLabelId;
   useRegister(field, "label", id);
-  return <Label data-slot="field-label" id={id} htmlFor={htmlFor ?? field?.id} {...props} />;
+  return <Label data-slot="field-label" id={id} htmlFor={htmlFor ?? field?.controlId} {...props} />;
 }
 
 function useRegister(field: FieldContextValue | null, part: FieldPart, id: string | undefined) {

@@ -198,8 +198,9 @@ export function parseCsv(input: string, options: CsvParseOptions = {}): CsvParse
           message: `Row ${index + 1} has ${r.length} ${r.length === 1 ? "field" : "fields"}; the header has ${headers.length}.`,
         });
       }
+      // Defined, not assigned: a column named "__proto__" keeps its values.
       const record: Record<string, string> = {};
-      headers.forEach((h, c) => (record[h] = r[c] ?? ""));
+      headers.forEach((h, c) => Object.defineProperty(record, h, { value: r[c] ?? "", enumerable: true, writable: true, configurable: true }));
       records.push(record);
     });
   }
@@ -211,12 +212,22 @@ export interface CsvStringifyOptions {
   /** Default "\r\n" (RFC 4180). */
   newline?: string;
   /**
-   * Prefix cells that start with = + - @ (and tab / CR) with an apostrophe,
-   * so a spreadsheet does not run them as formulas. Default true.
+   * Prefix cells that start with = + - @ | (and tab / CR), also after leading
+   * spaces or no-break spaces, with an apostrophe, so a spreadsheet does not
+   * run them as formulas. Default true.
    */
   escapeFormulae?: boolean;
   /** Prepend a byte order mark so Excel reads UTF-8. Default false. */
   bom?: boolean;
+}
+
+/**
+ * Whether a spreadsheet could read the text as a formula: it starts with
+ * = + - @ | tab or CR, also after spaces or no-break spaces (several
+ * spreadsheets trim those before parsing).
+ */
+export function isFormulaLike(text: string): boolean {
+  return /^[\t\r]/.test(text) || /^[\s\u00a0\u2000-\u200b\u202f\u3000\ufeff]*[=+\-@|]/.test(text);
 }
 
 /** Write rows as CSV, quoting only where needed. */
@@ -224,7 +235,7 @@ export function toCsv(rows: readonly (readonly (string | number | boolean | null
   const { delimiter = ",", newline = "\r\n", escapeFormulae = true, bom = false } = options;
   const cell = (value: string | number | boolean | null | undefined) => {
     let text = value == null ? "" : String(value);
-    if (escapeFormulae && typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+    if (escapeFormulae && typeof value === "string" && isFormulaLike(text)) text = `'${text}`;
     const needsQuotes = text.includes(delimiter) || /["\r\n]/.test(text) || /^\s|\s$/.test(text);
     return needsQuotes ? `"${text.replace(/"/g, '""')}"` : text;
   };

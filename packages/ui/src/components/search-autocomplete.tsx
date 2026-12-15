@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeUrl } from "../lib/url.ts";
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { announce } from "../lib/announce.ts";
@@ -419,7 +420,11 @@ export function SearchAutocomplete({
         remember(trimmed);
         setDismissed(true);
         if (onSelect) onSelect(s);
-        else if (s.href) (onNavigate ?? ((href: string) => window.location.assign(href)))(s.href);
+        else if (s.href) {
+          // The default navigation never follows javascript: or data: URLs; onNavigate gets the href as given.
+          const safe = onNavigate ? s.href : sanitizeUrl(s.href);
+          if (safe) (onNavigate ?? ((href: string) => window.location.assign(href)))(safe);
+        }
         return;
       }
       case "recent":

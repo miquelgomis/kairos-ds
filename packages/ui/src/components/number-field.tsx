@@ -250,7 +250,7 @@ export function NumberField({
         {...field}
       />
       {stepper && stepButton(1)}
-      {name && <input type="hidden" name={name} value={value ?? ""} />}
+      {name && <input type="hidden" name={name} value={value ?? ""} disabled={disabled} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeUrl } from "../lib/url.ts";
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import {
@@ -72,7 +73,8 @@ export function StatusRegionSwitcher({
           onValueChange={(id) => {
             choose(id);
             const href = regions.find((r) => r.id === id)?.href;
-            if (href && typeof window !== "undefined") window.location.assign(href);
+            const target = sanitizeUrl(href);
+            if (target && typeof window !== "undefined") window.location.assign(target);
           }}
         >
           <SelectTrigger aria-label={label}>

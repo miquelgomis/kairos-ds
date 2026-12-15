@@ -110,7 +110,36 @@ export type EmbedResolver = (
   options: { signal: AbortSignal }
 ) => Promise<EmbedMetadata | null>;
 
+/** Origins (https://player.vimeo.com) the visitor chose to always load. Keyed by the frame's real origin, never a declared name. */
 const consented = new Set<string>();
+
+const noopSubscribe = () => () => {};
+const pageOrigin = () => window.location.origin;
+const noOrigin = () => null;
+
+/**
+ * The frame URL an oEmbed / Open Graph resolver may hand over: absolute
+ * https only. It runs with scripts and same-origin rights, so a frame on the
+ * page's own origin could reach into the page: refused too.
+ */
+function trustedEmbedUrl(url: string | undefined, origin: string | null): string | undefined {
+  if (!url || origin === null) return undefined;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" || parsed.origin === origin) return undefined;
+    return parsed.href;
+  } catch {
+    return undefined;
+  }
+}
+
+const originOf = (url: string | undefined) => {
+  try {
+    return url ? new URL(url).origin : "";
+  } catch {
+    return "";
+  }
+};
 
 export type EmbedMediaKind = "post" | "video";
 
@@ -195,14 +224,19 @@ export function EmbedBlock({
   const [draftError, setDraftError] = React.useState<string | null>(null);
   const [remember, setRemember] = React.useState(false);
   const parsed = url ? parseEmbedUrl(url) : null;
-  const embedUrl = parsed?.embedUrl ?? metadata?.embedUrl;
+  // Known on the client only: a resolver's frame waits for it (it is behind consent anyway).
+  const origin = React.useSyncExternalStore(noopSubscribe, pageOrigin, noOrigin);
+  const embedUrl = parsed?.embedUrl ?? trustedEmbedUrl(metadata?.embedUrl, origin);
+  const consentKey = originOf(embedUrl);
   const providerName =
     parsed?.provider === "link"
       ? metadata?.siteName ?? parsed.providerName
       : parsed?.providerName ?? "";
   const [loaded, setLoaded] = React.useState(
-    () => consent === "granted" || consented.has(providerName)
+    () => consent === "granted" || (!!consentKey && consented.has(consentKey))
   );
+  // A remembered origin loads as soon as it is known (a resolver's frame on the client).
+  if (!loaded && consentKey && consented.has(consentKey)) setLoaded(true);
   // Granting consent from outside loads it, and it stays loaded.
   if (consent === "granted" && !loaded) setLoaded(true);
   const ratio = parsed?.aspectRatio ?? metadata?.aspectRatio;
@@ -350,7 +384,7 @@ export function EmbedBlock({
                   variant="secondary"
                   onClick={() => {
                     setLoaded(true);
-                    if (remember) consented.add(providerName);
+                    if (remember && consentKey) consented.add(consentKey);
                     onConsent?.(providerName, remember);
                     announce(t.loaded(providerName));
                   }}

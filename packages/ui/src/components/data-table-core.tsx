@@ -8,6 +8,7 @@
  */
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
+import { toCsv as writeCsv } from "../lib/csv.ts";
 import {
   formatBytes,
   formatCompact,
@@ -504,7 +505,6 @@ export function matchCondition(type: DataTableColumnType, value: DataTableValue,
 }
 
 /** Escape a CSV field. */
-const csvField = (s: string) => (/[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
 /* ------------------------------------------------------------------------------------------------
  * Resolved columns
@@ -1148,13 +1148,18 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
   }, [tree]);
 
   const viewColumnsForCsv = visibleColumns.filter((c) => c.accessor);
-  const toCsv = () => {
-    const lines = [viewColumnsForCsv.map((c) => csvField(c.label)).join(",")];
-    for (const r of viewRows) {
-      lines.push(viewColumnsForCsv.map((c) => csvField(valueToText(getValue(r.original, c.id, r.id)))).join(","));
-    }
-    return lines.join("\r\n");
-  };
+  // lib/csv writes it: quoting, and cells a spreadsheet would run as formulas get an apostrophe.
+  // Numbers stay numbers (a negative amount is not a formula).
+  const toCsv = () =>
+    writeCsv([
+      viewColumnsForCsv.map((c) => c.label),
+      ...viewRows.map((r) =>
+        viewColumnsForCsv.map((c) => {
+          const v = getValue(r.original, c.id, r.id);
+          return typeof v === "number" && Number.isFinite(v) ? v : valueToText(v);
+        }),
+      ),
+    ]);
 
   const instance: DataTableInstance<TRow> = {
     options,

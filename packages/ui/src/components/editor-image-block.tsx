@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAccept, RASTER_IMAGE_TYPES } from "../lib/files.ts";
 import * as React from "react";
 import {
   Node as TiptapNode,
@@ -602,7 +603,7 @@ function ImageBlockView({
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept={RASTER_IMAGE_TYPES}
           hidden
           tabIndex={-1}
           aria-hidden="true"
@@ -724,7 +725,7 @@ export const ImageBlockExtension = TiptapNode.create<ImageBlockOptions>({
       else editor.chain().focus().insertContentAt(pos, nodes).run();
     };
     const images = (list: FileList | null | undefined) =>
-      Array.from(list ?? []).filter((f) => f.type.startsWith("image/"));
+      Array.from(list ?? []).filter((f) => matchesAccept(f, RASTER_IMAGE_TYPES) === true);
     return [
       new Plugin({
         key: new PluginKey("imageBlockFiles"),
