@@ -1,0 +1,195 @@
+import { readFileSync } from "node:fs";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PassThrough } from "node:stream";
+import { describe, expect, it } from "vitest";
+import { createHandler, serve, tokenText, tools } from "../src/mcp.ts";
+import { componentMarkdown, entryPeers, findComponent, findLocalManifest, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
+import { jsxElements, validateCode } from "../src/validate.ts";
+
+const manifestPath = join(import.meta.dirname, "../../ui/dist/manifest.json");
+const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
+const components = manifest.components;
+const exportsIndex = JSON.parse(readFileSync(join(import.meta.dirname, "../../ui/dist/exports.json"), "utf8")) as ExportsIndex;
+
+const call = async (handle: ReturnType<typeof createHandler>, name: string, args: Record<string, unknown>) => {
+  const res = (await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })) as {
+    result: { content: { text: string }[]; isError?: boolean };
+  };
+  return { text: res.result.content[0]!.text, isError: Boolean(res.result.isError) };
+};
+
+describe("data", () => {
+  it("finds components by slug, name and part name", () => {
+    expect(findComponent(components, "combobox")?.slug).toBe("combobox");
+    expect(findComponent(components, "Bar Chart")?.slug).toBe("bar-chart");
+    expect(findComponent(components, "BarChart")?.slug).toBe("bar-chart");
+    expect(findComponent(components, "nothing-like-this")).toBeUndefined();
+  });
+
+  it("ranks components for a need in plain words", () => {
+    expect(searchComponents(components, "searchable select").map((r) => r.component.slug)).toContain("combobox");
+    expect(searchComponents(components, "approval")[0]!.component.slug).toBe("approval");
+    expect(searchComponents(components, "pais bandera").length).toBeGreaterThanOrEqual(0);
+    expect(searchComponents(components, "country flag").map((r) => r.component.slug)).toContain("country-flag");
+    expect(searchComponents(components, "")).toEqual([]);
+  });
+
+  it("writes a component's docs with its entry and peers", () => {
+    const md = componentMarkdown(findComponent(components, "bar-chart")!);
+    expect(md).toContain('from "@kairos-ds/ui/charts"');
+    expect(md).toContain("npm i recharts");
+    expect(md).toContain("## Props");
+  });
+
+  it("keeps entry peers in step with @kairos-ds/ui", () => {
+    const ui = JSON.parse(readFileSync(join(import.meta.dirname, "../../ui/package.json"), "utf8")) as {
+      peerDependencies: Record<string, string>;
+      exports: Record<string, unknown>;
+    };
+    for (const [entry, peers] of Object.entries(entryPeers)) {
+      expect(Object.keys(ui.exports)).toContain(entry.replace("@kairos-ds/ui", "."));
+      for (const peer of peers) expect(Object.keys(ui.peerDependencies)).toContain(peer);
+    }
+    const used = new Set(components.map((c) => c.importPath).filter(Boolean));
+    for (const entry of used) if (entry !== "@kairos-ds/ui") expect(Object.keys(entryPeers)).toContain(entry);
+  });
+
+  it("finds an installed manifest from a nested directory", async () => {
+    const root = await mkdtemp(join(tmpdir(), "kairos-mcp-"));
+    await mkdir(join(root, "node_modules/@kairos-ds/ui"), { recursive: true });
+    await writeFile(join(root, "node_modules/@kairos-ds/ui/manifest.json"), "{}");
+    await mkdir(join(root, "app/deep"), { recursive: true });
+    expect(findLocalManifest(join(root, "app/deep"))).toBe(join(root, "node_modules/@kairos-ds/ui/manifest.json"));
+  });
+
+  it("describes tokens by category", () => {
+    expect(tokenText("colors")).toContain("`primary`");
+    expect(tokenText("typography")).toContain("text-heading-1");
+    expect(tokenText("all")).toContain("## Motion");
+    expect(() => tokenText("sizes")).toThrow(/Unknown category/);
+  });
+});
+
+describe("validate_code", () => {
+  const rules = (code: string) => validateCode(code, components, exportsIndex).map((f) => f.rule);
+
+  it("flags names imported from the wrong entry", () => {
+    const f = validateCode('import { BarChart, Button } from "@kairos-ds/ui";', components, exportsIndex);
+    expect(f).toHaveLength(1);
+    expect(f[0]!.message).toContain('"@kairos-ds/ui/charts"');
+    expect(rules('import { BarChart } from "@kairos-ds/ui/charts";\nimport { Button } from "@kairos-ds/ui";')).toEqual([]);
+    expect(rules('import { Sparkline } from "@kairos-ds/ui/charts";')).toEqual(["import-entry"]);
+    expect(rules('import { BarChart } from "./local";')).toEqual([]);
+  });
+
+  it("accepts names several entries export, and types", () => {
+    expect(rules('import { ChartTooltipContent } from "@kairos-ds/ui";\nimport { ChartTooltipContent as T } from "@kairos-ds/ui/charts";')).toEqual([]);
+    expect(rules('import { ButtonProps, type ComboboxProps } from "@kairos-ds/ui";\nimport type { Nope } from "@kairos-ds/ui";')).toEqual([]);
+  });
+
+  it("flags invented names", () => {
+    const f = validateCode('import { Button, KairosHeroCard } from "@kairos-ds/ui";', components, exportsIndex);
+    expect(f.map((x) => x.rule)).toEqual(["unknown-export"]);
+    expect(f[0]!.message).toContain("KairosHeroCard");
+  });
+
+  it("falls back to component names without exports.json", () => {
+    const old = (code: string) => validateCode(code, components, null).map((f) => f.rule);
+    expect(old('import { BarChart } from "@kairos-ds/ui";')).toEqual(["import-entry"]);
+    expect(old('import { ChartTooltipContent, KairosHeroCard } from "@kairos-ds/ui";')).toEqual([]);
+  });
+
+  it("flags raw and hard-coded colours, once each", () => {
+    expect(rules('<div className="bg-blue-500 hover:bg-blue-500 text-gray-600/80" />')).toEqual(["semantic-colour", "semantic-colour"]);
+    expect(rules('<div className="bg-[#ff0066] text-[oklch(0.5_0.2_10)]" />')).toEqual(["semantic-colour", "semantic-colour"]);
+    expect(rules('<div className="bg-white" style={{ color: "#333" }} />')).toEqual(["semantic-colour", "semantic-colour"]);
+    expect(rules('<div className="bg-primary text-muted-foreground border-input chart-1" />')).toEqual([]);
+  });
+
+  it("flags fill-only tokens used as text, and uppercase labels", () => {
+    expect(rules('<p className="text-warning">x</p>')).toEqual(["token-role"]);
+    expect(rules('<p className="bg-warning text-warning-foreground">x</p>')).toEqual([]);
+    expect(rules('<span className="uppercase tracking-widest">x</span>')).toEqual(["sentence-case", "sentence-case"]);
+  });
+
+  it("checks primary buttons and icon-only names", () => {
+    expect(rules("<Button>Save</Button><Button variant=\"outline\">Cancel</Button>")).toEqual([]);
+    expect(rules("<Button>Save</Button><Button>Publish</Button>")).toEqual(["one-primary"]);
+    expect(rules("<Button variant={kind}>A</Button><Button>B</Button>")).toEqual([]);
+    expect(rules('<Button size="icon"><X /></Button>')).toEqual(["icon-button-name"]);
+    expect(rules('<Button size="icon" variant="ghost" aria-label="Close"><X /></Button>')).toEqual([]);
+    expect(rules('<Button size={"icon-sm"} variant="ghost"><X /><span className="sr-only">Close</span></Button>')).toEqual([]);
+    expect(rules('<Button size="icon" variant="outline"><X /><VisuallyHidden>Close</VisuallyHidden></Button>')).toEqual([]);
+    expect(rules('<Button size="icon-lg" variant="secondary" onClick={() => feed("b")}>\n  B\n</Button>')).toEqual([]);
+    expect(rules('<Button size="icon" variant="ghost">{icon}</Button>')).toEqual(["icon-button-name"]);
+  });
+
+  it("reads JSX attributes that contain > and braces", () => {
+    const [el] = jsxElements('<Button onClick={() => a > b && go({ x: 1 })} size="icon" />', "Button");
+    expect(el!.attrs).toContain('size="icon"');
+    expect(el!.children).toBe("");
+  });
+});
+
+describe("protocol", () => {
+  const handle = createHandler({ cwd: tmpdir(), manifest: manifestPath });
+
+  it("initializes with a supported protocol version and instructions", async () => {
+    const res = (await handle({ jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {} } })) as {
+      result: { protocolVersion: string; capabilities: { tools: unknown }; serverInfo: { name: string }; instructions: string };
+    };
+    expect(res.result.protocolVersion).toBe("2025-06-18");
+    expect(res.result.capabilities.tools).toBeDefined();
+    expect(res.result.serverInfo.name).toBe("kairos");
+    expect(res.result.instructions).toContain("validate_code");
+    const future = (await handle({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2099-01-01" } })) as { result: { protocolVersion: string } };
+    expect(future.result.protocolVersion).toBe("2025-11-25");
+  });
+
+  it("lists read-only tools with schemas", async () => {
+    const res = (await handle({ jsonrpc: "2.0", id: 2, method: "tools/list" })) as { result: { tools: { name: string; inputSchema: { type: string }; annotations: { readOnlyHint: boolean } }[] } };
+    expect(res.result.tools.map((t) => t.name)).toEqual(tools.map((t) => t.name));
+    for (const t of res.result.tools) {
+      expect(t.inputSchema.type).toBe("object");
+      expect(t.annotations.readOnlyHint).toBe(true);
+    }
+  });
+
+  it("answers tool calls, and reports tool errors in the result", async () => {
+    expect((await call(handle, "get_component", { name: "approval" })).text).toContain("# Approval");
+    expect((await call(handle, "search_components", { query: "pricing table" })).text).toContain("pricing");
+    expect((await call(handle, "list_components", {})).text).toMatch(/components\. Pass a group/);
+    expect((await call(handle, "list_components", { group: "inputs" })).text).toContain("Combobox");
+    expect((await call(handle, "validate_code", { code: '<Button size="icon"><X /></Button>' })).text).toContain("icon-button-name");
+    expect((await call(handle, "validate_code", { code: 'import { MagicCard } from "@kairos-ds/ui";' })).text).toContain("unknown-export");
+    const missing = await call(handle, "get_component", { name: "zzzz" });
+    expect(missing.isError).toBe(true);
+    expect((await call(handle, "get_component", {})).isError).toBe(true);
+  });
+
+  it("follows JSON-RPC for notifications, unknown methods and unknown tools", async () => {
+    expect(await handle({ jsonrpc: "2.0", method: "notifications/initialized" })).toBeNull();
+    expect(await handle({ jsonrpc: "2.0", id: 3, method: "ping" })).toEqual({ jsonrpc: "2.0", id: 3, result: {} });
+    expect(await handle({ jsonrpc: "2.0", id: 4, method: "nope" })).toMatchObject({ error: { code: -32601 } });
+    expect(await handle({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "nope" } })).toMatchObject({ error: { code: -32602 } });
+  });
+
+  it("serves newline-delimited JSON over streams", async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    let text = "";
+    output.on("data", (d) => (text += d));
+    const done = serve(input, output, { cwd: tmpdir(), manifest: manifestPath });
+    input.write(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" })}\n`);
+    input.write("not json\n");
+    input.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
+    input.write(`${JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "get_tokens", arguments: { category: "radius" } } })}\n`);
+    input.end();
+    await done;
+    const lines = text.trim().split("\n").map((l) => JSON.parse(l) as { id: number | null });
+    expect(lines).toHaveLength(3);
+    expect(lines.map((l) => l.id).sort()).toEqual([1, 2, null].sort());
+  });
+});

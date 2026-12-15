@@ -1,5 +1,6 @@
 import { blockHref, blocks } from "../../lib/blocks";
 import { agentComponents, coreComponents, nav, REPO, SITE } from "../../lib/docs";
+import { llmsAreaHref, llmsAreas } from "../../lib/llms";
 
 export const dynamic = "force-static";
 
@@ -14,6 +15,7 @@ export function GET() {
     "Install: `npx kairos-ds init`, then `npx kairos-ds add <component>`. Or `npm i @kairos-ds/ui` and import `@kairos-ds/ui/styles.css` after Tailwind.",
     "Charts, the rich text editor, code highlighting with Markdown, and drag and drop come from optional entries (`@kairos-ds/ui/charts`, `/editor`, `/code`, `/dnd`) whose peers you install yourself: recharts; @tiptap/*; shiki, react-markdown, remark-gfm; @dnd-kit/*. Each component page names its entry.",
     "Rules for generated UI: use semantic tokens (bg-primary, text-muted-foreground), never palette primitives; one primary action per view; use Approval for any irreversible agent action; never move focus on the user's behalf.",
+    "MCP server for coding agents: `npx kairos-ds mcp` (search components, get props and examples, get tokens, check code against these rules). Claude Code: `claude mcp add kairos -- npx -y kairos-ds mcp`.",
     `Made by Miquel Gomis (https://www.miquelgomis.es). MIT licence. About: ${SITE}/about. Changelog: ${SITE}/changelog.`,
     "",
     "## Docs",
@@ -25,12 +27,16 @@ export function GET() {
     "## Core components",
     ...coreComponents.map((c) => `- [${c.name}](${SITE}/docs/components/${c.slug}.md): ${c.summary}`),
     "",
+    "## Component reference by area",
+    "Each file holds the full Markdown of one area's components: use, example, anatomy, props, keyboard, tokens. Load only the areas you need.",
+    ...llmsAreas.map((a) => `- [${a.title}](${SITE}${llmsAreaHref(a)}): ${a.family.replace(/ components$/, "")}, ${a.components.length} components`),
+    "",
     "## Blocks",
     "Whole pages and emails composed from the components above, to copy and adapt.",
     ...blocks.map((b) => `- [${b.title}](${SITE}${blockHref(b.slug)}): ${b.category}. ${b.summary} Uses ${b.uses.join(", ")}. Source: \`${b.source.fn}\` in ${REPO}/blob/main/${b.source.file}`),
     "",
     "## Optional",
-    `- [Full docs in one file](${SITE}/llms-full.txt)`,
+    `- [Full component reference in one file](${SITE}/llms-full.txt): every area above together, about 1 MB`,
     `- [Component manifest (JSON)](${SITE}/kairos.manifest.json)`,
     `- [shadcn registry](${SITE}/r/index.json)`,
     `- [Design tokens (DTCG)](${SITE}/tokens/theme-dark.tokens.json)`,

@@ -36,6 +36,7 @@
     },
     "./styles.css": "./styles.css",
     "./manifest.json": "./dist/manifest.json",
+    "./exports.json": "./dist/exports.json",
     "./registry/*": "./dist/registry/*",
     "./lib/*": {
       "types": "./dist/lib/*.d.ts",

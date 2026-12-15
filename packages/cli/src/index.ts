@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
 import { add, diff, init, list, type Options } from "./commands.ts";
+import { mcp } from "./mcp.ts";
 import { theme } from "./theme.ts";
 
 const help = `kairos-ds: add Kairos components to your app as source you own.
@@ -11,6 +12,7 @@ Usage
   npx kairos-ds list                 Show available components
   npx kairos-ds diff <names...>      Compare your copies with the registry
   npx kairos-ds theme                Brand colour, radius, fonts, density (asks if no flags)
+  npx kairos-ds mcp                  Run the Kairos MCP server for coding agents (stdio)
 
 Theme options
   --preset <name>        kairos, cobalt, grove, signal or mono
@@ -22,6 +24,11 @@ Theme options
   --density <d>          compact, comfortable or spacious
   --intensity <i>        calm, subtle or expressive
   --force                Write colours even if they fail the contrast check
+
+MCP options
+  --manifest <path|url>  Manifest to serve (default: the installed @kairos-ds/ui,
+                         else the latest from the docs site)
+  Add it to Claude Code: claude mcp add kairos -- npx -y kairos-ds mcp
 
 Options
   --overwrite      Replace files that differ from the registry
@@ -52,9 +59,12 @@ async function main() {
       density: { type: "string" },
       intensity: { type: "string" },
       force: { type: "boolean", default: false },
+      manifest: { type: "string" },
     },
   });
   const [command, ...rest] = positionals;
+  // The MCP server speaks JSON-RPC on stdout: it must print nothing else there.
+  if (command === "mcp" && !values.help) return mcp({ cwd: values.cwd ?? process.cwd(), manifest: values.manifest });
   if (values.help || !command) {
     console.log(help);
     return;

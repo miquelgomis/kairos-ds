@@ -28,12 +28,18 @@ Or as a package: `npm i @kairos-ds/ui`, then in your global CSS:
 | --- | --- |
 | [`@kairos-ds/tokens`](packages/tokens) | OKLCH palettes with a build-time contrast gate, springs compiled to CSS, the Tailwind v4 theme and DTCG JSON. |
 | [`@kairos-ds/ui`](packages/ui) | More than 380 components: core components on Radix, agent activity and human decisions, and kits for accounts, commerce, booking, reviews, marketing, status pages and the editor. Each has a machine-readable meta file. |
-| [`kairos-ds`](packages/cli) | The CLI: copies components and their helpers into your app, with imports rewritten to your aliases. |
+| [`kairos-ds`](packages/cli) | The CLI: copies components and their helpers into your app, with imports rewritten to your aliases, and runs the MCP server for coding agents. |
 | [`docs`](apps/docs) | The documentation site, generated from the component manifest. |
 
 ## For agents
 
-Every component has a Markdown twin (`/docs/components/<name>.md`), an entry in `/kairos.manifest.json` and an item in a shadcn-compatible registry (`/r/<name>.json`). Start at [`/llms.txt`](https://kairos.miquelgomis.es/llms.txt).
+Every component has a Markdown twin (`/docs/components/<name>.md`), an entry in `/kairos.manifest.json` and an item in a shadcn-compatible registry (`/r/<name>.json`). Start at [`/llms.txt`](https://kairos.miquelgomis.es/llms.txt); the full reference also comes split by area (`/llms/<area>.txt`).
+
+Connect the MCP server and the agent can search components, read their props, get the tokens and check its own code against Kairos rules. It runs locally and calls no model:
+
+```sh
+claude mcp add kairos -- npx -y kairos-ds mcp
+```
 
 ## Develop
 

@@ -2,14 +2,26 @@ import type { Metadata } from "next";
 import { metadataFor } from "../../../lib/seo";
 import Link from "next/link";
 import { components, SITE } from "../../../lib/docs";
+import { llmsAreas } from "../../../lib/llms";
 import { CodeBlock } from "../_components/preview";
 import { Code, DataTable, Pager, PageHeader, Section } from "../_components/prose";
 
 export const metadata: Metadata = metadataFor("/docs/agents");
 
+const mcpSetup = `# Claude Code
+claude mcp add kairos -- npx -y kairos-ds mcp
+
+# Cursor, Windsurf, VS Code and other clients: add to their MCP config
+{
+  "mcpServers": {
+    "kairos": { "command": "npx", "args": ["-y", "kairos-ds", "mcp"] }
+  }
+}`;
+
 const agentsMd = `## UI: Kairos design system
 
 - Components come from @kairos-ds/ui. Reference: ${SITE}/llms.txt
+- If the kairos MCP server is connected, use it: search_components and get_component before writing UI, validate_code after.
 - Use semantic tokens only (bg-primary, text-muted-foreground, border-border). Never palette primitives or raw colours.
 - One primary button per view. Primary colour means "a person must decide".
 - Any irreversible agent action (write, delete, send, deploy, spend) goes through <Approval>.
@@ -33,13 +45,39 @@ export default function ForAgents() {
           head={["Resource", "What it is"]}
           rows={[
             [<Link key="l" className="link-fill text-foreground" href="/llms.txt">/llms.txt</Link>, "Index of every page and component, with a one-line summary and the rules for generated UI."],
-            [<Link key="l" className="link-fill text-foreground" href="/llms-full.txt">/llms-full.txt</Link>, "The complete component reference in one Markdown file."],
+            [<Code key="c">/llms/&lt;area&gt;.txt</Code>, `The component reference for one area, such as ${llmsAreas.find((a) => a.slug === "inputs")?.title ?? "Inputs"}: ${llmsAreas.length} files, so an agent loads only what it works on.`],
+            [<Link key="l" className="link-fill text-foreground" href="/llms-full.txt">/llms-full.txt</Link>, "The complete component reference in one Markdown file, about 1 MB. Prefer the area files when context is tight."],
             [<Code key="c">/docs/components/&lt;name&gt;.md</Code>, "Each component page as Markdown: when to use it, anatomy, props, keyboard, tokens."],
             [<Link key="l" className="link-fill text-foreground" href="/kairos.manifest.json">/kairos.manifest.json</Link>, "Structured metadata for every component: parts, variants, states, tokens, accessibility."],
             [<Link key="l" className="link-fill text-foreground" href="/r/index.json">/r/index.json</Link>, "A shadcn-compatible registry. Each item carries its source, dependencies and helpers."],
             [<Link key="l" className="link-fill text-foreground" href="/docs/foundations/tokens">Design tokens</Link>, "DTCG 2025.10 JSON with CSS variable names, Tailwind utilities and Figma scopes."],
           ]}
         />
+      </Section>
+
+      <Section id="mcp" title="MCP server">
+        <p>
+          The CLI includes a Model Context Protocol server. Connect it and your coding agent can look Kairos up instead of
+          guessing: find the component for a need, read its props and an example, get the tokens, and check the code it
+          wrote. It runs on your machine, reads the manifest of the <Code>@kairos-ds/ui</Code> version your project has
+          installed (or the latest from this site when there is none), and calls no model and no server of ours.
+        </p>
+        <CodeBlock code={mcpSetup} label="Copy setup" />
+        <DataTable
+          caption="MCP tools"
+          head={["Tool", "What it does"]}
+          rows={[
+            [<Code key="c">search_components</Code>, "Finds components for a need in plain words: \u201csearchable select\u201d, \u201capprove an agent action\u201d."],
+            [<Code key="c">get_component</Code>, "One component in full: import line, when to use it and when not, example, parts, props, keyboard, tokens."],
+            [<Code key="c">list_components</Code>, "Every group with its components, or one group with summaries."],
+            [<Code key="c">get_tokens</Code>, "Semantic colours with what each is for, the type scale, radius, shadows and motion."],
+            [<Code key="c">validate_code</Code>, "Checks a file: imports from the wrong entry, names Kairos doesn\u2019t export, raw colours, fill-only tokens as text, uppercase labels, two primary buttons, icon buttons with no name."],
+          ]}
+        />
+        <p>
+          <Code>validate_code</Code> applies fixed rules to the source text. It catches what a type checker can&apos;t, such as a
+          palette colour or a second primary button, and it doesn&apos;t replace the type checker or a look in the browser.
+        </p>
       </Section>
 
       <Section id="agents-md" title="Tell your agent">

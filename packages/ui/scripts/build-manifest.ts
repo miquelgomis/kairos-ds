@@ -125,6 +125,32 @@ const manifest = {
 await mkdir(join(dist, "registry"), { recursive: true });
 await writeFile(join(dist, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
+/**
+ * What each entry really exports, read from the built JavaScript, plus every exported type name.
+ * The MCP server's validate_code uses it to catch imports from the wrong entry and invented names.
+ * A separate file so the docs site, which bundles the manifest, doesn't carry it.
+ */
+const entryExports: Record<string, string[]> = {};
+for (const [entry, file] of [["@kairos-ds/ui", "index"], ...optionalEntries.map((e) => [`@kairos-ds/ui/${e}`, e])] as const) {
+  const mod = (await import(pathToFileURL(join(dist, `${file}.js`)).href)) as Record<string, unknown>;
+  entryExports[entry] = Object.keys(mod).filter((k) => k !== "default").sort();
+}
+const typeNames = new Set<string>();
+async function collectTypes(dir: string) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) await collectTypes(path);
+    else if (entry.name.endsWith(".d.ts")) {
+      const text = await readFile(path, "utf8");
+      for (const [, name] of text.matchAll(/export (?:declare )?(?:interface|type|enum) (\w+)/g)) typeNames.add(name!);
+      for (const [, list] of text.matchAll(/export type \{([^}]*)\}/g)) for (const n of list!.split(",")) typeNames.add(n.trim().split(/\s+as\s+/).pop()!);
+    }
+  }
+}
+await collectTypes(dist);
+typeNames.delete("");
+await writeFile(join(dist, "exports.json"), `${JSON.stringify({ version: pkg.version, entries: entryExports, types: [...typeNames].sort() })}\n`);
+
 const registryItems = [];
 for (const lib of libItems) {
   const raw = await readFile(join(root, "src", lib.file), "utf8");
