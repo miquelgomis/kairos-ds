@@ -220,7 +220,7 @@ export default function Home() {
               <span className="font-display text-[1.6rem] font-bold tracking-[-0.045em]">kairos</span>
             </span>
             <p className="max-w-[44ch] text-body-sm opacity-85">
-              Pre-release, v0.3. MIT licensed. Built with Next.js, Tailwind CSS and Radix primitives.{" "}
+              Pre-release, v0.4. MIT licensed. Built with Next.js, Tailwind CSS and Radix primitives.{" "}
               <a className="link-fill" href={REPO}>Source on GitHub</a>.
             </p>
           </div>
