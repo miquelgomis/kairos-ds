@@ -164,7 +164,8 @@ export function CheckboxMatrix({
     onFocus: () => setActive({ r: rowIndex, c: colIndex }),
   });
 
-  // One tab stop for the whole grid: the last focused cell, or the first enabled one.
+  // One tab stop for the whole grid: the last focused cell, or the first enabled one. Checked
+  // again whenever something that decides which cells render, or which are disabled, changes.
   React.useEffect(() => {
     const table = tableRef.current;
     if (!table) return;
@@ -172,7 +173,7 @@ export function CheckboxMatrix({
     if (current) return;
     const first = table.querySelector<HTMLElement>("[data-matrix-cell]:not(:disabled)");
     if (first) setActive({ r: Number(first.dataset.r), c: Number(first.dataset.c) });
-  });
+  }, [active, columns, groups, value, getCell, columnToggles, groupToggles]);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
     const target = event.target as HTMLElement;
