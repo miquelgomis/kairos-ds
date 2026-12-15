@@ -24,6 +24,8 @@ export default defineMeta({
     { name: "onOpen", type: "(id: string) => void", description: "A row was opened; mark it read here." },
     { name: "onMarkAllRead", type: "() => void", description: "Shows the Mark all read button." },
     { name: "label", type: "string", default: "\"Notifications\"", description: "Heading and accessible name." },
+    { name: "labels", type: "Partial<NotificationCenterLabels>", description: "Every string, for translation: filter, mark all read, empty state, unread text, trigger(title, unread), arrived(count)." },
+    { name: "locale", type: "string", description: "Relative times (\"hace 4 min\"). Defaults to LocaleProvider." },
     { name: "empty / footer", type: "ReactNode", description: "Custom empty state; footer content." },
     { name: "open / defaultOpen / onOpenChange", type: "boolean", description: "Popover state." },
     { name: "trigger", type: "ReactElement", description: "Replace the bell button." },
