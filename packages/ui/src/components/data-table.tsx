@@ -191,7 +191,9 @@ function useVirtualRows(options: {
  * ----------------------------------------------------------------------------------------------*/
 
 // Row fills are painted on the cells through --row-bg so pinned cells (which must be opaque) tint with their row.
-const stickyBase = "sticky z-[1] bg-[var(--row-bg,var(--color-card))]";
+// Important, because the row's [&>td] fill (transparent by default) is more specific than a plain class and would
+// otherwise let scrolled cells show through the pinned ones.
+const stickyBase = "sticky z-[1] bg-[var(--row-bg,var(--color-card))]!";
 const cellFocus = "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 const rowButton = "rounded-full text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground";
 
