@@ -8,7 +8,7 @@ import { omit } from "../lib/omit.ts";
 import { Calendar } from "./calendar.tsx";
 import { DateField } from "./date-field.tsx";
 import { DatePickerButton, DatePickerPresets, DatePickerTrigger, type DatePreset } from "./date-picker.tsx";
-import { useFieldControl, useLabelledBy } from "./field.tsx";
+import { FieldBoundary, useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
 
@@ -252,6 +252,8 @@ export function DateRangePicker({
           )}
           {...rest}
         >
+          {/* The group carries the Field's description; the inner fields must not repeat it. */}
+          <FieldBoundary>
           <DateField
             // The Field's label targets the start date: clicking it focuses the first segment.
             id={field.id ?? `${uid}-start`}
@@ -280,6 +282,7 @@ export function DateRangePicker({
             disabled={disabled}
             className={inner}
           />
+          </FieldBoundary>
           <span className="flex-1" />
           {length !== undefined && length > 0 && !open && (
             <span className="hidden text-caption whitespace-nowrap text-muted-foreground tabular-nums sm:inline">{days(length)}</span>
