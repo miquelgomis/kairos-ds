@@ -48,5 +48,5 @@ export default defineMeta({
   },
   registryDependencies: ["utils", "icons", "status", "time", "announce", "button", "elapsed", "icon"],
   dependencies: ["radix-ui"],
-  example: `<Approval status={status} requestedAt={askedAt} decidedAt={answeredAt} decidedBy="you" onDecision={answer}>\n  <ApprovalHeader />\n  <ApprovalTitle>Apply 3 changes to auth.ts?</ApprovalTitle>\n  <ApprovalDescription>Tests run after. Nothing is pushed.</ApprovalDescription>\n  <ApprovalDetails label="Show changes" openLabel="Hide changes"><DiffView … /></ApprovalDetails>\n  <ApprovalActions>\n    <ApprovalApprove>Apply changes</ApprovalApprove>\n    <ApprovalReject />\n  </ApprovalActions>\n</Approval>`,
+  example: `<Approval status={status} requestedAt={askedAt} decidedAt={answeredAt} decidedBy="you" onDecision={answer}>\n  <ApprovalHeader />\n  <ApprovalTitle>Apply 3 changes to auth.ts?</ApprovalTitle>\n  <ApprovalDescription>Tests run after. Nothing is pushed.</ApprovalDescription>\n  <ApprovalDetails label="Show changes" openLabel="Hide changes"><DiffView file="auth.ts" lines={diff} /></ApprovalDetails>\n  <ApprovalActions>\n    <ApprovalApprove>Apply changes</ApprovalApprove>\n    <ApprovalReject />\n  </ApprovalActions>\n</Approval>`,
 });

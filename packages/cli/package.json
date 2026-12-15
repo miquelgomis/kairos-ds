@@ -33,7 +33,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/index.js",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/index.js && mkdir -p dist/manifest && cp ../ui/dist/manifest.json ../ui/dist/exports.json dist/manifest/",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

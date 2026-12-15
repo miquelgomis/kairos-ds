@@ -70,7 +70,7 @@
     "styles.css"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/prune-dist.ts && node scripts/build-manifest.ts",
+    "build": "tsc -p tsconfig.build.json && node scripts/prune-dist.ts && node scripts/build-manifest.ts && node scripts/check-examples.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

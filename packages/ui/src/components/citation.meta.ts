@@ -30,5 +30,7 @@ export default defineMeta({
   },
   registryDependencies: ["utils", "surface"],
   dependencies: ["radix-ui"],
-  example: `Sessions expire after 24 hours<Citation index={1} href="https://example.com/rfc" title="Session lifetime" quote="Tokens are valid for 24 hours." />.`,
+  example: `<p>
+  Sessions expire after 24 hours<Citation index={1} href="https://example.com/rfc" title="Session lifetime" quote="Tokens are valid for 24 hours." />.
+</p>`,
 });

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** The parts of a component's meta the MCP tools read. The full shape lives in @kairos-ds/ui (ComponentMeta). */
 export interface ManifestComponent {
@@ -45,6 +46,42 @@ export interface LoadedManifest {
   source: string;
   /** Null when the manifest predates exports.json; validate_code then falls back to component names. */
   exports: ExportsIndex | null;
+  /** The kairos.json of a project set up with the CLI: its components are copies under these aliases. */
+  project?: ProjectConfig | null;
+}
+
+export interface ProjectConfig {
+  file: string;
+  aliases: { components: string; lib: string; utils: string };
+}
+
+/** kairos.json from cwd or a parent directory, when it names its aliases. */
+export async function findProjectConfig(cwd: string): Promise<ProjectConfig | null> {
+  let dir = resolve(cwd);
+  for (;;) {
+    const file = join(dir, "kairos.json");
+    if (existsSync(file)) {
+      try {
+        const json = JSON.parse(await readFile(file, "utf8")) as { aliases?: Partial<ProjectConfig["aliases"]> };
+        const a = json.aliases;
+        if (typeof a?.components === "string" && typeof a.lib === "string" && typeof a.utils === "string") {
+          return { file, aliases: { components: a.components, lib: a.lib, utils: a.utils } };
+        }
+      } catch {
+        // A malformed kairos.json: answer as for a package install; the CLI reports the file itself.
+      }
+      return null;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+
+/** The manifest this kairos-ds release was built with (dist/manifest), for when the site can't be reached. */
+export function bundledManifest(): string | null {
+  const file = fileURLToPath(new URL("./manifest/manifest.json", import.meta.url));
+  return existsSync(file) ? file : null;
 }
 
 export const SITE = "https://kairos.miquelgomis.es";
@@ -91,7 +128,24 @@ export function findLocalManifest(cwd: string): string | null {
  * match the code the project runs), else the latest published one on the docs site.
  */
 export async function loadManifest(cwd: string, explicit?: string): Promise<LoadedManifest> {
+  const project = await findProjectConfig(cwd);
   const source = explicit ?? findLocalManifest(cwd) ?? `${SITE}/kairos.manifest.json`;
+  try {
+    return { ...(await readManifest(cwd, source)), project };
+  } catch (error) {
+    // Offline, or the site is down: the manifest bundled with this release still answers.
+    const bundled = !explicit && /^https?:\/\//.test(source) ? bundledManifest() : null;
+    if (bundled) return { ...(await readManifest(cwd, bundled)), source: `${bundled} (bundled; ${source} unreachable)`, project };
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      /^https?:\/\//.test(source)
+        ? `Could not load the Kairos manifest from ${source} (${reason}). Check the connection, install @kairos-ds/ui in the project so the MCP reads its manifest offline, or pass --manifest <path>.`
+        : `Could not read the Kairos manifest at ${source} (${reason}).`,
+    );
+  }
+}
+
+async function readManifest(cwd: string, source: string): Promise<LoadedManifest> {
   let manifest: Manifest;
   let exportsSource: string;
   if (/^https?:\/\//.test(source)) {
@@ -104,7 +158,7 @@ export async function loadManifest(cwd: string, explicit?: string): Promise<Load
     manifest = JSON.parse(await readFile(file, "utf8")) as Manifest;
     exportsSource = join(dirname(file), "exports.json");
   }
-  if (!Array.isArray(manifest.components)) throw new Error(`${source} is not a Kairos manifest.`);
+  if (!Array.isArray(manifest?.components)) throw new Error(`${source} is not a Kairos manifest.`);
   return { manifest, source, exports: await loadExports(exportsSource) };
 }
 
@@ -129,7 +183,34 @@ export function normalize(text: string): string {
     .trim();
 }
 
-const stopWords = new Set(["a", "an", "the", "for", "with", "of", "to", "and", "or", "in", "on", "my", "i", "need", "want", "component", "components", "ui"]);
+const stopWords = new Set([
+  ...["a", "an", "the", "for", "with", "of", "to", "and", "or", "in", "on", "my", "i", "need", "want", "component", "components", "ui"],
+  // Spanish, so "tabla de precios con mensual y anual" doesn't score "de" and "con" as name prefixes.
+  ...["de", "del", "la", "el", "los", "las", "lo", "un", "una", "unos", "unas", "con", "sin", "para", "por", "y", "o", "u", "e", "en", "al", "que", "mi", "mis", "su", "sus", "se", "es", "como", "quiero", "necesito", "componente", "componentes"],
+]);
+
+/** Spanish words people use for UI, mapped to the English the manifest is written in. Accents already stripped. */
+const spanish: Record<string, string> = {
+  boton: "button", botones: "button", principal: "primary", tabla: "table", tablas: "table", datos: "data", precio: "price", precios: "pricing",
+  tarifa: "pricing", tarifas: "pricing", plan: "plan", planes: "plan", mensual: "monthly", anual: "annual", permiso: "permission", permisos: "permission",
+  aprobacion: "approval", aprobar: "approve", aprobaciones: "approval", carrito: "cart", cesta: "cart", resena: "review", resenas: "review",
+  opinion: "review", opiniones: "review", subir: "upload", archivo: "file", archivos: "file", buscable: "searchable", buscar: "search", busqueda: "search",
+  buscador: "search", selector: "select", seleccionar: "select", desplegable: "select", lista: "list", formulario: "form", campo: "field", entrada: "input",
+  texto: "text", fecha: "date", fechas: "date", calendario: "calendar", hora: "time", rango: "range", dialogo: "dialog", modal: "dialog", ventana: "dialog",
+  aviso: "alert", alerta: "alert", notificacion: "notification", notificaciones: "notification", mensaje: "message", mensajes: "message", chat: "chat",
+  conversacion: "conversation", agente: "agent", herramienta: "tool", llamada: "call", telefono: "phone", pasos: "step", paso: "step", progreso: "progress",
+  carga: "loading", cargando: "loading", menu: "menu", navegacion: "navigation", pestana: "tab", pestanas: "tab", tarjeta: "card", tarjetas: "card",
+  imagen: "image", imagenes: "image", galeria: "gallery", video: "video", usuario: "user", usuarios: "user", perfil: "profile", cuenta: "account",
+  acceso: "sign", iniciar: "sign", sesion: "session", registro: "sign", contrasena: "password", pago: "payment", pagos: "payment", factura: "invoice",
+  pedido: "order", pedidos: "order", producto: "product", productos: "product", reserva: "booking", reservas: "booking", disponibilidad: "availability",
+  grafico: "chart", graficos: "chart", grafica: "chart", barras: "bar", lineas: "line", estado: "status", editor: "editor", codigo: "code",
+  arrastrar: "drag", soltar: "drop", ordenar: "sort", filtro: "filter", filtros: "filter", pagina: "page", paginacion: "pagination", cabecera: "header",
+  pie: "footer", barra: "bar", lateral: "sidebar", ajustes: "settings", configuracion: "settings", ayuda: "help", vacio: "empty", error: "error",
+  confirmar: "confirm", borrar: "delete", eliminar: "delete", insignia: "badge", etiqueta: "badge", interruptor: "switch", casilla: "checkbox",
+  deslizador: "slider", valoracion: "rating", estrellas: "rating", comentario: "comment", comentarios: "comment", correo: "email", email: "email",
+  pais: "country", bandera: "flag", idioma: "language", moneda: "currency", direccion: "address", mapa: "map", accion: "action", acciones: "action",
+  irreversible: "irreversible", revisar: "review", plantilla: "template",
+};
 /** Light suffix stripping so "approve", "approval" and "approving" meet; keeps at least four letters. */
 const suffixes = ["ations", "ation", "ings", "ing", "ions", "ion", "als", "al", "ers", "er", "es", "ed", "s", "e"];
 const stem = (w: string) => {
@@ -162,7 +243,11 @@ export function componentsExporting(components: ManifestComponent[], name: strin
 /** Rank components for a need written in plain words ("searchable country select"). */
 export function searchComponents(components: ManifestComponent[], query: string, limit = 8): { component: ManifestComponent; score: number }[] {
   const phrase = normalize(query);
-  const words = phrase.split(" ").filter((w) => w && !stopWords.has(w)).map(stem);
+  const words = phrase
+    .split(" ")
+    .filter((w) => w && !stopWords.has(w))
+    .map((w) => spanish[w] ?? w)
+    .map(stem);
   if (!phrase) return [];
   const results = components.map((c) => {
     const name = normalize(`${c.name} ${c.slug.replace(/-/g, " ")}`);
@@ -198,14 +283,22 @@ const table = (head: string[], rows: string[][]) =>
     : [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...rows.map((r) => `| ${r.map(cell).join(" | ")} |`)].join("\n");
 
 /** A component's documentation as Markdown: the facts its docs page shows. */
-export function componentMarkdown(c: ManifestComponent): string {
+export function componentMarkdown(c: ManifestComponent, project?: ProjectConfig | null): string {
   const entry = entryOf(c);
   const peers = entryPeers[entry] ?? [];
+  const names = exportNames(c).join(", ");
   const out: string[] = [`# ${c.name}`, "", c.summary, ""];
   out.push(`- Kind: ${c.kind === "agent" ? "agent component" : "core component"}${c.group ? `, ${c.group}` : ""}`);
-  out.push(`- Import: \`import { ${exportNames(c).join(", ")} } from "${entry}"\``);
-  if (peers.length) out.push(`- Optional entry: install its peers first, \`npm i ${peers.join(" ")}\``);
-  out.push(`- Or copy the source: \`npx kairos-ds add ${c.slug}\``);
+  if (project) {
+    // A CLI project owns copies of the source: import them, not the package it may not have.
+    out.push(`- Import (this project has a kairos.json, so it owns copies of the source): \`import { ${names} } from "${project.aliases.components}/${c.slug}"\``);
+    out.push(`- Copy it first if it isn't there: \`npx kairos-ds add ${c.slug}\``);
+    out.push(`- As a package instead: \`import { ${names} } from "${entry}"\``);
+  } else {
+    out.push(`- Import: \`import { ${names} } from "${entry}"\``);
+    if (peers.length) out.push(`- Optional entry: install its peers first, \`npm i ${peers.join(" ")}\``);
+    out.push(`- Or copy the source: \`npx kairos-ds add ${c.slug}\``);
+  }
   out.push(`- Docs: ${SITE}/docs/components/${c.slug}`, "");
   out.push("## Use it for", "", ...c.use.map((u) => `- ${u}`), "");
   if (c.avoid.length) out.push("## Don't use it for", "", ...c.avoid.map((u) => `- ${u}`), "");

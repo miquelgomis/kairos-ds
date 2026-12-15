@@ -46,5 +46,5 @@ export default defineMeta({
   },
   registryDependencies: ["utils", "button", "carousel-autoplay"],
   dependencies: [],
-  example: `<StoryViewer label="Stories from Lena" onComplete={close}>\n  <StoryViewerProgress />\n  <StoryViewerHeader><Avatar …/> Lena Ortiz <StoryViewerPlayPause /></StoryViewerHeader>\n  <StoryViewerContent>\n    {stories.map((s) => <StoryViewerItem key={s.id}>{s.body}</StoryViewerItem>)}\n  </StoryViewerContent>\n</StoryViewer>`,
+  example: `<StoryViewer label="Stories from Lena" onComplete={close}>\n  <StoryViewerProgress />\n  <StoryViewerHeader><Avatar><AvatarImage src={lena.photo} alt="" /><AvatarFallback>LO</AvatarFallback></Avatar> Lena Ortiz <StoryViewerPlayPause /></StoryViewerHeader>\n  <StoryViewerContent>\n    {stories.map((s) => <StoryViewerItem key={s.id}>{s.body}</StoryViewerItem>)}\n  </StoryViewerContent>\n</StoryViewer>`,
 });

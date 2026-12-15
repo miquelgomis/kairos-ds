@@ -73,15 +73,15 @@ export default defineMeta({
 // Imperative: resolves when the last piece fades
 await confetti({ preset: "cannons", announce: "Order placed" });
 
-// From a click point
-<button onClick={(e) => confetti({ preset: "pop", origin: e })}>Like</button>
+// Custom shapes
+confetti({ shapes: [{ path: heartPath }, { text: "🎉" }], colors: ["highlight", "primary"] });
 
 // Hook with defaults
 const fire = useConfetti({ preset: "fireworks" });
 
-// Declarative: fires on mount, inside one card
-<Confetti fire preset="burst" container={cardRef} />
+// From a click point
+<button onClick={(e) => confetti({ preset: "pop", origin: e })}>Like</button>
 
-// Custom shapes
-confetti({ shapes: [{ path: heartPath }, { text: "🎉" }], colors: ["highlight", "primary"] });`,
+// Declarative: fires on mount, inside one card
+<Confetti fire preset="burst" container={cardRef} />`,
 });

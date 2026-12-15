@@ -77,5 +77,5 @@ export default defineMeta({
     "data-table-core"
   ],
   "dependencies": [],
-  "example": "<DataTable … selectable bulkActions={(rows, clear) => <Button size=\"sm\" onClick={() => archive(rows).then(clear)}>Archive</Button>} />"
+  "example": "<DataTable label=\"Orders\" columns={columns} data={orders} getRowId={(o) => o.id} selectable bulkActions={(rows, clear) => <Button size=\"sm\" onClick={() => archive(rows).then(clear)}>Archive</Button>} />"
 });

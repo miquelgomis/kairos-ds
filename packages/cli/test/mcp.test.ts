@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { createHandler, serve, tokenText, tools } from "../src/mcp.ts";
-import { componentMarkdown, entryPeers, findComponent, findLocalManifest, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
+import { checkArgs, createHandler, serve, tokenText, tools } from "../src/mcp.ts";
+import { componentMarkdown, entryPeers, findComponent, findLocalManifest, findProjectConfig, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
 import { jsxElements, validateCode } from "../src/validate.ts";
 
 const manifestPath = join(import.meta.dirname, "../../ui/dist/manifest.json");
@@ -57,6 +57,37 @@ describe("data", () => {
     const item = JSON.parse(readFileSync(join(import.meta.dirname, "../../ui/dist/registry/shadcn/button.json"), "utf8")) as { registryDependencies: string[] };
     expect(item.registryDependencies).toContain("utils");
     for (const d of item.registryDependencies.filter((d) => d !== "utils")) expect(d).toMatch(/^https:\/\/kairos\.miquelgomis\.es\/r\/shadcn\/[\w-]+\.json$/);
+  });
+
+  it("understands Spanish queries", () => {
+    const top = (q: string) => searchComponents(components, q)[0]?.component.slug;
+    expect(top("aprobación")).toBe("approval");
+    expect(top("tabla de precios con mensual anual")).toBe("pricing-table");
+    expect(top("carrito")).toBe("cart");
+    expect(top("subir archivos")).toBe("file-upload");
+    expect(searchComponents(components, "permiso").map((r) => r.component.slug)).toContain("permission-request");
+  });
+
+  it("gives a CLI project the import of its own copy", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "kairos-proj-"));
+    await writeFile(join(dir, "kairos.json"), JSON.stringify({ registry: "x", css: "app/globals.css", aliases: { components: "~/components/ui", lib: "~/lib", utils: "~/lib/utils" } }));
+    await mkdir(join(dir, "src/app"), { recursive: true });
+    const project = await findProjectConfig(join(dir, "src/app"));
+    expect(project?.aliases.components).toBe("~/components/ui");
+    const md = componentMarkdown(findComponent(components, "button")!, project);
+    expect(md).toContain('from "~/components/ui/button"');
+    expect(componentMarkdown(findComponent(components, "button")!)).not.toContain("~/components");
+  });
+
+  it("checks tool arguments against the schema", () => {
+    const schema = (name: string) => tools.find((t) => t.name === name)!.inputSchema;
+    expect(checkArgs(schema("list_components"), { kind: "bogus" })).toContain("must be one of");
+    expect(checkArgs(schema("list_components"), { kind: "AGENT" })).toBeNull();
+    expect(checkArgs(schema("search_components"), { query: "x", limit: 0 })).toContain("at least 1");
+    expect(checkArgs(schema("search_components"), { query: "x", limit: 2.5 })).toContain("whole number");
+    expect(checkArgs(schema("search_components"), { query: "x", extra: 1 })).toContain('Unknown argument "extra"');
+    expect(checkArgs(schema("get_tokens"), { category: "COLORS" })).toBeNull();
+    expect(tokenText("shadows")).toContain("/docs/foundations/elevation");
   });
 
   it("does not pick a component for a part name several export", () => {

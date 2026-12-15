@@ -78,5 +78,5 @@ export default defineMeta({
     "locale-provider"
   ],
   "dependencies": [],
-  "example": "const table = useDataTableEngine({ columns, data, getRowId: (r) => r.id });\n\n<DataTableProvider value={table}>\n  <DataTableToolbar />\n  {table.rows.map((entry) => /* your markup */ null)}\n  <DataTablePagination />\n</DataTableProvider>"
+  "example": "const table = useDataTableEngine({ columns, data, getRowId: (r) => r.id });\n\n<DataTableProvider table={table}>\n  <DataTableToolbar />\n  {table.entries.map((entry) => /* your markup */ null)}\n  <DataTablePagination />\n</DataTableProvider>"
 });

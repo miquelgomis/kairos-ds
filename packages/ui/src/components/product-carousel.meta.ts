@@ -34,5 +34,5 @@ export default defineMeta({
   },
   registryDependencies: ["utils", "card-carousel"],
   dependencies: ["embla-carousel-react"],
-  example: `<ProductCarousel title="You may also like" action={<Link href="/new">Shop new in</Link>}>\n  {products.map((p, i) => (\n    <ProductCarouselItem key={p.id} index={i}>\n      <ProductCard>\n        <ProductCardMedia><ProductCardImage src={p.image} alt={p.alt} /></ProductCardMedia>\n        <ProductCardBody><ProductCardTitle href={p.href}>{p.name}</ProductCardTitle><ProductCardPrice><Price value={p.price} /></ProductCardPrice></ProductCardBody>\n      </ProductCard>\n    </ProductCarouselItem>\n  ))}\n</ProductCarousel>`,
+  example: `<ProductCarousel title="You may also like" action={<Link href="/new">Shop new in</Link>}>\n  {products.map((p, i) => (\n    <ProductCarouselItem key={p.id} index={i}>\n      <ProductCard>\n        <ProductCardMedia><ProductCardImage src={p.image} alt={p.alt} /></ProductCardMedia>\n        <ProductCardBody><ProductCardTitle href={p.href}>{p.name}</ProductCardTitle><ProductCardPrice><Price amount={p.price} /></ProductCardPrice></ProductCardBody>\n      </ProductCard>\n    </ProductCarouselItem>\n  ))}\n</ProductCarousel>`,
 });

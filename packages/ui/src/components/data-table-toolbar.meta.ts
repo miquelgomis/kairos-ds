@@ -134,5 +134,5 @@ export default defineMeta({
     "data-table-view-options"
   ],
   "dependencies": [],
-  "example": "<DataTableProvider value={table}>\n  <DataTableToolbar facets builder chips actions={<Button size=\"sm\">New order</Button>} />\n</DataTableProvider>"
+  "example": "<DataTableProvider table={table}>\n  <DataTableToolbar facets builder chips actions={<Button size=\"sm\">New order</Button>} />\n</DataTableProvider>"
 });

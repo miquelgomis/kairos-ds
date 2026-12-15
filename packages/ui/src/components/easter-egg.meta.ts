@@ -90,7 +90,10 @@ export default defineMeta({
   },
   registryDependencies: ["confetti", "keyboard-shortcuts", "dialog", "button", "copy-button", "announce"],
   dependencies: [],
-  example: `import { SecretCode, useKeySequence, partyMode, KONAMI } from "@kairos-ds/ui";
+  example: `import { SecretCode, useKeySequence, KONAMI } from "@kairos-ds/ui";
+
+// Just the detection
+useKeySequence(KONAMI, () => setUnlocked(true), { once: true });
 
 // The Konami code, confetti and a party
 <SecretCode effect={["celebration", "party"]} touch />
@@ -107,8 +110,5 @@ export default defineMeta({
 // Custom: unlock a debug panel
 <SecretCode sequence="debug" effect="custom" once>
   {({ unlocked }) => (unlocked ? <DebugPanel /> : null)}
-</SecretCode>
-
-// Just the detection
-useKeySequence(KONAMI, () => setUnlocked(true), { once: true });`,
+</SecretCode>`,
 });

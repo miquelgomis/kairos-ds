@@ -68,7 +68,7 @@ export const tools: Tool[] = [
     },
     run(args, { manifest }) {
       const query = str(args.query);
-      const limit = typeof args.limit === "number" ? Math.min(25, Math.max(1, Math.round(args.limit))) : 8;
+      const limit = typeof args.limit === "number" ? args.limit : 8;
       const results = searchComponents(manifest.components, query, limit);
       if (results.length === 0) return `No Kairos component matches "${query}". Try other words, or list_components to browse by group.`;
       return [`Kairos components for "${query}", best first. Call get_component for props and an example.`, "", ...results.map((r) => line(r.component))].join("\n");
@@ -85,10 +85,10 @@ export const tools: Tool[] = [
       required: ["name"],
       additionalProperties: false,
     },
-    run(args, { manifest }) {
+    run(args, { manifest, project }) {
       const name = str(args.name);
       const c = findComponent(manifest.components, name);
-      if (c) return componentMarkdown(c);
+      if (c) return componentMarkdown(c, project);
       const owners = componentsExporting(manifest.components, name);
       if (owners.length > 1) {
         throw new ToolError(`"${name}" is a part of several components: ${owners.map((o) => o.slug).join(", ")}. Ask for one of them.`);
@@ -113,7 +113,7 @@ export const tools: Tool[] = [
       additionalProperties: false,
     },
     run(args, { manifest }) {
-      const kind = str(args.kind);
+      const kind = str(args.kind).toLowerCase();
       const all = manifest.components.filter((c) => !kind || c.kind === kind);
       const groups = new Map<string, ManifestComponent[]>();
       for (const c of all) groups.set(c.group ?? "Other", [...(groups.get(c.group ?? "Other") ?? []), c]);
@@ -145,7 +145,7 @@ export const tools: Tool[] = [
       additionalProperties: false,
     },
     run(args) {
-      const category = str(args.category) || "all";
+      const category = str(args.category).toLowerCase() || "all";
       return tokenText(category);
     },
   },
@@ -203,11 +203,43 @@ export function tokenText(category: string): string {
     );
   }
   if (out.length === 0) throw new ToolError(`Unknown category "${category}". Use colors, typography, radius, shadows, motion or all.`);
-  out.push(`More: ${SITE}/docs/foundations/color`);
+  const more: Record<string, string> = { colors: "color", typography: "typography", radius: "tokens", shadows: "elevation", motion: "motion", all: "tokens" };
+  out.push(`More: ${SITE}/docs/foundations/${more[category]}`);
   return out.join("\n").trim();
 }
 
 class ToolError extends Error {}
+
+interface PropSchema {
+  type?: string;
+  enum?: string[];
+  minimum?: number;
+  maximum?: number;
+}
+
+/** The arguments against the tool's input schema, as strictly as the schema says. Null when they fit. */
+export function checkArgs(schema: Tool["inputSchema"], args: unknown): string | null {
+  if (typeof args !== "object" || args === null || Array.isArray(args)) return "Arguments must be an object.";
+  const props = schema.properties as Record<string, PropSchema>;
+  const record = args as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (!(key in props) && schema.additionalProperties === false) return `Unknown argument "${key}". This tool takes: ${Object.keys(props).join(", ")}.`;
+  }
+  for (const key of schema.required ?? []) {
+    if (record[key] === undefined || (typeof record[key] === "string" && !(record[key] as string).trim())) return `Missing "${key}".`;
+  }
+  for (const [key, value] of Object.entries(record)) {
+    const p = props[key];
+    if (!p || value === undefined) continue;
+    if (p.type === "string" && typeof value !== "string") return `"${key}" must be a string.`;
+    if (p.type === "integer" && !Number.isInteger(value)) return `"${key}" must be a whole number.`;
+    if (typeof value === "number" && p.minimum !== undefined && value < p.minimum) return `"${key}" must be at least ${p.minimum}.`;
+    if (typeof value === "number" && p.maximum !== undefined && value > p.maximum) return `"${key}" must be at most ${p.maximum}.`;
+    // Names are matched without regard to case everywhere (groups, components), so enums are too.
+    if (p.enum && !p.enum.includes(String(value).toLowerCase())) return `"${key}" must be one of: ${p.enum.join(", ")}.`;
+  }
+  return null;
+}
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 interface Request {
@@ -273,11 +305,8 @@ export function createHandler(options: ServerOptions) {
         const tool = tools.find((t) => t.name === name);
         if (!tool) return fail(-32602, `Unknown tool: ${name}`);
         const args = (req.params?.arguments ?? {}) as Record<string, unknown>;
-        for (const key of tool.inputSchema.required ?? []) {
-          if (typeof args[key] !== "string" || !(args[key] as string).trim()) {
-            return reply({ content: [{ type: "text", text: `Missing "${key}".` }], isError: true });
-          }
-        }
+        const problem = checkArgs(tool.inputSchema, args);
+        if (problem) return reply({ content: [{ type: "text", text: problem }], isError: true });
         try {
           const text = tool.run(args, await load());
           return reply({ content: [{ type: "text", text }] });
