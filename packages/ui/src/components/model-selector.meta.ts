@@ -30,6 +30,8 @@ export default defineMeta({
     { name: "align / side", type: "string", default: "\"start\" / \"bottom\"", description: "Panel placement." },
     { name: "contentClassName", type: "string", description: "Classes for the panel." },
     { name: "models[].icon", type: "ReactNode", description: "A logo or icon from any source, shown in the row and in the trigger. Decorative; the name is always read." },
+    { name: "labels", type: "Partial<ModelSelectorLabels>", description: "Every string, for translation: placeholder, search, list names, empty, capabilities by id, context(tokens), cost(input, output), footer prices." },
+    { name: "locale", type: "string", description: "Locale of token counts (\"200K\"). Defaults to LocaleProvider. Prices stay in USD." },
   ],
   states: ["data-state=open|closed (trigger)", "data-selected=true (active row)", "data-selected-model (chosen row)", "data-disabled"],
   tokens: ["popover", "popover-foreground", "border", "accent", "accent-foreground", "raised", "muted-foreground", "foreground", "primary", "ring", "font-mono", "text-label", "text-caption"],

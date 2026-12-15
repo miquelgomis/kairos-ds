@@ -26,6 +26,8 @@ export default defineMeta({
     { name: "data", type: "number[]", description: "StatSparkline values." },
     { name: "highlight", type: "boolean", default: "false", description: "StatSparkline: pink end point, when this figure needs a person to act." },
     { name: "label", type: "string", description: "StatSparkline: text alternative; omit to keep it decorative." },
+    { name: "labels", type: "Partial<StatDeltaLabels>", description: "StatDelta: screen-reader words up, down and flat (\"No change\"), for translation." },
+    { name: "locale", type: "string", description: "StatDelta: locale of the default percent format. Server-safe, so pass it. Default \"en\"." },
   ],
   states: ["data-direction=up|down|flat", "data-trend=good|bad|neutral"],
   tokens: ["foreground", "muted-foreground", "success", "destructive", "chart-2", "primary", "raised", "font-display", "text-heading-2"],

@@ -17,6 +17,7 @@ export default defineMeta({
     { name: "dots", type: "boolean", default: "true", description: "Marker on every vertex." },
     { name: "label / format / valueFormatter", type: "string / preset / function", description: "Summary and formatting." },
     { name: "height", type: "number", default: "320", description: "Plot height in px." },
+    { name: "labels", type: "Partial<ChartLabels>", description: "Every word of the generated summary and the frame (kind, highest/lowest, range, position, loading, keyboard hint, table toggle, empty, tooltip total), for translation." },
   ],
   states: ["data-state=ready|refreshing|loading|empty"],
   tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "card", "border", "muted-foreground", "popover", "foreground", "ring"],

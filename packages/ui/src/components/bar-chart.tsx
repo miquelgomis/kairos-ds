@@ -87,6 +87,7 @@ export function BarChart<T extends object>({
   const stacked = type !== "grouped";
   const horizontal = orientation === "horizontal";
   const c = useCartesianChart({
+    labels: props.labels,
     kind: horizontal ? "Horizontal bar chart" : "Bar chart",
     data,
     index,
@@ -291,7 +292,7 @@ export function BarChart<T extends object>({
               <Tooltip
                 cursor={{ fill: "var(--color-foreground)", fillOpacity: 0.07 }}
                 isAnimationActive={false}
-                content={<ChartTooltipContent valueFormatter={(v) => c.fmt(Number(v))} labelFormatter={(l) => c.idxFmt(l)} showShare={percent} showTotal={stacked} indicator="dot" />}
+                content={<ChartTooltipContent valueFormatter={(v) => c.fmt(Number(v))} labelFormatter={(l) => c.idxFmt(l)} showShare={percent} showTotal={stacked} totalLabel={props.labels?.total} indicator="dot" />}
               />
             ) : null}
           </RechartsBarChart>

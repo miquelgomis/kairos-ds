@@ -76,6 +76,7 @@ export default defineMeta({
       type: "(textarea, action) => void",
       description: "Use the actions on your own textarea.",
     },
+    { name: "labels", type: "Partial<MarkdownEditorLabels>", description: "Every string, for translation: toolbar and view names, Write/Preview/Split, empty preview, actions and insert (by action id), wordCount (the footer)." },
   ],
   states: ["data-view"],
   tokens: [

@@ -460,6 +460,59 @@ function lowerFirst(text: string) {
   return /^[A-Z][A-Z0-9]/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1);
 }
 
+/**
+ * Words every Kairos chart speaks or shows around the plot. The generated
+ * summaries of bar, line, area, combo and radar charts use all of them;
+ * the other charts use the frame strings (loading, hint, table toggle,
+ * empty) and take a whole summary through aria-label.
+ */
+export interface ChartLabels {
+  /** Replaces the chart's kind at the start of the summary ("Bar chart"). */
+  kind?: string;
+  noData: string;
+  highest: (name: string, value: string) => string;
+  lowest: (name: string, value: string) => string;
+  /** ", 12 points from Jan to Dec": the part after the comma. */
+  range: (count: number, from: string, to: string) => string;
+  /** When more than four series are summarised. */
+  more: (count: number) => string;
+  /** Read after a point's values by keyboard: "3 of 12." */
+  position: (index: number, total: number) => string;
+  /** A range value: "10 to 20". */
+  between: (from: string, to: string) => string;
+  /** Name of the loading placeholder. */
+  loading: string;
+  /** Keyboard hint for screen readers. */
+  hint: string;
+  showTable: string;
+  hideTable: string;
+  /** Shown when there is no data and no emptyMessage. */
+  empty: string;
+  /** Tooltip total row. */
+  total: string;
+  /** LineChart: the forecast marker and its sentence in the summary. */
+  forecast: string;
+  forecastFrom: (from: string) => string;
+}
+
+export const defaultChartLabels: ChartLabels = {
+  noData: "no data",
+  highest: (name, value) => `highest ${name} ${value}`,
+  lowest: (name, value) => `lowest ${name} ${value}`,
+  range: (count, from, to) => `${count} points from ${from} to ${to}`,
+  more: (count) => `And ${count} more series in the data table.`,
+  position: (index, total) => `${index} of ${total}.`,
+  between: (from, to) => `${from} to ${to}`,
+  loading: "Loading chart data",
+  hint: "Arrow keys move between data points. Escape clears the selection.",
+  showTable: "Show data as table",
+  hideTable: "Hide table",
+  empty: "No data for this period",
+  total: "Total",
+  forecast: "Forecast",
+  forecastFrom: (from) => `Values after ${from} are a forecast.`,
+};
+
 export interface DescribeChartOptions {
   /** "Bar chart", "Line chart"… */
   kind: string;
@@ -476,17 +529,21 @@ export interface DescribeChartOptions {
   extra?: string;
   /** A different formatter per series (a rate on a second axis). */
   formatFor?: (key: string) => ChartValueFormatter | undefined;
+  /** Words of the summary, for translation. */
+  labels?: Partial<ChartLabels>;
 }
 
 /**
  * The spoken summary of a chart, built from its data:
  * "Bar chart, revenue by month, highest March 12,400 €, lowest August 7,100 €."
  */
-export function describeChart({ kind, label, data, index, series, format: baseFormat, indexFormatter, locale, extra, formatFor }: DescribeChartOptions): string {
+export function describeChart({ kind: kindProp, label, data, index, series, format: baseFormat, indexFormatter, locale, extra, formatFor, labels: labelsProp }: DescribeChartOptions): string {
+  const l = { ...defaultChartLabels, ...labelsProp };
+  const kind = l.kind ?? kindProp;
   const name = (row: Record<string, unknown>) => (indexFormatter ?? ((v: unknown) => defaultIndexFormatter(v, locale)))(index ? row[index] : undefined);
   const title = label ?? formatList(series.map((s) => s.label), locale);
   const head = `${kind}, ${label ? lowerFirst(title) : title}`;
-  if (!data.length) return `${head}, no data.`;
+  if (!data.length) return `${head}, ${l.noData}.`;
   const extremes = (key: string) => {
     const format = formatFor?.(key) ?? baseFormat;
     let hi: Record<string, unknown> | undefined;
@@ -498,14 +555,14 @@ export function describeChart({ kind, label, data, index, series, format: baseFo
       if (!lo || v < Number(lo[key])) lo = row;
     }
     if (!hi || !lo) return "";
-    const h = `highest ${name(hi)} ${format(Number(hi[key]))}`;
-    return hi === lo ? h : `${h}, lowest ${name(lo)} ${format(Number(lo[key]))}`;
+    const h = l.highest(name(hi), format(Number(hi[key])));
+    return hi === lo ? h : `${h}, ${l.lowest(name(lo), format(Number(lo[key])))}`;
   };
-  const range = index && data.length > 1 ? `, ${data.length} points from ${name(data[0]!)} to ${name(data[data.length - 1]!)}` : "";
+  const range = index && data.length > 1 ? `, ${l.range(data.length, name(data[0]!), name(data[data.length - 1]!))}` : "";
   const tail = extra ? ` ${extra}` : "";
   if (series.length === 1) return `${head}${range}, ${extremes(series[0]!.key)}.${tail}`;
   const parts = series.slice(0, 4).map((s) => `${s.label}: ${extremes(s.key)}`);
-  const more = series.length > 4 ? ` And ${series.length - 4} more series in the data table.` : "";
+  const more = series.length > 4 ? ` ${l.more(series.length - 4)}` : "";
   return `${head}${range}. ${parts.join(". ")}.${more}${tail}`;
 }
 
@@ -668,6 +725,8 @@ export interface ChartFrameProps extends Omit<React.ComponentProps<"div">, "chil
   pointerTooltip?: boolean;
   /** Show the "Show data as table" toggle. Default true. */
   tableToggle?: boolean;
+  /** Frame strings (loading, hint, table toggle, empty), for translation. */
+  labels?: Partial<ChartLabels>;
 }
 
 /**
@@ -687,7 +746,7 @@ export function ChartFrame({
   legendPosition = "bottom",
   loading = false,
   empty = false,
-  emptyMessage = "No data for this period",
+  emptyMessage: emptyMessageProp,
   points = 0,
   step = { x: 1, y: 1 },
   activeIndex,
@@ -697,9 +756,12 @@ export function ChartFrame({
   keyboardAnchor,
   pointerTooltip = false,
   tableToggle = true,
+  labels: labelsProp,
   className,
   ...props
 }: ChartFrameProps) {
+  const labels = { ...defaultChartLabels, ...labelsProp };
+  const emptyMessage = emptyMessageProp ?? labels.empty;
   const [tableOpen, setTableOpen] = React.useState(false);
   const [keyboard, setKeyboard] = React.useState(false);
   const [plotWidth, setPlotWidth] = React.useState(0);
@@ -784,7 +846,7 @@ export function ChartFrame({
           <div
             data-slot="chart-empty"
             role="img"
-            aria-label={`${summary.split(",")[0]}: ${typeof emptyMessage === "string" ? emptyMessage : "no data"}`}
+            aria-label={`${summary.split(",")[0]}: ${typeof emptyMessage === "string" ? emptyMessage : labels.noData}`}
             className="grid place-items-center rounded-xl border-2 border-dashed border-border px-6 text-center text-body-sm text-muted-foreground"
             style={{ height: height === "auto" ? 160 : height }}
           >
@@ -795,7 +857,7 @@ export function ChartFrame({
             data-slot="chart-loading"
             role="img"
             aria-busy="true"
-            aria-label="Loading chart data"
+            aria-label={labels.loading}
             className="flex items-end gap-2 rounded-xl px-2 pb-2"
             style={{ height: height === "auto" ? 160 : height }}
           >
@@ -843,7 +905,7 @@ export function ChartFrame({
         {navigable ? (
           <>
             <p id={hintId} className="sr-only">
-              Arrow keys move between data points. Escape clears the selection.
+              {labels.hint}
             </p>
             <div data-slot="chart-live" aria-live="polite" aria-atomic="true" className="sr-only">
               {keyboard && activeIndex != null && describePoint ? describePoint(activeIndex) : ""}
@@ -869,7 +931,7 @@ export function ChartFrame({
             )}
           >
             <TableGlyph className="size-4" />
-            {tableOpen ? "Hide table" : "Show data as table"}
+            {tableOpen ? labels.hideTable : labels.showTable}
           </button>
           <div id={tableId} hidden={!tableOpen} className="mt-3 max-h-80 overflow-auto rounded-lg border border-border">
             {tableOpen ? <ChartDataTable caption={tableCaption} table={table} /> : null}
@@ -940,6 +1002,8 @@ export interface ChartBaseProps<T> extends Omit<React.ComponentProps<"div">, "ch
   animate?: boolean;
   /** Size used before the container is measured (server render, tests). */
   initialDimension?: { width: number; height: number };
+  /** Words around the plot and, for bar, line, area, combo and radar charts, of the generated summary. For translation. */
+  labels?: Partial<ChartLabels>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -984,6 +1048,7 @@ export interface UseCartesianChartOptions<T> {
   formatFor?: (key: string) => ChartValueFormatter | undefined;
   /** Colour order: "all-pairs" for forms where any two series touch (radar). */
   order?: "categorical" | "all-pairs";
+  labels?: Partial<ChartLabels>;
 }
 
 /** The state and derived values every category chart needs. */
@@ -1005,7 +1070,9 @@ export function useCartesianChart<T>({
   tooltipProps,
   formatFor,
   order = "categorical",
+  labels: labelsProp,
 }: UseCartesianChartOptions<T>) {
+  const labels = { ...defaultChartLabels, ...labelsProp };
   const { locale } = useLocale();
   const rows = data as unknown as readonly Record<string, unknown>[];
   const resolved = React.useMemo(() => resolveSeries(series, texture, order), [series, texture, order]);
@@ -1017,7 +1084,7 @@ export function useCartesianChart<T>({
   const reduced = useChartReducedMotion();
   const id = React.useId().replace(/:/g, "");
   const summary =
-    ariaLabel ?? describeChart({ kind, label, data: rows, index, series: resolved, format: fmt, indexFormatter: idxFmt, locale, extra, formatFor });
+    ariaLabel ?? describeChart({ kind, label, data: rows, index, series: resolved, format: fmt, indexFormatter: idxFmt, locale, extra, formatFor, labels: labelsProp });
   const table: ChartTableData = React.useMemo(
     () => ({
       columns: [index.charAt(0).toUpperCase() + index.slice(1), ...resolved.map((s) => s.label)],
@@ -1028,8 +1095,8 @@ export function useCartesianChart<T>({
   const describePoint = (i: number) => {
     const row = rows[i];
     if (!row) return "";
-    const values = resolved.filter((s) => row[s.key] != null).map((s) => `${s.label} ${Array.isArray(row[s.key]) ? (row[s.key] as number[]).map(fmtOf(s.key)).join(" to ") : fmtOf(s.key)(Number(row[s.key]))}`);
-    return `${idxFmt(row[index])}: ${values.join(", ")}. ${i + 1} of ${rows.length}.`;
+    const values = resolved.filter((s) => row[s.key] != null).map((s) => `${s.label} ${Array.isArray(row[s.key]) ? (row[s.key] as number[]).map(fmtOf(s.key)).reduce((a, b) => labels.between(a, b)) : fmtOf(s.key)(Number(row[s.key]))}`);
+    return `${idxFmt(row[index])}: ${values.join(", ")}. ${labels.position(i + 1, rows.length)}`;
   };
   const activeRow = active != null ? rows[active] : undefined;
   const keyboardTooltip = activeRow ? (
@@ -1041,6 +1108,7 @@ export function useCartesianChart<T>({
         .filter((s) => activeRow[s.key] != null)
         .map((s) => ({ dataKey: s.key, name: s.label, value: activeRow[s.key] as number, color: s.color, payload: activeRow }) as unknown as TooltipItem)}
       valueFormatter={(v, key) => fmtOf(key)(Number(v))}
+      totalLabel={labels.total}
       {...tooltipProps}
     />
     </ChartSeriesProvider>

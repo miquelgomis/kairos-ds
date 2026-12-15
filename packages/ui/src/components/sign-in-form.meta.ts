@@ -94,6 +94,11 @@ export default defineMeta({
       "name": "isEmail(value)",
       "type": "function",
       "description": "Loose email check used by the account forms."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<SignInFormLabels>",
+      "description": "Every string, for translation: field labels, placeholder, remember, or, submit and pending, validation messages, the fallback error and passwordInput (Show/Hide)."
     }
   ],
   states: [

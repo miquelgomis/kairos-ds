@@ -30,6 +30,8 @@ export default defineMeta({
     { name: "PromoCodeField.onApply", type: "(code) => void | Promise", description: "Throw or reject with a message to show it as the error." },
     { name: "PromoCodeField.appliedCode / onRemove", type: "string / () => void", description: "Applied state." },
     { name: "PromoCodeField.collapsible", type: "boolean", default: "true", description: "Fold behind \"Have a promo code?\"." },
+    { name: "labels", type: "Partial<OrderSummaryLabels>", description: "OrderSummary: summary (accessible name), quantity, free and minus, read by its items and rows, for translation." },
+    { name: "PromoCodeField.labels", type: "Partial<PromoCodeFieldLabels>", description: "Every string, for translation: label, toggle, apply, applied(code), removed(code), remove(code), error." },
   ],
   states: ["data-kind", "data-status=collapsed|idle|applying|applied|error (promo)"],
   tokens: ["card", "border", "foreground", "background", "muted-foreground", "rule", "destructive", "font-display"],

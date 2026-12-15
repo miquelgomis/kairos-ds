@@ -12,12 +12,32 @@ import { Input } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { formatPrice, type PriceFormatOptions } from "./price.tsx";
 
-const SummaryContext = React.createContext<PriceFormatOptions>({});
+export interface OrderSummaryLabels {
+  /** Accessible name when there is no OrderSummaryTitle or aria-label. */
+  summary: string;
+  /** Read before an item's quantity badge. */
+  quantity: string;
+  /** A zero amount on a row with free set. */
+  free: string;
+  /** Read before a discount: "minus €12.00". */
+  minus: string;
+}
+
+export const defaultOrderSummaryLabels: OrderSummaryLabels = {
+  summary: "Order summary",
+  quantity: "Quantity ",
+  free: "Free",
+  minus: "minus ",
+};
+
+const SummaryContext = React.createContext<PriceFormatOptions & { labels: OrderSummaryLabels }>({ labels: defaultOrderSummaryLabels });
 const TitleContext = React.createContext<{ id: string; setHasTitle: (v: boolean) => void } | null>(null);
 
 export interface OrderSummaryProps extends React.ComponentProps<"section">, PriceFormatOptions {
   /** "card" frames it (checkout sidebar); "plain" sits in an existing surface. Default "card". */
   variant?: "card" | "plain";
+  /** Strings of the summary and its rows, for translation. */
+  labels?: Partial<OrderSummaryLabels>;
 }
 
 /**
@@ -30,13 +50,18 @@ export function OrderSummary({
   locale: localeProp,
   currencyDisplay,
   trimZeros,
+  labels: labelsProp,
   className,
   ...props
 }: OrderSummaryProps) {
+  const { summary, quantity, free, minus } = { ...defaultOrderSummaryLabels, ...labelsProp };
   const locale = useLocale(localeProp).locale;
   const titleId = React.useId();
   const [hasTitle, setHasTitle] = React.useState(false);
-  const ctx = React.useMemo(() => ({ currency, locale, currencyDisplay, trimZeros }), [currency, locale, currencyDisplay, trimZeros]);
+  const ctx = React.useMemo(
+    () => ({ currency, locale, currencyDisplay, trimZeros, labels: { summary, quantity, free, minus } }),
+    [currency, locale, currencyDisplay, trimZeros, summary, quantity, free, minus],
+  );
   const title = React.useMemo(() => ({ id: titleId, setHasTitle }), [titleId]);
   return (
     <SummaryContext value={ctx}>
@@ -45,7 +70,7 @@ export function OrderSummary({
           data-slot="order-summary"
           data-variant={variant}
           aria-labelledby={hasTitle ? titleId : undefined}
-          aria-label={hasTitle ? undefined : (props["aria-label"] ?? "Order summary")}
+          aria-label={hasTitle ? undefined : (props["aria-label"] ?? summary)}
           className={cn("grid gap-5", variant === "card" && cn(raisedSurface, "p-5 sm:p-6"), className)}
           {...props}
         />
@@ -78,7 +103,7 @@ export interface OrderSummaryItemProps extends Omit<React.ComponentProps<"li">, 
 }
 
 export function OrderSummaryItem({ image, title, meta, quantity = 1, amount, className, ...props }: OrderSummaryItemProps) {
-  const format = React.useContext(SummaryContext);
+  const { labels, ...format } = React.useContext(SummaryContext);
   return (
     <li data-slot="order-summary-item" className={cn("grid grid-cols-[3rem_1fr_auto] items-center gap-3", className)} {...props}>
       <span className="relative size-12">
@@ -87,7 +112,7 @@ export function OrderSummaryItem({ image, title, meta, quantity = 1, amount, cla
         </span>
         {quantity > 1 ? (
           <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-content-center rounded-full bg-foreground px-1.5 text-caption font-semibold text-background tabular-nums">
-            <span className="sr-only">Quantity </span>
+            <span className="sr-only">{labels.quantity}</span>
             {quantity}
           </span>
         ) : null}
@@ -120,16 +145,16 @@ export interface OrderSummaryRowProps extends Omit<React.ComponentProps<"div">, 
 }
 
 export function OrderSummaryRow({ label, amount, value, kind = "default", free = kind !== "total", hint, className, ...props }: OrderSummaryRowProps) {
-  const format = React.useContext(SummaryContext);
+  const { labels, ...format } = React.useContext(SummaryContext);
   const total = kind === "total";
   let shown: React.ReactNode = value;
   if (amount !== undefined) {
-    if (free && amount === 0) shown = "Free";
+    if (free && amount === 0) shown = labels.free;
     else if (kind === "discount")
       shown = (
         <>
           <span aria-hidden="true">−</span>
-          <span className="sr-only">minus </span>
+          <span className="sr-only">{labels.minus}</span>
           {formatPrice(Math.abs(amount), format)}
         </>
       );
@@ -156,6 +181,29 @@ export function OrderSummaryRow({ label, amount, value, kind = "default", free =
   );
 }
 
+export interface PromoCodeFieldLabels {
+  label: string;
+  /** The link that unfolds the field. */
+  toggle: string;
+  apply: string;
+  applied: (code: string) => string;
+  removed: (code: string) => string;
+  /** Name of the remove button. */
+  remove: (code: string) => string;
+  /** When onApply fails without a message. */
+  error: string;
+}
+
+export const defaultPromoCodeFieldLabels: PromoCodeFieldLabels = {
+  label: "Promo code",
+  toggle: "Have a promo code?",
+  apply: "Apply",
+  applied: (code) => `Code ${code} applied.`,
+  removed: (code) => `Code ${code} removed.`,
+  remove: (code) => `Remove code ${code}`,
+  error: "This code could not be applied.",
+};
+
 export interface PromoCodeFieldProps extends Omit<React.ComponentProps<"div">, "onChange"> {
   /** Check and apply the code. Throw (or reject) with a message to show it as the error. */
   onApply: (code: string) => void | Promise<unknown>;
@@ -171,6 +219,8 @@ export interface PromoCodeFieldProps extends Omit<React.ComponentProps<"div">, "
   label?: string;
   /** Replace the tag icon on the applied chip with any icon (lucide, inline SVG, a [data-icon] span, an <img>). */
   icon?: React.ReactNode;
+  /** Every string, for translation. label wins over labels.label. */
+  labels?: Partial<PromoCodeFieldLabels>;
 }
 
 /**
@@ -184,11 +234,14 @@ export function PromoCodeField({
   onRemove,
   error: errorProp,
   collapsible = true,
-  label = "Promo code",
+  label: labelProp,
   icon,
+  labels: labelsProp,
   className,
   ...props
 }: PromoCodeFieldProps) {
+  const labels = { ...defaultPromoCodeFieldLabels, ...labelsProp };
+  const label = labelProp ?? labels.label;
   const [open, setOpen] = React.useState(!collapsible);
   const [code, setCode] = React.useState("");
   const [pending, setPending] = React.useState(false);
@@ -205,9 +258,9 @@ export function PromoCodeField({
     try {
       await onApply(trimmed);
       setCode("");
-      announce(`Code ${trimmed.toUpperCase()} applied.`);
+      announce(labels.applied(trimmed.toUpperCase()));
     } catch (err) {
-      const message = err instanceof Error ? err.message : typeof err === "string" ? err : "This code could not be applied.";
+      const message = err instanceof Error ? err.message : typeof err === "string" ? err : labels.error;
       setLocalError(message);
       announce(message, "assertive");
     } finally {
@@ -230,10 +283,10 @@ export function PromoCodeField({
             type="button"
             onClick={() => {
               onRemove();
-              announce(`Code ${appliedCode} removed.`);
+              announce(labels.removed(appliedCode));
               setOpen(true);
             }}
-            aria-label={`Remove code ${appliedCode}`}
+            aria-label={labels.remove(appliedCode)}
             className="pressable focus-ring grid size-8 shrink-0 place-content-center rounded-full text-muted-foreground transition-colors motion-hover hover:bg-accent hover:text-accent-foreground"
           >
             <CloseIcon className="size-4" />
@@ -255,7 +308,7 @@ export function PromoCodeField({
           }}
           className="focus-ring rounded-xs text-body-sm text-foreground underline decoration-border underline-offset-4 transition-colors motion-hover hover:decoration-foreground"
         >
-          Have a promo code?
+          {labels.toggle}
         </button>
       </div>
     );
@@ -285,7 +338,7 @@ export function PromoCodeField({
             className="font-mono placeholder:font-sans"
           />
           <Button type="button" variant="outline" pending={pending} onClick={() => void apply()} disabled={!code.trim()}>
-            Apply
+            {labels.apply}
           </Button>
         </div>
         <FieldError>{error}</FieldError>

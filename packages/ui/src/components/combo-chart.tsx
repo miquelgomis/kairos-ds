@@ -90,6 +90,7 @@ export function ComboChart<T extends object>({
   const fmtFor = React.useCallback((key: string) => (series[key]?.axis === "right" ? rightFmt : leftFmt), [series, rightFmt, leftFmt]);
   const barKeys = Object.keys(series).filter((k) => (series[k]?.type ?? "bar") === "bar");
   const c = useCartesianChart({
+    labels: props.labels,
     kind: "Combined bar and line chart",
     data,
     index,

@@ -21,6 +21,7 @@ export default defineMeta({
     { name: "placeholder", type: "string", default: "\"Pick a week\"", description: "Trigger text while empty." },
     { name: "name", type: "string", description: "Hidden input with \"2026-W48\"." },
     { name: "getWeekOf(date, weekStartsOn, firstWeekContainsDate)", type: "function", description: "Exported helper that returns the WeekValue holding a date." },
+    { name: "labels", type: "Partial<WeekPickerLabels>", description: "placeholder, empty (footer), panel and calendar (Calendar labels), for translation. Week names and dates come from the locale." },
   ],
   states: ["aria-expanded", "data-placeholder", "aria-selected (days)"],
   tokens: ["input", "popover", "popover-foreground", "primary", "primary-foreground", "accent", "accent-foreground", "muted-foreground", "card", "ring", "font-display", "radius-full", "radius-2xl"],

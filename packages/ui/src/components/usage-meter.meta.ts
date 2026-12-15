@@ -15,6 +15,8 @@ export default defineMeta({
     { name: "value / max", type: "number", description: "Current use and limit." },
     { name: "format", type: "(n: number) => string", description: "Value formatter; compact numbers by default." },
     { name: "warnAt", type: "number", default: "0.8", description: "Fraction at which it warns." },
+    { name: "labels", type: "Partial<UsageMeterLabels>", description: "Spoken value(value, max), warn and full, for translation." },
+    { name: "locale", type: "string", description: "Locale of the default compact format (\"48K\"). Server-safe, so pass it. Default \"en\"." },
   ],
   states: ["data-level=ok|warn|full"],
   tokens: ["muted", "foreground", "warning", "destructive", "muted-foreground", "font-mono"],

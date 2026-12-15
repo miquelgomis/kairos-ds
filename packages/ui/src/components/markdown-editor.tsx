@@ -29,7 +29,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "./tooltip.tsx";
-import { WordCount } from "./word-count.tsx";
+import { WordCount, type WordCountLabels } from "./word-count.tsx";
 import { formatShortcut } from "../lib/editor-context.ts";
 
 export interface MarkdownAction {
@@ -216,6 +216,40 @@ export function applyMarkdownAction(
   replaceSelection(el, next, lineStart, lineStart + next.length);
 }
 
+export interface MarkdownEditorLabels {
+  placeholder: string;
+  /** Accessible name of the text area. */
+  label: string;
+  toolbar: string;
+  view: string;
+  write: string;
+  preview: string;
+  split: string;
+  emptyPreview: string;
+  supported: string;
+  /** Rename toolbar actions by id ("bold", "link"…). */
+  actions: Partial<Record<string, string>>;
+  /** Text inserted when an action runs on an empty selection, by id ("bold text"). */
+  insert: Partial<Record<string, string>>;
+  /** Passed to the footer's WordCount. */
+  wordCount: Partial<WordCountLabels>;
+}
+
+export const defaultMarkdownEditorLabels: MarkdownEditorLabels = {
+  placeholder: "Write in Markdown…",
+  label: "Markdown",
+  toolbar: "Markdown formatting",
+  view: "View",
+  write: "Write",
+  preview: "Preview",
+  split: "Split",
+  emptyPreview: "Nothing to preview yet.",
+  supported: "Markdown supported",
+  actions: {},
+  insert: {},
+  wordCount: {},
+};
+
 export interface MarkdownEditorProps
   extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
   value?: string;
@@ -245,6 +279,8 @@ export interface MarkdownEditorProps
     React.ComponentProps<"textarea">,
     "value" | "defaultValue" | "onChange"
   >;
+  /** Every string, for translation. placeholder and label win over theirs. */
+  labels?: Partial<MarkdownEditorLabels>;
 }
 
 /**
@@ -256,13 +292,14 @@ export function MarkdownEditor({
   value: valueProp,
   defaultValue = "",
   onValueChange,
-  placeholder = "Write in Markdown…",
-  label = "Markdown",
+  placeholder: placeholderProp,
+  label: labelProp,
+  labels: labelsProp,
   view: viewProp,
   defaultView = "write",
   onViewChange,
   allowSplit = true,
-  actions = markdownActions,
+  actions: actionsProp = markdownActions,
   characterLimit,
   footer = true,
   minHeight = "12rem",
@@ -274,6 +311,19 @@ export function MarkdownEditor({
   className,
   ...props
 }: MarkdownEditorProps) {
+  const labels = { ...defaultMarkdownEditorLabels, ...labelsProp };
+  const placeholder = placeholderProp ?? labels.placeholder;
+  const label = labelProp ?? labels.label;
+  const actions = actionsProp.map((a) => {
+    const name = labels.actions[a.id];
+    const insert = labels.insert[a.id];
+    if (!name && !insert) return a;
+    return {
+      ...a,
+      label: name ?? a.label,
+      apply: insert && !("prefix" in a.apply) ? { ...a.apply, placeholder: insert } : a.apply,
+    };
+  });
   const [internal, setInternal] = React.useState(defaultValue);
   const value = valueProp ?? internal;
   const [viewState, setViewState] = React.useState(defaultView);
@@ -316,7 +366,7 @@ export function MarkdownEditor({
       >
         <div className="flex min-w-0 flex-wrap items-center gap-1 border-b border-border px-1.5 py-1.5">
           <ToolbarPrimitive.Root
-            aria-label="Markdown formatting"
+            aria-label={labels.toolbar}
             className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
           >
             {actions.map((action) => (
@@ -356,13 +406,13 @@ export function MarkdownEditor({
             size="sm"
             value={view}
             onValueChange={(v) => setView(v as typeof view)}
-            aria-label="View"
+            aria-label={labels.view}
           >
-            <SegmentedControlItem value="write">Write</SegmentedControlItem>
-            <SegmentedControlItem value="preview">Preview</SegmentedControlItem>
+            <SegmentedControlItem value="write">{labels.write}</SegmentedControlItem>
+            <SegmentedControlItem value="preview">{labels.preview}</SegmentedControlItem>
             {allowSplit ? (
               <SegmentedControlItem value="split" className="max-md:hidden">
-                Split
+                {labels.split}
               </SegmentedControlItem>
             ) : null}
           </SegmentedControl>
@@ -458,7 +508,7 @@ export function MarkdownEditor({
             <div
               id={previewId}
               data-slot="markdown-editor-preview"
-              aria-label="Preview"
+              aria-label={labels.preview}
               role="region"
               className={cn(
                 "min-w-0 overflow-y-auto px-4 py-3",
@@ -470,7 +520,7 @@ export function MarkdownEditor({
                 <Markdown>{value}</Markdown>
               ) : (
                 <p className="text-body-sm text-muted-foreground">
-                  Nothing to preview yet.
+                  {labels.emptyPreview}
                 </p>
               )}
             </div>
@@ -483,9 +533,9 @@ export function MarkdownEditor({
           >
             {footer === true ? (
               <>
-                <WordCount text={value} limit={characterLimit} />
+                <WordCount text={value} limit={characterLimit} labels={labels.wordCount} />
                 <span className="text-caption text-muted-foreground max-sm:hidden">
-                  Markdown supported
+                  {labels.supported}
                 </span>
               </>
             ) : (

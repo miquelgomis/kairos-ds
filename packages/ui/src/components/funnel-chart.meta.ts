@@ -20,6 +20,7 @@ export default defineMeta({
     { name: "tone", type: "ChartTone", default: "\"pine\"", description: "Hue of the ordinal ramp." },
     { name: "dropOff", type: "boolean", default: "true", description: "Show the conversion and loss between steps." },
     { name: "label / format / valueFormatter", type: "string / preset / function", description: "Summary and formatting." },
+    { name: "labels", type: "Partial<ChartLabels>", description: "Frame strings (loading, keyboard hint, table toggle, empty), for translation. The generated summary is English: pass aria-label to replace it." },
   ],
   states: ["data-state=ready|refreshing|loading|empty", "data-align"],
   tokens: ["chart-2", "card", "muted", "muted-foreground", "foreground", "popover", "ring"],

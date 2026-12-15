@@ -10,6 +10,7 @@ import {
   StepperText,
   StepperTitle,
   StepperTrigger,
+  type StepStatus,
 } from "./stepper.tsx";
 
 export interface CheckoutStep {
@@ -19,6 +20,24 @@ export interface CheckoutStep {
   summary?: string;
 }
 
+export interface CheckoutStepsLabels {
+  /** Name of the nav when no aria-label is given. */
+  title: string;
+  /** Name of the step list. */
+  steps: string;
+  /** Small screens: "Step 2 of 4". */
+  position: (current: number, total: number) => string;
+  /** Read before each step's title. */
+  status: Partial<Record<StepStatus, string>>;
+}
+
+export const defaultCheckoutStepsLabels: CheckoutStepsLabels = {
+  title: "Checkout progress",
+  steps: "Steps",
+  position: (current, total) => `Step ${current} of ${total}`,
+  status: {},
+};
+
 export interface CheckoutStepsProps extends Omit<React.ComponentProps<"nav">, "onChange"> {
   steps: readonly CheckoutStep[];
   /** Id of the step the shopper is on. */
@@ -27,6 +46,8 @@ export interface CheckoutStepsProps extends Omit<React.ComponentProps<"nav">, "o
   onStepChange?: (id: string) => void;
   /** Mark a step that needs attention (e.g. payment declined). */
   errorStep?: string;
+  /** Every string, for translation. */
+  labels?: Partial<CheckoutStepsLabels>;
 }
 
 /**
@@ -40,22 +61,26 @@ export function CheckoutSteps({
   onStepChange,
   errorStep,
   className,
-  "aria-label": label = "Checkout progress",
+  "aria-label": labelProp,
+  labels: labelsProp,
   ...props
 }: CheckoutStepsProps) {
+  const labels = { ...defaultCheckoutStepsLabels, ...labelsProp };
+  const label = labelProp ?? labels.title;
   const currentIndex = Math.max(0, steps.findIndex((s) => s.id === current));
   const currentStep = steps[currentIndex];
   return (
     <nav data-slot="checkout-steps" aria-label={label} className={cn("w-full", className)} {...props}>
       <p data-slot="checkout-steps-compact" className="flex items-baseline gap-2 text-body-sm sm:hidden">
-        <span className="text-caption text-muted-foreground tabular-nums">{`Step ${currentIndex + 1} of ${steps.length}`}</span>
+        <span className="text-caption text-muted-foreground tabular-nums">{labels.position(currentIndex + 1, steps.length)}</span>
         <span aria-hidden="true" className="text-muted-foreground">·</span>
         <span className="font-semibold">{currentStep?.label}</span>
       </p>
       <Stepper
         value={currentIndex + 1}
         onValueChange={onStepChange ? (step) => onStepChange(steps[step - 1]!.id) : undefined}
-        aria-label="Steps"
+        aria-label={labels.steps}
+        labels={{ status: labels.status }}
         className="max-sm:hidden"
       >
         {steps.map((step, i) => {

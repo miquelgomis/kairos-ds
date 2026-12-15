@@ -9,6 +9,7 @@ import {
   ChartSeriesProvider,
   ChartTooltipContent,
   chartTick,
+  defaultChartLabels,
   niceTicks,
   referenceLabelWidth,
   renderReferences,
@@ -78,6 +79,7 @@ export function LineChart<T extends object>({
   ...props
 }: LineChartProps<T>) {
   const c = useCartesianChart({
+    labels: props.labels,
     kind: "Line chart",
     data,
     index,
@@ -91,7 +93,7 @@ export function LineChart<T extends object>({
     animate,
     legend,
     swatch: (key) => (series[key]?.dashed ? "dashed" : "line"),
-    extra: forecast ? `Values after ${indexFormatter ? indexFormatter(forecast.from) : String(forecast.from)} are a forecast.` : undefined,
+    extra: forecast ? (props.labels?.forecastFrom ?? defaultChartLabels.forecastFrom)(indexFormatter ? indexFormatter(forecast.from) : String(forecast.from)) : undefined,
   });
   void texture;
   const keys = c.resolved.map((s) => s.key);
@@ -155,7 +157,7 @@ export function LineChart<T extends object>({
                 fill="var(--color-foreground)"
                 fillOpacity={0.07}
                 stroke="none"
-                label={{ value: forecast!.label ?? "Forecast", position: "insideTopLeft", fill: "var(--color-muted-foreground)", fontSize: 12 }}
+                label={{ value: forecast!.label ?? props.labels?.forecast ?? defaultChartLabels.forecast, position: "insideTopLeft", fill: "var(--color-muted-foreground)", fontSize: 12 }}
               />
             ) : null}
             {renderReferences({ lines: referenceLines, bands: referenceBands, format: c.fmt })}

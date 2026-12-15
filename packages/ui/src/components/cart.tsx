@@ -18,14 +18,80 @@ import { QuantityInput, type QuantityInputProps } from "./quantity-input.tsx";
 
 const CartItemContext = React.createContext<{ titleId: string; title?: string; setTitle?: (t: string) => void }>({ titleId: "" });
 
+export interface CartLabels {
+  /** Accessible name of the cart. */
+  cart: string;
+  remove: string;
+  /** Name of an icon-only remove button: "Remove Linen shirt". */
+  removeItem: (title: string) => string;
+  /** Stands in for a line without a title. */
+  item: string;
+  removed: (title: string) => string;
+  undo: string;
+  subtotal: string;
+  /** " · 3 items" after Subtotal. */
+  items: (count: number) => string;
+  note: string;
+  freeShipping: string;
+  /** "€12.00 away from free shipping."; the amount arrives formatted and styled. */
+  awayFromFree: (amount: React.ReactNode) => React.ReactNode;
+  /** Name of the free-shipping meter. */
+  shippingProgress: string;
+  freeShippingReached: string;
+  /** Spoken value of the meter: "€12.00 to go". */
+  toGo: (amount: string) => string;
+  emptyTitle: string;
+  emptyDescription: string;
+}
+
+export const defaultCartLabels: CartLabels = {
+  cart: "Cart",
+  remove: "Remove",
+  removeItem: (title) => `Remove ${title}`,
+  item: "item",
+  removed: (title) => `Removed ${title}.`,
+  undo: "Undo",
+  subtotal: "Subtotal",
+  items: (count) => ` · ${count} ${count === 1 ? "item" : "items"}`,
+  note: "Shipping and taxes are calculated at checkout.",
+  freeShipping: "Shipping is free on this order.",
+  awayFromFree: (amount) => (
+    <>
+      {amount}
+      {" away from free shipping."}
+    </>
+  ),
+  shippingProgress: "Progress to free shipping",
+  freeShippingReached: "Free shipping reached",
+  toGo: (amount) => `${amount} to go`,
+  emptyTitle: "Your cart is empty.",
+  emptyDescription: "Anything you add will wait here until you are ready.",
+};
+
+const CartLabelsContext = React.createContext<CartLabels>(defaultCartLabels);
+
+/** The Cart's labels with a part's own labels merged over them. */
+function useCartLabels(labels?: Partial<CartLabels>): CartLabels {
+  const inherited = React.useContext(CartLabelsContext);
+  return labels ? { ...inherited, ...labels } : inherited;
+}
+
 export interface CartProps extends React.ComponentProps<"section"> {
-  /** Accessible name. Default "Cart". */
+  /** Accessible name. Default labels.cart ("Cart"). */
   label?: string;
+  /** Every string of the cart and its parts, for translation. Parts used outside a Cart take their own labels. */
+  labels?: Partial<CartLabels>;
 }
 
 /** The cart's contents: a list of lines, a subtotal and what comes next. */
-export function Cart({ label = "Cart", className, ...props }: CartProps) {
-  return <section data-slot="cart" aria-label={label} className={cn("grid gap-4", className)} {...props} />;
+export function Cart({ label, labels: labelsProp, className, ...props }: CartProps) {
+  const inherited = React.useContext(CartLabelsContext);
+  const labels = React.useMemo(() => ({ ...inherited, ...labelsProp }), [inherited, labelsProp]);
+  return (
+    <CartLabelsContext value={labels}>
+      <section data-slot="cart" aria-label={label ?? labels.cart} className={cn("grid gap-4", className)} {...props} />
+    </CartLabelsContext>
+  );
 }
 
 export function CartList({ className, ...props }: React.ComponentProps<"ul">) {
@@ -117,13 +183,14 @@ export function CartItemPrice({ className, ...props }: React.ComponentProps<"div
   return <div data-slot="cart-item-price" className={cn("text-right text-body-sm [grid-area:price]", className)} {...props} />;
 }
 
-export function CartItemRemove({ className, children, ...props }: React.ComponentProps<"button">) {
+export function CartItemRemove({ className, children, labels: labelsProp, ...props }: React.ComponentProps<"button"> & { labels?: Partial<CartLabels> }) {
   const { title } = React.useContext(CartItemContext);
+  const labels = useCartLabels(labelsProp);
   return (
     <button
       type="button"
       data-slot="cart-item-remove"
-      aria-label={children ? undefined : `Remove ${title ?? "item"}`}
+      aria-label={children ? undefined : labels.removeItem(title ?? labels.item)}
       className={cn(
         "focus-ring inline-flex items-center gap-1.5 self-end justify-self-end rounded-xs text-body-sm text-muted-foreground underline decoration-border underline-offset-4 [grid-area:remove]",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4 [&_[data-icon]]:text-[1rem] [&_[data-icon]]:leading-none [&_img]:size-4",
@@ -132,7 +199,7 @@ export function CartItemRemove({ className, children, ...props }: React.Componen
       )}
       {...props}
     >
-      {children ?? "Remove"}
+      {children ?? labels.remove}
     </button>
   );
 }
@@ -143,6 +210,7 @@ export interface CartItemRemovedProps extends React.ComponentProps<"li"> {
   onUndo: () => void;
   /** Move focus to Undo when it appears, so the keyboard is not stranded. Default true. */
   focusUndo?: boolean;
+  labels?: Partial<CartLabels>;
 }
 
 /**
@@ -150,7 +218,8 @@ export interface CartItemRemovedProps extends React.ComponentProps<"li"> {
  * never be a dead end. Focus lands on Undo, since the button that was pressed
  * no longer exists.
  */
-export function CartItemRemoved({ title, onUndo, focusUndo = true, className, ...props }: CartItemRemovedProps) {
+export function CartItemRemoved({ title, onUndo, focusUndo = true, labels: labelsProp, className, ...props }: CartItemRemovedProps) {
+  const labels = useCartLabels(labelsProp);
   const ref = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
     if (focusUndo) ref.current?.focus();
@@ -161,14 +230,14 @@ export function CartItemRemoved({ title, onUndo, focusUndo = true, className, ..
       className={cn("flex items-center justify-between gap-4 py-4 text-body-sm text-muted-foreground animate-fade-in", className)}
       {...props}
     >
-      <span role="status">{`Removed ${title}.`}</span>
+      <span role="status">{labels.removed(title)}</span>
       <button
         ref={ref}
         type="button"
         onClick={onUndo}
         className="focus-ring rounded-xs font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
       >
-        Undo
+        {labels.undo}
       </button>
     </li>
   );
@@ -178,21 +247,23 @@ export interface CartSubtotalProps extends Omit<React.ComponentProps<"div">, "ch
   amount: number;
   /** Number of items, shown as "Subtotal · 3 items". */
   itemCount?: number;
-  /** A note under the line. Default "Shipping and taxes are calculated at checkout." Pass null to hide. */
+  /** A note under the line. Default labels.note ("Shipping and taxes are calculated at checkout."). Pass null to hide. */
   note?: React.ReactNode;
+  labels?: Partial<CartLabels>;
 }
 
 /** The running total, joined to its value by a dotted leader like a timetable. */
-export function CartSubtotal({ amount, itemCount, note, currency, locale: localeProp, className, ...props }: CartSubtotalProps) {
+export function CartSubtotal({ amount, itemCount, note, currency, locale: localeProp, labels: labelsProp, className, ...props }: CartSubtotalProps) {
   const locale = useLocale(localeProp).locale;
+  const labels = useCartLabels(labelsProp);
   return (
     <div data-slot="cart-subtotal" className={cn("grid gap-1", className)} {...props}>
       <dl className="flex items-baseline gap-3">
         <dt className="flex flex-1 items-baseline gap-3 text-label">
           <span>
-            Subtotal
+            {labels.subtotal}
             {itemCount !== undefined ? (
-              <span className="font-normal text-muted-foreground">{` · ${itemCount} ${itemCount === 1 ? "item" : "items"}`}</span>
+              <span className="font-normal text-muted-foreground">{labels.items(itemCount)}</span>
             ) : null}
           </span>
           <span aria-hidden="true" className="leader" />
@@ -200,7 +271,7 @@ export function CartSubtotal({ amount, itemCount, note, currency, locale: locale
         <dd className="font-display text-heading-4 tabular-nums">{formatPrice(amount, { currency, locale })}</dd>
       </dl>
       {note === null ? null : (
-        <p className="text-caption text-muted-foreground">{note ?? "Shipping and taxes are calculated at checkout."}</p>
+        <p className="text-caption text-muted-foreground">{note ?? labels.note}</p>
       )}
     </div>
   );
@@ -211,36 +282,31 @@ export interface CartShippingProgressProps extends Omit<React.ComponentProps<"di
   amount: number;
   /** Subtotal at which shipping becomes free. */
   threshold: number;
+  labels?: Partial<CartLabels>;
 }
 
 /**
  * How far from free shipping, as a measured line rather than a nag. Reaching
  * the threshold changes the sentence, not the colour of the page.
  */
-export function CartShippingProgress({ amount, threshold, currency, locale: localeProp, className, ...props }: CartShippingProgressProps) {
+export function CartShippingProgress({ amount, threshold, currency, locale: localeProp, labels: labelsProp, className, ...props }: CartShippingProgressProps) {
   const locale = useLocale(localeProp).locale;
+  const labels = useCartLabels(labelsProp);
   const remaining = Math.max(0, threshold - amount);
   const pct = Math.min(100, (amount / threshold) * 100);
   const done = remaining === 0;
   return (
     <div data-slot="cart-shipping-progress" data-state={done ? "complete" : "partial"} className={cn("grid gap-2", className)} {...props}>
       <p className="text-body-sm text-foreground">
-        {done ? (
-          "Shipping is free on this order."
-        ) : (
-          <>
-            <span className="font-medium tabular-nums">{formatPrice(remaining, { currency, locale })}</span>
-            {" away from free shipping."}
-          </>
-        )}
+        {done ? labels.freeShipping : labels.awayFromFree(<span className="font-medium tabular-nums">{formatPrice(remaining, { currency, locale })}</span>)}
       </p>
       <div
         role="meter"
-        aria-label="Progress to free shipping"
+        aria-label={labels.shippingProgress}
         aria-valuemin={0}
         aria-valuemax={threshold}
         aria-valuenow={Math.min(amount, threshold)}
-        aria-valuetext={done ? "Free shipping reached" : `${formatPrice(remaining, { currency, locale })} to go`}
+        aria-valuetext={done ? labels.freeShippingReached : labels.toGo(formatPrice(remaining, { currency, locale }))}
         data-slot="cart-shipping-progress-track"
         className="relative h-2 w-full overflow-hidden rounded-full bg-foreground/15"
       >
@@ -261,24 +327,19 @@ export interface CartEmptyProps extends Omit<React.ComponentProps<"div">, "title
   action?: React.ReactNode;
   /** Replace the bag illustration with any icon (lucide, inline SVG, a [data-icon] span, an <img>). */
   icon?: React.ReactNode;
+  labels?: Partial<CartLabels>;
 }
 
-export function CartEmpty({
-  title = "Your cart is empty.",
-  description = "Anything you add will wait here until you are ready.",
-  action,
-  icon,
-  className,
-  ...props
-}: CartEmptyProps) {
+export function CartEmpty({ title, description, action, icon, labels: labelsProp, className, ...props }: CartEmptyProps) {
+  const labels = useCartLabels(labelsProp);
   return (
     <EmptyState data-slot="cart-empty" variant="plain" className={cn("py-10", className)} {...props}>
       <EmptyStateMedia>
         {icon ?? <ShoppingBagIcon strokeWidth={1.75} />}
       </EmptyStateMedia>
       <EmptyStateHeader>
-        <EmptyStateTitle>{title}</EmptyStateTitle>
-        <EmptyStateDescription>{description}</EmptyStateDescription>
+        <EmptyStateTitle>{title === undefined ? labels.emptyTitle : title}</EmptyStateTitle>
+        <EmptyStateDescription>{description === undefined ? labels.emptyDescription : description}</EmptyStateDescription>
       </EmptyStateHeader>
       {action ? <EmptyStateActions>{action}</EmptyStateActions> : null}
     </EmptyState>

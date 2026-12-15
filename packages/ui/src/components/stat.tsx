@@ -51,15 +51,29 @@ export interface StatDeltaProps extends Omit<React.ComponentProps<"span">, "chil
   upIsGood?: boolean;
   /** The comparison, read with the delta: "vs last week". */
   period?: string;
+  /** BCP 47 locale of the default percent format. Server-safe, so pass it: LocaleProvider does not reach here. Default "en". */
+  locale?: string;
+  /** Screen-reader direction words, for translation. */
+  labels?: Partial<StatDeltaLabels>;
 }
 
-const pct = (n: number) => `${new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(n * 100)}%`;
+export interface StatDeltaLabels {
+  /** Read before the magnitude by screen readers. */
+  up: string;
+  down: string;
+  flat: string;
+}
+
+export const defaultStatDeltaLabels: StatDeltaLabels = { up: "Up", down: "Down", flat: "No change" };
+
+const percentIn = (locale: string) => (n: number) => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n * 100)}%`;
 
 /**
  * The change since a previous period. Direction is carried by the arrow and
  * the words read to screen readers; colour only says whether it is good news.
  */
-export function StatDelta({ value, format = pct, upIsGood = true, period, className, ...props }: StatDeltaProps) {
+export function StatDelta({ value, locale = "en", format = percentIn(locale), upIsGood = true, period, labels: labelsProp, className, ...props }: StatDeltaProps) {
+  const labels = { ...defaultStatDeltaLabels, ...labelsProp };
   const direction = value > 0 ? "up" : value < 0 ? "down" : "flat";
   const good = direction === "flat" ? undefined : (direction === "up") === upIsGood;
   const Icon = direction === "up" ? ArrowUpIcon : direction === "down" ? ArrowDownIcon : null;
@@ -79,7 +93,7 @@ export function StatDelta({ value, format = pct, upIsGood = true, period, classN
       {...props}
     >
       {Icon ? <Icon className="size-3" /> : null}
-      <span className="sr-only">{direction === "flat" ? "No change" : direction === "up" ? "Up" : "Down"} </span>
+      <span className="sr-only">{direction === "flat" ? labels.flat : direction === "up" ? labels.up : labels.down} </span>
       {direction === "flat" ? <span aria-hidden="true">±0</span> : magnitude}
       {period ? <span className="font-medium text-muted-foreground"> {period}</span> : null}
     </span>

@@ -10,12 +10,30 @@ export interface UsageMeterProps extends Omit<React.ComponentProps<"div">, "chil
   format?: (n: number) => string;
   /** Fraction (0–1) from which the meter warns. Default 0.8. */
   warnAt?: number;
+  /** BCP 47 locale of the default compact format. Server-safe, so pass it: LocaleProvider does not reach here. Default "en". */
+  locale?: string;
+  /** Every string, for translation. */
+  labels?: Partial<UsageMeterLabels>;
 }
 
-const compact = (n: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+export interface UsageMeterLabels {
+  /** The meter's spoken value: "48K of 200K". */
+  value: (value: string, max: string) => string;
+  warn: string;
+  full: string;
+}
+
+export const defaultUsageMeterLabels: UsageMeterLabels = {
+  value: (value, max) => `${value} of ${max}`,
+  warn: ", nearly full",
+  full: ", full",
+};
+
+const compactIn = (locale: string) => (n: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
 /** Consumption against a limit: context window, token budget, spend. */
-export function UsageMeter({ label, value, max, format = compact, warnAt = 0.8, className, ...props }: UsageMeterProps) {
+export function UsageMeter({ label, value, max, locale = "en", format = compactIn(locale), warnAt = 0.8, labels: labelsProp, className, ...props }: UsageMeterProps) {
+  const labels = { ...defaultUsageMeterLabels, ...labelsProp };
   const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   const level = ratio >= 1 ? "full" : ratio >= warnAt ? "warn" : "ok";
   const id = React.useId();
@@ -33,7 +51,7 @@ export function UsageMeter({ label, value, max, format = compact, warnAt = 0.8, 
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={Math.min(value, max)}
-        aria-valuetext={`${format(value)} of ${format(max)}${level === "warn" ? ", nearly full" : level === "full" ? ", full" : ""}`}
+        aria-valuetext={`${labels.value(format(value), format(max))}${level === "warn" ? labels.warn : level === "full" ? labels.full : ""}`}
         className="relative"
       >
         <div className="h-2.5 overflow-hidden rounded-full bg-foreground/15">

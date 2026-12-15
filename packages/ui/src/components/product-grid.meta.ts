@@ -23,6 +23,7 @@ export default defineMeta({
     { name: "label", type: "string", default: "\"Products\"", description: "Accessible name." },
     { name: "ProductGridSkeleton.count / ratio", type: "number", default: "8 / 0.8", description: "Placeholders and image ratio." },
     { name: "ProductGridHeader.count", type: "number", description: "Results, announced politely." },
+    { name: "ProductGridHeader.labels", type: "Partial<ProductGridHeaderLabels>", description: "results(count, formatted): \"2 results\", for translation and plurals; the number is formatted in the locale." },
   ],
   states: ["data-columns", "aria-busy"],
   tokens: ["border", "muted-foreground", "foreground", "radius-2xl"],

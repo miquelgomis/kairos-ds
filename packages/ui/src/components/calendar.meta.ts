@@ -29,6 +29,7 @@ export default defineMeta({
     { name: "size", type: "\"md\" | \"lg\"", default: "\"md\"", description: "Cell size: 36px, or 48px for days that carry content." },
     { name: "modifiers", type: "Record<string, Matcher>", description: "Besides DayPicker's own, the day button styles `blocked` (struck through), `checkin_only` / `checkout_only` (a half-tick) and `rare` (a dot), and adds them to the day's accessible name." },
     { name: "...DayPickerProps", type: "DayPickerProps", description: "Every other react-day-picker v10 prop: showWeekNumber, footer, startMonth, endMonth…" },
+    { name: "labels", type: "Partial<DayPicker Labels>", description: "react-day-picker labels, merged over the Intl ones: labelNext, labelPrevious, labelNav, labelDayButton(date, modifiers), labelWeekNumber… Translate the English navigation words here." },
   ],
   states: ["data-today", "data-selected-single", "data-range-start", "data-range-middle", "data-range-end", "data-blocked", "data-checkin-only", "data-checkout-only", "data-rare", "data-size=md|lg", "data-outside", "data-disabled"],
   tokens: ["primary", "primary-foreground", "accent", "accent-foreground", "foreground", "muted-foreground", "input", "ring", "radius-full"],

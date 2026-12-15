@@ -24,6 +24,7 @@ export default defineMeta({
     { name: "placeholder", type: "string", default: "\"Pick a month\"", description: "Trigger text while empty." },
     { name: "name", type: "string", description: "Hidden input with YYYY-MM." },
     { name: "formatMonthValue(value, locale)", type: "function", description: "Exported helper: \"March 2026\", \"marzo de 2026\", \"2026年3月\"." },
+    { name: "labels", type: "Partial<MonthPickerLabels>", description: "placeholder, panel, previous and next (\"Previous year\"), for translation." },
   ],
   states: ["aria-pressed (cell)", "data-current (cell)", "aria-expanded", "data-placeholder", "disabled"],
   tokens: ["input", "popover", "popover-foreground", "primary", "primary-foreground", "accent", "accent-foreground", "foreground", "muted-foreground", "card", "ring", "font-display", "radius-full", "radius-2xl"],

@@ -31,6 +31,20 @@ export function useIsMobile(): boolean {
   );
 }
 
+export interface SidebarLabels {
+  /** SidebarTrigger and SidebarRail name. */
+  toggle: string;
+  /** Accessible name of the mobile sheet; Sidebar's mobileTitle wins. */
+  mobileTitle: string;
+  mobileDescription: string;
+}
+
+export const defaultSidebarLabels: SidebarLabels = {
+  toggle: "Toggle sidebar",
+  mobileTitle: "Navigation",
+  mobileDescription: "Site navigation.",
+};
+
 type SidebarContextValue = {
   state: "expanded" | "collapsed";
   open: boolean;
@@ -41,6 +55,7 @@ type SidebarContextValue = {
   toggleSidebar: () => void;
   sidebarId: string;
   shortcut: string | false;
+  labels: SidebarLabels;
 };
 
 const SidebarContext = React.createContext<SidebarContextValue | null>(null);
@@ -65,6 +80,8 @@ export interface SidebarProviderProps extends React.ComponentProps<"div"> {
   storageKey?: string;
   /** Letter that toggles the sidebar with ⌘ (macOS) or Ctrl. `false` disables it. Default "b". */
   keyboardShortcut?: string | false;
+  /** Strings for every sidebar part (trigger, rail, mobile sheet), for translation. */
+  labels?: Partial<SidebarLabels>;
 }
 
 export function SidebarProvider({
@@ -73,6 +90,7 @@ export function SidebarProvider({
   onOpenChange,
   storageKey,
   keyboardShortcut = "b",
+  labels: labelsProp,
   className,
   style,
   children,
@@ -133,9 +151,13 @@ export function SidebarProvider({
   }, [keyboardShortcut, toggleSidebar]);
 
   const state = open ? "expanded" : "collapsed";
+  const { toggle, mobileTitle, mobileDescription } = { ...defaultSidebarLabels, ...labelsProp };
   const ctx = React.useMemo<SidebarContextValue>(
-    () => ({ state, open, setOpen, openMobile, setOpenMobile, isMobile, toggleSidebar, sidebarId, shortcut: keyboardShortcut }),
-    [state, open, setOpen, openMobile, isMobile, toggleSidebar, sidebarId, keyboardShortcut],
+    () => ({
+      state, open, setOpen, openMobile, setOpenMobile, isMobile, toggleSidebar, sidebarId, shortcut: keyboardShortcut,
+      labels: { toggle, mobileTitle, mobileDescription },
+    }),
+    [state, open, setOpen, openMobile, isMobile, toggleSidebar, sidebarId, keyboardShortcut, toggle, mobileTitle, mobileDescription],
   );
 
   return (
@@ -168,7 +190,7 @@ export interface SidebarProps extends React.ComponentProps<"div"> {
   variant?: "sidebar" | "floating" | "inset";
   /** How it collapses: slide away, shrink to icons, or never. */
   collapsible?: "offcanvas" | "icon" | "none";
-  /** Accessible name of the mobile sheet. Default "Navigation". */
+  /** Accessible name of the mobile sheet. Default: SidebarProvider labels.mobileTitle ("Navigation"). */
   mobileTitle?: string;
 }
 
@@ -176,12 +198,12 @@ export function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
-  mobileTitle = "Navigation",
+  mobileTitle,
   className,
   children,
   ...props
 }: SidebarProps) {
-  const { isMobile, state, openMobile, setOpenMobile, sidebarId } = useSidebar();
+  const { isMobile, state, openMobile, setOpenMobile, sidebarId, labels } = useSidebar();
 
   if (collapsible === "none") {
     return (
@@ -208,8 +230,8 @@ export function Sidebar({
           className="w-(--sidebar-width-mobile) gap-0 bg-sidebar p-0 text-sidebar-foreground"
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>{mobileTitle}</SheetTitle>
-            <SheetDescription>Site navigation.</SheetDescription>
+            <SheetTitle>{mobileTitle ?? labels.mobileTitle}</SheetTitle>
+            <SheetDescription>{labels.mobileDescription}</SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
@@ -268,7 +290,7 @@ export function Sidebar({
 }
 
 export function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar, open, openMobile, isMobile, sidebarId, shortcut } = useSidebar();
+  const { toggleSidebar, open, openMobile, isMobile, sidebarId, shortcut, labels } = useSidebar();
   const keys = shortcut ? `Meta+${shortcut.toUpperCase()} Control+${shortcut.toUpperCase()}` : undefined;
   return (
     <Button
@@ -286,22 +308,22 @@ export function SidebarTrigger({ className, onClick, ...props }: React.Component
       {...props}
     >
       <PanelLeftIcon aria-hidden />
-      <span className="sr-only">Toggle sidebar</span>
+      <span className="sr-only">{labels.toggle}</span>
     </Button>
   );
 }
 
 /** A thin hit area on the sidebar's inner edge: click to collapse or expand. Pointer only; keyboard users have the trigger and ⌘B. */
 export function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, labels } = useSidebar();
   return (
     <button
       data-slot="sidebar-rail"
       type="button"
-      aria-label="Toggle sidebar"
+      aria-label={labels.toggle}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="Toggle sidebar"
+      title={labels.toggle}
       className={cn(
         "absolute inset-y-0 z-20 hidden w-3 sm:flex",
         "after:absolute after:inset-y-0 after:w-px after:bg-transparent after:transition-colors after:motion-hover hover:after:bg-foreground/30",

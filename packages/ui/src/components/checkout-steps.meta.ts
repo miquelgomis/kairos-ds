@@ -19,6 +19,7 @@ export default defineMeta({
     { name: "current", type: "string", description: "Id of the current step." },
     { name: "onStepChange", type: "(id: string) => void", description: "Go back to a completed step." },
     { name: "errorStep", type: "string", description: "Step that needs attention." },
+    { name: "labels", type: "Partial<CheckoutStepsLabels>", description: "title, steps, position(current, total) (\"Step 2 of 4\") and status (read before each step), for translation." },
   ],
   states: ["data-status=complete|current|upcoming|error", "aria-current=step"],
   tokens: ["foreground", "background", "border", "primary", "muted-foreground", "destructive"],

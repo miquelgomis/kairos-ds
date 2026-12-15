@@ -42,6 +42,34 @@ export interface MatrixCellState {
 /** Checked columns per row id: { "new-message": ["email", "push"] }. */
 export type CheckboxMatrixValue = Readonly<Record<string, readonly string[]>>;
 
+export interface CheckboxMatrixLabels {
+  /** Hidden name of the corner header cell when there is no cornerLabel. */
+  item: string;
+  /** Column select-all: "All email". */
+  allColumn: (column: string) => string;
+  /** Group select-all: "Bookings: all email". */
+  groupColumn: (group: string, column: string) => string;
+  /** Announced after a select-all: "All email: all on." */
+  toggled: (label: string, on: boolean) => string;
+  /** Note on an inherited cell; source is set when inherited is a string. */
+  inherited: (source?: string) => string;
+  locked: string;
+}
+
+/** Sentence case after "All": "Read" becomes "read", acronyms like "SMS" stay. */
+function lowerLabel(label: string) {
+  return /^\p{Lu}\p{Ll}/u.test(label) ? label.charAt(0).toLocaleLowerCase() + label.slice(1) : label;
+}
+
+export const defaultCheckboxMatrixLabels: CheckboxMatrixLabels = {
+  item: "Item",
+  allColumn: (column) => `All ${lowerLabel(column)}`,
+  groupColumn: (group, column) => `${group}: all ${lowerLabel(column)}`,
+  toggled: (label, on) => `${label}: ${on ? "all on" : "all off"}.`,
+  inherited: (source) => `inherited${source ? ` from ${source}` : ""}`,
+  locked: "locked",
+};
+
 export interface CheckboxMatrixProps extends Omit<React.ComponentProps<"table">, "defaultValue"> {
   columns: readonly MatrixColumn[];
   groups: readonly MatrixGroup[];
@@ -60,6 +88,8 @@ export interface CheckboxMatrixProps extends Omit<React.ComponentProps<"table">,
   caption?: string;
   /** Show the caption visibly. Default false (screen readers only). */
   showCaption?: boolean;
+  /** Every built-in string, for translation. */
+  labels?: Partial<CheckboxMatrixLabels>;
 }
 
 const has = (value: CheckboxMatrixValue, row: string, col: string) => value[row]?.includes(col) ?? false;
@@ -68,11 +98,6 @@ function setCell(value: CheckboxMatrixValue, row: string, col: string, on: boole
   const current = value[row] ?? [];
   const next = on ? (current.includes(col) ? current : [...current, col]) : current.filter((c) => c !== col);
   return { ...value, [row]: next };
-}
-
-/** Sentence case after "All": "Read" becomes "read", acronyms like "SMS" stay. */
-function lowerLabel(label: string) {
-  return /^\p{Lu}\p{Ll}/u.test(label) ? label.charAt(0).toLocaleLowerCase() + label.slice(1) : label;
 }
 
 /**
@@ -93,9 +118,11 @@ export function CheckboxMatrix({
   cornerLabel,
   caption,
   showCaption = false,
+  labels: labelsProp,
   className,
   ...props
 }: CheckboxMatrixProps) {
+  const labels = { ...defaultCheckboxMatrixLabels, ...labelsProp };
   const [internal, setInternal] = React.useState<CheckboxMatrixValue>(defaultValue);
   const value = valueProp ?? internal;
   const [active, setActive] = React.useState<{ r: number; c: number } | null>(null);
@@ -124,7 +151,7 @@ export function CheckboxMatrix({
     let next = value;
     for (const r of rows) if (editable(r.id, col)) next = setCell(next, r.id, col, on);
     commit(next);
-    announce(`${label}: ${on ? "all on" : "all off"}.`);
+    announce(labels.toggled(label, on));
   };
 
   // Row indices for keyboard navigation, counted as rendered.
@@ -194,7 +221,7 @@ export function CheckboxMatrix({
       {caption ? <caption className={cn("pb-3 text-left font-display text-heading-4 max-sm:block", !showCaption && "sr-only")}>{caption}</caption> : null}
       <thead className="max-sm:sr-only">
         <tr>
-          <th scope="col" className="pb-3 text-left align-bottom text-caption font-semibold text-muted-foreground">{cornerLabel ?? <span className="sr-only">Item</span>}</th>
+          <th scope="col" className="pb-3 text-left align-bottom text-caption font-semibold text-muted-foreground">{cornerLabel ?? <span className="sr-only">{labels.item}</span>}</th>
           {columns.map((col, ci) => {
             const all = columnToggles ? aggregate(groups.flatMap((g) => g.rows), col.id) : null;
             return (
@@ -206,8 +233,8 @@ export function CheckboxMatrix({
                     <Checkbox
                       {...nav(0, ci)}
                       checked={all}
-                      aria-label={`All ${lowerLabel(col.label)}`}
-                      onCheckedChange={(v) => setMany(groups.flatMap((g) => g.rows), col.id, v === true, `All ${lowerLabel(col.label)}`)}
+                      aria-label={labels.allColumn(col.label)}
+                      onCheckedChange={(v) => setMany(groups.flatMap((g) => g.rows), col.id, v === true, labels.allColumn(col.label))}
                     />
                   ) : null}
                 </span>
@@ -235,10 +262,10 @@ export function CheckboxMatrix({
                           <Checkbox
                             {...nav(groupRow, ci)}
                             checked={all}
-                            aria-label={`${group.label}: all ${lowerLabel(col.label)}`}
+                            aria-label={labels.groupColumn(group.label!, col.label)}
                             onCheckedChange={(v) => setMany(group.rows, col.id, v === true, `${group.label}, ${col.label}`)}
                           />
-                          <span aria-hidden="true" className="text-caption text-muted-foreground sm:hidden">All {lowerLabel(col.label)}</span>
+                          <span aria-hidden="true" className="text-caption text-muted-foreground sm:hidden">{labels.allColumn(col.label)}</span>
                         </label>
                       ) : null}
                     </td>
@@ -263,9 +290,9 @@ export function CheckboxMatrix({
                     const s = cell(row.id, col.id);
                     const checked = has(value, row.id, col.id) || !!s.inherited;
                     const note = s.inherited
-                      ? `inherited${typeof s.inherited === "string" ? ` from ${s.inherited}` : ""}`
+                      ? labels.inherited(typeof s.inherited === "string" ? s.inherited : undefined)
                       : s.locked
-                        ? "locked"
+                        ? labels.locked
                         : null;
                     return (
                       <td

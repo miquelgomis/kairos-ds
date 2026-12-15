@@ -32,6 +32,7 @@ export default defineMeta({
     { name: "disabled", type: "boolean", description: "On StepperItem: not clickable (e.g. steps ahead that are not unlocked)." },
     { name: "icon", type: "ReactNode", description: "On StepperIndicator: replaces the number." },
     { name: "forceMount", type: "boolean", description: "On StepperContent: render for every step." },
+    { name: "labels", type: "{ title?; status?: Partial<Record<StepStatus, string>> }", description: "List name and the status read before each step (\"Completed:\"), for translation." },
   ],
   states: ["data-status=complete|current|upcoming|error", "data-orientation", "data-disabled", "aria-current=step"],
   tokens: ["highlight", "highlight-foreground", "foreground", "background", "card", "muted-foreground", "destructive", "destructive-foreground", "ring", "text-caption", "text-label"],

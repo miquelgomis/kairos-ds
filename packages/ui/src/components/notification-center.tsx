@@ -4,7 +4,9 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { announce } from "../lib/announce.ts";
 import { BellIcon } from "../lib/icons.tsx";
+import { formatDate } from "../lib/format.ts";
 import { Button } from "./button.tsx";
+import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 
 export interface NotificationEntry {
@@ -25,13 +27,54 @@ export interface NotificationEntry {
   href?: string;
 }
 
+export interface NotificationCenterLabels {
+  /** Heading and accessible name of the list. */
+  title: string;
+  /** Bell button name: "Notifications, 3 unread". */
+  trigger: (title: string, unread: number) => string;
+  /** Accessible name of the All/Unread filter group. */
+  filter: string;
+  all: string;
+  unread: (count: number) => string;
+  markAllRead: string;
+  markedAllRead: string;
+  /** Announced when new notifications arrive. */
+  arrived: (count: number) => string;
+  emptyTitle: string;
+  emptyUnread: string;
+  emptyAll: string;
+  /** Screen-reader text beside the unread dot. */
+  unreadRow: string;
+  unreadMomentRow: string;
+}
+
+export const defaultNotificationCenterLabels: NotificationCenterLabels = {
+  title: "Notifications",
+  trigger: (title, unread) => `${title}${unread ? `, ${unread} unread` : ""}`,
+  filter: "Show",
+  all: "All",
+  unread: (count) => `Unread ${count}`,
+  markAllRead: "Mark all read",
+  markedAllRead: "All notifications marked as read",
+  arrived: (count) => `${count} new ${count === 1 ? "notification" : "notifications"}`,
+  emptyTitle: "You are all caught up.",
+  emptyUnread: "Nothing unread.",
+  emptyAll: "New activity will appear here.",
+  unreadRow: "Unread",
+  unreadMomentRow: "Unread, needs you",
+};
+
 export interface NotificationCenterProps extends Omit<React.ComponentProps<typeof PopoverContent>, "children"> {
   notifications: readonly NotificationEntry[];
   /** A row was opened (clicked or Enter). Mark it read here. */
   onOpen?: (id: string) => void;
   onMarkAllRead?: () => void;
-  /** Heading and accessible name. Default "Notifications". */
+  /** Heading and accessible name. Default labels.title ("Notifications"). */
   label?: string;
+  /** Every string, for translation. Times follow the nearest LocaleProvider. */
+  labels?: Partial<NotificationCenterLabels>;
+  /** BCP 47 locale for the relative times. Default: the nearest LocaleProvider. */
+  locale?: string;
   /** Shown when there is nothing to list. */
   empty?: React.ReactNode;
   /** A link to the full inbox, settings… */
@@ -43,19 +86,21 @@ export interface NotificationCenterProps extends Omit<React.ComponentProps<typeo
   trigger?: React.ReactElement;
 }
 
-const rtf = typeof Intl !== "undefined" ? new Intl.RelativeTimeFormat("en", { numeric: "auto", style: "short" }) : undefined;
-
-/** "now", "4 min ago", "yesterday", "3 days ago". */
-export function relativeTime(time: Date | number, now = Date.now()): string {
+/**
+ * "now", "4 min. ago", "yesterday", "3 days ago"; older than 30 days, a short
+ * date ("Nov 3"). Words come from Intl in the given locale ("hace 4 min").
+ */
+export function relativeTime(time: Date | number, now: number = Date.now(), locale = "en-US", timeZone?: string): string {
   const t = typeof time === "number" ? time : time.getTime();
   const s = Math.round((t - now) / 1000);
   const abs = Math.abs(s);
-  if (!rtf) return new Date(t).toISOString();
-  if (abs < 45) return "now";
+  if (typeof Intl === "undefined") return new Date(t).toISOString();
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
+  if (abs < 45) return rtf.format(0, "second");
   if (abs < 3600) return rtf.format(Math.round(s / 60), "minute");
   if (abs < 86_400) return rtf.format(Math.round(s / 3600), "hour");
   if (abs < 86_400 * 30) return rtf.format(Math.round(s / 86_400), "day");
-  return new Date(t).toLocaleDateString("en", { month: "short", day: "numeric" });
+  return formatDate(t, locale, { month: "short", day: "numeric", timeZone });
 }
 
 /**
@@ -66,7 +111,9 @@ export function NotificationCenter({
   notifications,
   onOpen,
   onMarkAllRead,
-  label = "Notifications",
+  label: labelProp,
+  labels: labelsProp,
+  locale: localeProp,
   empty,
   footer,
   open,
@@ -77,6 +124,9 @@ export function NotificationCenter({
   align = "end",
   ...props
 }: NotificationCenterProps) {
+  const labels = { ...defaultNotificationCenterLabels, ...labelsProp };
+  const label = labelProp ?? labels.title;
+  const { locale, timeZone } = useLocale(localeProp);
   const [filter, setFilter] = React.useState<"all" | "unread">("all");
   const unread = notifications.filter((n) => !n.read);
   const needsYou = unread.some((n) => n.tone === "moment");
@@ -84,16 +134,20 @@ export function NotificationCenter({
   const headingId = React.useId();
 
   // Speak arrivals once; never on first render.
+  const arrivedRef = React.useRef(labels.arrived);
+  React.useEffect(() => {
+    arrivedRef.current = labels.arrived;
+  });
   const previous = React.useRef<number | null>(null);
   React.useEffect(() => {
     if (previous.current !== null && unread.length > previous.current) {
       const added = unread.length - previous.current;
-      announce(`${added} new ${added === 1 ? "notification" : "notifications"}`);
+      announce(arrivedRef.current(added));
     }
     previous.current = unread.length;
   }, [unread.length]);
 
-  const triggerLabel = `${label}${unread.length ? `, ${unread.length} unread` : ""}`;
+  const triggerLabel = labels.trigger(label, unread.length);
 
   return (
     <Popover open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
@@ -126,7 +180,7 @@ export function NotificationCenter({
       >
         <div data-slot="notification-center-header" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
           <h2 id={headingId} className="font-display text-heading-4">{label}</h2>
-          <div role="group" aria-label="Show" className="ms-1 flex gap-0.5 rounded-full bg-foreground/10 p-0.5">
+          <div role="group" aria-label={labels.filter} className="ms-1 flex gap-0.5 rounded-full bg-foreground/10 p-0.5">
             {(["all", "unread"] as const).map((f) => (
               <button
                 key={f}
@@ -139,7 +193,7 @@ export function NotificationCenter({
                   "pressable focus-ring",
                 )}
               >
-                {f === "all" ? "All" : `Unread ${unread.length}`}
+                {f === "all" ? labels.all : labels.unread(unread.length)}
               </button>
             ))}
           </div>
@@ -152,10 +206,10 @@ export function NotificationCenter({
               onClick={() => {
                 if (unread.length === 0) return;
                 onMarkAllRead();
-                announce("All notifications marked as read");
+                announce(labels.markedAllRead);
               }}
             >
-              Mark all read
+              {labels.markAllRead}
             </Button>
           ) : null}
         </div>
@@ -163,9 +217,9 @@ export function NotificationCenter({
           <div data-slot="notification-center-empty" className="grid justify-items-center gap-1 px-6 py-10 text-center">
             {empty ?? (
               <>
-                <p className="font-display text-heading-4">You are all caught up.</p>
+                <p className="font-display text-heading-4">{labels.emptyTitle}</p>
                 <p className="text-body-sm text-muted-foreground">
-                  {filter === "unread" ? "Nothing unread." : "New activity will appear here."}
+                  {filter === "unread" ? labels.emptyUnread : labels.emptyAll}
                 </p>
               </>
             )}
@@ -174,7 +228,7 @@ export function NotificationCenter({
           <ul data-slot="notification-center-list" aria-labelledby={headingId} className="grid max-h-96 gap-0.5 overflow-y-auto overscroll-contain p-1.5">
             {shown.map((n) => (
               <li key={n.id}>
-                <NotificationRow notification={n} onOpen={onOpen} />
+                <NotificationRow notification={n} onOpen={onOpen} labels={labels} locale={locale} timeZone={timeZone} />
               </li>
             ))}
           </ul>
@@ -189,7 +243,19 @@ export function NotificationCenter({
   );
 }
 
-function NotificationRow({ notification: n, onOpen }: { notification: NotificationEntry; onOpen?: (id: string) => void }) {
+function NotificationRow({
+  notification: n,
+  onOpen,
+  labels,
+  locale,
+  timeZone,
+}: {
+  notification: NotificationEntry;
+  onOpen?: (id: string) => void;
+  labels: NotificationCenterLabels;
+  locale: string;
+  timeZone?: string;
+}) {
   const state = n.read ? "read" : "unread";
   const body = (
     <>
@@ -202,7 +268,7 @@ function NotificationRow({ notification: n, onOpen }: { notification: Notificati
           suppressHydrationWarning
           className="text-caption tabular-nums text-muted-foreground"
         >
-          {relativeTime(n.time)}
+          {relativeTime(n.time, Date.now(), locale, timeZone)}
         </time>
       </span>
       <span className="mt-1.5 flex w-2 shrink-0 justify-center" aria-hidden={n.read ? true : undefined}>
@@ -214,7 +280,7 @@ function NotificationRow({ notification: n, onOpen }: { notification: Notificati
                 n.tone === "moment" ? "bg-primary" : "bg-foreground",
               )}
             />
-            <span className="sr-only">{n.tone === "moment" ? "Unread, needs you" : "Unread"}</span>
+            <span className="sr-only">{n.tone === "moment" ? labels.unreadMomentRow : labels.unreadRow}</span>
           </>
         ) : null}
       </span>

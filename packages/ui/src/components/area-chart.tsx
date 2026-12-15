@@ -90,6 +90,7 @@ export function AreaChart<T extends object>({
     });
   }, [data, series]);
   const c = useCartesianChart({
+    labels: props.labels,
     kind: stacked ? "Stacked area chart" : "Area chart",
     data: rows,
     index,
@@ -177,7 +178,7 @@ export function AreaChart<T extends object>({
               <Tooltip
                 cursor={{ stroke: "var(--color-rule)", strokeWidth: 1 }}
                 isAnimationActive={false}
-                content={<ChartTooltipContent valueFormatter={(v) => c.fmt(Number(v))} labelFormatter={(l) => c.idxFmt(l)} showShare={percent} showTotal={stacked} />}
+                content={<ChartTooltipContent valueFormatter={(v) => c.fmt(Number(v))} labelFormatter={(l) => c.idxFmt(l)} showShare={percent} showTotal={stacked} totalLabel={props.labels?.total} />}
               />
             ) : null}
           </RechartsAreaChart>

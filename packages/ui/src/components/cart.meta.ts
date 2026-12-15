@@ -31,6 +31,7 @@ export default defineMeta({
     { name: "CartItemRemoved.focusUndo", type: "boolean", default: "true", description: "Move focus to Undo when it appears." },
     { name: "CartSubtotal.amount / itemCount / currency / locale", type: "number / string", description: "Subtotal figures." },
     { name: "CartShippingProgress.amount / threshold", type: "number", description: "Current subtotal and free-shipping threshold." },
+    { name: "labels", type: "Partial<CartLabels>", description: "On Cart: every string of the cart and its parts (remove, removed and Undo, subtotal and items(count), note, free shipping, empty state), for translation. Parts used outside a Cart take their own labels." },
   ],
   states: ["data-state=idle|pending (item)", "aria-busy", "data-state=partial|complete (shipping progress)"],
   tokens: ["border", "muted-foreground", "foreground", "font-display"],

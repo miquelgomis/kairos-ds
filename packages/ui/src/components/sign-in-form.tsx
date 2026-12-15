@@ -9,7 +9,7 @@ import { Checkbox } from "./checkbox.tsx";
 import { DividerWithLabel } from "./divider-with-label.tsx";
 import { Field, FieldError, FieldLabel, Label } from "./field.tsx";
 import { Input } from "./input.tsx";
-import { PasswordInput } from "./password-input.tsx";
+import { PasswordInput, type PasswordInputLabels } from "./password-input.tsx";
 
 /** What an auth submit handler may return: nothing on success, or an error message to show. */
 export type AuthResult = void | undefined | null | string;
@@ -24,6 +24,8 @@ export function useAuthSubmit<T>(
   handler: ((values: T) => AuthResult | Promise<AuthResult>) | undefined,
   /** Messages that are codes rather than sentences (EMAIL_EXISTS): kept in `error` but not spoken. */
   silent: readonly string[] = [],
+  /** Shown when the handler throws without a message. */
+  fallbackError = "Something went wrong. Try again.",
 ) {
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -43,7 +45,7 @@ export function useAuthSubmit<T>(
         }
         return true;
       } catch (cause) {
-        const message = cause instanceof Error && cause.message ? cause.message : "Something went wrong. Try again.";
+        const message = cause instanceof Error && cause.message ? cause.message : fallbackError;
         setError(message);
         announce(message, "assertive");
         return false;
@@ -52,7 +54,7 @@ export function useAuthSubmit<T>(
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [handler, silentKey],
+    [handler, silentKey, fallbackError],
   );
   return { pending, error, setError, run };
 }
@@ -62,6 +64,43 @@ export interface SignInValues {
   password: string;
   remember: boolean;
 }
+
+export interface SignInFormLabels {
+  email: string;
+  username: string;
+  password: string;
+  emailPlaceholder: string;
+  remember: string;
+  /** Divider between the social buttons and the form. */
+  or: string;
+  submit: string;
+  pending: string;
+  emailRequired: string;
+  usernameRequired: string;
+  emailInvalid: string;
+  passwordRequired: string;
+  /** Shown when onSubmit throws without a message. */
+  error: string;
+  /** Passed to the password field (Show/Hide, Caps Lock). */
+  passwordInput: Partial<PasswordInputLabels>;
+}
+
+export const defaultSignInFormLabels: SignInFormLabels = {
+  email: "Email",
+  username: "Username",
+  password: "Password",
+  emailPlaceholder: "ines@example.com",
+  remember: "Keep me signed in",
+  or: "or",
+  submit: "Sign in",
+  pending: "Signing in…",
+  emailRequired: "Enter your email address.",
+  usernameRequired: "Enter your username.",
+  emailInvalid: "Enter an email address like name@example.com.",
+  passwordRequired: "Enter your password.",
+  error: "Something went wrong. Try again.",
+  passwordInput: {},
+};
 
 export interface SignInFormProps extends Omit<React.ComponentProps<"form">, "onSubmit" | "children"> {
   /** Return an error message to show it. Keep it vague: never say which field was wrong. */
@@ -79,7 +118,10 @@ export interface SignInFormProps extends Omit<React.ComponentProps<"form">, "onS
   social?: React.ReactNode;
   /** Magic link, passkey or SSO options, shown under the submit button. */
   alternatives?: React.ReactNode;
+  /** Default labels.submit ("Sign in"). */
   submitLabel?: string;
+  /** Every string, for translation. */
+  labels?: Partial<SignInFormLabels>;
 }
 
 /**
@@ -97,11 +139,13 @@ export function SignInForm({
   remember = true,
   social,
   alternatives,
-  submitLabel = "Sign in",
+  submitLabel,
+  labels: labelsProp,
   className,
   ...props
 }: SignInFormProps) {
-  const { pending, error, run } = useAuthSubmit(onSubmit);
+  const labels = { ...defaultSignInFormLabels, ...labelsProp };
+  const { pending, error, run } = useAuthSubmit(onSubmit, [], labels.error);
   const [email, setEmail] = React.useState(defaultEmail);
   const [password, setPassword] = React.useState("");
   const [keep, setKeep] = React.useState(true);
@@ -110,15 +154,15 @@ export function SignInForm({
   const shownError = errorProp ?? error;
 
   const emailProblem =
-    !email.trim() ? (identifier === "email" ? "Enter your email address." : "Enter your username.") : identifier === "email" && !isEmail(email) ? "Enter an email address like name@example.com." : null;
-  const passwordProblem = !password ? "Enter your password." : null;
+    !email.trim() ? (identifier === "email" ? labels.emailRequired : labels.usernameRequired) : identifier === "email" && !isEmail(email) ? labels.emailInvalid : null;
+  const passwordProblem = !password ? labels.passwordRequired : null;
 
   return (
     <div data-slot="sign-in" className={cn("grid gap-5", className)}>
       {social ? (
         <>
           {social}
-          <DividerWithLabel>or</DividerWithLabel>
+          <DividerWithLabel>{labels.or}</DividerWithLabel>
         </>
       ) : null}
       <form
@@ -145,7 +189,7 @@ export function SignInForm({
           </Alert>
         ) : null}
         <Field invalid={touched && !!emailProblem}>
-          <FieldLabel>{identifier === "email" ? "Email" : "Username"}</FieldLabel>
+          <FieldLabel>{identifier === "email" ? labels.email : labels.username}</FieldLabel>
           <Input
             name="email"
             type={identifier === "email" ? "email" : "text"}
@@ -153,7 +197,7 @@ export function SignInForm({
             autoComplete="username webauthn"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder={identifier === "email" ? "ines@example.com" : undefined}
+            placeholder={identifier === "email" ? labels.emailPlaceholder : undefined}
             className="h-11"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -162,24 +206,24 @@ export function SignInForm({
         </Field>
         <Field invalid={touched && !!passwordProblem}>
           <div className="flex items-baseline justify-between gap-3">
-            <FieldLabel>Password</FieldLabel>
+            <FieldLabel>{labels.password}</FieldLabel>
             {forgotPassword ? (
               <span data-slot="sign-in-forgot" className="text-body-sm [&_a]:rounded-xs [&_a]:underline [&_a]:decoration-primary [&_a]:decoration-2 [&_a]:underline-offset-4 [&_a]:focus-ring">
                 {forgotPassword}
               </span>
             ) : null}
           </div>
-          <PasswordInput name="password" autoComplete="current-password" size="lg" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput name="password" autoComplete="current-password" size="lg" labels={labels.passwordInput} value={password} onChange={(e) => setPassword(e.target.value)} />
           <FieldError>{passwordProblem}</FieldError>
         </Field>
         {remember ? (
           <div className="flex items-center gap-2.5">
             <Checkbox id={rememberId} name="remember" checked={keep} onCheckedChange={(v) => setKeep(v === true)} />
-            <Label htmlFor={rememberId} className="font-normal text-body-sm">Keep me signed in</Label>
+            <Label htmlFor={rememberId} className="font-normal text-body-sm">{labels.remember}</Label>
           </div>
         ) : null}
         <Button type="submit" size="lg" pending={pending} className="w-full">
-          {pending ? "Signing in…" : submitLabel}
+          {pending ? labels.pending : (submitLabel ?? labels.submit)}
         </Button>
       </form>
       {alternatives ? <div data-slot="sign-in-alternatives" className="grid gap-2.5">{alternatives}</div> : null}

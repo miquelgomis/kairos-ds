@@ -178,6 +178,21 @@ export interface MonthValue {
 
 const toIndex = (v: MonthValue) => v.year * 12 + (v.month - 1);
 
+export interface MonthPickerLabels {
+  placeholder: string;
+  /** Name of the popover. */
+  panel: string;
+  previous: string;
+  next: string;
+}
+
+export const defaultMonthPickerLabels: MonthPickerLabels = {
+  placeholder: "Pick a month",
+  panel: "Choose a month",
+  previous: "Previous year",
+  next: "Next year",
+};
+
 export interface MonthPickerProps extends Omit<React.ComponentProps<"button">, "value" | "defaultValue" | "onChange"> {
   value?: MonthValue | null;
   defaultValue?: MonthValue | null;
@@ -193,6 +208,8 @@ export interface MonthPickerProps extends Omit<React.ComponentProps<"button">, "
   name?: string;
   /** Replace the calendar glyph on the trigger (any source: svg, icon font in a data-icon span, img). */
   icon?: React.ReactNode;
+  /** Every string, for translation. placeholder wins over labels.placeholder. */
+  labels?: Partial<MonthPickerLabels>;
 }
 
 /** Picks a month: billing periods, report months, card expiry. Names come from the locale. */
@@ -204,7 +221,8 @@ export function MonthPicker({
   maxValue,
   locale,
   variant = "popover",
-  placeholder = "Pick a month",
+  placeholder: placeholderProp,
+  labels: labelsProp,
   name,
   icon,
   className,
@@ -212,6 +230,8 @@ export function MonthPicker({
   ...props
 }: MonthPickerProps) {
   const ctx = useLocale(locale);
+  const labels = { ...defaultMonthPickerLabels, ...labelsProp };
+  const placeholder = placeholderProp ?? labels.placeholder;
   const field = useFieldControl(props);
   const [internal, setInternal] = React.useState<MonthValue | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
@@ -235,8 +255,8 @@ export function MonthPicker({
   const grid = (
     <PeriodGrid
       title={yearFmt.format(new Date(year, 0, 1))}
-      previousLabel="Previous year"
-      nextLabel="Next year"
+      previousLabel={labels.previous}
+      nextLabel={labels.next}
       canPrevious={!minValue || year > minValue.year}
       canNext={!maxValue || year < maxValue.year}
       onPrevious={() => setYear(year - 1)}
@@ -290,7 +310,7 @@ export function MonthPicker({
         </button>
       </PopoverTrigger>
       {hidden}
-      <PopoverContent dir={ctx.dir} data-slot="month-picker-content" aria-label="Choose a month" align="start" className="w-auto p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <PopoverContent dir={ctx.dir} data-slot="month-picker-content" aria-label={labels.panel} align="start" className="w-auto p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
         {grid}
       </PopoverContent>
     </Popover>
