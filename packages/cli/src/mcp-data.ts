@@ -74,8 +74,10 @@ export const entryOf = (c: Pick<ManifestComponent, "importPath">) => c.importPat
 export function findLocalManifest(cwd: string): string | null {
   let dir = resolve(cwd);
   for (;;) {
-    const file = join(dir, "node_modules", "@kairos-ds", "ui", "manifest.json");
-    if (existsSync(file)) return file;
+    // The package ships it in dist/ (exported as @kairos-ds/ui/manifest.json); the root path is a fallback.
+    for (const file of [join(dir, "node_modules", "@kairos-ds", "ui", "dist", "manifest.json"), join(dir, "node_modules", "@kairos-ds", "ui", "manifest.json")]) {
+      if (existsSync(file)) return file;
+    }
     const parent = dirname(dir);
     if (parent === dir) return null;
     dir = parent;

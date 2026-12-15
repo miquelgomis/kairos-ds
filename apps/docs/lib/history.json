@@ -1,11 +1,16 @@
 {
- "generatedAt": "2026-12-15T09:00:20.915Z",
+ "generatedAt": "2026-12-15T09:22:03.400Z",
  "versions": {
   "@kairos-ds/ui": "0.4.0",
   "@kairos-ds/tokens": "0.4.0",
-  "kairos-ds": "0.4.0"
+  "kairos-ds": "0.4.1"
  },
  "commits": [
+  {
+   "hash": "e907b12",
+   "date": "2026-12-15T10:00:41+01:00",
+   "subject": "chore: release 0.4.0"
+  },
   {
    "hash": "4c4bf48",
    "date": "2026-12-15T09:40:08+01:00",
@@ -318,6 +323,7 @@
   }
  ],
  "files": {
+  "apps/docs/app/page.tsx": "2026-12-15T10:00:41+01:00",
   "apps/docs/app/demo/_components/art.ts": "2026-12-15T09:40:08+01:00",
   "apps/docs/app/demo/_components/demo-strip.tsx": "2026-12-15T09:40:08+01:00",
   "apps/docs/app/demo/admin/admin-dashboard.tsx": "2026-12-15T09:40:08+01:00",
@@ -330,7 +336,6 @@
   "apps/docs/app/demo/page.tsx": "2026-12-15T09:40:08+01:00",
   "apps/docs/app/demo/store/page.tsx": "2026-12-15T09:40:08+01:00",
   "apps/docs/app/demo/store/storefront.tsx": "2026-12-15T09:40:08+01:00",
-  "apps/docs/app/page.tsx": "2026-12-15T09:40:08+01:00",
   "apps/docs/app/_components/not-found-help.tsx": "2026-12-15T09:16:13+01:00",
   "apps/docs/app/_components/search.tsx": "2026-12-15T09:16:13+01:00",
   "apps/docs/app/_components/site-header.tsx": "2026-12-15T09:16:13+01:00",

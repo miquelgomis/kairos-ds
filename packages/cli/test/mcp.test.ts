@@ -58,10 +58,10 @@ describe("data", () => {
 
   it("finds an installed manifest from a nested directory", async () => {
     const root = await mkdtemp(join(tmpdir(), "kairos-mcp-"));
-    await mkdir(join(root, "node_modules/@kairos-ds/ui"), { recursive: true });
-    await writeFile(join(root, "node_modules/@kairos-ds/ui/manifest.json"), "{}");
+    await mkdir(join(root, "node_modules/@kairos-ds/ui/dist"), { recursive: true });
+    await writeFile(join(root, "node_modules/@kairos-ds/ui/dist/manifest.json"), "{}");
     await mkdir(join(root, "app/deep"), { recursive: true });
-    expect(findLocalManifest(join(root, "app/deep"))).toBe(join(root, "node_modules/@kairos-ds/ui/manifest.json"));
+    expect(findLocalManifest(join(root, "app/deep"))).toBe(join(root, "node_modules/@kairos-ds/ui/dist/manifest.json"));
   });
 
   it("describes tokens by category", () => {
