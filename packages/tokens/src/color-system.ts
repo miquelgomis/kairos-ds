@@ -59,6 +59,36 @@ export const paletteNames = ["kairos", "chronos", "neutral", "danger", "success"
 export type PaletteName = (typeof paletteNames)[number];
 export type Palettes = Record<PaletteName, Scale>;
 
+const curves: readonly string[] = ["peak", "flat", "tinted"];
+
+/**
+ * Throws a TypeError naming the first problem in a (partial) seed: an unknown palette,
+ * a hue or chroma that isn't a finite number (chroma 0–0.4), or an unknown curve.
+ * Each palette you pass replaces Kairos's whole seed for it, so hue and chroma are both required.
+ */
+export function validateColorSeed(seed: unknown): asserts seed is Partial<ColorSeed> {
+  if (seed === undefined) return;
+  if (!seed || typeof seed !== "object" || Array.isArray(seed)) throw new TypeError("seed must be an object of palette seeds.");
+  for (const [name, value] of Object.entries(seed)) {
+    if (!(paletteNames as readonly string[]).includes(name)) {
+      throw new TypeError(`Unknown palette "${name}" in seed. Palettes: ${paletteNames.join(", ")}.`);
+    }
+    const v = value as Partial<PaletteSeed> | null;
+    if (!v || typeof v !== "object") throw new TypeError(`seed.${name} must be { hue, chroma, curve? }.`);
+    if (typeof v.hue !== "number" || !Number.isFinite(v.hue)) throw new TypeError(`seed.${name}.hue must be a finite number (degrees).`);
+    if (typeof v.chroma !== "number" || !Number.isFinite(v.chroma) || v.chroma < 0 || v.chroma > 0.4) {
+      throw new TypeError(`seed.${name}.chroma must be a number from 0 to 0.4.`);
+    }
+    if (v.curve !== undefined && !curves.includes(v.curve)) throw new TypeError(`seed.${name}.curve must be one of ${curves.join(", ")}.`);
+  }
+}
+
+/** Throws a TypeError unless the base radius is a finite number of rem, 0 or more. */
+export function validateRadius(radius: unknown): asserts radius is number | undefined {
+  if (radius === undefined) return;
+  if (typeof radius !== "number" || !Number.isFinite(radius) || radius < 0) throw new TypeError("radius must be a finite number of rem, 0 or more.");
+}
+
 export function createPalettes(seed: ColorSeed = defaultColorSeed): Palettes {
   return Object.fromEntries(
     paletteNames.map((name) => [
