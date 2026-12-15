@@ -65,6 +65,7 @@ describe("data", () => {
     expect(top("tabla de precios con mensual anual")).toBe("pricing-table");
     expect(top("carrito")).toBe("cart");
     expect(top("subir archivos")).toBe("file-upload");
+    expect(top("chat input with attachments")).toBe("prompt-input");
     expect(searchComponents(components, "permiso").map((r) => r.component.slug)).toContain("permission-request");
   });
 

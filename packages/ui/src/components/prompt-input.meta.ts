@@ -5,8 +5,8 @@ export default defineMeta({
   slug: "prompt-input",
   kind: "agent",
   group: "Conversation",
-  summary: "Where a person instructs an agent: text plus files by picker, drag and drop or paste, uploaded while they write. Enter sends; the send button becomes Stop while the agent works.",
-  use: ["Chat and command surfaces for agents", "Support chat composers that take photos and documents"],
+  summary: "The chat input where a person instructs an agent: text plus attachments by picker, drag and drop or paste, uploaded while they write. Enter sends; the send button becomes Stop while the agent works.",
+  use: ["Chat and command surfaces for agents: the message composer", "Support chat composers that take photos, files and documents"],
   avoid: ["Ordinary form text: use Textarea", "A standalone upload form: use FileUpload"],
   parts: [
     { name: "PromptInput", slot: "prompt-input", description: "The <form>; owns value, attachments and status. Also a drop target." },
