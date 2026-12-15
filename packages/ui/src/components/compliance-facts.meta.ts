@@ -4,7 +4,7 @@ export default defineMeta({
   name: "Compliance Facts",
   slug: "compliance-facts",
   kind: "core",
-  group: "Trust & control",
+  group: "Directory",
   summary: "Trust and compliance facts of any business (vendor, seller, host, supplier) on DescriptionList: headquarters, data location and provider, published documents, certifications marked declared or verified, and any custom facts. Unknown never looks like no.",
   use: [
     "The one canonical place for compliance details on a seller, vendor, host or supplier page",

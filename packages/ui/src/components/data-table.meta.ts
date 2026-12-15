@@ -120,7 +120,7 @@ export default defineMeta({
   example: `const columns: DataTableColumn<Order>[] = [
   { id: "id", header: "Order", accessor: (o) => o.id, primary: true, pin: "left" },
   { id: "status", header: "Status", accessor: (o) => o.status, type: "select", facet: true, options: [{ value: "paid", label: "Paid" }, { value: "refunded", label: "Refunded" }] },
-  { id: "total", header: "Total", accessor: (o) => o.total, type: "currency", currency: "EUR", aggregate: "sum" },
+  { id: "total", header: "Total", accessor: (o) => o.total, type: "number", format: "currency", currency: "EUR", aggregate: "sum" },
 ];
 
 <DataTable label="Orders" columns={columns} data={orders} getRowId={(o) => o.id} selectable responsive="stack" maxHeight="32rem" />`,

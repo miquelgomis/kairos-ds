@@ -4,7 +4,7 @@ export default defineMeta({
   name: "Verification Badge",
   slug: "verification-badge",
   kind: "core",
-  group: "Trust & control",
+  group: "Directory",
   summary: "A small, honest trust mark (identity, email, phone, business, or a tiered n-of-N seal) that always says what it means, when it expires and what was not checked; plus a criteria table per level.",
   use: [
     "Profiles, listings, seller pages, reviews",
