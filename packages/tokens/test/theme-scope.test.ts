@@ -101,3 +101,13 @@ describe("createThemeOverrides with a selector", () => {
     expect(() => createThemeCss({ radius: Infinity })).toThrow(/radius/);
   });
 });
+
+describe("contrast gate covers marks and hover", async () => {
+  const { checkContrast, createPalettes, defaultColorSeed } = await import("../src/index.ts");
+  it.each(Object.entries(themePresets))("%s: warning icons, chart series and primary hover pass in both themes", (_, preset) => {
+    const results = checkContrast(createPalettes({ ...defaultColorSeed, ...preset.seed }));
+    const pairs = results.filter((r) => /^(warning|chart-\d)$/.test(r.fg) || r.bg === "primary-hover");
+    expect(pairs.length).toBe(2 * (2 + 10 + 1));
+    expect(pairs.filter((r) => !r.pass)).toEqual([]);
+  });
+});

@@ -119,7 +119,7 @@ const launcherVariants = cva(
         /** Ink: quiet on any brand. */
         default: "bg-foreground text-background hover:bg-foreground/90",
         /** Pink, for sites where opening the chat is the main thing a visitor does. */
-        primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+        primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
       },
     },
     defaultVariants: { variant: "default" },
