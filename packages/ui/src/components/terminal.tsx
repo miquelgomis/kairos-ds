@@ -26,10 +26,11 @@ const sgrLevel: Record<number, TerminalLevel> = {
   37: "default", 97: "default", 39: "default",
 };
 
-// eslint-disable-next-line no-control-regex
-const SGR = /\u001b\[([0-9;]*)m/g;
-// eslint-disable-next-line no-control-regex
-const OTHER_ESCAPES = /\u001b\[[0-9;?]*[A-Za-ln-z]/g;
+// ESC is built at runtime so the patterns hold no control character: apps whose
+// lint enables no-control-regex accept them, and those that don't need no directive.
+const ESC = String.fromCharCode(27);
+const SGR = new RegExp(`${ESC}\\[([0-9;]*)m`, "g");
+const OTHER_ESCAPES = new RegExp(`${ESC}\\[[0-9;?]*[A-Za-ln-z]`, "g");
 
 /** Strip every ANSI escape, for copying and for assistive tech. */
 export function stripAnsi(text: string): string {

@@ -176,23 +176,27 @@ export function AvailabilityCalendar({
   const today = React.useMemo(() => (now === null ? null : startOfDay(new Date(now))), [now]);
 
   const info = React.useCallback((d: Date) => getDay(startOfDay(d)) ?? {}, [getDay]);
-  const unavailable = (d: Date) => {
-    const s = info(d).status;
-    return s === "blocked" || s === "booked";
-  };
+  const unavailable = React.useCallback(
+    (d: Date) => {
+      const s = info(d).status;
+      return s === "blocked" || s === "booked";
+    },
+    [info],
+  );
   const minFor = (d: Date) => info(d).minNights ?? defaultMin;
 
   /** The first unavailable night after check-in; the latest possible check-out day. */
-  const checkInKey = range?.from?.valueOf();
+  // Keyed by the check-in time, not the Date object, which may be new on every render.
+  const pendingCheckIn = range?.from && !range.to ? range.from.valueOf() : undefined;
   const lastCheckout = React.useMemo(() => {
-    if (!range?.from || range.to) return undefined;
+    if (pendingCheckIn === undefined) return undefined;
+    const from = new Date(pendingCheckIn);
     for (let i = 1; i <= 366; i++) {
-      const d = addDays(range.from, i);
+      const d = addDays(from, i);
       if (unavailable(d)) return d;
     }
     return undefined;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkInKey, range?.to, getDay]);
+  }, [pendingCheckIn, unavailable]);
 
   const setRange = (next: DateRange | undefined) => {
     if (valueProp === undefined) setInternal(next);

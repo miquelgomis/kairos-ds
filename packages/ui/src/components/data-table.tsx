@@ -410,11 +410,8 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
 
   const virtual = Boolean(virtualize);
   const paginate = pagination ?? (!virtual && !onLoadMore);
-  const engineDefault = React.useMemo(
-    () => ({ ...(paginate ? {} : { pageSize: 0 }), ...defaultState }),
-    // Only the first render's defaults matter.
-    [], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  // Only the first render's defaults matter.
+  const [engineDefault] = React.useState(() => ({ ...(paginate ? {} : { pageSize: 0 }), ...defaultState }));
   const table = useDataTableEngine<TRow>({
     columns,
     data,
@@ -600,8 +597,14 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
       .forEach((el) => {
         if (el.getAttribute("data-slot") !== "data-table-cell-editor") el.tabIndex = -1;
       });
-    if (active && !tableRef.current.querySelector(`[data-cell-key="${CSS.escape(active)}"]`)) setActive(null);
   });
+  // The active cell can leave the DOM (row removed, page or window moved, column hidden, layout
+  // stacked): fall back to the first header so the grid keeps its tab stop. The dependencies are
+  // what decides which cells render.
+  React.useEffect(() => {
+    if (!grid || !active || !tableRef.current) return;
+    if (!tableRef.current.querySelector(`[data-cell-key="${CSS.escape(active)}"]`)) setActive(null);
+  }, [grid, active, stacked, loading, data.length, items, win.start, win.end, table.visibleColumns, priorityLimit, selectable, hasDetail, hasActions]);
 
   const onGridKeyDown = (e: React.KeyboardEvent<HTMLTableElement>) => {
     if (!grid) return;

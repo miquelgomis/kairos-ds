@@ -30,7 +30,8 @@ export function useAuthSubmit<T>(
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   // A new array with the same codes is the same list: keep run stable.
-  const silentKey = silent.join();
+  const silentKey = JSON.stringify(silent);
+  const silentCodes = React.useMemo(() => JSON.parse(silentKey) as string[], [silentKey]);
   const run = React.useCallback(
     async (values: T): Promise<boolean> => {
       if (!handler) return true;
@@ -40,7 +41,7 @@ export function useAuthSubmit<T>(
         const result = await handler(values);
         if (typeof result === "string" && result) {
           setError(result);
-          if (!silent.includes(result)) announce(result, "assertive");
+          if (!silentCodes.includes(result)) announce(result, "assertive");
           return false;
         }
         return true;
@@ -53,8 +54,7 @@ export function useAuthSubmit<T>(
         setPending(false);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [handler, silentKey, fallbackError],
+    [handler, silentCodes, fallbackError],
   );
   return { pending, error, setError, run };
 }

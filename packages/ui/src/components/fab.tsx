@@ -116,14 +116,18 @@ export function SpeedDial({
     onOpenChange?.(v);
   };
 
+  // The outside-press listener lives while open and calls the latest setOpen.
+  const latestSetOpen = React.useRef(setOpen);
+  React.useLayoutEffect(() => {
+    latestSetOpen.current = setOpen;
+  });
   React.useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(e.target as Node)) latestSetOpen.current(false);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const items = () => Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-slot=speed-dial-action]") ?? []);

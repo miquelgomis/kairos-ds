@@ -183,7 +183,8 @@ export function BookingWidget({
       <div data-slot="booking-widget-fields" className="overflow-hidden rounded-xl border border-input">
         <Popover open={openPanel === "dates"} onOpenChange={(o) => setOpenPanel(o ? "dates" : null)}>
           <PopoverTrigger asChild>
-            <button type="button" className="grid w-full grid-cols-2 text-start focus-ring focus-visible:-outline-offset-2" aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}>
+            {/* aria-invalid isn't supported on a button: the error reaches it as its description (and is announced as an alert). */}
+            <button type="button" className="grid w-full grid-cols-2 text-start focus-ring focus-visible:-outline-offset-2" data-invalid={error ? "" : undefined} aria-describedby={error ? errorId : undefined}>
               <span className="border-e border-input px-3.5 py-2.5 transition-colors motion-hover hover:bg-accent">
                 <span className="block text-caption font-semibold">{labels.checkIn}</span>
                 <span className={cn("block text-body-sm tabular-nums", !dates?.from && "text-muted-foreground")}>{short(dates?.from)}</span>

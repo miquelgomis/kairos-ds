@@ -464,9 +464,17 @@ function ImageBlockView({
   const [error, setError] = React.useState<string | null>(null);
   const [attempt, setAttempt] = React.useState(0);
 
+  // An upload starts per uploadId (and per retry); the node's other props are read live, so a
+  // re-render of the node view doesn't restart it.
+  const live = React.useRef({ upload, updateAttributes, alt: attrs.alt });
+  React.useLayoutEffect(() => {
+    live.current = { upload, updateAttributes, alt: attrs.alt };
+  });
+  const uploadId = attrs.uploadId;
   React.useEffect(() => {
-    if (!attrs.uploadId) return;
-    fileRef.current ??= takeQueuedUpload(attrs.uploadId) ?? null;
+    if (!uploadId) return;
+    const { upload, updateAttributes } = live.current;
+    fileRef.current ??= takeQueuedUpload(uploadId) ?? null;
     const file = fileRef.current;
     if (!file || !upload) {
       updateAttributes({ uploadId: null });
@@ -488,7 +496,7 @@ function ImageBlockView({
         updateAttributes({
           src: r.src,
           uploadId: null,
-          ...(r.alt && !attrs.alt ? { alt: r.alt } : {}),
+          ...(r.alt && !live.current.alt ? { alt: r.alt } : {}),
         });
         announce("Image uploaded");
       })
@@ -502,8 +510,7 @@ function ImageBlockView({
       controller.abort();
       URL.revokeObjectURL(url);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attrs.uploadId, attempt]);
+  }, [uploadId, attempt]);
 
   return (
     <NodeViewWrapper data-drag-handle="" className="my-[1.5em] flex">

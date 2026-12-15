@@ -67,7 +67,7 @@ export function MaintenanceNotice({
   const phase = maintenancePhase(m, now);
   const start = toMs(m.scheduledFor);
   const end = toMs(m.scheduledUntil);
-  const names = new Map(components.map((c) => [c.id, c.name]));
+  const names = React.useMemo(() => new Map(components.map((c) => [c.id, c.name])), [components]);
   const Heading = `h${headingLevel}` as "h3";
 
   const fmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone });
@@ -75,13 +75,13 @@ export function MaintenanceNotice({
   const windowText = fmt.formatRange(start, end);
   const windowUtc = `${utc.formatRange(start, end)} UTC`;
 
-  // Rebuilt once when the clock becomes known, not on every tick: it only stamps DTSTAMP.
-  const clockKnown = now !== null;
+  // The clock only stamps DTSTAMP: the first reading after hydration is kept, so the link is
+  // rebuilt once when the clock becomes known, not on every tick.
+  const [stamp, setStamp] = React.useState(now);
+  if (stamp === null && now !== null) setStamp(now);
   const ics = React.useMemo(
-    () => (calendar === false ? null : icsDataUrl(maintenanceToIcs(m, { extraDescription: m.affected.map((a) => names.get(a.componentId) ?? a.componentId).join(", ") || undefined, now: now ?? start, ...calendar }))),
-    // names is derived from components
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [m, calendar, components, clockKnown],
+    () => (calendar === false ? null : icsDataUrl(maintenanceToIcs(m, { extraDescription: m.affected.map((a) => names.get(a.componentId) ?? a.componentId).join(", ") || undefined, now: stamp ?? start, ...calendar }))),
+    [m, calendar, names, stamp, start],
   );
 
   return (

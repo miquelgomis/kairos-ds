@@ -144,13 +144,15 @@ export function useKeySequence(
   options: KeySequenceOptions = {},
 ): KeySequenceState {
   const { enabled = true, timeout = 1500, allowInInputs = false, once = false, target, touch = false, onProgress } = options;
-  const sequenceKey = typeof sequence === "string" ? sequence : sequence.join("\n");
-  const steps = React.useMemo(() => parseSequence(sequence), [sequenceKey]);
-  const touchKey = touch === true ? "auto" : touch ? touch.join(" ") : "";
-  const swipes = React.useMemo<readonly SwipeStep[] | null>(
-    () => (touch === true ? swipesFor(steps) : touch ? [...touch] : null),
-    [touchKey, steps],
-  );
+  // Sequences and swipe lists are often inline arrays: keyed by their content, so the listeners
+  // below are set up again only when the steps really change.
+  const stepsKey = JSON.stringify(parseSequence(sequence));
+  const steps = React.useMemo(() => JSON.parse(stepsKey) as string[], [stepsKey]);
+  const touchKey = JSON.stringify(touch);
+  const swipes = React.useMemo<readonly SwipeStep[] | null>(() => {
+    const t = JSON.parse(touchKey) as boolean | SwipeStep[];
+    return t === true ? swipesFor(steps) : t ? t : null;
+  }, [touchKey, steps]);
 
   const [progress, setProgress] = React.useState(0);
   const [count, setCount] = React.useState(0);
@@ -579,7 +581,9 @@ export function SecretCode({
   const run = React.useRef<AbortController | null>(null);
   const plays = React.useRef(0);
   const returnFocus = React.useRef<HTMLElement | null>(null);
-  const effects = React.useMemo(() => (typeof effect === "string" ? [effect] : [...effect]), [typeof effect === "string" ? effect : effect.join(" ")]);
+  // Keyed by the names, so an inline array doesn't make a new list every render.
+  const effectKey = typeof effect === "string" ? effect : effect.join(" ");
+  const effects = React.useMemo(() => effectKey.split(" ").filter(Boolean) as SecretCodeEffect[], [effectKey]);
   const latest = React.useRef({ effects, scope, duration, colors, shapes, message, sound, onMatch, motion });
   React.useLayoutEffect(() => {
     latest.current = { effects, scope, duration, colors, shapes, message, sound, onMatch, motion };
@@ -640,11 +644,12 @@ export function SecretCode({
   });
 
   const trigger = React.useCallback(() => play("trigger"), [play]);
+  const { reset: resetDetection } = detection;
   const reset = React.useCallback(() => {
-    detection.reset();
+    resetDetection();
     run.current?.abort();
     setUnlocked(false);
-  }, [detection.reset]);
+  }, [resetDetection]);
   const state: SecretCodeState = { ...detection, unlocked, trigger, reset };
 
   return (

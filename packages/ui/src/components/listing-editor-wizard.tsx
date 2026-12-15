@@ -99,11 +99,15 @@ export function ListingEditorWizard({
     onStepChange?.(target.id);
   };
 
+  // Focus and speak only when the step changes; the wording is read live.
+  const stepText = React.useRef("");
+  React.useLayoutEffect(() => {
+    stepText.current = `${labels.progress(stepIndex + 1, steps.length)}: ${steps[stepIndex]?.title ?? ""}`;
+  });
   React.useEffect(() => {
     if (!moved.current) return;
     headingRef.current?.focus();
-    announce(`${labels.progress(stepIndex + 1, steps.length)}: ${steps[stepIndex]?.title ?? ""}`);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    announce(stepText.current);
   }, [current]);
 
   const next = async () => {

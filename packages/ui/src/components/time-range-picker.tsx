@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatList, formatUnit, type HourCycle } from "../lib/format.ts";
+import { omit } from "../lib/omit.ts";
 import { TimeField, type TimeValue } from "./date-field.tsx";
 import { useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -70,7 +71,8 @@ export function TimeRangePicker({
   };
   const uid = React.useId();
   const field = useFieldControl(props);
-  const { id: _id, "aria-describedby": _d, "aria-invalid": _i, ...rest } = props;
+  // id, description and invalid state are placed from `field`, so they never reach the wrapper raw.
+  const rest = omit(props, ["id", "aria-describedby", "aria-invalid"]);
   const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
 
   const startMin = range.start ? range.start.hour * 60 + range.start.minute : null;

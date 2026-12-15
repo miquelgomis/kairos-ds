@@ -163,7 +163,10 @@ export function useMounted() {
 /** Portals the drag overlay to the body so no overflow or transform clips the lifted item. */
 export function SortableOverlay({ activeId, children, modifiers }: { activeId: SortableId | null; children: React.ReactNode; modifiers?: Modifier[] }) {
   const mounted = useMounted();
-  const dropAnimation = React.useMemo(() => getDropAnimation(), [activeId]);
+  // The motion token is read once per drag start and once per drop, not on every render.
+  const [drop, setDrop] = React.useState(() => ({ activeId, animation: getDropAnimation() }));
+  if (drop.activeId !== activeId) setDrop({ activeId, animation: getDropAnimation() });
+  const dropAnimation = drop.animation;
   if (!mounted) return null;
   return createPortal(
     <DragOverlay dropAnimation={dropAnimation} modifiers={modifiers} zIndex={60}>
@@ -322,7 +325,7 @@ export function SortableList<T extends SortableKey>({
     onReorder(next, { id, from, to, phase, source });
   };
 
-  const drop = React.useCallback(() => {
+  const drop = () => {
     const current = lift.current;
     if (!current) return;
     lift.current = null;
@@ -330,7 +333,7 @@ export function SortableList<T extends SortableKey>({
     const to = ids.indexOf(current.id);
     onReorder([...items], { id: current.id, from: current.from, to, phase: "drop", source: "keyboard" });
     announce(`${label(current.id)} dropped at ${position(current.id)}.`);
-  }, [ids, items, onReorder]);
+  };
 
   const cancel = () => {
     const current = lift.current;
@@ -582,14 +585,16 @@ export function SortableItem({
       disabled,
     });
   });
-  React.useEffect(() => () => void list.registry.current.delete(id), [id]);
+  const { registry } = list;
+  React.useEffect(() => () => void registry.current.delete(id), [registry, id]);
 
+  const { setActivatorNodeRef } = sortable;
   const setActivator = React.useCallback(
     (el: HTMLElement | null) => {
       activator.current = el;
-      sortable.setActivatorNodeRef(el);
+      setActivatorNodeRef(el);
     },
-    [sortable.setActivatorNodeRef],
+    [setActivatorNodeRef],
   );
 
   const itemContext: SortableItemContextValue = {

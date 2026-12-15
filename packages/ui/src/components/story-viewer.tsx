@@ -248,7 +248,7 @@ function usePressAndHold(setHeld: (held: boolean) => void) {
  * same moves a thumb does. Press and hold either zone to pause.
  */
 export function StoryViewerContent({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { index, count, setCount, prev, next, autoplay } = useStoryViewer();
+  const { index, setCount, prev, next, autoplay } = useStoryViewer();
   const items = React.Children.toArray(children).filter(React.isValidElement);
   React.useLayoutEffect(() => setCount(items.length), [items.length, setCount]);
 

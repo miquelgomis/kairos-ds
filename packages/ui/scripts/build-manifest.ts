@@ -58,6 +58,7 @@ const libItems = [
   { name: "chart-core", file: "lib/chart-core.tsx", target: "lib/kairos/chart-core.tsx", dependencies: [] },
   { name: "editor-context", file: "lib/editor-context.ts", target: "lib/kairos/editor-context.ts", dependencies: [] },
   { name: "object-url", file: "lib/object-url.ts", target: "lib/kairos/object-url.ts", dependencies: [] },
+  { name: "omit", file: "lib/omit.ts", target: "lib/kairos/omit.ts", dependencies: [] },
   { name: "basic-markdown", file: "lib/basic-markdown.tsx", target: "lib/kairos/basic-markdown.tsx", dependencies: [], registryDependencies: ["utils"] },
 ];
 

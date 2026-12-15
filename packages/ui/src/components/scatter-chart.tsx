@@ -161,11 +161,14 @@ export function ScatterChart<T extends object>({
   const yAxisFmt = useAxisFormatter(fy, yTicks[yTicks.length - 1]!);
   const refRoom = referenceLabelWidth(referenceLines.filter((r) => r.axis !== "x").map((r) => `${r.label} ${typeof r.value === "number" ? fy(r.value) : r.value}`));
 
-  const pointText = (p: Point) => {
-    const g = groups.find((gr) => gr.key === p.group);
-    const parts = [`${xName} ${fx(p.x)}`, `${yName} ${fy(p.y)}`, ...(p.z != null ? [`${zName} ${fz(p.z)}`] : [])];
-    return `${name ? `${p.name}${category ? ` (${g?.label})` : ""}` : category ? g?.label : "Point"}: ${parts.join(", ")}`;
-  };
+  const pointText = React.useCallback(
+    (p: Point) => {
+      const g = groups.find((gr) => gr.key === p.group);
+      const parts = [`${xName} ${fx(p.x)}`, `${yName} ${fy(p.y)}`, ...(p.z != null ? [`${zName} ${fz(p.z)}`] : [])];
+      return `${name ? `${p.name}${category ? ` (${g?.label})` : ""}` : category ? g?.label : "Point"}: ${parts.join(", ")}`;
+    },
+    [groups, xName, yName, zName, fx, fy, fz, name, category],
+  );
 
   const summary = React.useMemo(() => {
     if (ariaLabel) return ariaLabel;
@@ -175,8 +178,7 @@ export function ScatterChart<T extends object>({
     const right = points.reduce((a, b) => (b.x > a.x ? b : a));
     const grp = category ? ` in ${groups.length} groups (${groups.map((g) => g.label).join(", ")})` : "";
     return `${head}, ${points.length} points${grp}. ${xName} on the horizontal axis, ${yName} on the vertical. Highest ${yName}: ${pointText(top)}. Highest ${xName}: ${pointText(right)}.`;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ariaLabel, points, groups, label, xName, yName, fx, fy, locale]);
+  }, [ariaLabel, points, groups, label, xName, yName, fy, locale, size, y, category, pointText]);
 
   const table = React.useMemo(
     () => ({

@@ -27,7 +27,7 @@ export default defineMeta({
     { name: "trailing", type: "ReactNode", description: "Content at the end of the box, such as a picker button." },
     { name: "disabled / readOnly", type: "boolean", description: "Native-like states." },
   ],
-  states: ["data-placeholder (segment)", "aria-invalid", "aria-disabled", ":focus-within"],
+  states: ["data-placeholder (segment)", "aria-invalid (segment)", "data-invalid", "aria-disabled", ":focus-within"],
   tokens: ["input", "card", "foreground", "muted-foreground", "accent", "highlight", "highlight-foreground", "ring", "destructive", "shadow-xs", "radius-lg", "radius-xs"],
   motion: [],
   accessibility: {

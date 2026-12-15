@@ -5,6 +5,7 @@ import { Command as CommandPrimitive } from "cmdk";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { CheckIcon, ChevronsUpDownIcon, CloseIcon, SearchIcon } from "../lib/icons.tsx";
+import { omit } from "../lib/omit.ts";
 import { menuItem } from "../lib/surface.ts";
 import { useFieldControl } from "./field.tsx";
 import { controlClasses } from "./input.tsx";
@@ -150,21 +151,14 @@ export function Combobox(props: ComboboxProps) {
     className,
     disabled,
     multiple,
-    value: _value,
-    defaultValue: _defaultValue,
-    onValueChange: _onValueChange,
     ...rest
   } = props;
-  const { maxSelected, ...triggerProps } = rest as typeof rest & { maxSelected?: number };
+  // The selection props are read from `props` below, where their single/multiple types still narrow.
+  const { maxSelected, ...triggerProps } = omit(rest as typeof rest & { maxSelected?: number }, ["value", "defaultValue", "onValueChange"]);
   const field = useFieldControl(triggerProps);
-  const {
-    id: _id,
-    "aria-describedby": _d,
-    "aria-invalid": _i,
-    "aria-label": ariaLabel,
-    "aria-labelledby": ariaLabelledBy,
-    ...wrapperProps
-  } = triggerProps;
+  const { "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy } = triggerProps;
+  // The trigger gets the field wiring and the label; the wrapper only the rest.
+  const wrapperProps = omit(triggerProps, ["id", "aria-describedby", "aria-invalid", "aria-label", "aria-labelledby"]);
 
   const [internal, setInternal] = React.useState<string[]>(() => {
     if (props.multiple) return props.defaultValue ?? [];

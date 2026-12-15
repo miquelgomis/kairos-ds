@@ -473,9 +473,13 @@ export function getCountryOptions({
 export function useCountryOptions(config: CountryOptionsConfig = {}): ComboboxOption[] {
   const { locale } = useLocale(config.locale);
   const definitions = useFlagDefinitions();
-  const key = JSON.stringify({ ...config, flags: undefined, locale });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return React.useMemo(() => getCountryOptions({ flags: definitions, ...config, locale }), [key, definitions]);
+  const { flags, ...rest } = config;
+  // The rest of the config is plain data, often an inline object: keyed by its content.
+  const key = JSON.stringify({ ...rest, locale });
+  return React.useMemo(
+    () => getCountryOptions({ ...(JSON.parse(key) as CountryOptionsConfig), flags: flags ?? definitions }),
+    [key, flags, definitions],
+  );
 }
 
 export { COUNTRY_CODES, COUNTRY_PRESETS, getCountryName, resolveCountryCodes, type CountryPreset } from "../lib/countries.ts";

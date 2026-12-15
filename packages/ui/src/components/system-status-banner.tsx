@@ -129,14 +129,19 @@ export function SystemStatusBanner({
         ? labels.status[impactToStatus(worstIncident.impact)]
         : undefined);
 
+  // Spoken when the situation (its signature) changes, with the latest wording.
+  const spoken = React.useRef<string | null>(null);
+  React.useLayoutEffect(() => {
+    spoken.current = visible ? `${typeof headline === "string" ? headline : labels.overall[status]}` : null;
+  });
   const first = React.useRef(true);
   React.useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    if (visible) announce(`${typeof headline === "string" ? headline : labels.overall[status]}`);
-  }, [signature]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (spoken.current) announce(spoken.current);
+  }, [signature]);
 
   if (!visible) return null;
   return (

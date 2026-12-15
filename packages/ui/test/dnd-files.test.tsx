@@ -83,6 +83,7 @@ describe("Sortable lists", () => {
 // ── Cross-list moves ──
 
 import { Dropzone, FileInput, FileList, FileListItem, checkFiles, getFileCategory } from "../src/areas/dnd-files.ts";
+import { Field, FieldError, FieldLabel } from "../src/index.ts";
 import { ImageUpload, Kanban, KanbanCardTitle, SortableTree, TransferList, type ImageUploadItem, type KanbanColumnData, type SortableTreeNode } from "../src/dnd.ts";
 
 type Ticket = { id: string; title: string };
@@ -253,6 +254,31 @@ describe("Dropzone", () => {
     const { accepted, rejected } = checkFiles([file("a.csv", "text/csv"), file("empty.csv", "text/csv", 0)], { accept: ".csv" });
     expect(accepted).toHaveLength(1);
     expect(rejected[0]!.message).toBe("empty.csv is empty.");
+  });
+});
+
+describe("Invalid and required file pickers", () => {
+  // Their controls are buttons, which take neither aria-invalid nor aria-required: the states are spoken in the description.
+  it("Dropzone speaks invalid through its description", () => {
+    const { container } = render(<Dropzone aria-invalid />);
+    const area = container.querySelector<HTMLElement>("[data-slot=dropzone-area]")!;
+    expect(area).not.toHaveAttribute("aria-invalid");
+    expect(area).toHaveAttribute("data-invalid");
+    expect(area).toHaveAccessibleDescription(/Invalid\./);
+  });
+
+  it("FileInput speaks required, invalid and the Field's error", () => {
+    render(
+      <Field invalid>
+        <FieldLabel>Contract</FieldLabel>
+        <FileInput required />
+        <FieldError>Attach the signed contract.</FieldError>
+      </Field>,
+    );
+    const button = screen.getByRole("button", { name: /Contract/ });
+    expect(button).not.toHaveAttribute("aria-invalid");
+    expect(button).not.toHaveAttribute("aria-required");
+    expect(button).toHaveAccessibleDescription(/Required\. Invalid\..*Attach the signed contract\.|Attach the signed contract\..*Required\. Invalid\./);
   });
 });
 

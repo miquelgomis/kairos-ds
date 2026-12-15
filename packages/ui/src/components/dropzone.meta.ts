@@ -27,7 +27,7 @@ export default defineMeta({
     { name: "showRejections", type: "boolean", default: "true", description: "List refused files under the area." },
     { name: "children", type: "ReactNode | ({ state, preview }) => ReactNode", description: "Custom content." },
   ],
-  states: ["data-state=idle|accept|partial|reject|disabled"],
+  states: ["data-state=idle|accept|partial|reject|disabled", "data-invalid (area)"],
   tokens: ["input", "foreground", "raised", "muted-foreground", "warning", "destructive", "background", "border", "ring"],
   motion: ["hover", "release", "enter-content"],
   accessibility: {

@@ -80,16 +80,25 @@ export function AddToCartButton({
   const status = statusProp ?? internal;
   const previous = React.useRef(status);
 
+  // Labels are often an inline object: read the latest ones when speaking, so a re-render
+  // neither repeats the announcement nor cancels the reset below.
+  const speech = React.useRef({ labels, productName });
+  React.useLayoutEffect(() => {
+    speech.current = { labels, productName };
+  });
   React.useEffect(() => {
     if (previous.current === status) return;
     previous.current = status;
+    const { labels, productName } = speech.current;
     if (status === "added") announce(labels.announceAdded(productName));
     if (status === "error") announce(labels.announceError(productName), "assertive");
-    if (status === "added" && statusProp === undefined && resetAfter > 0) {
-      const timer = setTimeout(() => setInternal("idle"), resetAfter);
-      return () => clearTimeout(timer);
-    }
-  }, [status, statusProp, resetAfter, productName, labels]);
+  }, [status]);
+  // Uncontrolled, "added" goes back to idle on its own.
+  React.useEffect(() => {
+    if (status !== "added" || statusProp !== undefined || resetAfter <= 0) return;
+    const timer = setTimeout(() => setInternal("idle"), resetAfter);
+    return () => clearTimeout(timer);
+  }, [status, statusProp, resetAfter]);
 
   const handleClick = async (event: React.MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);

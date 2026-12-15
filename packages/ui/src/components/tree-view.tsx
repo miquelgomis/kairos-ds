@@ -47,6 +47,7 @@ export function TreeView({
   onSelectedChange,
   className,
   onKeyDown,
+  children,
   ...props
 }: TreeViewProps) {
   const [expandedState, setExpandedState] = React.useState<readonly string[]>(defaultExpanded);
@@ -79,7 +80,8 @@ export function TreeView({
     [selectedProp, onSelectedChange],
   );
 
-  // Make sure exactly one item is in the tab order, even before anything is focused.
+  // Make sure exactly one item is in the tab order, even before anything is focused. Items come
+  // and go with the children and with branches opening and closing.
   React.useEffect(() => {
     const root = ref.current;
     if (!root) return;
@@ -88,7 +90,7 @@ export function TreeView({
       const first = root.querySelector<HTMLElement>(itemSelector);
       if (first?.dataset.value) setFocused(first.dataset.value);
     }
-  });
+  }, [focused, expanded, children]);
 
   const ctx = React.useMemo(
     () => ({ expanded, toggle, selected, select, focused, setFocused }),
@@ -176,7 +178,9 @@ export function TreeView({
           className={cn("grid gap-px text-body-sm", className)}
           onKeyDown={handleKeyDown}
           {...props}
-        />
+        >
+          {children}
+        </ul>
       </LevelContext.Provider>
     </TreeContext.Provider>
   );

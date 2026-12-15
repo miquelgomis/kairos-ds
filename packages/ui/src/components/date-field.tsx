@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { omit } from "../lib/omit.ts";
 import {
   getDateFieldOrder,
   getFieldName,
@@ -101,7 +102,9 @@ function SegmentedInput({
   const ctx = useLocale(localeProp);
   const cycle = cycleProp ?? ctx.hourCycle;
   const field = useFieldControl(props);
-  const { id: _id, "aria-describedby": _d, "aria-invalid": ariaInvalid, ...rest } = props;
+  const ariaInvalid = props["aria-invalid"];
+  // id, description and invalid state are placed from `field`, so they never reach the wrapper raw.
+  const rest = omit(props, ["id", "aria-describedby", "aria-invalid"]);
   const isInvalid = !!invalid || (field["aria-invalid"] ?? ariaInvalid) === true || (field["aria-invalid"] ?? ariaInvalid) === "true";
   const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
   const order = React.useMemo(() => getDateFieldOrder(ctx.locale, granularity, cycle), [ctx.locale, granularity, cycle]);
@@ -254,7 +257,6 @@ function SegmentedInput({
       role="group"
       aria-labelledby={labelId}
       aria-describedby={field["aria-describedby"]}
-      aria-invalid={isInvalid || undefined}
       aria-disabled={disabled || undefined}
       data-invalid={isInvalid ? "" : undefined}
       dir={ctx.dir}
@@ -305,6 +307,8 @@ function SegmentedInput({
               aria-valuemax={max}
               aria-valuenow={segments[type]}
               aria-valuetext={d.valueText}
+              // A group can't be invalid in ARIA; each segment can, so the state is read on whichever one has focus.
+              aria-invalid={isInvalid || undefined}
               aria-readonly={readOnly || undefined}
               aria-disabled={disabled || undefined}
               onKeyDown={(event) => onKey(event, type, index)}

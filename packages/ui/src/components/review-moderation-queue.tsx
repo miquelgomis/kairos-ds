@@ -118,8 +118,9 @@ export function ReviewModerationQueue({
 
   const undo = (id: string) => {
     setDecided((d) => {
-      const { [id]: _, ...rest } = d;
-      return rest;
+      const next = { ...d };
+      delete next[id];
+      return next;
     });
     onUndo?.(id);
     announce("Decision undone.");

@@ -226,6 +226,25 @@ describe("AddToCartButton", () => {
     expect(await axeViolations(container)).toEqual([]);
   });
 
+  it("goes back to idle after resetAfter even when the parent re-renders with inline labels", async () => {
+    vi.useFakeTimers();
+    try {
+      const onAdd = vi.fn(() => Promise.resolve());
+      // A new labels object on every render, as an inline prop gives.
+      const view = () => <AddToCartButton productName="Loupe" labels={{ added: "Added to cart" }} onAdd={onAdd} resetAfter={1000} />;
+      const { rerender } = render(view());
+      const button = screen.getByRole("button", { name: "Add to cart" });
+      await act(async () => button.click());
+      expect(button).toHaveAttribute("data-status", "added");
+      act(() => vi.advanceTimersByTime(600));
+      rerender(view());
+      act(() => vi.advanceTimersByTime(600));
+      expect(button).toHaveAttribute("data-status", "idle");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("shows error and sold out", async () => {
     render(
       <>

@@ -1122,7 +1122,7 @@ export const editorSurfaceClasses = cn(
 );
 
 /**
- * The editor, created after mount and rebuilt when `deps` change; null before.
+ * The editor, created after mount and rebuilt when `rebuildKey` changes; null before.
  *
  * Tiptap's useEditor builds its instance manager while rendering, and that
  * calls Math.random() even with `immediatelyRender: false`: Next.js
@@ -1130,7 +1130,7 @@ export const editorSurfaceClasses = cn(
  * nothing Tiptap runs on the server. The callbacks read the latest options, as
  * useEditor's did.
  */
-function useClientEditor(options: Partial<EditorOptions>, deps: React.DependencyList): Editor | null {
+function useClientEditor(options: Partial<EditorOptions>, rebuildKey: string): Editor | null {
   const latest = React.useRef(options);
   React.useLayoutEffect(() => {
     latest.current = options;
@@ -1148,9 +1148,8 @@ function useClientEditor(options: Partial<EditorOptions>, deps: React.Dependency
       instance.destroy();
       setEditor((current) => (current === instance ? null : current));
     };
-    // The options are read when the editor is built; deps say when to rebuild it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+    // The options are read when the editor is built; the key says when to rebuild it.
+  }, [rebuildKey]);
   return editor;
 }
 
@@ -1190,14 +1189,17 @@ export function useRichTextEditor(
     focusRef.current = { onFocus, onBlur };
   });
   const f = resolveFeatures(extOptions.features);
-  const attributes = {
-    role: "textbox",
-    "aria-multiline": "true",
-    ...(label ? { "aria-label": label } : {}),
-    ...(describedBy ? { "aria-describedby": describedBy } : {}),
-    "data-slot": "rich-text-editor-surface",
-    class: cn(editorSurfaceClasses, editorClassName),
-  };
+  const attributes = React.useMemo(
+    () => ({
+      role: "textbox",
+      "aria-multiline": "true",
+      ...(label ? { "aria-label": label } : {}),
+      ...(describedBy ? { "aria-describedby": describedBy } : {}),
+      "data-slot": "rich-text-editor-surface",
+      class: cn(editorSurfaceClasses, editorClassName),
+    }),
+    [label, describedBy, editorClassName],
+  );
 
   const editor = useClientEditor(
     {
@@ -1217,11 +1219,7 @@ export function useRichTextEditor(
       onBlur: ({ editor: e }) => focusRef.current.onBlur?.(e),
     },
     // Rebuild only when the schema changes.
-    [
-      JSON.stringify(f),
-      Boolean(extOptions.mentions?.length),
-      extOptions.slashCommands === false,
-    ]
+    JSON.stringify([f, Boolean(extOptions.mentions?.length), extOptions.slashCommands === false])
   );
 
   // Controlled value: apply outside changes without echoing them back.
@@ -1235,13 +1233,11 @@ export function useRichTextEditor(
     });
   }, [editor, value, format]);
 
-  // The surface classes follow editorClassName once the editor is built.
+  // The surface attributes (class, label, description) follow their props once the editor is built.
   React.useEffect(() => {
     if (!editor || editor.isDestroyed) return;
     editor.setOptions({ editorProps: { ...editor.options.editorProps, attributes } });
-    // attributes is rebuilt every render; only its class can change without the effects below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor, editorClassName]);
+  }, [editor, attributes]);
 
   React.useEffect(() => {
     if (!editor) return;
