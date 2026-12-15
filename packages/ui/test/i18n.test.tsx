@@ -254,15 +254,7 @@ describe("labels guard", () => {
   // prop. Translate one and remove it from this list; never add to it: a new
   // component with built-in words takes labels (see LocaleProvider's docs).
   const known = new Set(
-    `account-switcher artifact audit-log avatar-upload banner carousel change-review color-picker combobox comment-composer-lite
-    comparison-table handoff tag-input cookie-consent cover-image-picker csv-import currency-input data-table-bulk-actions data-table-column-header
-    data-table-filter-builder data-table-toolbar data-table-view-options date-picker date-range-picker date-time-picker
-    editor-bubble-menu editor-image-block editor-toolbar email-preview embed-block hero-carousel image-upload interrupt
-    keyboard-shortcuts lightbox-carousel link-editor markdown members-list message-attachments org-switcher pagination
-    passkey-manager plan-review post-settings-panel pricing-table product-gallery profile-completeness prompt-input publish-panel
-    review-filters review-highlights review-inbox review-moderation-queue review-summary review-wall revision-history
-    run-timeline seo-preview settings-nav settings-section slash-command-menu status-subscribe story-viewer time-picker toast
-    transfer-list two-factor-setup video web-preview`
+    `date-range-picker`
       .split(/\s+/)
       .filter(Boolean),
   );
