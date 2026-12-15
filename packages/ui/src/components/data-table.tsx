@@ -445,6 +445,8 @@ const SELECT_W = 44;
 const EXPAND_W = 40;
 const ACTIONS_W = 52;
 
+let warnedUnpaged = false;
+
 /**
  * A table for real datasets. Sort (Shift+click for more levels), filter by
  * column or with AND/OR conditions, search, save views, hide, pin, resize and
@@ -502,6 +504,16 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
 
   const virtual = Boolean(virtualize);
   const paginate = pagination ?? (!virtual && !onLoadMore);
+  // Development hint: every row renders (and hydrates) at once.
+  const unpagedRows = !paginate && !virtual ? data.length : 0;
+  React.useEffect(() => {
+    const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.NODE_ENV;
+    if (env === undefined || env === "production" || unpagedRows <= 1000 || warnedUnpaged) return;
+    warnedUnpaged = true;
+    console.warn(
+      `[kairos] DataTable renders ${unpagedRows} rows without pagination or virtualize: every row is in the DOM and hydrates at once. Paginate, or pass virtualize for thousands of rows.`,
+    );
+  }, [unpagedRows]);
   // Only the first render's defaults matter.
   const [engineDefault] = React.useState(() => ({ ...(paginate ? {} : { pageSize: 0 }), ...defaultState }));
   const table = useDataTableEngine<TRow>({

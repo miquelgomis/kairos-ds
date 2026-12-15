@@ -151,3 +151,15 @@ describe("singular counts in the English defaults", () => {
     expect(m.defaultReviewWallLabels.shown("1", 1)).toBe("1 more review shown.");
   });
 });
+
+describe("DataTable development hint", () => {
+  it("warns once when thousands of rows render without pagination or virtualize", async () => {
+    const { vi } = await import("vitest");
+    const { DataTable } = await import("../src/index.ts");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const data = Array.from({ length: 1001 }, (_, i) => ({ id: String(i), name: `Row ${i}` }));
+    render(<DataTable label="Rows" data={data} columns={[{ id: "name", header: "Name" }]} getRowId={(r) => r.id} pagination={false} />);
+    expect(warn.mock.calls.some(([m]) => String(m).includes("1001 rows without pagination"))).toBe(true);
+    warn.mockRestore();
+  });
+});
