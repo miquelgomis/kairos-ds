@@ -1135,8 +1135,9 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
     },
     resetColumnSize: (id) =>
       setState((s) => {
-        const { [id]: _drop, ...rest } = s.columnSizing;
-        return { columnSizing: rest };
+        const columnSizing = { ...s.columnSizing };
+        delete columnSizing[id];
+        return { columnSizing };
       }),
     resetColumns: () => {
       const d = defaultDataTableState(columns);

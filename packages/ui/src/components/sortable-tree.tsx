@@ -9,7 +9,6 @@ import {
   type DragMoveEvent,
   type DragOverEvent,
   type DragStartEvent,
-  type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToWindowEdges } from "@dnd-kit/modifiers";
@@ -351,7 +350,12 @@ export function SortableTree<T extends SortableTreeNode>({
   const descendantCount = (id: SortableId) => {
     const set = new Set([id]);
     let n = 0;
-    for (const i of flat) if (i.parentId !== null && set.has(i.parentId)) (set.add(i.id), n++);
+    for (const i of flat) {
+      if (i.parentId !== null && set.has(i.parentId)) {
+        set.add(i.id);
+        n++;
+      }
+    }
     return n;
   };
 
