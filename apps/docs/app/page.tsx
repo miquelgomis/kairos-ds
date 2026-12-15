@@ -65,7 +65,7 @@ export default function Home() {
             <div className="k-wiggle mb-5 inline-block sm:mb-8" aria-hidden="true">
               <KMark animate className="size-14 sm:size-24" />
             </div>
-            <h1 id="hero-title" className="font-display font-bold leading-[0.92] tracking-[-0.045em] text-[clamp(2.9rem,7.4vw,6.4rem)] text-balance">
+            <h1 id="hero-title" className="font-display font-bold leading-[0.92] tracking-[-0.045em] text-[clamp(2.9rem,5.6vw,5rem)] text-balance">
               Design system parts for React, Next.js and Tailwind.
             </h1>
             <p className="k-rise mt-7 max-w-[50ch] text-[1.2rem] leading-relaxed text-pretty text-muted-foreground sm:text-[1.3rem]" style={{ "--k-delay": "200ms" } as CSSProperties}>
