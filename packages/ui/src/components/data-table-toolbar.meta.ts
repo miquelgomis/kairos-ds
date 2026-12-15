@@ -80,6 +80,11 @@ export default defineMeta({
       "name": "actions",
       "type": "ReactNode",
       "description": "Your buttons at the end."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<DataTableToolbarLabels>",
+      "description": "Every string, for translation: search, sort menu, saved views, filters sheet. Taken by DataTableSearch, DataTableSortMenu, DataTableViews and DataTableFiltersSheet; the table's labels apply too. Defaults in defaultDataTableToolbarLabels."
     }
   ],
   "states": [

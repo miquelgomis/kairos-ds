@@ -64,6 +64,7 @@ export default defineMeta({
       type: "{ id, label, description?, avatar?, icon? }",
       description: "Inserted as a chip with data-type=mention and data-id.",
     },
+    { name: "labels", type: "Partial<MentionPickerLabels>", description: "Every string, for translation: list name, Searching, empty states and the results announcement. Also on each MentionSource of createMentionExtension. Defaults in defaultMentionPickerLabels." },
   ],
   states: ["data-kind", "aria-busy", "data-highlighted", "aria-selected"],
   tokens: [

@@ -34,6 +34,7 @@ export default defineMeta({
     { name: "icon", type: "ReactNode", default: "calendar glyph", description: "Replaces the calendar glyph on the trigger or field button. Any source: svg, icon font in a data-icon span, img." },
     { name: "name", type: "string", description: "Hidden input with the ISO date." },
     { name: "open / onOpenChange / align", type: "boolean / (open) => void / \"start\" | \"center\" | \"end\"", description: "Popover control." },
+    { name: "labels", type: "Partial<DatePickerLabels>", description: "Every string, for translation: placeholder, calendar button, popover and presets names, empty footer. placeholder wins. Also accepted by DatePickerButton and DatePickerPresets. Defaults in defaultDatePickerLabels." },
   ],
   states: ["aria-expanded", "aria-invalid", "data-placeholder", "aria-pressed (preset)"],
   tokens: ["input", "ring", "popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "foreground", "primary", "highlight", "highlight-foreground", "destructive", "radius-full"],

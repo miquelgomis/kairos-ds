@@ -20,6 +20,21 @@ export function formatTimeValue(time: TimeValue, locale = "en", hourCycle?: Hour
   }).format(new Date(2026, 0, 1, time.hour, time.minute));
 }
 
+export interface TimePickerLabels {
+  /** Name of the list of times. */
+  times: string;
+  /** The list button at the end of the typed field. */
+  chooseFromList: string;
+  /** Name of the popover. */
+  chooseTime: string;
+}
+
+export const defaultTimePickerLabels: TimePickerLabels = {
+  times: "Times",
+  chooseFromList: "Choose from list",
+  chooseTime: "Choose a time",
+};
+
 export interface TimeListProps extends Omit<React.ComponentProps<"div">, "onSelect"> {
   value: TimeValue | null;
   onSelect: (value: TimeValue) => void;
@@ -29,10 +44,12 @@ export interface TimeListProps extends Omit<React.ComponentProps<"div">, "onSele
   maxTime?: TimeValue;
   locale?: string;
   hourCycle?: HourCycle;
+  /** Strings, for translation (uses `times`). An aria-label prop wins. */
+  labels?: Partial<TimePickerLabels>;
 }
 
 /** A listbox of times at a fixed step, for picking with the pointer or arrows. */
-export function TimeList({ value, onSelect, step = 30, minTime, maxTime, locale, hourCycle, className, ...props }: TimeListProps) {
+export function TimeList({ value, onSelect, step = 30, minTime, maxTime, locale, hourCycle, labels, className, ...props }: TimeListProps) {
   const ctx = useLocale(locale);
   const cycle = hourCycle ?? ctx.hourCycle;
   const lo = minTime ? toMinutes(minTime) : 0;
@@ -60,7 +77,7 @@ export function TimeList({ value, onSelect, step = 30, minTime, maxTime, locale,
     <div
       data-slot="time-list"
       role="listbox"
-      aria-label="Times"
+      aria-label={labels?.times ?? defaultTimePickerLabels.times}
       className={cn("grid max-h-64 gap-0.5 overflow-y-auto overscroll-contain p-1.5", className)}
       onKeyDown={(event) => {
         const keys: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: 4, PageUp: -4 };
@@ -130,6 +147,8 @@ export interface TimePickerProps extends Omit<React.ComponentProps<"div">, "defa
   size?: "sm" | "md" | "lg";
   /** Replace the clock glyph on the list button (any source: svg, icon font in a data-icon span, img). */
   icon?: React.ReactNode;
+  /** Every string, for translation: list button, popover and list names. Defaults in defaultTimePickerLabels. */
+  labels?: Partial<TimePickerLabels>;
 }
 
 /**
@@ -150,9 +169,11 @@ export function TimePicker({
   disabled,
   size,
   icon,
+  labels,
   className,
   ...props
 }: TimePickerProps) {
+  const l: TimePickerLabels = { ...defaultTimePickerLabels, ...labels };
   const ctx = useLocale(locale);
   const [internal, setInternal] = React.useState<TimeValue | null>(defaultValue ?? null);
   const time = value !== undefined ? value : internal;
@@ -182,7 +203,7 @@ export function TimePicker({
                   <button
                     type="button"
                     data-slot="time-picker-button"
-                    aria-label="Choose from list"
+                    aria-label={l.chooseFromList}
                     aria-haspopup="dialog"
                     disabled={disabled}
                     className="-me-1.5 grid size-7 shrink-0 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-accent-foreground focus-ring disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]:not([class*='size-'])]:size-4"
@@ -198,7 +219,7 @@ export function TimePicker({
       </PopoverAnchor>
       <PopoverContent dir={ctx.dir}
         data-slot="time-picker-content"
-        aria-label="Choose a time"
+        aria-label={l.chooseTime}
         align="end"
         className="w-40 p-0"
         onOpenAutoFocus={(event) => event.preventDefault()}
@@ -210,6 +231,7 @@ export function TimePicker({
           maxTime={maxTime}
           locale={ctx.locale}
           hourCycle={hourCycle}
+          labels={l}
           onSelect={(t) => {
             set(t);
             setOpen(false);

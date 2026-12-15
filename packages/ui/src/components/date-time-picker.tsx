@@ -30,7 +30,23 @@ export interface DateTimePickerProps extends Omit<React.ComponentProps<"div">, "
   size?: "sm" | "md" | "lg";
   /** Replace the calendar glyph (any source: svg, icon font in a data-icon span, img). */
   icon?: React.ReactNode;
+  /** Every string, for translation: calendar button, popover name, time field. Defaults in defaultDateTimePickerLabels. */
+  labels?: Partial<DateTimePickerLabels>;
 }
+
+export interface DateTimePickerLabels {
+  chooseFromCalendar: string;
+  /** Name of the popover. */
+  chooseDateTime: string;
+  /** Label of the time field in the popover. */
+  time: string;
+}
+
+export const defaultDateTimePickerLabels: DateTimePickerLabels = {
+  chooseFromCalendar: "Choose from calendar",
+  chooseDateTime: "Choose a date and time",
+  time: "Time",
+};
 
 /**
  * A date and a time: typed in locale-ordered segments, or picked on a
@@ -51,9 +67,11 @@ export function DateTimePicker({
   disabled,
   size,
   icon,
+  labels,
   className,
   ...props
 }: DateTimePickerProps) {
+  const t: DateTimePickerLabels = { ...defaultDateTimePickerLabels, ...labels };
   const ctx = useLocale(locale);
   const zone = timeZone ?? ctx.timeZone;
   const [internal, setInternal] = React.useState<Date | null>(defaultValue ?? null);
@@ -96,7 +114,7 @@ export function DateTimePicker({
                   </span>
                 )}
                 <PopoverTrigger asChild>
-                  <DatePickerButton disabled={disabled} aria-haspopup="dialog" className="ms-1">{icon}</DatePickerButton>
+                  <DatePickerButton disabled={disabled} aria-haspopup="dialog" className="ms-1" labels={t}>{icon}</DatePickerButton>
                 </PopoverTrigger>
               </>
             }
@@ -106,7 +124,7 @@ export function DateTimePicker({
       </PopoverAnchor>
       <PopoverContent dir={ctx.dir}
         data-slot="date-time-picker-content"
-        aria-label="Choose a date and time"
+        aria-label={t.chooseDateTime}
         align="start"
         className="w-auto p-0"
         onOpenAutoFocus={(event) => event.preventDefault()}
@@ -126,12 +144,12 @@ export function DateTimePicker({
         />
         <div className="grid gap-1.5 border-t border-border p-3">
           <span className="flex items-center justify-between text-caption font-semibold text-muted-foreground">
-            <span>Time</span>
+            <span>{t.time}</span>
             {zoneLabel && <span>{zoneLabel}</span>}
           </span>
           <TimeField
             id={`${uid}-time`}
-            aria-label="Time"
+            aria-label={t.time}
             locale={ctx.locale}
             hourCycle={hourCycle}
             value={date ? { hour: date.getHours(), minute: date.getMinutes() } : null}

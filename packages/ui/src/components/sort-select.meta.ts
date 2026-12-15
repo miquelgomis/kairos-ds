@@ -15,6 +15,7 @@ export default defineMeta({
     { name: "options", type: "{ value, label }[]", default: "defaultSortOptions", description: "Featured, Newest, Price ↑, Price ↓, Top rated." },
     { name: "label", type: "string", default: "\"Sort by\"", description: "Visible prefix and accessible name." },
     { name: "value / defaultValue / onValueChange", type: "string", description: "Chosen order." },
+    { name: "labels", type: "Partial<SortSelectLabels>", description: "Every string, for translation: the Sort by prefix (the label prop wins) and the default orders' names under options (used when options is not passed). Defaults in defaultSortSelectLabels." },
   ],
   states: ["data-state=open|closed"],
   tokens: ["input", "muted-foreground", "foreground", "popover", "accent"],

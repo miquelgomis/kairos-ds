@@ -36,7 +36,45 @@ export interface EditableGridProps extends Omit<React.ComponentProps<"div">, "on
   rowNumbers?: boolean;
   /** Max height of the scroll area, e.g. "24rem". */
   maxHeight?: string;
+  /** Every string, for translation: errors, announcements, cell names, help. Defaults in defaultEditableGridLabels. */
+  labels?: Partial<EditableGridLabels>;
 }
+
+export interface EditableGridLabels {
+  readOnly: (column: string) => string;
+  enterNumber: (column: string) => string;
+  /** `options` is the option labels joined by ", ". */
+  chooseOneOf: (column: string, options: string) => string;
+  cleared: (cells: number) => string;
+  pasted: (cells: number, rejected: number) => string;
+  filled: (rows: number) => string;
+  undone: string;
+  copied: (rows: number, columns: number) => string;
+  /** Name of the row number column. */
+  rowHeader: string;
+  /** Screen reader text after a read-only column's header. */
+  readOnlySuffix: string;
+  /** `row` is 1-based. */
+  cell: (column: string, row: number) => string;
+  dragToFill: string;
+  keyboardHelp: string;
+}
+
+export const defaultEditableGridLabels: EditableGridLabels = {
+  readOnly: (column) => `${column} is read-only`,
+  enterNumber: (column) => `${column}: enter a number`,
+  chooseOneOf: (column, options) => `${column}: choose one of ${options}`,
+  cleared: (cells) => `Cleared ${cells} ${cells === 1 ? "cell" : "cells"}`,
+  pasted: (cells, rejected) => `Pasted ${cells} ${cells === 1 ? "cell" : "cells"}${rejected ? `, ${rejected} rejected` : ""}`,
+  filled: (rows) => `Filled ${rows} ${rows === 1 ? "row" : "rows"}`,
+  undone: "Undone",
+  copied: (rows, columns) => `Copied ${rows} × ${columns} ${rows * columns === 1 ? "cell" : "cells"}`,
+  rowHeader: "Row",
+  readOnlySuffix: " (read-only)",
+  cell: (column, row) => `${column}, row ${row}`,
+  dragToFill: "Drag to fill",
+  keyboardHelp: "Arrow keys move, Shift extends the selection, Enter edits, Ctrl+C and Ctrl+V copy and paste, Ctrl+D fills down, Delete clears, Ctrl+Z undoes.",
+};
 
 interface Pos {
   r: number;
@@ -61,8 +99,9 @@ export function toTsv(cells: readonly (readonly EditableGridValue[])[]): string 
  * with the mouse or Shift+arrows, copy and paste to and from spreadsheets (TSV),
  * fill down (Ctrl+D) or drag the fill handle, Delete to clear, Ctrl+Z to undo.
  */
-export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = true, maxHeight, className, ...props }: EditableGridProps) {
+export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = true, maxHeight, labels, className, ...props }: EditableGridProps) {
   const { locale } = useLocale();
+  const w: EditableGridLabels = { ...defaultEditableGridLabels, ...labels };
   const [active, setActive] = React.useState<Pos>({ r: 0, c: 0 });
   const [anchor, setAnchor] = React.useState<Pos>({ r: 0, c: 0 });
   const [editing, setEditing] = React.useState<{ draft: string; error?: string } | null>(null);
@@ -95,11 +134,11 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
     if (col.type === "number") {
       if (t === "") return { value: null };
       const n = parseNumberInput(t, locale);
-      return n === null ? { value: null, error: `${col.header}: enter a number` } : { value: n };
+      return n === null ? { value: null, error: w.enterNumber(col.header) } : { value: n };
     }
     if (col.type === "select" && col.options && t !== "") {
       const match = col.options.find((o) => o.value === t || o.label.toLowerCase() === t.toLowerCase());
-      return match ? { value: match.value } : { value: null, error: `${col.header}: choose one of ${col.options.map((o) => o.label).join(", ")}` };
+      return match ? { value: match.value } : { value: null, error: w.chooseOneOf(col.header, col.options.map((o) => o.label).join(", ")) };
     }
     return { value: text };
   };
@@ -121,7 +160,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
   const startEdit = (initial?: string) => {
     const col = columns[active.c]!;
     if (col.readOnly) {
-      announce(`${col.header} is read-only`);
+      announce(w.readOnly(col.header));
       return;
     }
     const v = rows[active.r]?.[col.id];
@@ -171,7 +210,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
     });
     if (changed) {
       commitRows(next);
-      announce(`Cleared ${changed} ${changed === 1 ? "cell" : "cells"}`);
+      announce(w.cleared(changed));
     }
   };
 
@@ -203,7 +242,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
     if (written) commitRows(next);
     setActive({ r: r1, c: c1 });
     setAnchor({ r: range.r0, c: range.c0 });
-    announce(`Pasted ${written} ${written === 1 ? "cell" : "cells"}${rejected ? `, ${rejected} rejected` : ""}`);
+    announce(w.pasted(written, rejected));
   };
 
   /** Repeat the selected rows' values down to `toRow` (fill handle, Ctrl+D). */
@@ -224,7 +263,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
     commitRows(next);
     setActive({ r: toRow, c: range.c1 });
     setAnchor({ r: a, c: range.c0 });
-    announce(`Filled ${toRow - b} ${toRow - b === 1 ? "row" : "rows"}`);
+    announce(w.filled(toRow - b));
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -277,7 +316,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
       const prev = history.current.pop();
       if (prev) {
         onRowsChange(prev);
-        announce("Undone");
+        announce(w.undone);
       }
       return;
     }
@@ -328,8 +367,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
           e.preventDefault();
           e.clipboardData.setData("text/plain", toTsv(rangeCells()));
           const h = range.r1 - range.r0 + 1;
-          const w = range.c1 - range.c0 + 1;
-          announce(`Copied ${h} × ${w} ${h * w === 1 ? "cell" : "cells"}`);
+          announce(w.copied(h, range.c1 - range.c0 + 1));
         }}
         onCut={(e) => {
           if (editing) return;
@@ -348,7 +386,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
         <div role="row" aria-rowindex={1} className="contents">
           {rowNumbers ? (
             <div role="columnheader" className="sticky top-0 left-0 z-[3] border-r border-b border-border bg-raised">
-              <span className="sr-only">Row</span>
+              <span className="sr-only">{w.rowHeader}</span>
             </div>
           ) : null}
           {columns.map((col, c) => (
@@ -363,7 +401,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
               )}
             >
               <span className="truncate">{col.header}</span>
-              {col.readOnly ? <span className="sr-only"> (read-only)</span> : null}
+              {col.readOnly ? <span className="sr-only">{w.readOnlySuffix}</span> : null}
             </div>
           ))}
         </div>
@@ -426,7 +464,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
                       {col.type === "select" ? (
                         <select
                           autoFocus
-                          aria-label={`${col.header}, row ${r + 1}`}
+                          aria-label={w.cell(col.header, r + 1)}
                           aria-invalid={editing.error ? true : undefined}
                           aria-describedby={editing.error ? errorId : undefined}
                           value={editing.draft}
@@ -452,7 +490,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
                       ) : (
                         <input
                           autoFocus
-                          aria-label={`${col.header}, row ${r + 1}`}
+                          aria-label={w.cell(col.header, r + 1)}
                           aria-invalid={editing.error ? true : undefined}
                           aria-describedby={editing.error ? errorId : undefined}
                           inputMode={col.type === "number" ? "decimal" : undefined}
@@ -493,7 +531,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
                     <span
                       data-fill-handle=""
                       aria-hidden="true"
-                      title="Drag to fill"
+                      title={w.dragToFill}
                       onPointerDown={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -509,7 +547,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
           </div>
         ))}
       </div>
-      <p className="sr-only">Arrow keys move, Shift extends the selection, Enter edits, Ctrl+C and Ctrl+V copy and paste, Ctrl+D fills down, Delete clears, Ctrl+Z undoes.</p>
+      <p className="sr-only">{w.keyboardHelp}</p>
     </div>
   );
 }

@@ -3,11 +3,33 @@ import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "../lib/icons.tsx";
 
-export function Pagination({ className, "aria-label": label = "Pagination", ...props }: React.ComponentProps<"nav">) {
+export interface PaginationLabels {
+  /** The landmark's name; an aria-label prop wins. */
+  pagination: string;
+  previous: string;
+  next: string;
+  goToPrevious: string;
+  goToNext: string;
+}
+
+export const defaultPaginationLabels: PaginationLabels = {
+  pagination: "Pagination",
+  previous: "Previous",
+  next: "Next",
+  goToPrevious: "Go to previous page",
+  goToNext: "Go to next page",
+};
+
+export function Pagination({
+  className,
+  "aria-label": label,
+  labels,
+  ...props
+}: React.ComponentProps<"nav"> & { /** Strings, for translation (uses `pagination`). */ labels?: Partial<PaginationLabels> }) {
   return (
     <nav
       data-slot="pagination"
-      aria-label={label}
+      aria-label={label ?? labels?.pagination ?? defaultPaginationLabels.pagination}
       className={cn("mx-auto flex w-full justify-center", className)}
       {...props}
     />
@@ -27,9 +49,11 @@ export interface PaginationLinkProps extends React.ComponentProps<"a"> {
   size?: "default" | "icon";
   /** Render your router's link component with these styles. */
   asChild?: boolean;
+  /** Strings, for translation (Previous and Next use them). Defaults in defaultPaginationLabels. */
+  labels?: Partial<PaginationLabels>;
 }
 
-export function PaginationLink({ className, isActive, size = "icon", asChild = false, ...props }: PaginationLinkProps) {
+export function PaginationLink({ className, isActive, size = "icon", asChild = false, labels: _labels, ...props }: PaginationLinkProps) {
   const Comp = asChild ? Slot : "a";
   return (
     <Comp
@@ -52,31 +76,33 @@ export function PaginationLink({ className, isActive, size = "icon", asChild = f
   );
 }
 
-export function PaginationPrevious({ className, children = "Previous", ...props }: PaginationLinkProps) {
+export function PaginationPrevious({ className, children, labels, ...props }: PaginationLinkProps) {
+  const t = { ...defaultPaginationLabels, ...labels };
   return (
     <PaginationLink
       data-slot="pagination-previous"
-      aria-label="Go to previous page"
+      aria-label={t.goToPrevious}
       size="default"
       className={cn("ps-2.5 max-sm:min-w-8 max-sm:px-0", className)}
       {...props}
     >
       <ChevronLeftIcon aria-hidden className="rtl:rotate-180" />
-      <span className="hidden sm:block">{children}</span>
+      <span className="hidden sm:block">{children ?? t.previous}</span>
     </PaginationLink>
   );
 }
 
-export function PaginationNext({ className, children = "Next", ...props }: PaginationLinkProps) {
+export function PaginationNext({ className, children, labels, ...props }: PaginationLinkProps) {
+  const t = { ...defaultPaginationLabels, ...labels };
   return (
     <PaginationLink
       data-slot="pagination-next"
-      aria-label="Go to next page"
+      aria-label={t.goToNext}
       size="default"
       className={cn("pe-2.5 max-sm:min-w-8 max-sm:px-0", className)}
       {...props}
     >
-      <span className="hidden sm:block">{children}</span>
+      <span className="hidden sm:block">{children ?? t.next}</span>
       <ChevronRightIcon aria-hidden className="rtl:rotate-180" />
     </PaginationLink>
   );

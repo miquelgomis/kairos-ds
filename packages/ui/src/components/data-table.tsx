@@ -12,21 +12,28 @@ import { controlClasses } from "./input.tsx";
 import { Skeleton } from "./skeleton.tsx";
 import {
   DataTableProvider,
+  defaultDataTableCoreLabels,
   highlightMatches,
   useDataTableEngine,
   valueToText,
   type DataTableEngineOptions,
   type DataTableEntry,
   type DataTableGroupEntry,
+  type DataTableCoreLabels,
   type DataTableInstance,
+  type DataTableLabels,
   type DataTableResolvedColumn,
   type DataTableRowEntry,
   type DataTableValue,
+  type DataTableLabelsInput,
 } from "./data-table-core.tsx";
-import { DataTableBulkActions } from "./data-table-bulk-actions.tsx";
-import { DataTableColumnHeader, DataTableColumnResizer } from "./data-table-column-header.tsx";
-import { DataTablePagination } from "./data-table-pagination.tsx";
-import { DataTableToolbar, type DataTableToolbarProps, type DataTableViewsProps } from "./data-table-toolbar.tsx";
+import { DataTableBulkActions, defaultDataTableBulkActionsLabels } from "./data-table-bulk-actions.tsx";
+import { DataTableColumnHeader, DataTableColumnResizer, defaultDataTableColumnHeaderLabels } from "./data-table-column-header.tsx";
+import { defaultDataTableFacetedFilterLabels } from "./data-table-faceted-filter.tsx";
+import { defaultDataTableFilterBuilderLabels } from "./data-table-filter-builder.tsx";
+import { DataTablePagination, defaultDataTablePaginationLabels } from "./data-table-pagination.tsx";
+import { DataTableToolbar, defaultDataTableToolbarLabels, type DataTableToolbarProps, type DataTableViewsProps } from "./data-table-toolbar.tsx";
+import { defaultDataTableViewOptionsLabels } from "./data-table-view-options.tsx";
 
 export interface DataTableRowAction<TRow> {
   label: string;
@@ -38,6 +45,88 @@ export interface DataTableRowAction<TRow> {
 }
 
 export type DataTableResponsive = "scroll" | "stack" | "priority";
+
+/** What the table body says: cells, row controls, the empty state and the status line. */
+export interface DataTableBodyLabels {
+  rowActions: (row: string) => string;
+  /** The edit button of a cell; `value` is "" when the cell is empty. */
+  editCell: (column: string, value: string) => string;
+  editing: (column: string) => string;
+  enterNumber: string;
+  /** Screen reader text next to a cell whose edit failed. */
+  cellNotSaved: (error: string) => string;
+  selectRow: (row: string) => string;
+  showDetails: (row: string) => string;
+  hideDetails: (row: string) => string;
+  /** Prefix of a group's aggregate ("Σ 1,200"). */
+  aggregate: Record<"sum" | "avg" | "min" | "max" | "count", string>;
+  moreDetails: string;
+  fewerDetails: string;
+  noRowsYet: string;
+  /** `query` is the styled search text, or undefined when filters (not search) hide every row. */
+  noRowsMatch: (query?: React.ReactNode) => React.ReactNode;
+  clearFilters: string;
+  selectColumn: string;
+  detailsColumn: string;
+  actionsColumn: string;
+  selectPage: string;
+  deselectPage: string;
+  loadingMoreRows: string;
+  loadMore: string;
+  /** Name of the pagination, from the table's label. */
+  pagesLabel: (table: string) => string;
+  loadingRows: string;
+  /** Status line without pagination; numbers are formatted, `total` is set while filtering. */
+  rowsStatus: (shown: string, total?: string) => string;
+  loadingMoreSuffix: string;
+}
+
+export const defaultDataTableBodyLabels: DataTableBodyLabels = {
+  rowActions: (row) => `Actions for ${row}`,
+  editCell: (column, value) => `${column}: ${value || "empty"}. Edit`,
+  editing: (column) => `${column}, editing`,
+  enterNumber: "Enter a number",
+  cellNotSaved: (error) => `Not saved: ${error}`,
+  selectRow: (row) => `Select ${row}`,
+  showDetails: (row) => `Show details for ${row}`,
+  hideDetails: (row) => `Hide details for ${row}`,
+  aggregate: { sum: "Σ", avg: "avg", min: "min", max: "max", count: "n" },
+  moreDetails: "More details",
+  fewerDetails: "Fewer details",
+  noRowsYet: "No rows yet.",
+  noRowsMatch: (query) => (query ? <>No rows match {query}.</> : "No rows match these filters."),
+  clearFilters: "Clear filters",
+  selectColumn: "Select",
+  detailsColumn: "Details",
+  actionsColumn: "Actions",
+  selectPage: "Select all rows on this page",
+  deselectPage: "Deselect all rows on this page",
+  loadingMoreRows: "Loading more rows…",
+  loadMore: "Load more",
+  pagesLabel: (table) => `${table} pages`,
+  loadingRows: "Loading rows…",
+  rowsStatus: (shown, total) => `${shown}${total ? ` of ${total}` : ""} rows`,
+  loadingMoreSuffix: " · loading more",
+};
+
+/** Every default string of DataTable and its pieces, in the flat shape `labels` takes. */
+export const defaultDataTableLabels: DataTableLabels = {
+  ...defaultDataTableCoreLabels,
+  ...defaultDataTableBodyLabels,
+  ...defaultDataTableToolbarLabels,
+  ...defaultDataTableFilterBuilderLabels,
+  ...defaultDataTableColumnHeaderLabels,
+  ...defaultDataTableFacetedFilterLabels,
+  ...defaultDataTableViewOptionsLabels,
+  ...defaultDataTableBulkActionsLabels,
+  ...defaultDataTablePaginationLabels,
+};
+
+type BodyLabels = DataTableCoreLabels & DataTableBodyLabels;
+
+function bodyLabels(labels: DataTableLabelsInput<DataTableLabels>): BodyLabels {
+  return { ...defaultDataTableCoreLabels, ...defaultDataTableBodyLabels, ...labels, aggregate: { ...defaultDataTableBodyLabels.aggregate, ...labels.aggregate } };
+}
 
 export interface DataTableProps<TRow>
   extends DataTableEngineOptions<TRow>,
@@ -198,16 +287,16 @@ const stickyBase = "sticky z-[1] bg-[var(--row-bg,var(--color-card))]!";
 const cellFocus = "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
 const rowButton = "rounded-full text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground";
 
-function BooleanValue({ value }: { value: DataTableValue }) {
+function BooleanValue({ value, t }: { value: DataTableValue; t: BodyLabels }) {
   return value ? (
     <span className="inline-flex items-center text-foreground">
       <CheckIcon className="size-4" />
-      <span className="sr-only">Yes</span>
+      <span className="sr-only">{t.yes}</span>
     </span>
   ) : (
     <span className="inline-flex items-center text-muted-foreground">
       <MinusIcon className="size-4" />
-      <span className="sr-only">No</span>
+      <span className="sr-only">{t.no}</span>
     </span>
   );
 }
@@ -217,7 +306,7 @@ function CellContent<TRow>({ table, column, entry }: { table: DataTableInstance<
   const formatted = table.formatValue(column, value);
   const query = table.state.search;
   if (column.cell) return <>{column.cell({ row: entry.original, id: entry.id, value, formatted, depth: entry.depth, query })}</>;
-  if (column.type === "boolean") return <BooleanValue value={value} />;
+  if (column.type === "boolean") return <BooleanValue value={value} t={bodyLabels(table.labels)} />;
   return <>{query && column.canSearch ? highlightMatches(formatted, query) : formatted}</>;
 }
 
@@ -233,6 +322,7 @@ function CellEditor<TRow>({
   onDone: (committed: boolean) => void;
 }) {
   const editor = column.editor!;
+  const t = bodyLabels(table.labels);
   const initial = table.getValue(entry.original, column.id, entry.id);
   const kind = editor.input ?? (column.type === "number" ? "number" : column.type === "select" ? "select" : "text");
   const [text, setText] = React.useState(valueToText(initial instanceof Date ? initial.toISOString().slice(0, 10) : initial));
@@ -246,7 +336,7 @@ function CellEditor<TRow>({
     if (done.current) return;
     const value = parse(text);
     if (kind === "number" && typeof value === "number" && Number.isNaN(value)) {
-      setError("Enter a number");
+      setError(t.enterNumber);
       return false;
     }
     const message = editor.validate?.(value, entry.original);
@@ -266,7 +356,7 @@ function CellEditor<TRow>({
   };
   const common = {
     "data-slot": "data-table-cell-editor",
-    "aria-label": `${column.label}, editing`,
+    "aria-label": t.editing(column.label),
     "aria-invalid": error ? true : undefined,
     "aria-describedby": error ? errorId : undefined,
     autoFocus: true,
@@ -317,7 +407,7 @@ function CellEditor<TRow>({
   );
 }
 
-function RowActions<TRow>({ row, label, actions }: { row: TRow; label: string; actions: readonly DataTableRowAction<TRow>[] }) {
+function RowActions<TRow>({ row, label, actions, t }: { row: TRow; label: string; actions: readonly DataTableRowAction<TRow>[]; t: BodyLabels }) {
   if (actions.length === 0) return null;
   return (
     <DropdownMenu>
@@ -326,7 +416,7 @@ function RowActions<TRow>({ row, label, actions }: { row: TRow; label: string; a
           data-slot="data-table-row-actions"
           variant="ghost"
           size="icon"
-          aria-label={`Actions for ${label}`}
+          aria-label={t.rowActions(label)}
           className="size-8 text-muted-foreground pointer-coarse:size-11"
         >
           <MoreHorizontalIcon />
@@ -404,9 +494,11 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
     stackBelow = 640,
     navigation,
     exportFilename,
+    labels: labelsProp,
     className,
     ...rest
   } = props;
+  const t = bodyLabels(labelsProp ?? {});
 
   const virtual = Boolean(virtualize);
   const paginate = pagination ?? (!virtual && !onLoadMore);
@@ -427,6 +519,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
     onCellEdit,
     locale,
     now,
+    labels: labelsProp,
   });
 
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -771,7 +864,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
               type="button"
               data-slot="data-table-cell-edit"
               onClick={() => startEdit(entry, column)}
-              aria-label={`${column.label}: ${table.formatValue(column, table.getValue(entry.original, column.id, entry.id)) || "empty"}. Edit`}
+              aria-label={t.editCell(column.label, table.formatValue(column, table.getValue(entry.original, column.id, entry.id)))}
               className={cn(
                 "-mx-1 min-w-0 flex-1 truncate rounded-xs px-1 py-0.5 text-left decoration-input decoration-dashed underline-offset-4 hover:underline",
                 "focus-ring",
@@ -786,7 +879,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
           {edit?.status === "error" && !isEditing ? (
             <span title={edit.error} className="inline-flex shrink-0 text-destructive">
               <TriangleAlertIcon className="size-3.5" />
-              <span className="sr-only">Not saved: {edit.error}</span>
+              <span className="sr-only">{t.cellNotSaved(edit.error ?? "")}</span>
             </span>
           ) : null}
         </div>
@@ -868,7 +961,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
             <span className="relative grid place-content-center pointer-coarse:after:absolute pointer-coarse:after:-inset-3.5">
               <Checkbox
                 data-slot="data-table-select-row"
-                aria-label={`Select ${label}`}
+                aria-label={t.selectRow(label)}
                 checked={selected}
                 onCheckedChange={(on) => table.toggleRowSelected(entry.id, on === true)}
               />
@@ -886,7 +979,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
               data-slot="data-table-expand"
               aria-expanded={expanded}
               aria-controls={expanded ? `${rootId}-detail-${entry.id}` : undefined}
-              aria-label={`${expanded ? "Hide" : "Show"} details for ${label}`}
+              aria-label={expanded ? t.hideDetails(label) : t.showDetails(label)}
               onClick={() => table.toggleExpanded(entry.id)}
               className={cn("grid size-7 place-content-center pointer-coarse:size-11", rowButton)}
             >
@@ -904,7 +997,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
             {...cellNav(cellKey(entry.key, "__actions"))}
             className={cn("w-13 px-1 text-right align-middle", cellY, stickyClass("__actions"), grid && cellFocus)}
           >
-            <RowActions row={entry.original} label={label} actions={rowActions!(entry.original)} />
+            <RowActions row={entry.original} label={label} actions={rowActions!(entry.original)} t={t} />
           </td>
         ) : null}
       </tr>
@@ -950,7 +1043,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
             <td key={c.id} className={cn("px-3 py-1.5 text-caption font-medium tabular-nums text-muted-foreground", c.align === "end" && "text-right")}>
               {agg != null ? (
                 <>
-                  <span>{kind === "sum" ? "Σ " : kind === "avg" ? "avg " : kind === "min" ? "min " : kind === "max" ? "max " : kind === "count" ? "n " : ""}</span>
+                  <span>{kind ? `${t.aggregate[kind]} ` : ""}</span>
                   <span className="text-foreground">{kind === "count" ? formatNumber(agg as number, table.locale) : table.formatValue(c, agg)}</span>
                 </>
               ) : null}
@@ -1017,7 +1110,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
                   <div className="flex items-start gap-2">
                     {selectable ? (
                       <span className="-m-1 grid size-11 shrink-0 place-content-center">
-                        <Checkbox aria-label={`Select ${rowLabel}`} checked={selected} onCheckedChange={(on) => table.toggleRowSelected(entry.id, on === true)} />
+                        <Checkbox aria-label={t.selectRow(rowLabel)} checked={selected} onCheckedChange={(on) => table.toggleRowSelected(entry.id, on === true)} />
                       </span>
                     ) : null}
                     <div className="grid min-w-0 flex-1 gap-0.5 pt-1.5">
@@ -1030,7 +1123,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
                         <ChevronRightIcon className={cn("transition-transform rtl:rotate-180", entry.expanded && "rotate-90 rtl:rotate-90")} />
                       </Button>
                     ) : null}
-                    {rowActions ? <RowActions row={entry.original} label={rowLabel} actions={rowActions(entry.original)} /> : null}
+                    {rowActions ? <RowActions row={entry.original} label={rowLabel} actions={rowActions(entry.original)} t={t} /> : null}
                   </div>
                   {shown.length ? (
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
@@ -1055,7 +1148,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
                         className="-mx-2 inline-flex min-h-11 w-fit items-center gap-1 rounded-full px-2 text-label text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground"
                       >
                         <ChevronRightIcon className={cn("size-4 transition-transform rtl:rotate-180", open && "rotate-90 rtl:rotate-90")} />
-                        {open ? "Fewer details" : "More details"}
+                        {open ? t.fewerDetails : t.moreDetails}
                       </button>
                       {open ? (
                         <div id={detailId} className="grid gap-3 border-t border-border pt-3">
@@ -1087,14 +1180,14 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
   /* ---- empty ---- */
   const emptyContent =
     data.length === 0 && !filtering ? (
-      empty ?? <span className="text-muted-foreground">No rows yet.</span>
+      empty ?? <span className="text-muted-foreground">{t.noRowsYet}</span>
     ) : (
       <div className="grid justify-items-center gap-2">
         <span className="text-muted-foreground">
-          No rows match{query ? <> <span className="font-medium text-foreground">“{query}”</span></> : " these filters"}.
+          {t.noRowsMatch(query ? <span className="font-medium text-foreground">“{query}”</span> : undefined)}
         </span>
         <Button variant="outline" size="sm" onClick={table.clearFilters}>
-          Clear filters
+          {t.clearFilters}
         </Button>
       </div>
     );
@@ -1186,11 +1279,11 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
                         {...headerCellNav("__select")}
                         className={cn("h-11 bg-card px-3 align-middle", stickyClass("__select", true), grid && cellFocus)}
                       >
-                        <span className="sr-only">Select</span>
+                        <span className="sr-only">{t.selectColumn}</span>
                         <span className="relative grid place-content-center pointer-coarse:after:absolute pointer-coarse:after:-inset-3.5">
                           <Checkbox
                             data-slot="data-table-select-page"
-                            aria-label={tableSelectState === true ? "Deselect all rows on this page" : "Select all rows on this page"}
+                            aria-label={tableSelectState === true ? t.deselectPage : t.selectPage}
                             checked={tableSelectState}
                             disabled={table.pageRowIds.length === 0}
                             onCheckedChange={(on) => table.togglePageSelected(on === true)}
@@ -1200,7 +1293,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
                     ) : null}
                     {hasDetail ? (
                       <th scope="col" style={stickyStyle("__expand")} {...headerCellNav("__expand")} className={cn("h-11 bg-card", stickyClass("__expand", true), grid && cellFocus)}>
-                        <span className="sr-only">Details</span>
+                        <span className="sr-only">{t.detailsColumn}</span>
                       </th>
                     ) : null}
                     {[...centerCols, null, ...rightCols].map((column) => {
@@ -1256,7 +1349,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
                     })}
                     {hasActions ? (
                       <th scope="col" style={stickyStyle("__actions")} {...headerCellNav("__actions")} className={cn("h-11 bg-card", stickyClass("__actions", true), grid && cellFocus)}>
-                        <span className="sr-only">Actions</span>
+                        <span className="sr-only">{t.actionsColumn}</span>
                       </th>
                     ) : null}
                   </tr>
@@ -1288,9 +1381,9 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
                   {hasMore || loadingMore ? (
                     <tr ref={(el) => void (sentinelRef.current = el)} data-slot="data-table-load-more">
                       <td colSpan={colSpan} className="px-4 py-3 text-center text-caption font-medium text-muted-foreground">
-                        {loadingMore ? "Loading more rows…" : hasMore ? (
+                        {loadingMore ? t.loadingMoreRows : hasMore ? (
                           <Button variant="ghost" size="sm" onClick={() => onLoadMore?.()}>
-                            Load more
+                            {t.loadMore}
                           </Button>
                         ) : null}
                       </td>
@@ -1305,13 +1398,13 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
         {caption ? <p className="text-body-sm text-muted-foreground">{caption}</p> : null}
 
         {paginate && !manual ? (
-          <DataTablePagination pageSizeOptions={pageSizeOptions} label={`${label} pages`} />
+          <DataTablePagination pageSizeOptions={pageSizeOptions} label={t.pagesLabel(label)} />
         ) : paginate && manual ? (
-          <DataTablePagination pageSizeOptions={pageSizeOptions} rowCount={rowCount ?? data.length} label={`${label} pages`} />
+          <DataTablePagination pageSizeOptions={pageSizeOptions} rowCount={rowCount ?? data.length} label={t.pagesLabel(label)} />
         ) : (
           <p data-slot="data-table-status" className="text-caption font-medium tabular-nums text-muted-foreground" aria-live="polite">
-            {showSkeleton ? "Loading rows…" : `${formatNumber(table.viewRows.length, table.locale)}${filtering ? ` of ${formatNumber(table.totalCount, table.locale)}` : ""} rows`}
-            {loadingMore ? " · loading more" : ""}
+            {showSkeleton ? t.loadingRows : t.rowsStatus(formatNumber(table.viewRows.length, table.locale), filtering ? formatNumber(table.totalCount, table.locale) : undefined)}
+            {loadingMore ? t.loadingMoreSuffix : ""}
           </p>
         )}
 

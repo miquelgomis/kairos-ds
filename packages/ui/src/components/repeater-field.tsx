@@ -127,9 +127,9 @@ export interface RepeaterFieldProps<T extends object> extends Omit<React.Compone
   /** Visible group label (the fieldset legend). */
   legend?: React.ReactNode;
   description?: React.ReactNode;
-  /** Names a row in buttons and announcements. Default "Item 3". */
+  /** Names a row in buttons and announcements. Default labels.item: "Item 3". */
   itemLabel?: (row: T, index: number) => string;
-  /** Text of the add button. Default "Add item". */
+  /** Text of the add button. Default labels.add ("Add item"). */
   addLabel?: React.ReactNode;
   /** Icon of the add button, from any source. Default a plus. */
   addIcon?: React.ReactNode;
@@ -141,9 +141,40 @@ export interface RepeaterFieldProps<T extends object> extends Omit<React.Compone
   ignoreEmptyRows?: boolean;
   /** Override the emptiness test used on submit. Receives the row's posted values. */
   isRowEmpty?: (values: Record<string, FormDataEntryValue[]>, index: number) => boolean;
-  /** Shown when there are no rows. Default "Nothing added yet." */
+  /** Shown when there are no rows. Default labels.empty ("Nothing added yet."). */
   emptyText?: React.ReactNode;
+  /** Every string, for translation: row names, buttons, count and announcements. itemLabel, addLabel and emptyText win. Defaults in defaultRepeaterFieldLabels. */
+  labels?: Partial<RepeaterFieldLabels>;
 }
+
+export interface RepeaterFieldLabels {
+  /** Default row name; `n` is 1-based. */
+  item: (n: number) => string;
+  add: string;
+  empty: string;
+  /** `count` is the number of rows afterwards. */
+  added: (item: string, count: number) => string;
+  removed: (item: string, count: number) => string;
+  /** Rows used out of max. */
+  countOf: (count: number, max: number) => string;
+  limit: (max: number) => string;
+  remove: (item: string) => string;
+  moveUp: (item: string) => string;
+  moveDown: (item: string) => string;
+}
+
+export const defaultRepeaterFieldLabels: RepeaterFieldLabels = {
+  item: (n) => `Item ${n}`,
+  add: "Add item",
+  empty: "Nothing added yet.",
+  added: (item, count) => `${item} added. ${count} ${count === 1 ? "item" : "items"}.`,
+  removed: (item, count) => `${item} removed. ${count} ${count === 1 ? "item" : "items"} left.`,
+  countOf: (count, max) => `${count} of ${max}`,
+  limit: (max) => `You can add up to ${max}.`,
+  remove: (item) => `Remove ${item}`,
+  moveUp: (item) => `Move ${item} up`,
+  moveDown: (item) => `Move ${item} down`,
+};
 
 /** Calls renderRow as a component, so the row's remove and update callbacks are handlers, not render-time calls. */
 function RenderRepeaterRow<T>({ render, ctx }: { render: (ctx: RepeaterRowContext<T>) => React.ReactNode; ctx: RepeaterRowContext<T> }) {
@@ -184,18 +215,23 @@ export function RepeaterField<T extends object>({
   max,
   legend,
   description,
-  itemLabel = (_row, index) => `Item ${index + 1}`,
-  addLabel = "Add item",
+  itemLabel: itemLabelProp,
+  addLabel: addLabelProp,
   addIcon,
   reorderable = true,
   layout = "stacked",
   ignoreEmptyRows = true,
   isRowEmpty,
-  emptyText = "Nothing added yet.",
+  emptyText: emptyTextProp,
+  labels,
   disabled,
   className,
   ...props
 }: RepeaterFieldProps<T>) {
+  const t: RepeaterFieldLabels = { ...defaultRepeaterFieldLabels, ...labels };
+  const itemLabel = itemLabelProp ?? ((_row: T, index: number) => t.item(index + 1));
+  const addLabel = addLabelProp ?? t.add;
+  const emptyText = emptyTextProp ?? t.empty;
   const baseId = React.useId();
   const controlled = value !== undefined;
   const [internal, setInternal] = React.useState<T[]>(() => {
@@ -235,7 +271,7 @@ export function RepeaterField<T extends object>({
     const id = getRowId ? getRowId(row, next.length - 1) : key;
     pendingFocus.current = { id };
     commit(next, nextKeys, synced.next + 1);
-    announce(`${itemLabel(row, next.length - 1)} added. ${next.length} ${next.length === 1 ? "item" : "items"}.`);
+    announce(t.added(itemLabel(row, next.length - 1), next.length));
   };
 
   const remove = (index: number) => {
@@ -248,7 +284,7 @@ export function RepeaterField<T extends object>({
     const neighbour = nextIds[index] ?? nextIds[index - 1];
     pendingFocus.current = neighbour ? { id: neighbour } : "add";
     commit(next, nextKeys);
-    announce(`${label} removed. ${next.length} ${next.length === 1 ? "item" : "items"} left.`);
+    announce(t.removed(label, next.length));
   };
 
   const reorder = (nextIds: (string | number)[]) => {
@@ -296,7 +332,7 @@ export function RepeaterField<T extends object>({
   }, [name, ignoreEmptyRows, isRowEmpty]);
 
   const count = rows.length;
-  const limitText = max !== undefined ? `${count} of ${max}` : null;
+  const limitText = max !== undefined ? t.countOf(count, max) : null;
 
   const body = rows.map((row, index) => {
     const id = ids[index]!;
@@ -313,6 +349,7 @@ export function RepeaterField<T extends object>({
     };
     return (
       <RepeaterRow
+        t={t}
         key={id}
         id={id}
         index={index}
@@ -387,7 +424,7 @@ export function RepeaterField<T extends object>({
         </Button>
         {max !== undefined && count >= max ? (
           <span data-slot="repeater-field-limit" className="text-caption text-muted-foreground">
-            You can add up to {max}.
+            {t.limit(max)}
           </span>
         ) : null}
       </div>
@@ -402,6 +439,7 @@ const moveButton = cn(
 );
 
 function RepeaterRow({
+  t,
   id,
   index,
   label,
@@ -411,6 +449,7 @@ function RepeaterRow({
   onRemove,
   children,
 }: {
+  t: RepeaterFieldLabels;
   id: string;
   index: number;
   label: string;
@@ -423,11 +462,11 @@ function RepeaterRow({
   const headingId = `${React.useId()}-label`;
   const actions = (
     <div data-slot="repeater-field-row-actions" className="ms-auto flex shrink-0 items-center gap-0.5">
-      {reorderable && <MoveButtons id={id} index={index} label={label} />}
+      {reorderable && <MoveButtons id={id} index={index} label={label} t={t} />}
       <button
         type="button"
         data-slot="repeater-field-remove"
-        aria-label={`Remove ${label}`}
+        aria-label={t.remove(label)}
         disabled={!canRemove}
         onClick={onRemove}
         className={cn(moveButton, "hover:bg-destructive/10 hover:text-destructive")}
@@ -482,7 +521,7 @@ function RepeaterRow({
   );
 }
 
-function MoveButtons({ id, index, label }: { id: string; index: number; label: string }) {
+function MoveButtons({ id, index, label, t }: { id: string; index: number; label: string; t: RepeaterFieldLabels }) {
   const list = useSortableList();
   const last = list.ids.length - 1;
   const up = React.useRef<HTMLButtonElement>(null);
@@ -494,10 +533,10 @@ function MoveButtons({ id, index, label }: { id: string; index: number; label: s
   };
   return (
     <>
-      <button ref={up} type="button" data-slot="repeater-field-move-up" className={moveButton} aria-label={`Move ${label} up`} disabled={index <= 0} onClick={() => move(index - 1, down)}>
+      <button ref={up} type="button" data-slot="repeater-field-move-up" className={moveButton} aria-label={t.moveUp(label)} disabled={index <= 0} onClick={() => move(index - 1, down)}>
         <ArrowUpIcon />
       </button>
-      <button ref={down} type="button" data-slot="repeater-field-move-down" className={moveButton} aria-label={`Move ${label} down`} disabled={index >= last} onClick={() => move(index + 1, up)}>
+      <button ref={down} type="button" data-slot="repeater-field-move-down" className={moveButton} aria-label={t.moveDown(label)} disabled={index >= last} onClick={() => move(index + 1, up)}>
         <ArrowDownIcon />
       </button>
     </>

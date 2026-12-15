@@ -23,9 +23,31 @@ export interface InlineEditProps extends Omit<React.ComponentProps<"div">, "onCh
   /** Type scale of the read view. Default "body". */
   size?: "body" | "heading";
   disabled?: boolean;
-  /** Message spoken after a save. Default "Saved". */
+  /** Message spoken after a save. Default labels.saved ("Saved"). */
   savedMessage?: string;
+  /** Every string, for translation: placeholder, edit name, key hints, saved and error messages. placeholder and savedMessage win. Defaults in defaultInlineEditLabels. */
+  labels?: Partial<InlineEditLabels>;
 }
+
+export interface InlineEditLabels {
+  placeholder: string;
+  saved: string;
+  /** Shown when onSave fails without a message. */
+  saveFailed: string;
+  /** Screen reader prefix of the read view, before the value (keep the trailing separator). */
+  edit: (label: string) => string;
+  hint: string;
+  hintMultiline: string;
+}
+
+export const defaultInlineEditLabels: InlineEditLabels = {
+  placeholder: "Add a value",
+  saved: "Saved",
+  saveFailed: "Could not save. Try again.",
+  edit: (label) => `Edit ${label.charAt(0).toLowerCase()}${label.slice(1)}: `,
+  hint: "Enter to save · Esc to cancel",
+  hintMultiline: "⌘ or Ctrl + Enter to save · Esc to cancel",
+};
 
 /**
  * Click-to-edit text on a detail page: a read view that looks like text,
@@ -36,16 +58,20 @@ export function InlineEdit({
   value,
   onSave,
   label,
-  placeholder = "Add a value",
+  placeholder: placeholderProp,
   multiline = false,
   validate,
   submitOnBlur = true,
   size = "body",
   disabled = false,
-  savedMessage = "Saved",
+  savedMessage: savedMessageProp,
+  labels,
   className,
   ...props
 }: InlineEditProps) {
+  const t: InlineEditLabels = { ...defaultInlineEditLabels, ...labels };
+  const placeholder = placeholderProp ?? t.placeholder;
+  const savedMessage = savedMessageProp ?? t.saved;
   const id = React.useId();
   const [editing, setEditing] = React.useState(false);
   const [draft, setDraft] = React.useState(value);
@@ -96,7 +122,7 @@ export function InlineEdit({
       await onSave(next);
       announce(savedMessage);
     } catch (err) {
-      const message = err instanceof Error ? err.message : typeof err === "string" ? err : "Could not save. Try again.";
+      const message = err instanceof Error ? err.message : typeof err === "string" ? err : t.saveFailed;
       setError(message);
       announce(message, "assertive");
     } finally {
@@ -154,7 +180,7 @@ export function InlineEdit({
             text,
           )}
         >
-          <span className="sr-only">{`Edit ${label.charAt(0).toLowerCase()}${label.slice(1)}: `}</span>
+          <span className="sr-only">{t.edit(label)}</span>
           <span data-slot="inline-edit-value" className={cn("min-w-0 flex-1 break-words", multiline && "whitespace-pre-wrap", !shown && "text-muted-foreground")}>
             {shown || placeholder}
           </span>
@@ -166,7 +192,7 @@ export function InlineEdit({
       )}
       {editing ? (
         <p id={`${id}-hint`} className="text-caption text-muted-foreground">
-          {multiline ? "⌘ or Ctrl + Enter to save · Esc to cancel" : "Enter to save · Esc to cancel"}
+          {multiline ? t.hintMultiline : t.hint}
         </p>
       ) : null}
       {error ? (

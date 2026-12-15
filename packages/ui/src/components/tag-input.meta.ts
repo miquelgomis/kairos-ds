@@ -29,6 +29,7 @@ export default defineMeta({
     { name: "transform", type: "(tag: string) => string", description: "Clean a tag, e.g. lowercase." },
     { name: "validate", type: "(tag, tags) => string | null", description: "Return a message to refuse a tag; it is announced and the text stays." },
     { name: "name", type: "string", description: "One hidden input per tag." },
+    { name: "labels", type: "Partial<TagInputLabels>", description: "Every string, for translation: the list name, remove buttons and announcements (limit, duplicate, added, removed, Backspace hint). Defaults in defaultTagInputLabels." },
   ],
   states: ["data-state (tag: idle | armed)", "data-disabled", "aria-invalid"],
   tokens: ["input", "card", "ring", "secondary", "secondary-foreground", "foreground", "background", "destructive", "shadow-xs", "radius-lg", "radius-full"],

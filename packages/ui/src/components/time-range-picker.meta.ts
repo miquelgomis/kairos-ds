@@ -22,6 +22,7 @@ export default defineMeta({
     { name: "hourCycle / locale", type: "string", default: "LocaleProvider", description: "12/24-hour, digits and names." },
     { name: "name", type: "string", description: "Hidden inputs name.start and name.end as HH:mm." },
     { name: "formatTimeSpan(minutes, locale)", type: "function", description: "Exported helper for the length." },
+    { name: "labels", type: "Partial<TimeRangePickerLabels>", description: "Every string, for translation: start and end field names and the overnight note. startLabel and endLabel win. Defaults in defaultTimeRangePickerLabels." },
   ],
   states: ["data-overnight", "data-invalid", "aria-invalid"],
   tokens: ["input", "card", "foreground", "muted-foreground", "ring", "destructive", "shadow-xs", "radius-lg"],

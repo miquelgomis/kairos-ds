@@ -67,6 +67,7 @@ export default defineMeta({
     { name: "locale", type: "string", description: "Override the LocaleProvider locale for formatting." },
     { name: "now", type: "Date | number", description: "Clock for format: \"relative\" columns. Default: the browser clock after hydration; prerendered HTML prints the absolute date so it never mismatches. Pin it for tests and screenshots." },
     { name: "(date formats)", type: "format: \"date\" | \"datetime\"", description: "Printed in the LocaleProvider time zone; without one, in UTC on the server and during hydration, then the browser zone, so prerendered HTML never mismatches." },
+    { name: "labels", type: "Partial<DataTableLabels>", description: "Every string of the table and its pieces, for translation, in one flat object: cells, row controls, empty state, status line, toolbar, filters, column menus, View menu, bulk bar, pagination and announcements. Each piece also takes its own labels. Defaults in defaultDataTableLabels." },
   ],
   states: [
     "data-layout=table|stack",

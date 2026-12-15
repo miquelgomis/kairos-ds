@@ -23,6 +23,7 @@ export default defineMeta({
     { name: "asChild", type: "boolean", description: "On links: render your router's link." },
     { name: "aria-disabled", type: "boolean", description: "On Previous/Next at the ends: dims and blocks the link." },
     { name: "getPaginationRange(page, total, siblings?)", type: "(number | \"start-ellipsis\" | \"end-ellipsis\")[]", description: "Pages to render; constant length so the control never shifts." },
+    { name: "labels", type: "Partial<PaginationLabels>", description: "Every string, for translation: on Pagination (the landmark name; aria-label wins) and on PaginationPrevious / PaginationNext (text and Go to \u2026 page names; children win for the text). Defaults in defaultPaginationLabels." },
   ],
   states: ["data-active", "aria-current=page", "aria-disabled"],
   tokens: ["foreground", "accent", "accent-foreground", "highlight", "highlight-foreground", "muted-foreground", "ring", "text-label", "radius-full"],

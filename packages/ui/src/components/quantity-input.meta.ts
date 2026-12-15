@@ -29,6 +29,7 @@ export default defineMeta({
     { name: "label", type: "string", default: "\"Quantity\"", description: "Accessible name outside a Field." },
     { name: "name", type: "string", description: "Form field name." },
     { name: "disabled", type: "boolean", default: "false", description: "Disables everything." },
+    { name: "labels", type: "Partial<QuantityInputLabels>", description: "Every string, for translation: the number's name and the decrease, increase and remove buttons (each gets itemName). label wins. Defaults in defaultQuantityInputLabels." },
   ],
   states: ["data-state=min|max|between", "data-size", "data-disabled", "aria-valuenow"],
   tokens: ["input", "ring", "accent", "accent-foreground", "muted-foreground", "foreground", "destructive", "radius-lg"],

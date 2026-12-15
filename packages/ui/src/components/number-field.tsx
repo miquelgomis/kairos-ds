@@ -31,7 +31,22 @@ export interface NumberFieldProps
   /** Accessible names of the buttons. */
   decrementLabel?: string;
   incrementLabel?: string;
+  /** Every string, for translation: button names and the empty value. decrementLabel and incrementLabel win. Defaults in defaultNumberFieldLabels. */
+  labels?: Partial<NumberFieldLabels>;
 }
+
+export interface NumberFieldLabels {
+  decrement: string;
+  increment: string;
+  /** Read as the value while the field is empty. */
+  empty: string;
+}
+
+export const defaultNumberFieldLabels: NumberFieldLabels = {
+  decrement: "Decrease",
+  increment: "Increase",
+  empty: "Empty",
+};
 
 function decimalsOf(n: number) {
   const s = String(n);
@@ -61,8 +76,9 @@ export function NumberField({
   size = "md",
   className,
   groupClassName,
-  decrementLabel = "Decrease",
-  incrementLabel = "Increase",
+  decrementLabel: decrementLabelProp,
+  incrementLabel: incrementLabelProp,
+  labels,
   disabled,
   readOnly,
   onBlur,
@@ -71,6 +87,9 @@ export function NumberField({
   name,
   ...props
 }: NumberFieldProps) {
+  const t: NumberFieldLabels = { ...defaultNumberFieldLabels, ...labels };
+  const decrementLabel = decrementLabelProp ?? t.decrement;
+  const incrementLabel = incrementLabelProp ?? t.increment;
   const field = useFieldControl(props);
   const locale = useLocale(localeProp).locale;
   const [internal, setInternal] = React.useState<number | null>(defaultValue);
@@ -191,7 +210,7 @@ export function NumberField({
         aria-valuenow={value ?? undefined}
         aria-valuemin={Number.isFinite(min) ? min : undefined}
         aria-valuemax={Number.isFinite(max) ? max : undefined}
-        aria-valuetext={value === null ? "Empty" : format(value)}
+        aria-valuetext={value === null ? t.empty : format(value)}
         disabled={disabled}
         readOnly={readOnly}
         value={draft ?? format(value)}

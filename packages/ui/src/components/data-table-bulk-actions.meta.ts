@@ -39,6 +39,11 @@ export default defineMeta({
       "name": "placement",
       "type": "\"floating\" | \"bar\"",
       "description": "default \"floating\"."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<DataTableBulkActionsLabels>",
+      "description": "Every string, for translation: the count, Select all, Clear selection, the announcement. The table's labels apply too. Defaults in defaultDataTableBulkActionsLabels."
     }
   ],
   "states": [

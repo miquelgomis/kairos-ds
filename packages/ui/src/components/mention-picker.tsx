@@ -39,7 +39,29 @@ export interface MentionSource {
   ) => readonly MentionItem[] | Promise<readonly MentionItem[]>;
   /** People get round avatars; pages get their icon. Default "person" for "@", "page" otherwise. */
   kind?: "person" | "page";
+  /** Strings of this list's picker and announcements, for translation. */
+  labels?: Partial<MentionPickerLabels>;
 }
+
+export interface MentionPickerLabels {
+  /** Name of the list; the `label` prop (or the source's label) wins. */
+  suggestions: string;
+  searching: string;
+  noMatch: (query: string) => string;
+  typeToSearch: string;
+  /** Announced when results arrive; `list` is the source's label ("People"). */
+  found: (count: number, list: string) => string;
+  notFound: (list: string) => string;
+}
+
+export const defaultMentionPickerLabels: MentionPickerLabels = {
+  suggestions: "Suggestions",
+  searching: "Searching…",
+  noMatch: (query) => `No match for “${query}”.`,
+  typeToSearch: "Type to search.",
+  found: (count, list) => `${count} ${list.toLowerCase()} found`,
+  notFound: (list) => `No ${list.toLowerCase()} found`,
+};
 
 export interface MentionPickerProps
   extends Omit<React.ComponentProps<"div">, "onSelect"> {
@@ -52,6 +74,8 @@ export interface MentionPickerProps
   activeIndex?: number;
   onActiveIndexChange?: (index: number) => void;
   onSelect: (item: MentionItem) => void;
+  /** Every string, for translation. Defaults in defaultMentionPickerLabels. */
+  labels?: Partial<MentionPickerLabels>;
 }
 
 /**
@@ -60,17 +84,19 @@ export interface MentionPickerProps
  */
 export function MentionPicker({
   items,
-  label = "Suggestions",
+  label,
   kind = "person",
   query = "",
   loading = false,
   activeIndex = 0,
   onActiveIndexChange,
   onSelect,
+  labels,
   className,
   id,
   ...props
 }: MentionPickerProps) {
+  const t: MentionPickerLabels = { ...defaultMentionPickerLabels, ...labels };
   const autoId = React.useId().replace(/[^\w-]/g, "");
   const listId = id ?? `mention-${autoId}`;
   return (
@@ -90,14 +116,10 @@ export function MentionPicker({
           data-slot="mention-picker-empty"
           className="px-2 py-2.5 text-body-sm text-muted-foreground"
         >
-          {loading
-            ? "Searching…"
-            : query
-            ? `No match for “${query}”.`
-            : "Type to search."}
+          {loading ? t.searching : query ? t.noMatch(query) : t.typeToSearch}
         </p>
       ) : (
-        <div id={listId} role="listbox" aria-label={label}>
+        <div id={listId} role="listbox" aria-label={label ?? t.suggestions}>
           {items.map((item, index) => (
             <div
               key={item.id}
@@ -140,7 +162,7 @@ export function MentionPicker({
           ))}
           {loading ? (
             <p className="px-2 pt-1 pb-0.5 text-caption text-muted-foreground">
-              Searching…
+              {t.searching}
             </p>
           ) : null}
         </div>
@@ -151,6 +173,7 @@ export function MentionPicker({
 
 function makePopup(source: MentionSource) {
   const kind = source.kind ?? (source.char === "@" ? "person" : "page");
+  const t: MentionPickerLabels = { ...defaultMentionPickerLabels, ...source.labels };
   return function MentionPopup({
     items,
     query,
@@ -174,11 +197,7 @@ function makePopup(source: MentionSource) {
     );
     React.useEffect(() => {
       if (!loading)
-        announce(
-          items.length
-            ? `${items.length} ${source.label.toLowerCase()} found`
-            : `No ${source.label.toLowerCase()} found`
-        );
+        announce(items.length ? t.found(items.length, source.label) : t.notFound(source.label));
     }, [items.length, loading]);
     return (
       <MentionPicker
@@ -191,6 +210,7 @@ function makePopup(source: MentionSource) {
         activeIndex={active}
         onActiveIndexChange={setActive}
         onSelect={pick}
+        labels={source.labels}
       />
     );
   };

@@ -23,6 +23,7 @@ export default defineMeta({
     { name: "minValue / maxValue / disabledDays", type: "Date / Matcher", description: "Bounds for typing and the calendar." },
     { name: "hourCycle / locale", type: "string", default: "LocaleProvider", description: "Segment order, 12/24-hour, week start of the calendar." },
     { name: "name", type: "string", description: "Hidden input with the ISO date-time." },
+    { name: "labels", type: "Partial<DateTimePickerLabels>", description: "Every string, for translation: calendar button, popover name and the time field. Defaults in defaultDateTimePickerLabels." },
   ],
   states: ["aria-expanded", "aria-invalid", "data-placeholder (segment)"],
   tokens: ["input", "card", "popover", "popover-foreground", "accent", "secondary", "secondary-foreground", "highlight", "highlight-foreground", "muted-foreground", "ring", "border", "radius-lg", "radius-full"],

@@ -135,6 +135,22 @@ export interface CardMessages {
   expiryPast: string;
   cvcIncomplete: string;
   nameMissing: string;
+  /** Name of the brand mark when the brand is not known yet. */
+  card: string;
+  expiryPlaceholder: string;
+  cvcWhere: string;
+  /** Where the code is on Amex cards. */
+  cvcFront: string;
+  /** Where the code is on other cards. */
+  cvcBack: string;
+  /** Visible group label of CardField; its `label` prop wins. */
+  cardDetails: string;
+  nameOnCard: string;
+  cardNumber: string;
+  expiryDate: string;
+  securityCode: string;
+  /** The expiry input's name in the one-row layout. */
+  expiryDateShort: string;
 }
 
 export const defaultCardMessages: CardMessages = {
@@ -145,6 +161,17 @@ export const defaultCardMessages: CardMessages = {
   expiryPast: "This card has expired.",
   cvcIncomplete: "The security code is incomplete.",
   nameMissing: "Enter the name as it appears on the card.",
+  card: "Card",
+  expiryPlaceholder: "MM / YY",
+  cvcWhere: "Where to find the security code",
+  cvcFront: "The 4-digit code printed on the front of the card, above the number.",
+  cvcBack: "The 3-digit code on the back of the card, next to the signature strip.",
+  cardDetails: "Card details",
+  nameOnCard: "Name on card",
+  cardNumber: "Card number",
+  expiryDate: "Expiry date",
+  securityCode: "Security code",
+  expiryDateShort: "Expiry date, MM / YY",
 };
 
 /** Keep the caret after the same number of digits when the text is reformatted. */
@@ -228,7 +255,12 @@ export function useCardCvc(brand: CardBrand, messages: CardMessages = defaultCar
  * The brand, as a small typeset mark in a hairline frame. Deliberately not a
  * copy of any network's logo: it is a label, readable at a glance.
  */
-export function CardBrandMark({ brand, className, ...props }: React.ComponentProps<"svg"> & { brand: CardBrand }) {
+export function CardBrandMark({
+  brand,
+  messages,
+  className,
+  ...props
+}: React.ComponentProps<"svg"> & { brand: CardBrand; /** Strings, for translation (uses `card`). */ messages?: Partial<CardMessages> }) {
   const rule = cardBrands[brand];
   return (
     <svg
@@ -236,7 +268,7 @@ export function CardBrandMark({ brand, className, ...props }: React.ComponentPro
       data-brand={brand}
       viewBox="0 0 32 20"
       role="img"
-      aria-label={brand === "unknown" ? "Card" : rule.name}
+      aria-label={brand === "unknown" ? (messages?.card ?? defaultCardMessages.card) : rule.name}
       className={cn("h-5 w-8 shrink-0 text-foreground", className)}
       {...props}
     >
@@ -318,7 +350,7 @@ export function CardNumberInput({ onChange, messages, className, onBlur, ...prop
         {...field}
         aria-invalid={shownError ? true : field["aria-invalid"]}
       />
-      <CardBrandMark brand={n.brand} />
+      <CardBrandMark brand={n.brand} messages={msgs} />
     </div>
   );
 }
@@ -338,7 +370,7 @@ export function CardExpiryInput({ onChange, messages, className, onBlur, ...prop
       type="text"
       inputMode="numeric"
       autoComplete="cc-exp"
-      placeholder="MM / YY"
+      placeholder={msgs.expiryPlaceholder}
       value={e.text}
       onChange={e.onChange}
       onBlur={(ev) => {
@@ -355,18 +387,21 @@ export function CardExpiryInput({ onChange, messages, className, onBlur, ...prop
 
 export interface CardCvcHintProps {
   brand?: CardBrand;
+  /** Strings, for translation (uses cvcWhere, cvcFront, cvcBack). */
+  messages?: Partial<CardMessages>;
 }
 
 /** "Where is it?": a popover (works on touch, unlike a hover tooltip) that says where the code is printed. */
-export function CardCvcHint({ brand = "unknown" }: CardCvcHintProps) {
+export function CardCvcHint({ brand = "unknown", messages }: CardCvcHintProps) {
   const amex = brand === "amex";
+  const msgs = { ...defaultCardMessages, ...messages };
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button
           type="button"
           data-slot="card-cvc-hint"
-          aria-label="Where to find the security code"
+          aria-label={msgs.cvcWhere}
           className="focus-ring grid size-6 shrink-0 place-content-center rounded-full text-muted-foreground transition-colors motion-hover hover:text-foreground"
         >
           <InfoIcon className="size-4" />
@@ -386,9 +421,7 @@ export function CardCvcHint({ brand = "unknown" }: CardCvcHintProps) {
             )}
           </svg>
           <p>
-            {amex
-              ? "The 4-digit code printed on the front of the card, above the number."
-              : "The 3-digit code on the back of the card, next to the signature strip."}
+            {amex ? msgs.cvcFront : msgs.cvcBack}
           </p>
         </div>
       </PopoverContent>
@@ -430,7 +463,7 @@ export function CardCvcInput({ brand = "unknown", hint = true, onChange, message
         {...field}
         aria-invalid={shownError ? true : field["aria-invalid"]}
       />
-      {hint ? <CardCvcHint brand={brand} /> : null}
+      {hint ? <CardCvcHint brand={brand} messages={msgs} /> : null}
     </div>
   );
 }
@@ -464,7 +497,7 @@ export interface CardFieldProps extends Omit<React.ComponentProps<"div">, "onCha
    * Default "row".
    */
   layout?: "row" | "stacked";
-  /** Visible label of the group. Default "Card details". */
+  /** Visible label of the group. Default messages.cardDetails ("Card details"). */
   label?: React.ReactNode;
   /** Also ask for the cardholder name. Default false. */
   withName?: boolean;
@@ -485,7 +518,7 @@ export interface CardFieldProps extends Omit<React.ComponentProps<"div">, "onCha
  */
 export function CardField({
   layout = "row",
-  label = "Card details",
+  label: labelProp,
   withName = false,
   onChange,
   messages,
@@ -494,6 +527,7 @@ export function CardField({
   ...props
 }: CardFieldProps) {
   const msgs = { ...defaultCardMessages, ...messages };
+  const label = labelProp ?? msgs.cardDetails;
   const number = useCardNumber(msgs);
   const expiry = useCardExpiry(msgs);
   const cvc = useCardCvc(number.brand, msgs);
@@ -554,7 +588,7 @@ export function CardField({
     type: "text",
     inputMode: "numeric" as const,
     autoComplete: "cc-exp",
-    placeholder: "MM / YY",
+    placeholder: msgs.expiryPlaceholder,
     value: expiry.text,
     disabled,
     "aria-invalid": shown.expiry ? true : undefined,
@@ -581,7 +615,7 @@ export function CardField({
 
   const nameField = withName ? (
     <Field invalid={Boolean(shown.name)}>
-      <FieldLabel>Name on card</FieldLabel>
+      <FieldLabel>{msgs.nameOnCard}</FieldLabel>
       <CardholderNameInput value={nameValue} onChange={(e) => setNameValue(e.target.value)} onBlur={blur("name")} disabled={disabled} />
       <FieldError>{shown.name}</FieldError>
     </Field>
@@ -592,24 +626,24 @@ export function CardField({
       <div data-slot="card-field" data-layout="stacked" data-brand={number.brand} role="group" aria-labelledby={labelId} className={cn("grid gap-4", className)} {...props}>
         <p id={labelId} className="sr-only">{label}</p>
         <Field invalid={Boolean(shown.number)}>
-          <FieldLabel>Card number</FieldLabel>
+          <FieldLabel>{msgs.cardNumber}</FieldLabel>
           <div className={framed(Boolean(shown.number))}>
             <FieldInput {...numberProps} className={cn(partClasses, "flex-1")} />
-            <CardBrandMark brand={number.brand} />
+            <CardBrandMark brand={number.brand} messages={msgs} />
           </div>
           <FieldError>{shown.number}</FieldError>
         </Field>
         <div className="grid grid-cols-2 gap-4">
           <Field invalid={Boolean(shown.expiry)}>
-            <FieldLabel>Expiry date</FieldLabel>
+            <FieldLabel>{msgs.expiryDate}</FieldLabel>
             <FieldInput {...expiryProps} className={cn(controlClasses, "h-10 px-3 font-mono text-code tabular-nums")} />
             <FieldError>{shown.expiry}</FieldError>
           </Field>
           <Field invalid={Boolean(shown.cvc)}>
-            <FieldLabel>Security code</FieldLabel>
+            <FieldLabel>{msgs.securityCode}</FieldLabel>
             <div className={framed(Boolean(shown.cvc), "pr-1.5")}>
               <FieldInput {...cvcProps} className={cn(partClasses, "flex-1")} />
-              <CardCvcHint brand={number.brand} />
+              <CardCvcHint brand={number.brand} messages={msgs} />
             </div>
             <FieldError>{shown.cvc}</FieldError>
           </Field>
@@ -625,11 +659,11 @@ export function CardField({
         <p id={labelId} className="text-label text-foreground">{label}</p>
         <div className={framed(Boolean(firstError), "gap-0 pr-1.5")}>
           {/* on narrow rows the brand mark gives its room to the digits */}
-          <CardBrandMark brand={number.brand} className="me-2.5 @max-[22rem]:hidden" />
-          <input {...numberProps} aria-label="Card number" className={cn(partClasses, "flex-1")} />
-          <input {...expiryProps} aria-label="Expiry date, MM / YY" className={cn(partClasses, "w-[4.75rem] shrink-0 text-center")} />
-          <input {...cvcProps} aria-label="Security code" className={cn(partClasses, "w-11 shrink-0 text-center")} />
-          <CardCvcHint brand={number.brand} />
+          <CardBrandMark brand={number.brand} messages={msgs} className="me-2.5 @max-[22rem]:hidden" />
+          <input {...numberProps} aria-label={msgs.cardNumber} className={cn(partClasses, "flex-1")} />
+          <input {...expiryProps} aria-label={msgs.expiryDateShort} className={cn(partClasses, "w-[4.75rem] shrink-0 text-center")} />
+          <input {...cvcProps} aria-label={msgs.securityCode} className={cn(partClasses, "w-11 shrink-0 text-center")} />
+          <CardCvcHint brand={number.brand} messages={msgs} />
         </div>
         {firstError ? (
           <p id={errorId} data-slot="card-field-error" className="flex items-center gap-1.5 text-body-sm font-medium text-destructive animate-enter-content before:size-1.5 before:shrink-0 before:rounded-full before:bg-destructive before:content-['']">{firstError}</p>

@@ -28,7 +28,7 @@ export default defineMeta({
   variants: [{ name: "layout", values: ["row", "stacked"], default: "row", description: "On CardField." }],
   props: [
     { name: "onChange", type: "(change: { brand, complete, valid, errors }) => void", description: "Status only; never the card data." },
-    { name: "messages", type: "Partial<CardMessages>", description: "Reword or translate errors." },
+    { name: "messages", type: "Partial<CardMessages>", description: "Every string, for translation: errors, field labels, placeholders, the security code hint and the brand mark name (label prop wins for the group). Also on each part, CardCvcHint and CardBrandMark. Defaults in defaultCardMessages." },
     { name: "CardField.withName", type: "boolean", default: "false", description: "Add the cardholder name." },
     { name: "CardField.label", type: "ReactNode", default: "\"Card details\"", description: "Group label." },
     { name: "CardCvcInput.brand", type: "CardBrand", description: "Sets the length and hint (front for Amex)." },

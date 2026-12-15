@@ -27,6 +27,7 @@ export default defineMeta({
     { name: "locale", type: "string", default: "LocaleProvider", description: "Group and decimal separators, digits and symbol position." },
     { name: "name", type: "string", description: "Hidden inputs: name (the number) and name.currency." },
     { name: "formatNumberAsTyped(raw, caret, locale, fractionDigits, allowNegative)", type: "function", description: "Exported pure helper behind the live formatting; returns { text, value, caret }." },
+    { name: "labels", type: "Partial<CurrencyInputLabels>", description: "Every string, for translation: the currency selector's name. Defaults in defaultCurrencyInputLabels." },
   ],
   states: ["aria-invalid", "data-disabled", ":focus-within"],
   tokens: ["input", "card", "foreground", "muted-foreground", "accent", "ring", "destructive", "shadow-xs", "radius-lg", "radius-full"],

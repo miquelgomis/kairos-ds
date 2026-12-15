@@ -23,6 +23,27 @@ export interface DatePreset<T> {
   value: T | (() => T);
 }
 
+export interface DatePickerLabels {
+  /** Button variant: text while empty; the `placeholder` prop wins. */
+  placeholder: string;
+  /** The calendar button at the end of the typed field. */
+  chooseFromCalendar: string;
+  /** Name of the popover. */
+  chooseDate: string;
+  /** Name of the presets group. */
+  presets: string;
+  /** Calendar footer while empty. */
+  noDate: string;
+}
+
+export const defaultDatePickerLabels: DatePickerLabels = {
+  placeholder: "Pick a date",
+  chooseFromCalendar: "Choose from calendar",
+  chooseDate: "Choose a date",
+  presets: "Presets",
+  noDate: "No date picked",
+};
+
 const DAY = 86_400_000;
 
 function startOfDay(date: Date) {
@@ -42,12 +63,12 @@ export function resolvePreset<T>(value: T | (() => T)): T {
 }
 
 /** The calendar button that sits at the end of a DateField. */
-export function DatePickerButton({ className, children, ...props }: React.ComponentProps<"button">) {
+export function DatePickerButton({ className, children, labels, ...props }: React.ComponentProps<"button"> & { labels?: Partial<DatePickerLabels> }) {
   return (
     <button
       type="button"
       data-slot="date-picker-button"
-      aria-label="Choose from calendar"
+      aria-label={labels?.chooseFromCalendar ?? defaultDatePickerLabels.chooseFromCalendar}
       className={cn(
         "-me-1.5 grid size-7 shrink-0 place-content-center rounded-full text-muted-foreground",
         "pressable hover:bg-accent hover:text-accent-foreground",
@@ -98,16 +119,18 @@ export function DatePickerPresets<T>({
   presets,
   isActive,
   onPick,
+  labels,
 }: {
   presets: readonly DatePreset<T>[];
   isActive: (value: T) => boolean;
   onPick: (value: T) => void;
+  labels?: Partial<DatePickerLabels>;
 }) {
   return (
     <div
       data-slot="date-picker-presets"
       role="group"
-      aria-label="Presets"
+      aria-label={labels?.presets ?? defaultDatePickerLabels.presets}
       className="flex gap-1 overflow-x-auto border-b border-border p-2 sm:w-40 sm:flex-col sm:border-e sm:border-b-0"
     >
       {presets.map((preset) => {
@@ -170,6 +193,8 @@ export interface DatePickerProps extends Omit<React.ComponentProps<"div">, "defa
   footer?: React.ReactNode;
   /** Replace the calendar glyph (any source: svg, icon font in a data-icon span, img). */
   icon?: React.ReactNode;
+  /** Every string, for translation: placeholder, calendar button, popover and presets names, empty footer. placeholder wins. Defaults in defaultDatePickerLabels. */
+  labels?: Partial<DatePickerLabels>;
 }
 
 /**
@@ -182,7 +207,8 @@ export function DatePicker({
   onValueChange,
   presets,
   variant = "field",
-  placeholder = "Pick a date",
+  placeholder: placeholderProp,
+  labels,
   locale: localeProp,
   formatDate: formatProp,
   disabledDays,
@@ -201,6 +227,8 @@ export function DatePicker({
   className,
   ...props
 }: DatePickerProps) {
+  const t: DatePickerLabels = { ...defaultDatePickerLabels, ...labels };
+  const placeholder = placeholderProp ?? t.placeholder;
   const ctx = useLocale(localeProp);
   const [internal, setInternal] = React.useState<Date | null>(defaultValue ?? null);
   const date = value !== undefined ? value : internal;
@@ -231,13 +259,13 @@ export function DatePicker({
   const content = (
     <PopoverContent dir={ctx.dir}
       data-slot="date-picker-content"
-      aria-label="Choose a date"
+      aria-label={t.chooseDate}
       align={align}
       className="flex w-auto flex-col p-0 sm:flex-row"
       onOpenAutoFocus={(event) => event.preventDefault()}
     >
       {presets && presets.length > 0 && (
-        <DatePickerPresets presets={presets} isActive={(v) => isSameDay(v, date)} onPick={pick} />
+        <DatePickerPresets presets={presets} isActive={(v) => isSameDay(v, date)} onPick={pick} labels={t} />
       )}
       <Calendar
         mode="single"
@@ -247,7 +275,7 @@ export function DatePicker({
         defaultMonth={date ?? undefined}
         disabled={bounds}
         autoFocus
-        footer={footer ?? (date ? <RelativeDay date={date} locale={ctx.locale} /> : "No date picked")}
+        footer={footer ?? (date ? <RelativeDay date={date} locale={ctx.locale} /> : t.noDate)}
       />
     </PopoverContent>
   );
@@ -289,7 +317,7 @@ export function DatePicker({
             name={name}
             trailing={
               <PopoverTrigger asChild>
-                <DatePickerButton disabled={disabled} aria-haspopup="dialog">{icon}</DatePickerButton>
+                <DatePickerButton disabled={disabled} aria-haspopup="dialog" labels={t}>{icon}</DatePickerButton>
               </PopoverTrigger>
             }
             {...props}

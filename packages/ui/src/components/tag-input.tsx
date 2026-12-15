@@ -28,7 +28,32 @@ export interface TagInputProps
   tagIcon?: React.ReactNode | ((tag: string) => React.ReactNode);
   /** Class for the outer box (the text input gets `className`). */
   groupClassName?: string;
+  /** Every string, for translation: the list name, remove buttons and announcements. Defaults in defaultTagInputLabels. */
+  labels?: Partial<TagInputLabels>;
 }
+
+export interface TagInputLabels {
+  limitReached: (max: number) => string;
+  duplicate: (tag: string) => string;
+  added: (tag: string) => string;
+  addedMany: (count: number) => string;
+  removed: (tag: string) => string;
+  list: string;
+  remove: (tag: string) => string;
+  /** First Backspace on an empty field. */
+  armed: (tag: string) => string;
+}
+
+export const defaultTagInputLabels: TagInputLabels = {
+  limitReached: (max) => `Limit of ${max} reached.`,
+  duplicate: (tag) => `${tag} is already added.`,
+  added: (tag) => `${tag} added.`,
+  addedMany: (count) => `${count} tags added.`,
+  removed: (tag) => `${tag} removed.`,
+  list: "Tags",
+  remove: (tag) => `Remove ${tag}`,
+  armed: (tag) => `${tag} selected. Press Backspace again to remove.`,
+};
 
 /**
  * Free-form values as chips. Type and press Enter or comma; paste a list;
@@ -54,8 +79,10 @@ export function TagInput({
   onKeyDown,
   onPaste,
   onBlur,
+  labels,
   ...props
 }: TagInputProps) {
+  const t: TagInputLabels = { ...defaultTagInputLabels, ...labels };
   const field = useFieldControl(props);
   const [internal, setInternal] = React.useState(defaultValue);
   const tags = valueProp ?? internal;
@@ -79,12 +106,12 @@ export function TagInput({
       const tag = (transform ? transform(piece.trim()) : piece).trim();
       if (!tag) continue;
       if (maxTags !== undefined && next.length >= maxTags) {
-        announce(`Limit of ${maxTags} reached.`);
+        announce(t.limitReached(maxTags));
         left.push(piece);
         continue;
       }
       if (!allowDuplicates && next.includes(tag)) {
-        announce(`${tag} is already added.`);
+        announce(t.duplicate(tag));
         continue;
       }
       const problem = validate?.(tag, next);
@@ -98,7 +125,7 @@ export function TagInput({
     }
     if (added.length) {
       setTags(next);
-      announce(added.length === 1 ? `${added[0]} added.` : `${added.length} tags added.`);
+      announce(added.length === 1 ? t.added(added[0]!) : t.addedMany(added.length));
     }
     return left.join(", ");
   };
@@ -108,7 +135,7 @@ export function TagInput({
     if (tag === undefined) return;
     setTags(tags.filter((_, i) => i !== index));
     setArmed(false);
-    announce(`${tag} removed.`);
+    announce(t.removed(tag));
     if (focusAfter === "input") {
       inputRef.current?.focus();
       return;
@@ -150,7 +177,7 @@ export function TagInput({
       )}
     >
       {tags.length > 0 && (
-        <ul ref={listRef} data-slot="tag-input-list" aria-label="Tags" className="contents">
+        <ul ref={listRef} data-slot="tag-input-list" aria-label={t.list} className="contents">
           {tags.map((tag, index) => {
             const isArmed = armed && index === tags.length - 1;
             return (
@@ -176,7 +203,7 @@ export function TagInput({
                 <button
                   type="button"
                   data-slot="tag-input-remove"
-                  aria-label={`Remove ${tag}`}
+                  aria-label={t.remove(tag)}
                   disabled={disabled}
                   onClick={() => removeAt(index, "input")}
                   onKeyDown={(event) => {
@@ -247,7 +274,7 @@ export function TagInput({
             if (armed) removeAt(tags.length - 1, "input");
             else {
               setArmed(true);
-              announce(`${tags[tags.length - 1]} selected. Press Backspace again to remove.`);
+              announce(t.armed(tags[tags.length - 1]!));
             }
             return;
           }

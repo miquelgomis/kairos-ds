@@ -47,6 +47,7 @@ export default defineMeta({
     { name: "emptyText", type: "ReactNode", default: "Nothing added yet.", description: "Shown with no rows." },
     { name: "readRepeaterRows(formData, name)", type: "Record<string, string | string[]>[]", description: "Server helper: rows back from a FormData." },
     { name: "compactRepeaterFormData(formData, name, isEmpty?, ignore?)", type: "void", description: "Drops blank rows and renumbers, for FormData you build yourself. ignore: full names left out of the blank test (RepeaterField passes its hidden inputs)." },
+    { name: "labels", type: "Partial<RepeaterFieldLabels>", description: "Every string, for translation: default row names, Add, empty text, count, limit, remove and move buttons, announcements. itemLabel, addLabel and emptyText win. Defaults in defaultRepeaterFieldLabels." },
   ],
   states: ["data-layout", "data-count", "data-state (row: idle | lifted | placeholder)"],
   tokens: ["card", "border", "foreground", "muted-foreground", "accent", "destructive", "ring", "radius-2xl"],

@@ -27,6 +27,40 @@ export type CalendarProps = DistributiveOmit<DayPickerProps, "locale"> & {
   dayContent?: (date: Date, modifiers: Modifiers) => React.ReactNode;
   /** Cell size. "md" 36px (default), "lg" 48px for days that carry content. */
   size?: "md" | "lg";
+  /**
+   * The words of the built-in aria labels, for translation (navigation, week
+   * numbers, the day states read after a date). `labels` (react-day-picker's)
+   * still wins for whole functions. Defaults in defaultCalendarMessages.
+   */
+  messages?: Partial<CalendarMessages>;
+};
+
+export interface CalendarMessages {
+  nextMonth: string;
+  previousMonth: string;
+  monthNavigation: string;
+  /** `n` is the formatted week number. */
+  week: (n: string) => string;
+  weekNumber: string;
+  /** Read after a day's date: "Friday, January 1, 2027, today, selected". */
+  today: string;
+  selected: string;
+  unavailable: string;
+  checkinOnly: string;
+  checkoutOnly: string;
+}
+
+export const defaultCalendarMessages: CalendarMessages = {
+  nextMonth: "Next month",
+  previousMonth: "Previous month",
+  monthNavigation: "Month navigation",
+  week: (n) => `Week ${n}`,
+  weekNumber: "Week number",
+  today: "today",
+  selected: "selected",
+  unavailable: "unavailable",
+  checkinOnly: "check-in only",
+  checkoutOnly: "check-out only",
 };
 
 /**
@@ -54,6 +88,10 @@ function useIntlCalendar(locale: string, timeZone: string | undefined) {
     const full = new Intl.DateTimeFormat(locale, { dateStyle: "full", ...tz });
     const number = new Intl.NumberFormat(locale);
     return {
+      full,
+      number,
+      caption,
+      weekdayLong,
       formatters: {
         formatCaption: (d: Date) => caption.format(d),
         // Short names longer than a cell (Arabic "الأربعاء") fall back to narrow ones; the full name is the label.
@@ -63,28 +101,32 @@ function useIntlCalendar(locale: string, timeZone: string | undefined) {
         formatYearDropdown: (d: Date) => year.format(d),
         formatWeekNumber: (n: number) => number.format(n),
       },
-      labels: {
-        labelGrid: (d: Date) => caption.format(d),
-        labelWeekday: (d: Date) => weekdayLong.format(d),
-        labelDayButton: (d: Date, modifiers: Record<string, boolean>) =>
-          [
-            full.format(d),
-            modifiers.today && "today",
-            modifiers.selected && "selected",
-            modifiers.blocked && "unavailable",
-            modifiers.checkin_only && "check-in only",
-            modifiers.checkout_only && "check-out only",
-          ]
-            .filter(Boolean)
-            .join(", "),
-        labelNext: () => "Next month",
-        labelPrevious: () => "Previous month",
-        labelNav: () => "Month navigation",
-        labelWeekNumber: (n: number) => `Week ${number.format(n)}`,
-        labelWeekNumberHeader: () => "Week number",
-      },
     };
   }, [locale, timeZone]);
+}
+
+/** The aria labels, in the messages' words; built each render so new messages apply at once. */
+function calendarLabels(intl: ReturnType<typeof useIntlCalendar>, m: CalendarMessages) {
+  return {
+    labelGrid: (d: Date) => intl.caption.format(d),
+    labelWeekday: (d: Date) => intl.weekdayLong.format(d),
+    labelDayButton: (d: Date, modifiers: Record<string, boolean>) =>
+      [
+        intl.full.format(d),
+        modifiers.today && m.today,
+        modifiers.selected && m.selected,
+        modifiers.blocked && m.unavailable,
+        modifiers.checkin_only && m.checkinOnly,
+        modifiers.checkout_only && m.checkoutOnly,
+      ]
+        .filter(Boolean)
+        .join(", "),
+    labelNext: () => m.nextMonth,
+    labelPrevious: () => m.previousMonth,
+    labelNav: () => m.monthNavigation,
+    labelWeekNumber: (n: number) => m.week(intl.number.format(n)),
+    labelWeekNumberHeader: () => m.weekNumber,
+  };
 }
 
 function CalendarChevron(chevronProps: ChevronProps) {
@@ -185,9 +227,11 @@ export function Calendar({
   locale: localeProp,
   dayContent,
   size = "md",
+  messages,
   ...props
 }: CalendarProps) {
   const ctx = useLocale(localeProp);
+  const m: CalendarMessages = { ...defaultCalendarMessages, ...messages };
   const intl = useIntlCalendar(ctx.locale, props.timeZone ?? ctx.timeZone);
   const hydrated = useHydrated();
   const sizeClass = size === "lg" ? "[--cell-size:--spacing(12)]" : "[--cell-size:--spacing(9)]";
@@ -211,7 +255,7 @@ export function Calendar({
       firstWeekContainsDate={ctx.firstWeekContainsDate}
       timeZone={ctx.timeZone}
       formatters={{ ...intl.formatters, ...formatters }}
-      labels={{ ...intl.labels, ...labels }}
+      labels={{ ...calendarLabels(intl, m), ...labels }}
       showOutsideDays={showOutsideDays}
       data-size={size}
       className={cn("w-fit p-3", sizeClass, className)}

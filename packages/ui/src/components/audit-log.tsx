@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { SearchIcon } from "../lib/icons.tsx";
 import { controlClasses } from "./input.tsx";
-import { formatTime as formatClock } from "../lib/format.ts";
+import { formatNumber, formatTime as formatClock } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
@@ -24,8 +24,44 @@ export interface AuditEntry {
   detail?: string;
 }
 
-const actorLabel: Record<AuditActorType, string> = { human: "People", agent: "Agents", system: "System" };
-const outcomeLabel: Record<AuditOutcome, string> = { done: "Done", allowed: "Allowed", denied: "Denied", failed: "Failed", reverted: "Reverted" };
+export interface AuditLogLabels {
+  /** The title prop wins. */
+  title: string;
+  /** Numbers are formatted. */
+  entries: (count: string) => string;
+  entriesOf: (shown: string, total: string) => string;
+  appendOnly: string;
+  /** The actor filter group and column. */
+  actor: string;
+  /** Filter buttons. */
+  actors: Record<AuditActorType, string>;
+  /** Screen reader text after each actor's name. */
+  actorTypes: Record<AuditActorType, string>;
+  outcomes: Record<AuditOutcome, string>;
+  filterEntries: string;
+  filterPlaceholder: string;
+  time: string;
+  action: string;
+  outcome: string;
+  noMatch: string;
+}
+
+export const defaultAuditLogLabels: AuditLogLabels = {
+  title: "Audit log",
+  entries: (count) => `${count} entries`,
+  entriesOf: (shown, total) => `${shown} of ${total} entries`,
+  appendOnly: "append-only",
+  actor: "Actor",
+  actors: { human: "People", agent: "Agents", system: "System" },
+  actorTypes: { human: "human", agent: "agent", system: "system" },
+  outcomes: { done: "Done", allowed: "Allowed", denied: "Denied", failed: "Failed", reverted: "Reverted" },
+  filterEntries: "Filter entries",
+  filterPlaceholder: "Filter",
+  time: "Time",
+  action: "Action",
+  outcome: "Outcome",
+  noMatch: "No entries match.",
+};
 /** Outcome badges: status colour as a fill only where it is a status (failed); the rest stay quiet. */
 const outcomeClass: Record<AuditOutcome, string> = {
   done: "bg-foreground/10 text-muted-foreground",
@@ -46,6 +82,12 @@ export interface AuditLogProps extends Omit<React.ComponentProps<"section">, "ti
   formatTime?: (date: Date) => string;
   /** Newest first. Default true. */
   newestFirst?: boolean;
+  /** Every string, for translation: count, filters, column headers, actor and outcome names. Defaults in defaultAuditLogLabels. */
+  labels?: Partial<Omit<AuditLogLabels, "actors" | "actorTypes" | "outcomes">> & {
+    actors?: Partial<AuditLogLabels["actors"]>;
+    actorTypes?: Partial<AuditLogLabels["actorTypes"]>;
+    outcomes?: Partial<AuditLogLabels["outcomes"]>;
+  };
 }
 
 /**
@@ -55,14 +97,22 @@ export interface AuditLogProps extends Omit<React.ComponentProps<"section">, "ti
  */
 export function AuditLog({
   entries,
-  title = "Audit log",
+  title,
   filterable = true,
   formatTime: formatTimeProp,
   newestFirst = true,
+  labels,
   className,
   ...props
 }: AuditLogProps) {
   const { locale } = useLocale();
+  const l: AuditLogLabels = {
+    ...defaultAuditLogLabels,
+    ...labels,
+    actors: { ...defaultAuditLogLabels.actors, ...labels?.actors },
+    actorTypes: { ...defaultAuditLogLabels.actorTypes, ...labels?.actorTypes },
+    outcomes: { ...defaultAuditLogLabels.outcomes, ...labels?.outcomes },
+  };
   const timeZone = useHydrationSafeTimeZone();
   const formatTime = formatTimeProp ?? ((d: Date) => formatClock(d, locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone }));
   const id = React.useId();
@@ -83,14 +133,14 @@ export function AuditLog({
   return (
     <section data-slot="audit-log" aria-labelledby={titleId} className={cn("grid gap-3", className)} {...props}>
       <header data-slot="audit-log-header" className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h3 id={titleId} className="font-display text-heading-4">{title}</h3>
+        <h3 id={titleId} className="font-display text-heading-4">{title ?? l.title}</h3>
         <p id={countId} className="text-caption tabular-nums text-muted-foreground" aria-live="polite">
-          {rows.length === entries.length ? `${entries.length} entries` : `${rows.length} of ${entries.length} entries`} · append-only
+          {rows.length === entries.length ? l.entries(formatNumber(entries.length, locale)) : l.entriesOf(formatNumber(rows.length, locale), formatNumber(entries.length, locale))} · {l.appendOnly}
         </p>
         {filterable ? (
           <div data-slot="audit-log-filter" className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
             {present.length > 1 ? (
-              <div role="group" aria-label="Actor" className="flex gap-1.5">
+              <div role="group" aria-label={l.actor} className="flex gap-1.5">
                 {present.map((t) => {
                   const on = actors.has(t);
                   return (
@@ -114,7 +164,7 @@ export function AuditLog({
                           : "border-input text-muted-foreground hover:border-foreground hover:bg-accent hover:text-foreground",
                       )}
                     >
-                      {actorLabel[t]}
+                      {l.actors[t]}
                     </button>
                   );
                 })}
@@ -124,9 +174,9 @@ export function AuditLog({
               <SearchIcon aria-hidden="true" className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
               <input
                 type="search"
-                aria-label="Filter entries"
+                aria-label={l.filterEntries}
                 aria-describedby={countId}
-                placeholder="Filter"
+                placeholder={l.filterPlaceholder}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 className={cn(controlClasses, "h-8 pr-2.5 pl-8")}
@@ -141,16 +191,16 @@ export function AuditLog({
           <thead className="max-sm:sr-only">
             <tr className="border-b border-border text-caption font-semibold text-muted-foreground">
               <th scope="col" className="py-2 pr-3 font-semibold">#</th>
-              <th scope="col" className="py-2 pr-3 font-semibold">Time</th>
-              <th scope="col" className="py-2 pr-3 font-semibold">Actor</th>
-              <th scope="col" className="py-2 pr-3 font-semibold">Action</th>
-              <th scope="col" className="py-2 font-semibold">Outcome</th>
+              <th scope="col" className="py-2 pr-3 font-semibold">{l.time}</th>
+              <th scope="col" className="py-2 pr-3 font-semibold">{l.actor}</th>
+              <th scope="col" className="py-2 pr-3 font-semibold">{l.action}</th>
+              <th scope="col" className="py-2 font-semibold">{l.outcome}</th>
             </tr>
           </thead>
           <tbody className="max-sm:grid max-sm:gap-2">
             {rows.length === 0 ? (
               <tr className="max-sm:block">
-                <td colSpan={5} className="py-6 text-center text-muted-foreground max-sm:block">No entries match.</td>
+                <td colSpan={5} className="py-6 text-center text-muted-foreground max-sm:block">{l.noMatch}</td>
               </tr>
             ) : null}
             {rows.map(({ e, seq }) => {
@@ -180,7 +230,7 @@ export function AuditLog({
                     >
                       {e.actor.name}
                     </span>
-                    <span className="sr-only"> ({e.actor.type})</span>
+                    <span className="sr-only"> ({l.actorTypes[e.actor.type]})</span>
                   </td>
                   <td className="py-2.5 pr-3 max-sm:col-span-2 max-sm:row-start-2 max-sm:p-0">
                     {e.action}
@@ -190,7 +240,7 @@ export function AuditLog({
                   <td className="py-2.5 max-sm:col-span-2 max-sm:row-start-3 max-sm:p-0">
                     {e.outcome ? (
                       <span data-slot="audit-log-outcome" className={cn("inline-flex h-6 items-center rounded-full px-2.5 text-caption font-medium whitespace-nowrap", outcomeClass[e.outcome])}>
-                        {outcomeLabel[e.outcome]}
+                        {l.outcomes[e.outcome]}
                       </span>
                     ) : (
                       <span className="text-muted-foreground max-sm:hidden">—</span>

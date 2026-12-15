@@ -7,9 +7,43 @@ import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
 import { controlClasses } from "./input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
-import { useDataTable, type DataTableDensity } from "./data-table-core.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useDataTable, useDataTableLabels, type DataTableDensity, type DataTableLabelsInput } from "./data-table-core.tsx";
 
 const sectionLabel = "text-caption font-medium text-muted-foreground";
+
+/** Strings of the View menu. */
+export interface DataTableViewOptionsLabels {
+  view: string;
+  /** `count` is formatted. */
+  hiddenCount: (count: string) => string;
+  columns: string;
+  reset: string;
+  pinnedIcon: (side: "left" | "right") => string;
+  moveUp: (column: string) => string;
+  moveDown: (column: string) => string;
+  groupBySelect: string;
+  noGrouping: string;
+  density: string;
+  densities: Record<DataTableDensity, string>;
+  /** `count` is formatted; `n` decides the plural. */
+  exportRows: (count: string, n: number) => string;
+}
+
+export const defaultDataTableViewOptionsLabels: DataTableViewOptionsLabels = {
+  view: "View",
+  hiddenCount: (count) => `${count} hidden`,
+  columns: "Columns",
+  reset: "Reset",
+  pinnedIcon: (side) => `Pinned ${side}`,
+  moveUp: (column) => `Move ${column} up`,
+  moveDown: (column) => `Move ${column} down`,
+  groupBySelect: "Group by",
+  noGrouping: "No grouping",
+  density: "Density",
+  densities: { comfortable: "comfortable", compact: "compact" },
+  exportRows: (count) => `Export ${count} rows as CSV`,
+};
 
 export interface DataTableViewOptionsProps extends Omit<React.ComponentProps<typeof Button>, "children"> {
   /** Show "Export CSV". Default true. */
@@ -18,14 +52,17 @@ export interface DataTableViewOptionsProps extends Omit<React.ComponentProps<typ
   exportFilename?: string;
   /** Show the "Group by" select. Default true when a column can be grouped. */
   groupable?: boolean;
+  /** Strings, for translation; the table's `labels` apply too. */
+  labels?: DataTableLabelsInput<DataTableViewOptionsLabels>;
 }
 
 /**
  * The "View" menu: show, hide and reorder columns (drag, or the arrow
  * buttons), group rows, change density, export what is on screen as CSV.
  */
-export function DataTableViewOptions({ exportable = true, exportFilename, groupable, className, ...props }: DataTableViewOptionsProps) {
+export function DataTableViewOptions({ exportable = true, exportFilename, groupable, labels, className, ...props }: DataTableViewOptionsProps) {
   const table = useDataTable();
+  const t = useDataTableLabels(defaultDataTableViewOptionsLabels, labels);
   const [dragging, setDragging] = React.useState<string | null>(null);
   const [over, setOver] = React.useState<string | null>(null);
   const columns = table.columns.filter((c) => c.canHide || c.canReorder);
@@ -39,16 +76,16 @@ export function DataTableViewOptions({ exportable = true, exportFilename, groupa
       <PopoverTrigger asChild>
         <Button data-slot="data-table-view-options" variant="outline" size="sm" className={cn("pointer-coarse:h-11", className)} {...props}>
           <SlidersIcon />
-          View
-          {hiddenCount ? <span className="text-caption font-medium tabular-nums text-muted-foreground">{hiddenCount} hidden</span> : null}
+          {t.view}
+          {hiddenCount ? <span className="text-caption font-medium tabular-nums text-muted-foreground">{t.hiddenCount(formatNumber(hiddenCount, table.locale))}</span> : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="grid w-72 gap-3 p-3">
-        <section aria-label="Columns" className="grid gap-1">
+        <section aria-label={t.columns} className="grid gap-1">
           <div className="flex items-center justify-between">
-            <span className={sectionLabel}>Columns</span>
+            <span className={sectionLabel}>{t.columns}</span>
             <Button variant="link" size="sm" className="text-caption" onClick={table.resetColumns}>
-              Reset
+              {t.reset}
             </Button>
           </div>
           <ul className="grid max-h-72 overflow-y-auto">
@@ -99,9 +136,9 @@ export function DataTableViewOptions({ exportable = true, exportFilename, groupa
                     {column.label}
                   </label>
                   {column.pinned ? (
-                    <span className="inline-flex items-center gap-0.5 text-caption font-medium text-muted-foreground" title={`Pinned ${column.pinned}`}>
+                    <span className="inline-flex items-center gap-0.5 text-caption font-medium text-muted-foreground" title={t.pinnedIcon(column.pinned)}>
                       <PinIcon className="size-3" />
-                      <span className="sr-only">Pinned {column.pinned}</span>
+                      <span className="sr-only">{t.pinnedIcon(column.pinned)}</span>
                     </span>
                   ) : null}
                   {column.canReorder ? (
@@ -110,7 +147,7 @@ export function DataTableViewOptions({ exportable = true, exportFilename, groupa
                         variant="ghost"
                         size="icon"
                         className="size-6 pointer-coarse:size-9 aria-disabled:opacity-30"
-                        aria-label={`Move ${column.label} up`}
+                        aria-label={t.moveUp(column.label)}
                         aria-disabled={i === 0 || undefined}
                         onClick={() => i > 0 && table.moveColumn(column.id, -1)}
                       >
@@ -120,7 +157,7 @@ export function DataTableViewOptions({ exportable = true, exportFilename, groupa
                         variant="ghost"
                         size="icon"
                         className="size-6 pointer-coarse:size-9 aria-disabled:opacity-30"
-                        aria-label={`Move ${column.label} down`}
+                        aria-label={t.moveDown(column.label)}
                         aria-disabled={i === columns.length - 1 || undefined}
                         onClick={() => i < columns.length - 1 && table.moveColumn(column.id, 1)}
                       >
@@ -135,13 +172,13 @@ export function DataTableViewOptions({ exportable = true, exportFilename, groupa
         </section>
         {showGroup ? (
           <label className="grid gap-1">
-            <span className={sectionLabel}>Group by</span>
+            <span className={sectionLabel}>{t.groupBySelect}</span>
             <select
               value={table.state.grouping[0] ?? ""}
               onChange={(e) => table.setState({ grouping: e.target.value ? [e.target.value] : [], collapsedGroups: [], pageIndex: 0 })}
               className={cn(controlClasses, "h-9 px-2.5 pointer-coarse:h-11")}
             >
-              <option value="">No grouping</option>
+              <option value="">{t.noGrouping}</option>
               {groupColumns.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -151,7 +188,7 @@ export function DataTableViewOptions({ exportable = true, exportFilename, groupa
           </label>
         ) : null}
         <div className="grid gap-1">
-          <span className={sectionLabel} id={densityId}>Density</span>
+          <span className={sectionLabel} id={densityId}>{t.density}</span>
           <div role="radiogroup" aria-labelledby={densityId} className="grid grid-cols-2 gap-1 rounded-full bg-foreground/10 p-1">
             {(["comfortable", "compact"] as DataTableDensity[]).map((d) => (
               <button
@@ -165,7 +202,7 @@ export function DataTableViewOptions({ exportable = true, exportFilename, groupa
                   "aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-sm pressable focus-ring",
                 )}
               >
-                {d}
+                {t.densities[d]}
               </button>
             ))}
           </div>
@@ -173,7 +210,7 @@ export function DataTableViewOptions({ exportable = true, exportFilename, groupa
         {exportable ? (
           <Button variant="outline" size="sm" onClick={() => table.exportCsv(exportFilename)}>
             <DownloadIcon />
-            Export {table.viewRows.length} rows as CSV
+            {t.exportRows(formatNumber(table.viewRows.length, table.locale), table.viewRows.length)}
           </Button>
         ) : null}
       </PopoverContent>

@@ -27,6 +27,7 @@ export default defineMeta({
     { name: "locale", type: "string", default: "LocaleProvider", description: "Digits, AM/PM names, segment names." },
     { name: "name", type: "string", description: "Hidden input with HH:mm." },
     { name: "formatTimeValue(value, locale, hourCycle)", type: "function", description: "Exported helper that prints a TimeValue." },
+    { name: "labels", type: "Partial<TimePickerLabels>", description: "Every string, for translation: list button, popover and list names. Also accepted by TimeList. Defaults in defaultTimePickerLabels." },
   ],
   states: ["aria-expanded", "aria-selected (option)", "data-placeholder (segment)", "aria-invalid"],
   tokens: ["input", "popover", "popover-foreground", "accent", "accent-foreground", "muted-foreground", "highlight", "highlight-foreground", "card", "ring", "border", "radius-lg", "radius-md", "radius-full"],

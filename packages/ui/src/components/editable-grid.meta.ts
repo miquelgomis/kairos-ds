@@ -47,6 +47,11 @@ export default defineMeta({
       "name": "maxHeight",
       "type": "string",
       "description": "Scroll height."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<EditableGridLabels>",
+      "description": "Every string, for translation: value errors, announcements (paste, fill, clear, copy, undo), cell names, the fill handle and the keyboard help. Defaults in defaultEditableGridLabels."
     }
   ],
   "states": [

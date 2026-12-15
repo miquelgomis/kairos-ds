@@ -20,6 +20,7 @@ export default defineMeta({
     { name: "namePrefix", type: "string", description: "Input names become prefix.field." },
     { name: "hide", type: "(\"company\" | \"line2\" | \"phone\")[]", description: "Leave optional fields out." },
     { name: "legend", type: "ReactNode", default: "\"Shipping address\"", description: "Fieldset legend." },
+    { name: "labels", type: "Partial<AddressFormLabels>", description: "Every string, for translation: legend (the legend prop wins), field labels, (optional), placeholders and hints. Country names, postal and region labels come from formats. Defaults in defaultAddressFormLabels." },
   ],
   states: ["data-country", "data-field", "data-invalid"],
   tokens: ["input", "ring", "foreground", "muted-foreground", "destructive"],

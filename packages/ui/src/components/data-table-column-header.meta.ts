@@ -50,6 +50,11 @@ export default defineMeta({
       "name": "menu",
       "type": "boolean",
       "description": "default true; shows the column menu."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<DataTableColumnHeaderLabels>",
+      "description": "Every string, for translation: sort hint, menu items, resize handle. Also on DataTableColumnResizer; the table's labels apply too. Defaults in defaultDataTableColumnHeaderLabels."
     }
   ],
   "states": [

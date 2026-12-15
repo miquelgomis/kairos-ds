@@ -76,7 +76,18 @@ export interface CurrencyInputProps
   size?: "sm" | "md" | "lg";
   /** Class for the outer group. */
   groupClassName?: string;
+  /** Every string, for translation: the currency selector's name. Defaults in defaultCurrencyInputLabels. */
+  labels?: Partial<CurrencyInputLabels>;
 }
+
+export interface CurrencyInputLabels {
+  /** Name of the currency selector (with `currencies`). */
+  currency: string;
+}
+
+export const defaultCurrencyInputLabels: CurrencyInputLabels = {
+  currency: "Currency",
+};
 
 /**
  * Money, formatted as you type: the locale's grouping and decimal
@@ -97,6 +108,7 @@ export function CurrencyInput({
   size = "md",
   className,
   groupClassName,
+  labels,
   onFocus,
   onBlur,
   onKeyDown,
@@ -164,7 +176,7 @@ export function CurrencyInput({
       disabled={disabled}
     >
       <SelectTrigger
-        aria-label="Currency"
+        aria-label={labels?.currency ?? defaultCurrencyInputLabels.currency}
         data-slot="currency-input-currency"
         className="h-7 w-auto gap-1 rounded-full border-0 bg-transparent px-2.5 text-label font-semibold shadow-none read-only:bg-transparent hover:bg-accent focus-visible:outline-offset-0"
       >

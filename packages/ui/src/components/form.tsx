@@ -14,14 +14,29 @@ export interface FormProps extends Omit<React.ComponentProps<"form">, "onSubmit"
   onSubmit?: (event: React.FormEvent<HTMLFormElement>) => unknown;
   /** Turn off the focus-first-error behaviour. */
   focusFirstInvalid?: boolean;
+  /** Strings, for translation (uses `needAttention`). Defaults in defaultFormLabels. */
+  labels?: Partial<FormLabels>;
 }
+
+export interface FormLabels {
+  /** Announced on a submit that leaves invalid fields (Form). */
+  needAttention: (count: number) => string;
+  /** Default title of FormErrorSummary; its `title` prop wins. */
+  problems: (count: number) => string;
+}
+
+export const defaultFormLabels: FormLabels = {
+  needAttention: (count) => `${count} ${count === 1 ? "field needs" : "fields need"} attention.`,
+  problems: (count) => `${count} ${count === 1 ? "problem" : "problems"} to fix`,
+};
 
 /**
  * A native form with Kairos's validation behaviour, and nothing else:
  * no state, no schema, no library. Pair it with Field (which wires
  * aria-invalid and the error text) and any validation you like.
  */
-export function Form({ className, onSubmit, focusFirstInvalid = true, noValidate = true, ...props }: FormProps) {
+export function Form({ className, onSubmit, focusFirstInvalid = true, noValidate = true, labels, ...props }: FormProps) {
+  const needAttention = labels?.needAttention ?? defaultFormLabels.needAttention;
   const [pending, setPending] = React.useState(false);
   return (
     <form
@@ -51,7 +66,7 @@ export function Form({ className, onSubmit, focusFirstInvalid = true, noValidate
           const first = invalid[0];
           if (!first) return;
           first.focus();
-          announce(`${invalid.length} ${invalid.length === 1 ? "field needs" : "fields need"} attention.`, "assertive");
+          announce(needAttention(invalid.length), "assertive");
         });
       }}
       {...props}
@@ -121,6 +136,8 @@ export interface FormErrorSummaryProps extends Omit<React.ComponentProps<"div">,
   onNavigate?: (error: FormErrorSummaryItem) => void | boolean | Promise<void | boolean>;
   /** Heading level of the title. Default 2. */
   headingLevel?: 2 | 3 | 4;
+  /** Strings, for translation (uses `problems`). title wins. Defaults in defaultFormLabels. */
+  labels?: Partial<FormLabels>;
 }
 
 function followHash(target: string) {
@@ -158,6 +175,7 @@ export function FormErrorSummary({
   autoFocus = false,
   onNavigate,
   headingLevel = 2,
+  labels,
   id,
   ...props
 }: FormErrorSummaryProps) {
@@ -211,7 +229,7 @@ export function FormErrorSummary({
     >
       <Heading id={titleId} data-slot="form-error-summary-title" className="flex items-center gap-2 text-label text-foreground">
         <OctagonAlertIcon aria-hidden className="size-4 shrink-0 text-destructive" />
-        {title ?? `${errors.length} ${errors.length === 1 ? "problem" : "problems"} to fix`}
+        {title ?? (labels?.problems ?? defaultFormLabels.problems)(errors.length)}
       </Heading>
       <ul data-slot="form-error-summary-list" className="grid gap-1 ps-6 text-body-sm">
         {errors.map((error, i) => (
