@@ -6,14 +6,17 @@ import {
   CONFIG_FILE,
   DEFAULT_ALIASES,
   DEFAULT_REGISTRY,
+  aliasesFromPaths,
   aliasToDir,
+  defaultCss,
   detectPackageManager,
   findCss,
   readConfig,
-  readJson,
+  readJsonFile,
   readPaths,
   type KairosConfig,
 } from "./project.ts";
+import { removeStarterCss } from "./starter-css.ts";
 import { fetchRegistry, resolveItems, type RegistryFile, type RegistryIndex } from "./registry.ts";
 
 export interface Options {
@@ -60,42 +63,66 @@ async function write(path: string, content: string, options: Options): Promise<"
 
 export async function init(options: Options): Promise<void> {
   const { cwd, log } = options;
-  const pkg = await readJson<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(join(cwd, "package.json"));
+  // Check everything before writing anything: a half-set-up project is worse than a clear error.
+  const pkg = await readJsonFile<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(join(cwd, "package.json"));
   if (!pkg) throw new Error(`No package.json in ${cwd}. Run this in your Next.js app.`);
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   if (!deps.next) log("! next is not a dependency. Kairos targets Next.js; continuing anyway.");
-  if (!deps.tailwindcss || /^[\^~]?[0-3]\./.test(deps.tailwindcss)) log("! Kairos needs Tailwind CSS v4. See https://tailwindcss.com/docs/installation");
+  if (!deps.tailwindcss) throw new Error("Kairos needs Tailwind CSS v4 and tailwindcss is not installed. See https://tailwindcss.com/docs/installation/framework-guides/nextjs");
+  if (/^[\^~>=]*[0-3]\./.test(deps.tailwindcss)) throw new Error(`Kairos needs Tailwind CSS v4; this project has ${deps.tailwindcss}. Upgrade first: npx @tailwindcss/upgrade`);
 
   const css = findCss(cwd);
-  const config: KairosConfig = {
-    $schema: "https://kairos.miquelgomis.es/schema/kairos.json",
-    registry: options.registry ?? DEFAULT_REGISTRY,
-    css: css ?? "app/globals.css",
-    aliases: { ...DEFAULT_ALIASES },
-  };
-
-  const existing = await readConfig(cwd);
-  if (existing && !options.overwrite) {
-    log(`✓ ${CONFIG_FILE} already exists`);
-  } else {
-    if (!options.dryRun) await writeFile(join(cwd, CONFIG_FILE), `${JSON.stringify(config, null, 2)}\n`);
-    log(`✓ wrote ${CONFIG_FILE}`);
+  let cssSource: string | null = null;
+  if (css) {
+    cssSource = await readFile(join(cwd, css), "utf8");
+    if (/^\s*@tailwind\s/m.test(cssSource)) throw new Error(`${css} uses Tailwind v3 @tailwind directives. Replace them with @import "tailwindcss"; and run again.`);
+    if (!/@import\s+["']tailwindcss["']/.test(cssSource)) throw new Error(`${css} doesn't import Tailwind. Add @import "tailwindcss"; at the top and run again.`);
   }
 
-  if (css) {
-    const path = join(cwd, css);
-    const source = await readFile(path, "utf8");
-    if (source.includes("@kairos-ds/")) {
+  const existing = await readConfig(cwd).catch((error: unknown) => {
+    if (options.overwrite) return null;
+    throw error;
+  });
+  const paths = await readPaths(cwd);
+  const aliases = existing?.aliases ?? aliasesFromPaths(cwd, paths);
+  if (!aliases) {
+    const dir = existsSync(join(cwd, "src")) ? "./src/*" : "./*";
+    throw new Error(`No import alias in tsconfig.json, and Kairos components import through one. Add it and run again:\n  "compilerOptions": { "paths": { "@/*": ["${dir}"] } }`);
+  }
+  const config: KairosConfig = existing ?? {
+    $schema: "https://kairos.miquelgomis.es/schema/kairos.json",
+    registry: options.registry ?? DEFAULT_REGISTRY,
+    css: css ?? defaultCss(cwd),
+    aliases,
+  };
+
+  if (existing) {
+    log(`✓ ${CONFIG_FILE} already exists (aliases ${existing.aliases.components}, ${existing.aliases.lib})`);
+  } else {
+    if (!options.dryRun) await writeFile(join(cwd, CONFIG_FILE), `${JSON.stringify(config, null, 2)}\n`);
+    log(`✓ wrote ${CONFIG_FILE} (aliases ${aliases.components}, ${aliases.lib})`);
+  }
+
+  if (css && cssSource !== null) {
+    let next = cssSource;
+    if (next.includes("@kairos-ds/")) {
       log(`✓ ${css} already imports Kairos`);
     } else {
-      const lines = source.split("\n");
+      const lines = next.split("\n");
       const tw = lines.findIndex((l) => /@import\s+["']tailwindcss["']/.test(l));
-      lines.splice(tw >= 0 ? tw + 1 : 0, 0, TOKENS_IMPORT);
-      if (!options.dryRun) await writeFile(path, lines.join("\n"));
+      lines.splice(tw + 1, 0, TOKENS_IMPORT);
+      next = lines.join("\n");
       log(`✓ added the Kairos theme to ${css}`);
     }
+    const cleaned = removeStarterCss(next);
+    if (cleaned.removed.length) {
+      next = cleaned.css;
+      log(`✓ removed create-next-app's ${cleaned.removed.join(", ")} from ${css}: they overrode the Kairos colours and font`);
+    }
+    for (const line of cleaned.conflicts) log(`! ${css}:${line} redefines a colour or font Kairos sets; remove it, or Kairos's background and type won't apply`);
+    if (next !== cssSource && !options.dryRun) await writeFile(join(cwd, css), next);
   } else {
-    log(`! No globals.css found. Add this after @import "tailwindcss": ${TOKENS_IMPORT}`);
+    log(`! No global CSS found at ${config.css}. Create it with @import "tailwindcss"; then ${TOKENS_IMPORT}`);
   }
 
   const result = await addItems(["utils"], { ...options, install: false }, config);
@@ -135,18 +162,73 @@ async function addItems(names: string[], options: Options, config: KairosConfig)
   return { items, dependencies: [...dependencies] };
 }
 
+/** "Button", "date picker" → "button", "date-picker": the registry's names. */
+export const toItemName = (name: string) => name.trim().toLowerCase().replace(/[\s_]+/g, "-");
+
+/** Edit distance, for "did you mean". */
+function distance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const next = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = row[j]!;
+      row[j] = next;
+    }
+  }
+  return row[b.length]!;
+}
+
+/** Up to three registry names close to a misspelt one. */
+export function closest(name: string, names: string[]): string[] {
+  return names
+    .map((n) => ({ n, d: n.startsWith(name) || n.includes(name) ? 0.5 : distance(name, n) }))
+    .filter((x) => x.d <= Math.max(2, Math.floor(name.length / 3)))
+    .sort((a, b) => a.d - b.d || a.n.length - b.n.length)
+    .slice(0, 3)
+    .map((x) => x.n);
+}
+
+async function requireConfig(cwd: string): Promise<KairosConfig> {
+  const config = await readConfig(cwd);
+  if (!config) throw new Error(`No ${CONFIG_FILE} in ${cwd}. Run npx kairos-ds init first.`);
+  return config;
+}
+
 export async function add(names: string[], options: Options): Promise<void> {
   if (names.length === 0) throw new Error("Name at least one component: npx kairos-ds add approval");
-  const config = await readConfig(options.cwd);
-  if (!config) throw new Error(`No ${CONFIG_FILE}. Run npx kairos-ds init first.`);
-  const { dependencies } = await addItems(names, options, config);
+  const config = await requireConfig(options.cwd);
+  const registry = options.registry ?? config.registry;
+  const wanted = names.map(toItemName);
+  // Check every name up front, so a typo stops the run before anything is copied.
+  const index = await fetchRegistry<RegistryIndex>(registry, "index").catch(() => null);
+  if (index) {
+    const known = index.items.map((i) => i.name);
+    const unknown = wanted.filter((n) => !known.includes(n));
+    if (unknown.length) {
+      const lines = unknown.map((n) => {
+        const near = closest(n, known);
+        return `"${n}" is not in the registry.${near.length ? ` Did you mean ${near.join(", ")}?` : " See npx kairos-ds list."}`;
+      });
+      throw new Error(lines.join("\n  "));
+    }
+  }
+  const { dependencies } = await addItems(wanted, options, config);
   install(options.cwd, dependencies, options);
 }
 
-export async function list(options: Options): Promise<void> {
+export async function list(filters: string[], options: Options): Promise<void> {
   const config = await readConfig(options.cwd);
   const index = await fetchRegistry<RegistryIndex>(options.registry ?? config?.registry ?? DEFAULT_REGISTRY, "index");
-  const ui = index.items.filter((i) => i.type === "registry:ui");
+  const words = filters.map((f) => f.toLowerCase());
+  const ui = index.items.filter(
+    (i) => i.type === "registry:ui" && words.every((w) => i.name.includes(toItemName(w)) || (i.description ?? "").toLowerCase().includes(w)),
+  );
+  if (ui.length === 0) {
+    options.log(`No component matches "${filters.join(" ")}".`);
+    return;
+  }
   for (const kind of ["agent", "core"]) {
     options.log(kind === "agent" ? "Agent components" : "Core components");
     for (const item of ui.filter((i) => i.meta?.kind === kind)) {
@@ -181,11 +263,11 @@ export function lineDiff(a: string, b: string): string[] {
 }
 
 export async function diff(names: string[], options: Options): Promise<number> {
-  const config = await readConfig(options.cwd);
-  if (!config) throw new Error(`No ${CONFIG_FILE}. Run npx kairos-ds init first.`);
+  if (names.length === 0) throw new Error("Name the components to compare: npx kairos-ds diff button approval");
+  const config = await requireConfig(options.cwd);
   const paths = await readPaths(options.cwd);
   let changed = 0;
-  for (const name of names) {
+  for (const name of names.map(toItemName)) {
     const item = await fetchRegistry<{ files: RegistryFile[] }>(options.registry ?? config.registry, name);
     for (const file of item.files) {
       const path =

@@ -3,17 +3,51 @@ import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { add, diff, init, lineDiff, rewriteImports, type Options } from "../src/commands.ts";
-import { aliasToDir, parseJsonc } from "../src/project.ts";
+import { add, closest, diff, init, lineDiff, list, rewriteImports, type Options } from "../src/commands.ts";
+import { aliasToDir, aliasesFromPaths, parseJsonc } from "../src/project.ts";
+import { removeStarterCss } from "../src/starter-css.ts";
 
 const registry = join(import.meta.dirname, "../../ui/dist/registry");
 
-async function project() {
+const CNA_CSS = `@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+`;
+
+async function project(
+  setup: { tailwind?: string | null; paths?: Record<string, string[]> | null; css?: string | null } = {},
+) {
   const cwd = await mkdtemp(join(tmpdir(), "kairos-cli-"));
-  await writeFile(join(cwd, "package.json"), JSON.stringify({ dependencies: { next: "16.0.0", tailwindcss: "^4.1.0" } }));
-  await writeFile(join(cwd, "tsconfig.json"), '{\n  // comment\n  "compilerOptions": { "paths": { "@/*": ["./src/*"], }, },\n}');
+  const tailwind = setup.tailwind === undefined ? "^4.1.0" : setup.tailwind;
+  await writeFile(join(cwd, "package.json"), JSON.stringify({ dependencies: { next: "16.0.0", ...(tailwind ? { tailwindcss: tailwind } : {}) } }));
+  const paths = setup.paths === undefined ? '{ "@/*": ["./src/*"], }' : JSON.stringify(setup.paths);
+  await writeFile(join(cwd, "tsconfig.json"), setup.paths === null ? "{}" : `{\n  // comment\n  "compilerOptions": { "paths": ${paths}, },\n}`);
   await mkdir(join(cwd, "src/app"), { recursive: true });
-  await writeFile(join(cwd, "src/app/globals.css"), '@import "tailwindcss";\n\nbody {}\n');
+  const css = setup.css === undefined ? '@import "tailwindcss";\n\nbody {}\n' : setup.css;
+  if (css !== null) await writeFile(join(cwd, "src/app/globals.css"), css);
   const lines: string[] = [];
   const options: Options = { cwd, registry, overwrite: false, dryRun: false, install: false, log: (l) => lines.push(l) };
   return { cwd, options, lines };
@@ -100,6 +134,82 @@ describe("init and add", () => {
     const core = await readFile(join(cwd, "src/lib/kairos/chart-core.tsx"), "utf8");
     expect(core).toContain('from "@/components/ui/locale-provider"');
     expect(existsSync(join(cwd, "src/components/ui/locale-provider.tsx"))).toBe(true);
+  });
+
+  it("uses the project's own alias", async () => {
+    const { cwd, options } = await project({ paths: { "~/*": ["./src/*"] } });
+    await init(options);
+    expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).aliases).toEqual({ components: "~/components/ui", lib: "~/lib", utils: "~/lib/utils" });
+    await add(["button"], options);
+    expect(await readFile(join(cwd, "src/components/ui/button.tsx"), "utf8")).toContain('from "~/lib/utils"');
+  });
+
+  it("stops before writing when the project can't build Kairos", async () => {
+    for (const [setup, message] of [
+      [{ paths: null }, "No import alias"],
+      [{ tailwind: "^3.4.0" }, "Tailwind CSS v4"],
+      [{ tailwind: null }, "tailwindcss is not installed"],
+      [{ css: "body {}\n" }, 'doesn\'t import Tailwind'],
+      [{ css: "@tailwind base;\n@tailwind utilities;\n" }, "@tailwind directives"],
+    ] as const) {
+      const { cwd, options } = await project(setup);
+      await expect(init(options)).rejects.toThrow(message);
+      expect(existsSync(join(cwd, "kairos.json"))).toBe(false);
+    }
+  });
+
+  it("points kairos.json at src/app when the CSS is missing in a src project", async () => {
+    const { cwd, options, lines } = await project({ css: null });
+    await init(options);
+    expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).css).toBe("src/app/globals.css");
+    expect(lines.join("\n")).toContain("No global CSS found at src/app/globals.css");
+  });
+
+  it("removes create-next-app's colours and font, and reports the user's own", async () => {
+    const { cwd, options } = await project({ css: CNA_CSS });
+    await init(options);
+    const css = await readFile(join(cwd, "src/app/globals.css"), "utf8");
+    expect(css).toContain('@import "@kairos-ds/tokens/theme.css";');
+    expect(css).not.toMatch(/--background|Arial|font-geist/);
+    const mine = removeStarterCss('@import "tailwindcss";\n:root {\n  --background: red;\n  --brand: blue;\n}\n');
+    expect(mine.removed).toEqual([]);
+    expect(mine.conflicts).toEqual([3]);
+  });
+
+  it("refuses a malformed kairos.json instead of overwriting it", async () => {
+    const { cwd, options } = await project();
+    await writeFile(join(cwd, "kairos.json"), "{}");
+    await expect(init(options)).rejects.toThrow('kairos.json is not valid: "registry"');
+    await expect(add(["button"], options)).rejects.toThrow("kairos.json is not valid");
+    expect(await readFile(join(cwd, "kairos.json"), "utf8")).toBe("{}");
+    await init({ ...options, overwrite: true });
+    expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).aliases.utils).toBe("@/lib/utils");
+    await writeFile(join(cwd, "package.json"), "{ nope");
+    await expect(init(options)).rejects.toThrow("package.json is not valid JSON");
+  });
+
+  it("derives aliases from tsconfig paths", () => {
+    expect(aliasesFromPaths("/nowhere", {})).toBeNull();
+    expect(aliasesFromPaths("/nowhere", { "@/*": ["./*"] })?.lib).toBe("@/lib");
+  });
+
+  it("forgives case and suggests close names", async () => {
+    const { cwd, options } = await project();
+    await init(options);
+    await add(["Button"], options);
+    expect(existsSync(join(cwd, "src/components/ui/button.tsx"))).toBe(true);
+    await expect(add(["buton"], options)).rejects.toThrow("Did you mean button");
+    expect(closest("datepicker", ["date-picker", "button"])).toEqual(["date-picker"]);
+    expect(closest("zzz", ["date-picker", "button"])).toEqual([]);
+    expect(closest("date-pickr", ["date-picker", "button"])).toEqual(["date-picker"]);
+    await expect(diff([], options)).rejects.toThrow("Name the components");
+  });
+
+  it("lists only the components that match", async () => {
+    const { options, lines } = await project();
+    await list(["button"], options);
+    expect(lines.some((l) => l.trim().startsWith("button "))).toBe(true);
+    expect(lines.some((l) => l.trim().startsWith("approval "))).toBe(false);
   });
 
   it("explains unknown components", async () => {

@@ -87,6 +87,7 @@ describe("kairos-ds theme", () => {
 
   it("asks for flags when not interactive and nothing was chosen", async () => {
     const { options } = await app();
-    await expect(theme({}, { ...options, interactive: false })).rejects.toThrow(/Nothing to change/);
+    await expect(theme({}, { ...options, interactive: false })).rejects.toThrow(/Nothing to change.*--neutral/);
+    await expect(theme({ neutral: "bogus" as never }, { ...options, interactive: false })).rejects.toThrow(/--neutral must be one of: tinted, warm, cool, pure/);
   });
 });

@@ -185,6 +185,18 @@ async function ask(choices: ThemeChoices): Promise<ThemeChoices> {
   }
 }
 
+/** Whether Google Fonts serves this family: true, false, or null when it can't be checked (offline). */
+export async function googleFontExists(family: string): Promise<boolean | null> {
+  try {
+    const res = await fetch(`https://fonts.googleapis.com/css2?family=${encodeURIComponent(family).replace(/%20/g, "+")}`, {
+      signal: AbortSignal.timeout(5000),
+    });
+    return res.ok ? true : res.status === 400 ? false : null;
+  } catch {
+    return null;
+  }
+}
+
 function findLayout(cwd: string): string | null {
   for (const file of ["app/layout.tsx", "src/app/layout.tsx", "app/layout.jsx", "src/app/layout.jsx"]) {
     if (existsSync(join(cwd, file))) return file;
@@ -197,10 +209,20 @@ export async function theme(input: ThemeChoices, options: Options & { interactiv
   const nothingChosen = !input.preset && !input.primary && !input.radius && !input.fontSans && !input.fontMono && !input.density && !input.intensity && !input.neutral;
   const choices = nothingChosen && options.interactive ? await ask(input) : input;
   if (nothingChosen && !options.interactive) {
-    throw new Error("Nothing to change. Pass --preset, --primary, --radius, --font-sans, --font-mono, --density or --intensity, or run it in a terminal to be asked.");
+    throw new Error("Nothing to change. Pass --preset, --primary, --neutral, --radius, --font-sans, --font-mono, --density or --intensity, or run it in a terminal to be asked.");
   }
-  for (const [flag, value, allowed] of [["--density", choices.density, densities], ["--intensity", choices.intensity, intensities]] as const) {
+  for (const [flag, value, allowed] of [
+    ["--neutral", choices.neutral, neutralTints],
+    ["--density", choices.density, densities],
+    ["--intensity", choices.intensity, intensities],
+  ] as const) {
     if (value && !(allowed as readonly string[]).includes(value)) throw new Error(`${flag} must be one of: ${allowed.join(", ")}.`);
+  }
+
+  for (const [flag, family] of [["--font-sans", choices.fontSans], ["--font-mono", choices.fontMono]] as const) {
+    if (family && (await googleFontExists(family)) === false) {
+      throw new Error(`${flag}: Google Fonts has no family called "${family}", so next/font would fail at build. Check the name at https://fonts.google.com`);
+    }
   }
 
   // 1. Colours and radius → a marked block in the global CSS.

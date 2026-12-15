@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { add, diff, init, list, type Options } from "./commands.ts";
 import { mcp } from "./mcp.ts";
@@ -9,7 +10,7 @@ const help = `kairos-ds: add Kairos components to your app as source you own.
 Usage
   npx kairos-ds init                 Set up kairos.json, the theme and the cn() helper
   npx kairos-ds add <names...>       Copy components and what they need
-  npx kairos-ds list                 Show available components
+  npx kairos-ds list [words...]      Show available components, or those matching
   npx kairos-ds diff <names...>      Compare your copies with the registry
   npx kairos-ds theme                Brand colour, radius, fonts, density (asks if no flags)
   npx kairos-ds mcp                  Run the Kairos MCP server for coding agents (stdio)
@@ -37,6 +38,7 @@ Options
   --registry <u>   Registry URL or local directory
   --cwd <dir>      Project directory (default: current)
   -h, --help       Show this help
+  -v, --version    Show the version
 
 Docs: https://kairos.miquelgomis.es/docs/installation`;
 
@@ -50,6 +52,7 @@ async function main() {
       registry: { type: "string" },
       cwd: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
+      version: { type: "boolean", short: "v", default: false },
       preset: { type: "string" },
       primary: { type: "string" },
       neutral: { type: "string" },
@@ -63,6 +66,11 @@ async function main() {
     },
   });
   const [command, ...rest] = positionals;
+  if (values.version) {
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+    console.log(pkg.version);
+    return;
+  }
   // The MCP server speaks JSON-RPC on stdout: it must print nothing else there.
   if (command === "mcp" && !values.help) return mcp({ cwd: values.cwd ?? process.cwd(), manifest: values.manifest });
   if (values.help || !command) {
@@ -84,7 +92,7 @@ async function main() {
     case "add":
       return add(rest, options);
     case "list":
-      return list(options);
+      return list(rest, options);
     case "theme":
       return theme(
         {
