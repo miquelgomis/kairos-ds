@@ -42,7 +42,7 @@ export default defineMeta({
   props: [
     { name: "config", type: "Record<string, { label, tone?, icon? }>", description: "ChartContainer: one entry per series key; draw with fill/stroke=\"var(--color-<key>)\"." },
     { name: "aria-label", type: "string", description: "What the chart shows." },
-    { name: "initialDimension", type: "{ width, height }", description: "Size before measuring (SSR, tests)." },
+    { name: "initialDimension", type: "{ width, height }", description: "Size before measuring, for tests. It makes Recharts draw on the server, which breaks prerendering under Next.js cacheComponents: leave it out in apps." },
     { name: "valueFormatter / labelFormatter", type: "function", description: "ChartTooltipContent: format values and the heading." },
     { name: "showShare / showTotal", type: "boolean", description: "ChartTooltipContent: share of the row total, and a total row." },
     { name: "useChartFormatter(valueFormatter?, format?)", type: "hook", description: "One formatter from LocaleProvider: \"number\", \"compact\", \"percent\" (ratios), \"currency\" or Intl options." },
