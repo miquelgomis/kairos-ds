@@ -32,6 +32,20 @@ export type ComponentGroup =
   | "Directory"
   | "Back office";
 
+/**
+ * The three families the docs count: Core (the general parts), Agent (kind "agent") and Kits
+ * (parts for one kind of product). `kind` only separates agent from the rest; `family` splits that
+ * rest into core and kits.
+ */
+export type ComponentFamily = "core" | "agent" | "kits";
+
+export const KIT_GROUPS: readonly ComponentGroup[] = ["Account", "Commerce", "Booking", "Directory", "Reviews", "Marketing", "Status", "Email", "Back office"];
+
+export function familyOf(meta: { kind: ComponentKind; group?: ComponentGroup }): ComponentFamily {
+  if (meta.kind === "agent") return "agent";
+  return meta.group && KIT_GROUPS.includes(meta.group) ? "kits" : "core";
+}
+
 export interface PropMeta {
   name: string;
   type: string;
@@ -62,6 +76,8 @@ export interface ComponentMeta {
   kind: ComponentKind;
   /** Docs navigation group. */
   group?: ComponentGroup;
+  /** Set by the build from kind and group: core, agent or kits. */
+  family?: ComponentFamily;
   /** One sentence: what it is. */
   summary: string;
   /** When to reach for it. */

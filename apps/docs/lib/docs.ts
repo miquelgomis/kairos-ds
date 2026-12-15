@@ -1,4 +1,5 @@
 import type { ComponentMeta } from "@kairos-ds/ui";
+import { KIT_GROUPS } from "@kairos-ds/ui/lib/meta";
 import manifestJson from "@kairos-ds/ui/manifest.json";
 import { blockCategories, blockHref, blocksIn } from "./blocks";
 
@@ -74,7 +75,8 @@ export const componentFamilies: { title: string; groups: Group[]; kind?: Compone
     groups: ["Actions", "Inputs", "Forms", "Editor", "Overlays", "Navigation", "Data display", "Feedback", "Media", "Layout", "Typography"],
   },
   { title: "Agent components", groups: ["Conversation", "Execution", "Trust & control"] },
-  { title: "Kits", groups: ["Account", "Commerce", "Booking", "Directory", "Reviews", "Marketing", "Status", "Email", "Back office"] },
+  // The same groups the build marks as family "kits" in the manifest.
+  { title: "Kits", groups: [...KIT_GROUPS] },
 ];
 
 const knownGroups = new Set<string>(componentFamilies.flatMap((f) => f.groups));
@@ -93,8 +95,8 @@ export function componentsIn(group: string): ComponentMeta[] {
  * agent, so kits count as core there; anything that states a "core" number uses these instead.
  */
 export const familyComponents = (title: "Core components" | "Agent components" | "Kits") => {
-  const groups = new Set<string>(componentFamilies.find((f) => f.title === title)?.groups ?? []);
-  return components.filter((c) => groups.has(groupOf(c)));
+  const family = ({ "Core components": "core", "Agent components": "agent", Kits: "kits" } as const)[title];
+  return components.filter((c) => c.family === family);
 };
 
 const toItem = (c: ComponentMeta): NavItem => ({ title: c.name, href: `/docs/components/${c.slug}`, summary: c.summary });

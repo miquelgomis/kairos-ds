@@ -4,39 +4,170 @@
   "title": "Kairos component manifest",
   "description": "Machine-readable description of every Kairos component, shipped as @kairos-ds/ui/dist/manifest.json and served at /kairos.manifest.json.",
   "type": "object",
-  "required": ["name", "version", "components"],
+  "required": [
+    "name",
+    "version",
+    "components"
+  ],
   "properties": {
-    "$schema": { "type": "string" },
-    "name": { "const": "@kairos-ds/ui" },
-    "version": { "type": "string" },
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "const": "@kairos-ds/ui"
+    },
+    "version": {
+      "type": "string"
+    },
     "components": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "slug", "kind", "summary", "use", "avoid", "parts", "variants", "props", "states", "tokens", "motion", "accessibility", "registryDependencies", "dependencies", "example"],
+        "required": [
+          "name",
+          "slug",
+          "kind",
+          "summary",
+          "use",
+          "avoid",
+          "parts",
+          "variants",
+          "props",
+          "states",
+          "tokens",
+          "motion",
+          "accessibility",
+          "registryDependencies",
+          "dependencies",
+          "example"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "slug": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Registry item name and file name." },
-          "kind": { "enum": ["core", "agent"] },
-          "group": { "type": "string", "description": "Docs group: Inputs, Conversation, Commerce..." },
-          "summary": { "type": "string" },
-          "use": { "type": "array", "items": { "type": "string" } },
-          "avoid": { "type": "array", "items": { "type": "string" } },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$",
+            "description": "Registry item name and file name."
+          },
+          "kind": {
+            "enum": [
+              "core",
+              "agent"
+            ]
+          },
+          "group": {
+            "type": "string",
+            "description": "Docs group: Inputs, Conversation, Commerce..."
+          },
+          "summary": {
+            "type": "string"
+          },
+          "use": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "avoid": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "parts": {
             "type": "array",
-            "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "slot": { "type": "string" }, "description": { "type": "string" } } }
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "slot": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
           },
-          "variants": { "type": "array", "items": { "type": "object" } },
-          "props": { "type": "array", "items": { "type": "object", "required": ["name", "type"] } },
-          "states": { "type": "array", "items": { "type": "string" } },
-          "tokens": { "type": "array", "items": { "type": "string" } },
-          "motion": { "type": "array", "items": { "type": "string" } },
-          "accessibility": { "type": "object" },
-          "registryDependencies": { "type": "array", "items": { "type": "string" }, "description": "Registry items it needs, the same the registry installs." },
-          "dependencies": { "type": "array", "items": { "type": "string" }, "description": "npm packages it needs." },
-          "example": { "type": "string" },
-          "importPath": { "type": "string", "description": "The entry it is exported from: @kairos-ds/ui or an optional entry such as @kairos-ds/ui/charts." },
-          "exports": { "type": "array", "items": { "type": "string" }, "description": "What its module exports from that entry, parts first. The import line." }
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "props": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "type"
+              ]
+            }
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tokens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "motion": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "accessibility": {
+            "type": "object"
+          },
+          "registryDependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Registry items it needs, the same the registry installs."
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "npm packages it needs."
+          },
+          "example": {
+            "type": "string"
+          },
+          "importPath": {
+            "type": "string",
+            "description": "The entry it is exported from: @kairos-ds/ui or an optional entry such as @kairos-ds/ui/charts."
+          },
+          "exports": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What its module exports from that entry, parts first. The import line."
+          },
+          "family": {
+            "enum": [
+              "core",
+              "agent",
+              "kits"
+            ],
+            "description": "core: the general parts; agent: kind agent; kits: parts for one kind of product (commerce, booking, status...). kind only separates agent from the rest."
+          }
         }
       }
     }

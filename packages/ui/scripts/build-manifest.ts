@@ -6,7 +6,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { ComponentMeta } from "../src/lib/meta.ts";
+import { familyOf, type ComponentMeta } from "../src/lib/meta.ts";
 import { importSpecifiers } from "./import-specifiers.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -31,7 +31,7 @@ for (const file of metaFiles) {
   const mod = (await import(pathToFileURL(join(componentsDir, file)).href)) as { default: ComponentMeta };
   const meta = mod.default;
   if (`${meta.slug}.meta.ts` !== file) throw new Error(`${file}: slug "${meta.slug}" does not match the file name`);
-  components.push({ ...meta, importPath: entryOf.get(meta.slug) ?? "@kairos-ds/ui" });
+  components.push({ ...meta, family: familyOf(meta), importPath: entryOf.get(meta.slug) ?? "@kairos-ds/ui" });
 }
 
 /** Library files every component may depend on, exposed as registry items. */
