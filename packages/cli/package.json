@@ -1,6 +1,6 @@
 {
   "name": "kairos-ds",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The Kairos CLI: add Kairos components to a Next.js app as source you own.",
   "license": "MIT",
   "author": {

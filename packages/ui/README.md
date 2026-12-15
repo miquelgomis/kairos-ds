@@ -45,7 +45,7 @@ Per-component paths still work (`@kairos-ds/ui/bar-chart`), and need the same pe
 
 ### Moving from 0.2.0
 
-In 0.2.0 everything came from `@kairos-ds/ui` and the libraries above were installed with it. Now, for the components listed in the table, install the peers and change the import path, for example `import { BarChart } from "@kairos-ds/ui"` becomes `import { BarChart } from "@kairos-ds/ui/charts"`. Names and props are unchanged. `useObjectUrl` and `useObjectUrls` are still exported from the root.
+In 0.2.0 everything came from `@kairos-ds/ui` and the libraries above were installed with it. From 0.3.0, for the components listed in the table, install the peers and change the import path, for example `import { BarChart } from "@kairos-ds/ui"` becomes `import { BarChart } from "@kairos-ds/ui/charts"`. Names and props are unchanged. `useObjectUrl` and `useObjectUrls` are still exported from the root.
 
 Every component ships a machine-readable description in `@kairos-ds/ui/manifest.json` and a shadcn registry item in `@kairos-ds/ui/registry/<name>.json`.
 
