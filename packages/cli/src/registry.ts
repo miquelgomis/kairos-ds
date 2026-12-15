@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 
@@ -44,6 +45,11 @@ export async function fetchRegistry<T>(registry: string, name: string): Promise<
     return (await res.json()) as T;
   }
   const dir = isAbsolute(registry) ? registry : join(process.cwd(), registry);
+  if (!existsSync(join(dir, "index.json"))) {
+    throw new Error(
+      `The registry "${registry}" is neither a URL (https://...) nor a folder with a Kairos registry (no ${join(dir, "index.json")}). Fix "registry" in kairos.json or --registry.`,
+    );
+  }
   try {
     return JSON.parse(await readFile(join(dir, `${name}.json`), "utf8")) as T;
   } catch {
