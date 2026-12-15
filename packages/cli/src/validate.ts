@@ -1,3 +1,4 @@
+import { semanticGroups } from "@kairos-ds/tokens";
 import { entryOf, entryPeers, exportNames, normalize, ROOT_ENTRY, type ExportsIndex, type ManifestComponent } from "./mcp-data.ts";
 
 export interface Finding {
@@ -15,6 +16,8 @@ export interface Finding {
 export function validateCode(code: string, components: ManifestComponent[], exportsIndex: ExportsIndex | null = null): Finding[] {
   const findings: Finding[] = [];
   const lineAt = (index: number) => code.slice(0, index).split("\n").length;
+  // Class and colour rules read the code without comments (same length, so line numbers hold).
+  const source = withoutComments(code);
 
   // 1. Imports: a name from the wrong Kairos entry fails to build or drags in peers; a name no
   //    entry exports was invented. With exports.json we know each entry's exports; without it
@@ -52,10 +55,27 @@ export function validateCode(code: string, components: ManifestComponent[], expo
     }
   }
 
+  for (const m of code.matchAll(/import\s+(?!type\b)([A-Za-z_$][\w$]*)\s*(?:,\s*\{[^}]*\})?\s*from\s*["'](@kairos-ds\/ui(?:\/[\w-]+)?)["']/g)) {
+    findings.push({
+      rule: "default-import",
+      severity: "error",
+      line: lineAt(m.index!),
+      message: `${m[2]} has no default export. Use named imports: import { ${m[1]} } from "${m[2]}".`,
+    });
+  }
+  for (const m of code.matchAll(/(?:import|export)[^;"']*from\s*["'](kairos-ds(?:\/[^"']*)?)["']/g)) {
+    findings.push({
+      rule: "import-entry",
+      severity: "error",
+      line: lineAt(m.index!),
+      message: `"${m[1]}" is the CLI, not the components. Import from "@kairos-ds/ui" (or your copies under @/components/ui after npx kairos-ds add).`,
+    });
+  }
+
   // 2. Colours: semantic tokens only, so both themes and custom brands keep working.
   const palette =
     "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
-  const colourUtil = "bg|text|border|ring|outline|fill|stroke|from|via|to|divide|placeholder|caret|accent|decoration|shadow";
+  const colourUtil = "bg|text|border(?:-[xytrbl])?|ring-offset|ring|outline|fill|stroke|from|via|to|divide|placeholder|caret|accent|decoration|shadow|inset-shadow";
   const reported = new Set<string>();
   // One report per class, whatever its variants (hover:bg-blue-500 and bg-blue-500 are one fix).
   const once = (match: string, finding: Finding) => {
@@ -64,7 +84,7 @@ export function validateCode(code: string, components: ManifestComponent[], expo
     reported.add(key);
     findings.push(finding);
   };
-  for (const m of code.matchAll(new RegExp(`(?<![\\w-])(?:[a-z-]+:)*(${colourUtil})-(${palette})-(\\d{2,3})(?:\\/\\d+)?(?![\\w-])`, "g"))) {
+  for (const m of source.matchAll(new RegExp(`(?<![\\w-])(?:[a-z-]+:)*(${colourUtil})-(${palette})-(\\d{2,3})(?:\\/\\d+)?(?![\\w-])`, "g"))) {
     once(m[0], {
       rule: "semantic-colour",
       severity: "warning",
@@ -72,7 +92,9 @@ export function validateCode(code: string, components: ManifestComponent[], expo
       message: `${m[0]} is a raw palette colour. Use a semantic token (bg-primary, text-muted-foreground, bg-destructive, border-input...) so dark mode and custom brands follow.`,
     });
   }
-  for (const m of code.matchAll(new RegExp(`(?<![\\w-])(?:[a-z-]+:)*(${colourUtil})-\\[(#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab)\\([^\\]]*\\))\\]`, "g"))) {
+  for (const m of source.matchAll(
+    new RegExp(`(?<![\\w-])(?:[a-z-]+:)*(${colourUtil})-\\[(?:color:)?(#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|hwb|color)\\([^\\]]*\\)|(?:${CSS_NAMED_COLOURS}))\\]`, "g"),
+  )) {
     once(m[0], {
       rule: "semantic-colour",
       severity: "warning",
@@ -80,7 +102,7 @@ export function validateCode(code: string, components: ManifestComponent[], expo
       message: `${m[0]} hard-codes a colour. Use a semantic token instead.`,
     });
   }
-  for (const m of code.matchAll(/(?<![\w-])(?:[a-z-]+:)*(bg|text|border)-(white|black)(?![\w-])/g)) {
+  for (const m of source.matchAll(/(?<![\w-])(?:[a-z-]+:)*(bg|text|border)-(white|black)(?![\w-])/g)) {
     once(m[0], {
       rule: "semantic-colour",
       severity: "warning",
@@ -88,7 +110,9 @@ export function validateCode(code: string, components: ManifestComponent[], expo
       message: `${m[0]} doesn't change with the theme. Use bg-background / text-foreground, or bg-card for surfaces.`,
     });
   }
-  for (const m of code.matchAll(/\b(?:color|background|backgroundColor|borderColor)\s*:\s*["'](#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))["']/g)) {
+  for (const m of source.matchAll(
+    new RegExp(`\\b(?:color|background|backgroundColor|borderColor|outlineColor|fill|stroke)\\s*:\\s*["'](#[0-9a-fA-F]{3,8}|(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\\([^)]*\\)|(?:${CSS_NAMED_COLOURS}))["']`, "g"),
+  )) {
     once(m[0], {
       rule: "semantic-colour",
       severity: "warning",
@@ -97,18 +121,20 @@ export function validateCode(code: string, components: ManifestComponent[], expo
     });
   }
 
-  // 3. Tokens with a single job: fills that are never text.
-  for (const m of code.matchAll(/(?<![\w-])(?:[a-z-]+:)*text-(warning|sun|highlight)(?![\w-])/g)) {
+  // 3. Tokens with a single job: surfaces, fills and outlines that are never text on the background.
+  for (const m of source.matchAll(new RegExp(`(?<![\\w-])(?:[a-z-]+:)*text-(${FILL_ONLY.join("|")})(?![\\w-])`, "g"))) {
     once(m[0], {
       rule: "token-role",
       severity: "warning",
       line: lineAt(m.index!),
-      message: `${m[1]} is a fill, never a text colour on the background: it fails contrast. Use it as bg-${m[1]} with text-${m[1]}-foreground.`,
+      message: FOREGROUND.has(`${m[1]}-foreground`)
+        ? `${m[1]} is a fill, never a text colour on the background: it fails contrast. Use it as bg-${m[1]} with text-${m[1]}-foreground.`
+        : `${m[1]} is a surface or outline colour, not a text colour: it fails contrast. Use text-foreground or text-muted-foreground.`,
     });
   }
 
   // 4. Typography: sentence case, no letter-spaced caps.
-  for (const m of code.matchAll(/(?<![\w-])(uppercase|tracking-wider|tracking-widest)(?![\w-])/g)) {
+  for (const m of source.matchAll(/(?<![\w-])(uppercase|tracking-wider|tracking-widest)(?![\w-])/g)) {
     once(m[0], {
       rule: "sentence-case",
       severity: "warning",
@@ -118,7 +144,16 @@ export function validateCode(code: string, components: ManifestComponent[], expo
   }
 
   // 5. Buttons: one primary action per view, and every icon-only button has a name.
-  const buttons = jsxElements(code, "Button");
+  // Button under any local name: import { Button as B } from Kairos or from a CLI copy.
+  const buttonNames = new Set(["Button"]);
+  for (const m of code.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
+    if (!/^@kairos-ds\/ui|\/button$/.test(m[2]!)) continue;
+    for (const spec of m[1]!.split(",")) {
+      const [name, local] = spec.trim().split(/\s+as\s+/);
+      if (name === "Button" && local) buttonNames.add(local.trim());
+    }
+  }
+  const buttons = [...buttonNames].flatMap((n) => jsxElements(code, n)).sort((a, b) => a.index - b.index);
   const primaries = buttons.filter((b) => {
     const variant = /\bvariant\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["']([^"']*)["']\s*\})/.exec(b.attrs);
     if (/\bvariant\s*=\s*\{(?!\s*["'])/.test(b.attrs)) return false; // dynamic: can't tell
@@ -147,6 +182,23 @@ export function validateCode(code: string, components: ManifestComponent[], expo
   }
 
   return findings.sort((a, b) => a.line - b.line);
+}
+
+const CSS_NAMED_COLOURS =
+  "red|orange|yellow|green|blue|purple|pink|brown|black|white|gray|grey|cyan|magenta|lime|navy|teal|maroon|olive|silver|gold|indigo|violet|coral|crimson|salmon|tomato|orchid|plum|tan|beige|aqua|fuchsia|khaki|lavender|turquoise";
+
+/** Kairos tokens that may colour text: every *-foreground, plus these, which pass contrast on the background. */
+const TEXT_TOKENS = new Set(["foreground", "background", "primary", "destructive", "success", "info", "ai", "sidebar-primary"]);
+const ALL_TOKENS: string[] = Object.values(semanticGroups).flat();
+const FOREGROUND = new Set<string>(ALL_TOKENS.filter((t) => t.endsWith("-foreground")));
+/** Surfaces, fills and outlines (muted, card, border, ai-muted, warning...): never text. From the token roles. */
+const FILL_ONLY = ALL_TOKENS.filter((t) => !t.endsWith("-foreground") && !TEXT_TOKENS.has(t) && !/^chart-\d$/.test(t)).sort((a, b) => b.length - a.length);
+
+/** The code with comments blanked out (same length and line breaks), so a class in a comment isn't reported. */
+export function withoutComments(code: string): string {
+  return code
+    .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "))
+    .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, (c, lead: string) => lead + " ".repeat(c.length - lead.length));
 }
 
 /** Text a JSX fragment shows, ignoring tags and {expressions}: a "B" key cap names its button. */

@@ -153,7 +153,7 @@ export const tools: Tool[] = [
     name: "validate_code",
     title: "Check code against Kairos rules",
     description:
-      "Check React/TSX code that uses Kairos: wrong import entries and names Kairos doesn't export, raw palette or hard-coded colours, fill-only tokens used as text, uppercase labels, more than one primary Button, icon-only Buttons without a name. Fixed rules, no model.",
+      "Check React/TSX code that uses Kairos: wrong import entries, default imports and names Kairos doesn't export, raw palette or hard-coded colours (hex, rgb, hsl, oklch, named), surface and fill tokens used as text, uppercase labels, more than one primary Button (aliases included), icon-only buttons without a name. Fixed rules, no model.",
     inputSchema: {
       type: "object",
       properties: { code: { type: "string", description: "The source of one file." } },

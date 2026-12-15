@@ -191,6 +191,24 @@ describe("validate_code", () => {
     expect(rules("<button {...props}><svg /></button>")).toEqual([]);
   });
 
+  it("catches every way of hard-coding a colour, and ignores comments", () => {
+    expect(rules('<div style={{ color: "hsl(0 100% 50%)" }} />')).toEqual(["semantic-colour"]);
+    expect(rules('<div style={{ background: "red" }} />')).toEqual(["semantic-colour"]);
+    expect(rules('<p className="text-[red] ring-offset-red-500" />')).toEqual(["semantic-colour", "semantic-colour"]);
+    expect(rules("// bg-red-500 was here\n{/* text-blue-600 uppercase */}\n<p />")).toEqual([]);
+  });
+
+  it("flags surface tokens as text, from the token roles", () => {
+    expect(rules('<p className="text-muted text-card text-border text-ai-muted" />')).toEqual(["token-role", "token-role", "token-role", "token-role"]);
+    expect(rules('<p className="text-muted-foreground text-background text-ai text-primary" />')).toEqual([]);
+  });
+
+  it("follows Button aliases, and rejects default and CLI imports", () => {
+    expect(rules('import { Button as B } from "@kairos-ds/ui";\n<B>Save</B><B>Publish</B>')).toEqual(["one-primary"]);
+    expect(rules('import Kairos from "@kairos-ds/ui";')).toEqual(["default-import"]);
+    expect(rules('import { Button } from "kairos-ds";')).toEqual(["import-entry"]);
+  });
+
   it("reads JSX attributes that contain > and braces", () => {
     const [el] = jsxElements('<Button onClick={() => a > b && go({ x: 1 })} size="icon" />', "Button");
     expect(el!.attrs).toContain('size="icon"');
