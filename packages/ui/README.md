@@ -30,7 +30,7 @@ Requires React 19 and Tailwind CSS v4. Prefer owning the source? Use the CLI: `n
 | Entry | What's in it | Install first |
 | --- | --- | --- |
 | `@kairos-ds/ui/charts` | `ChartContainer` and the Recharts bindings, `BarChart`, `LineChart`, `AreaChart`, `RadarChart`, `ScatterChart`, `ComboChart`, `ReviewsStats`, `StatusResponseTime` | `npm i recharts` |
-| `@kairos-ds/ui/editor` | `RichTextEditor`, `EditorToolbar`, `EditorBubbleMenu`, `SlashCommandMenu`, `MentionPicker`, `LinkEditor`, `EditorImageBlock`, `EmbedBlock`, `EditorOutline`, `CommentComposerLite` | `npm i @tiptap/react @tiptap/pm @tiptap/starter-kit @tiptap/extensions @tiptap/extension-list @tiptap/extension-table @tiptap/extension-image @tiptap/extension-mention @tiptap/extension-bubble-menu @tiptap/extension-floating-menu @tiptap/suggestion` |
+| `@kairos-ds/ui/editor` | `RichTextEditor`, `EditorToolbar`, `EditorBubbleMenu`, `SlashCommandMenu`, `MentionPicker`, `LinkEditor`, `EditorImageBlock`, `EmbedBlock`, `EditorOutline`, `CommentComposerLite` | `npm i @tiptap/react @tiptap/pm @tiptap/starter-kit @tiptap/extensions @tiptap/extension-list @tiptap/extension-table @tiptap/extension-mention @tiptap/extension-bubble-menu @tiptap/extension-floating-menu @tiptap/suggestion` |
 | `@kairos-ds/ui/code` | `CodeBlock` (Shiki), `Markdown`, `MarkdownEditor` | `npm i shiki react-markdown remark-gfm` |
 | `@kairos-ds/ui/dnd` | `SortableList`, `ReorderList`, `SortableGrid`, `Kanban`, `TransferList`, `SortableTree`, `RepeaterField`, `ImageUpload`, `PhotoManager`, `ReviewComposer`, `HumanCallComposer` | `npm i @dnd-kit/core @dnd-kit/sortable @dnd-kit/modifiers @dnd-kit/utilities` |
 

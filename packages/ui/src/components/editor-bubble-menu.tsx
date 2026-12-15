@@ -21,49 +21,15 @@ import {
   EditorBlockTypeMenu,
   EditorToolbarButton,
   type EditorToolbarItem,
-  type EditorToolbarLabels,
 } from "./editor-toolbar.tsx";
 import {
   commandAllowed,
+  getEditorLabels,
+  type EditorTableMenuLabels,
   useEditorFromProps,
   useEditorSelector,
   useRichTextEditorContext,
 } from "./rich-text-editor.tsx";
-
-export interface EditorTableMenuLabels {
-  table: string;
-  addRowAbove: string;
-  addRowBelow: string;
-  addColumnLeft: string;
-  addColumnRight: string;
-  toggleHeaderRow: string;
-  deleteRow: string;
-  deleteColumn: string;
-  deleteTable: string;
-}
-
-export const defaultEditorTableMenuLabels: EditorTableMenuLabels = {
-  table: "Table",
-  addRowAbove: "Add row above",
-  addRowBelow: "Add row below",
-  addColumnLeft: "Add column left",
-  addColumnRight: "Add column right",
-  toggleHeaderRow: "Toggle header row",
-  deleteRow: "Delete row",
-  deleteColumn: "Delete column",
-  deleteTable: "Delete table",
-};
-
-export interface EditorBubbleMenuLabels {
-  toolbar: string;
-  /** The "Turn into" menu (EditorToolbarLabels blockType and turnInto). */
-  blockType?: Partial<EditorToolbarLabels>;
-  table?: Partial<EditorTableMenuLabels>;
-}
-
-export const defaultEditorBubbleMenuLabels: EditorBubbleMenuLabels = {
-  toolbar: "Selection formatting",
-};
 
 export interface EditorBubbleMenuProps
   extends Omit<React.ComponentProps<"div">, "children"> {
@@ -74,8 +40,6 @@ export interface EditorBubbleMenuProps
   blockType?: boolean;
   /** Extra controls after the built-in ones (a "Comment" button, an AI action). */
   children?: React.ReactNode;
-  /** Strings of the menu, for translation. Command names come from the editor's commands. Defaults in defaultEditorBubbleMenuLabels. */
-  labels?: Partial<EditorBubbleMenuLabels>;
 }
 
 const defaultItems: readonly EditorToolbarItem[] = [
@@ -98,12 +62,10 @@ export function EditorBubbleMenu({
   blockType = true,
   className,
   children,
-  labels: labelsProp,
   ...props
 }: EditorBubbleMenuProps) {
-  const t = { ...defaultEditorBubbleMenuLabels, ...labelsProp };
   const editor = useEditorFromProps(editorProp);
-  const { features, linkEditorOpen } = useRichTextEditorContext();
+  const { features, linkEditorOpen, labels } = useRichTextEditorContext();
   const ref = React.useRef<HTMLDivElement>(null);
   const inTable = useEditorSelector(editor, (e) => e.isActive("table"), false);
   const openRef = React.useRef(linkEditorOpen);
@@ -162,7 +124,7 @@ export function EditorBubbleMenu({
     >
       <TooltipProvider delayDuration={400}>
         <ToolbarPrimitive.Root
-          aria-label={t.toolbar}
+          aria-label={labels.selectionFormatting}
           className="flex items-center gap-0.5 overflow-x-auto p-1"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
@@ -173,7 +135,7 @@ export function EditorBubbleMenu({
         >
           {blockType ? (
             <>
-              <EditorBlockTypeMenu editor={editor} labels={t.blockType} />
+              <EditorBlockTypeMenu editor={editor} />
               <ToolbarPrimitive.Separator className="mx-0.5 h-5 w-px shrink-0 bg-border" />
             </>
           ) : null}
@@ -187,7 +149,7 @@ export function EditorBubbleMenu({
           {inTable && features.table ? (
             <>
               <ToolbarPrimitive.Separator className="mx-0.5 h-5 w-px shrink-0 bg-border" />
-              <EditorTableMenu editor={editor} labels={t.table} />
+              <EditorTableMenu editor={editor} />
             </>
           ) : null}
           {children}
@@ -200,15 +162,15 @@ export function EditorBubbleMenu({
 /** Row, column and header actions for the table under the caret. */
 export function EditorTableMenu({
   editor: editorProp,
-  labels,
+  labels: labelsProp,
 }: {
   editor?: Editor | null;
-  /** Every string, for translation. Defaults in defaultEditorTableMenuLabels. */
+  /** Its words; default the RichTextEditor `labels.table` of this editor. */
   labels?: Partial<EditorTableMenuLabels>;
 }) {
   const editor = useEditorFromProps(editorProp);
-  const t = { ...defaultEditorTableMenuLabels, ...labels };
   if (!editor) return null;
+  const t = { ...getEditorLabels(editor).table, ...labelsProp };
   const run = (
     fn: (c: ReturnType<Editor["chain"]>) => ReturnType<Editor["chain"]>
   ) => fn(editor.chain().focus()).run();
@@ -259,7 +221,6 @@ export function EditorTableMenu({
           onSelect={() => run((c) => c.deleteTable())}
         >
           {t.deleteTable}
-
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -4,6 +4,7 @@ import * as React from "react";
 import { Collapsible as CollapsiblePrimitive } from "radix-ui";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { Slot } from "../lib/slot.tsx";
 import { iconHostSm } from "./icon.tsx";
 import { ChevronDownIcon } from "../lib/icons.tsx";
 import { StatusGlyph } from "../lib/status.tsx";
@@ -182,10 +183,16 @@ export function ApprovalHeader({ className, children, ...props }: React.Componen
 }
 
 /** The question, in the human voice. Phrase it so "Approve" is a complete answer. */
-export function ApprovalTitle({ className, ...props }: React.ComponentProps<"h3">) {
+export interface ApprovalTitleProps extends React.ComponentProps<"h3"> {
+  /** Render your own heading level with `asChild` (an h2 at the top of a page, an h4 under an h3). Default h3. */
+  asChild?: boolean;
+}
+
+export function ApprovalTitle({ asChild = false, className, ...props }: ApprovalTitleProps) {
   const { titleId, status } = useApproval("ApprovalTitle");
+  const Comp = asChild ? Slot : "h3";
   return (
-    <h3
+    <Comp
       data-slot="approval-title"
       id={titleId}
       className={cn(

@@ -5,7 +5,7 @@ import { cn } from "../lib/cn.ts";
 import { formatList, formatUnit, type HourCycle } from "../lib/format.ts";
 import { omit } from "../lib/omit.ts";
 import { TimeField, type TimeValue } from "./date-field.tsx";
-import { useFieldControl, useLabelledBy } from "./field.tsx";
+import { FieldBoundary, useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface TimeRange {
@@ -120,9 +120,13 @@ export function TimeRangePicker({
       )}
       {...rest}
     >
+      {/* The group carries the Field's description; the inner fields must not repeat it. */}
+      <FieldBoundary>
       <TimeField
-        id={`${uid}-start`}
+        // The Field's label targets the start time: clicking it focuses the first segment.
+        id={field.id ?? `${uid}-start`}
         aria-label={startLabel}
+        aria-invalid={field["aria-invalid"]}
         locale={ctx.locale}
         hourCycle={hourCycle}
         value={range.start}
@@ -136,7 +140,7 @@ export function TimeRangePicker({
       <TimeField
         id={`${uid}-end`}
         aria-label={endLabel}
-        aria-invalid={invalid || undefined}
+        aria-invalid={invalid || field["aria-invalid"] || undefined}
         locale={ctx.locale}
         hourCycle={hourCycle}
         value={range.end}
@@ -144,6 +148,7 @@ export function TimeRangePicker({
         disabled={disabled}
         className={inner}
       />
+      </FieldBoundary>
       <span className="flex-1" />
       {showDuration && span !== null && (
         <span data-slot="time-range-picker-duration" className="font-mono text-caption whitespace-nowrap text-muted-foreground tabular-nums">

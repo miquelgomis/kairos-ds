@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -273,6 +274,25 @@ describe("init and add", () => {
     await writeFile(join(cwd, "kairos.json"), JSON.stringify({ ...config, aliases: { ...config.aliases, components: "src/components/ui" } }));
     await expect(add(["button"], options)).rejects.toThrow(/matches none of the tsconfig paths/);
     expect(existsSync(join(cwd, "src/src"))).toBe(false);
+  });
+
+  it("list suggests a close name when nothing matches", async () => {
+    const { options, lines } = await project();
+    await list(["buton"], options);
+    expect(lines.join("\n")).toContain("Did you mean button");
+  });
+
+  it("refuses flags of another command, and init respects the configured css", async () => {
+    const cli = (...args: string[]) => spawnSync(process.execPath, [join(import.meta.dirname, "../src/index.ts"), ...args], { encoding: "utf8" });
+    const init1 = cli("init", "--preset", "cobalt");
+    expect(init1.status).toBe(1);
+    expect(init1.stderr).toContain("init doesn't take --preset");
+    expect(cli("mcp", "--overwrite").stderr).toContain("mcp doesn't take --overwrite");
+    const { cwd, options } = await project();
+    await init(options);
+    const config = JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")) as Record<string, unknown>;
+    await writeFile(join(cwd, "kairos.json"), JSON.stringify({ ...config, css: "src/styles/missing.css" }));
+    await expect(init({ ...options, overwrite: true })).rejects.toThrow(/points "css" at src\/styles\/missing.css/);
   });
 
   it("derives aliases from tsconfig paths", () => {

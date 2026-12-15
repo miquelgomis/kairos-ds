@@ -101,7 +101,8 @@ function SegmentedInput({
 }: SegmentedInputProps) {
   const ctx = useLocale(localeProp);
   const cycle = cycleProp ?? ctx.hourCycle;
-  const field = useFieldControl(props);
+  // Outside a Field (or behind a FieldBoundary) the control's own id and description still apply.
+  const field = { id: props.id, "aria-describedby": props["aria-describedby"], ...useFieldControl(props) };
   const ariaInvalid = props["aria-invalid"];
   // id, description and invalid state are placed from `field`, so they never reach the wrapper raw.
   const rest = omit(props, ["id", "aria-describedby", "aria-invalid"]);

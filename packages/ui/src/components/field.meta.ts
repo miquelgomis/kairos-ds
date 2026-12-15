@@ -28,6 +28,8 @@ export default defineMeta({
     notes: [
       "FieldLabel names the control through <label for> and aria-labelledby, so groups and custom controls (sliders, segmented controls, ratings) are named too.",
       "Input, Textarea, Select, Checkbox and Switch read the Field context: no manual ids.",
+      "The ids come from the Field's useId, so aria-labelledby and aria-describedby are in the server HTML. Before mount the Field finds its FieldLabel, FieldDescription and shown FieldError among its children (directly, or inside plain elements and fragments) and references only those; parts wrapped in your own components join after mount, so no idref ever points at a missing element.",
+      "Building a composite control? Put the Field's description on its group and wrap the inner controls in FieldBoundary, so the description is referenced once.",
       "Errors say what to do next, not only what went wrong.",
     ],
   },

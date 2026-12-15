@@ -61,14 +61,17 @@ import {
 } from "./mention-picker.tsx";
 import {
   ImageBlockExtension,
+  type EditorImageBlockLabels,
   type ImageUploadHandler,
 } from "./editor-image-block.tsx";
 import {
   EmbedExtension,
   parseEmbedUrl,
+  type EmbedBlockLabels,
   type EmbedResolver,
 } from "./embed-block.tsx";
-import { WordCount } from "./word-count.tsx";
+import { WordCount, type WordCountLabels } from "./word-count.tsx";
+import { useFieldControl } from "./field.tsx";
 
 export type { Editor, JSONContent } from "@tiptap/react";
 
@@ -210,6 +213,32 @@ export interface EditorCommand {
   run: (editor: Editor) => void;
 }
 
+/** English names and slash-menu descriptions of the built-in commands; RichTextEditor `labels.commands` translates them. */
+export const defaultEditorCommandLabels: Record<EditorCommandId, { label: string; description?: string }> = {
+  paragraph: { label: "Text", description: "Plain paragraph" },
+  heading1: { label: "Heading 1", description: "Page title size" },
+  heading2: { label: "Heading 2", description: "Section heading" },
+  heading3: { label: "Heading 3", description: "Subsection heading" },
+  heading4: { label: "Heading 4", description: "Small group heading" },
+  bold: { label: "Bold" },
+  italic: { label: "Italic" },
+  underline: { label: "Underline" },
+  strike: { label: "Strikethrough" },
+  code: { label: "Inline code" },
+  link: { label: "Link", description: "Add a web address" },
+  bulletList: { label: "Bulleted list", description: "A simple list" },
+  orderedList: { label: "Numbered list", description: "Steps in order" },
+  taskList: { label: "Checklist", description: "Tasks with checkboxes" },
+  blockquote: { label: "Quote", description: "Set a passage apart" },
+  codeBlock: { label: "Code block", description: "Monospaced, keeps spacing" },
+  horizontalRule: { label: "Divider", description: "A break between sections" },
+  image: { label: "Image", description: "Upload or link a picture" },
+  embed: { label: "Embed", description: "YouTube, Vimeo, X or any link" },
+  table: { label: "Table", description: "Rows and columns" },
+  undo: { label: "Undo" },
+  redo: { label: "Redo" },
+};
+
 const ico = (
   Icon: React.ComponentType<{ "aria-hidden"?: boolean; strokeWidth?: number }>
 ) => <Icon aria-hidden strokeWidth={1.75} />;
@@ -219,15 +248,8 @@ const headingCommand = (
   icon: React.ReactNode
 ): EditorCommand => ({
   id: `heading${level}`,
-  label: `Heading ${level}`,
-  description:
-    level === 1
-      ? "Page title size"
-      : level === 2
-      ? "Section heading"
-      : level === 3
-      ? "Subsection heading"
-      : "Small group heading",
+  label: defaultEditorCommandLabels[`heading${level}`].label,
+  description: defaultEditorCommandLabels[`heading${level}`].description,
   icon,
   shortcut: ["Mod", "Alt", String(level)],
   markdown: `${"#".repeat(level)} `,
@@ -240,8 +262,8 @@ const headingCommand = (
 export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   paragraph: {
     id: "paragraph",
-    label: "Text",
-    description: "Plain paragraph",
+    label: defaultEditorCommandLabels.paragraph.label,
+    description: defaultEditorCommandLabels.paragraph.description,
     icon: ico(Pilcrow),
     shortcut: ["Mod", "Alt", "0"],
     keywords: ["paragraph", "body", "normal"],
@@ -254,7 +276,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   heading4: headingCommand(4, ico(Heading4)),
   bold: {
     id: "bold",
-    label: "Bold",
+    label: defaultEditorCommandLabels.bold.label,
     icon: ico(Bold),
     shortcut: ["Mod", "B"],
     markdown: "**text**",
@@ -264,7 +286,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   italic: {
     id: "italic",
-    label: "Italic",
+    label: defaultEditorCommandLabels.italic.label,
     icon: ico(Italic),
     shortcut: ["Mod", "I"],
     markdown: "_text_",
@@ -274,7 +296,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   underline: {
     id: "underline",
-    label: "Underline",
+    label: defaultEditorCommandLabels.underline.label,
     icon: ico(Underline),
     shortcut: ["Mod", "U"],
     isActive: (e) => e.isActive("underline"),
@@ -283,7 +305,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   strike: {
     id: "strike",
-    label: "Strikethrough",
+    label: defaultEditorCommandLabels.strike.label,
     icon: ico(Strikethrough),
     shortcut: ["Mod", "Shift", "S"],
     markdown: "~~text~~",
@@ -293,7 +315,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   code: {
     id: "code",
-    label: "Inline code",
+    label: defaultEditorCommandLabels.code.label,
     icon: ico(Code),
     shortcut: ["Mod", "E"],
     markdown: "`code`",
@@ -303,8 +325,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   link: {
     id: "link",
-    label: "Link",
-    description: "Add a web address",
+    label: defaultEditorCommandLabels.link.label,
+    description: defaultEditorCommandLabels.link.description,
     icon: ico(LinkIcon),
     shortcut: ["Mod", "K"],
     keywords: ["url", "href", "anchor"],
@@ -316,7 +338,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
         const url =
           typeof window !== "undefined"
             ? window.prompt(
-                "Link address",
+                getEditorLabels(e).linkPrompt,
                 e.getAttributes("link").href ?? "https://"
               )
             : null;
@@ -331,8 +353,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   bulletList: {
     id: "bulletList",
-    label: "Bulleted list",
-    description: "A simple list",
+    label: defaultEditorCommandLabels.bulletList.label,
+    description: defaultEditorCommandLabels.bulletList.description,
     icon: ico(List),
     shortcut: ["Mod", "Shift", "8"],
     markdown: "- ",
@@ -342,8 +364,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   orderedList: {
     id: "orderedList",
-    label: "Numbered list",
-    description: "Steps in order",
+    label: defaultEditorCommandLabels.orderedList.label,
+    description: defaultEditorCommandLabels.orderedList.description,
     icon: ico(ListOrdered),
     shortcut: ["Mod", "Shift", "7"],
     markdown: "1. ",
@@ -353,8 +375,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   taskList: {
     id: "taskList",
-    label: "Checklist",
-    description: "Tasks with checkboxes",
+    label: defaultEditorCommandLabels.taskList.label,
+    description: defaultEditorCommandLabels.taskList.description,
     icon: ico(ListTodo),
     shortcut: ["Mod", "Shift", "9"],
     markdown: "[ ] ",
@@ -364,8 +386,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   blockquote: {
     id: "blockquote",
-    label: "Quote",
-    description: "Set a passage apart",
+    label: defaultEditorCommandLabels.blockquote.label,
+    description: defaultEditorCommandLabels.blockquote.description,
     icon: ico(TextQuote),
     shortcut: ["Mod", "Shift", "B"],
     markdown: "> ",
@@ -375,8 +397,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   codeBlock: {
     id: "codeBlock",
-    label: "Code block",
-    description: "Monospaced, keeps spacing",
+    label: defaultEditorCommandLabels.codeBlock.label,
+    description: defaultEditorCommandLabels.codeBlock.description,
     icon: ico(SquareCode),
     shortcut: ["Mod", "Alt", "C"],
     markdown: "```",
@@ -386,8 +408,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   horizontalRule: {
     id: "horizontalRule",
-    label: "Divider",
-    description: "A break between sections",
+    label: defaultEditorCommandLabels.horizontalRule.label,
+    description: defaultEditorCommandLabels.horizontalRule.description,
     icon: ico(Minus),
     markdown: "---",
     keywords: ["hr", "separator", "line", "break"],
@@ -395,8 +417,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   image: {
     id: "image",
-    label: "Image",
-    description: "Upload or link a picture",
+    label: defaultEditorCommandLabels.image.label,
+    description: defaultEditorCommandLabels.image.description,
     icon: ico(ImagePlus),
     keywords: ["picture", "photo", "upload", "media"],
     run: (e) => {
@@ -411,8 +433,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   embed: {
     id: "embed",
-    label: "Embed",
-    description: "YouTube, Vimeo, X or any link",
+    label: defaultEditorCommandLabels.embed.label,
+    description: defaultEditorCommandLabels.embed.description,
     icon: ico(Clapperboard),
     keywords: ["video", "youtube", "vimeo", "tweet", "x", "bookmark", "oembed"],
     run: (e) =>
@@ -424,8 +446,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   table: {
     id: "table",
-    label: "Table",
-    description: "Rows and columns",
+    label: defaultEditorCommandLabels.table.label,
+    description: defaultEditorCommandLabels.table.description,
     icon: ico(TableIcon),
     keywords: ["grid", "rows", "columns"],
     isActive: (e) => e.isActive("table"),
@@ -439,7 +461,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   undo: {
     id: "undo",
-    label: "Undo",
+    label: defaultEditorCommandLabels.undo.label,
     icon: ico(Undo2),
     shortcut: ["Mod", "Z"],
     isDisabled: (e) => !e.can().undo(),
@@ -447,13 +469,163 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   redo: {
     id: "redo",
-    label: "Redo",
+    label: defaultEditorCommandLabels.redo.label,
     icon: ico(Redo2),
     shortcut: ["Mod", "Shift", "Z"],
     isDisabled: (e) => !e.can().redo(),
     run: (e) => e.chain().focus().redo().run(),
   },
 };
+
+/* -------------------------------------------------------------------------------------------------
+ * Labels: every English string of the editor, for translation
+ * -----------------------------------------------------------------------------------------------*/
+
+export type EditorToolbarGroupId = "marks" | "link" | "lists" | "blocks" | "insert" | "history";
+export type SlashCommandGroupId = "basic" | "media" | "advanced";
+
+export interface RichTextEditorLabels {
+  /** Accessible name of the writing surface when no `label`, `aria-label` or FieldLabel names it. */
+  editor: string;
+  /** Placeholder of an empty heading. */
+  headingPlaceholder: (level: number) => string;
+  /** Placeholder of an empty line after the first, when the slash menu is on. */
+  slashHint: string;
+  /** Asked by the link command when no link editor is mounted. */
+  linkPrompt: string;
+  /** Accessible name of the toolbar. */
+  toolbar: string;
+  /** Toolbar groups: their accessible names and headings in the overflow menu. */
+  toolbarGroups: Record<EditorToolbarGroupId, string>;
+  /** The overflow button of the toolbar. */
+  moreFormatting: string;
+  /** Name of the block type menu, with the current block: "Block type: Text". */
+  blockType: (current: string) => string;
+  /** Heading of the block type menu. */
+  turnInto: string;
+  /** Accessible name of the bubble menu over a selection. */
+  selectionFormatting: string;
+  /** Accessible name of the slash menu. */
+  insertBlock: string;
+  /** Slash menu headings. */
+  slashGroups: Record<SlashCommandGroupId, string>;
+  /** Shown when the slash query matches nothing. */
+  noBlocks: (query: string) => string;
+  /** Announced as the slash menu filters: "4 blocks", or none left. */
+  blocksFound: (count: number) => string;
+  /** Names (toolbar buttons, tooltips, menus) and slash menu descriptions of the built-in commands, by id. */
+  commands: Partial<Record<EditorCommandId, { label?: string; description?: string }>>;
+  /** Passed to the footer's WordCount. */
+  wordCount: Partial<WordCountLabels>;
+  /** Hidden text that sizes the block type button: the longest block name. */
+  longestBlockType: string;
+  /** EditorTableMenu, in the bubble menu inside a table. */
+  table: EditorTableMenuLabels;
+  /** The image block node view (ImageBlockExtension's own `labels` option wins). */
+  imageBlock: Partial<EditorImageBlockLabels>;
+  /** The embed block node view (EmbedExtension's own `labels` option wins). */
+  embedBlock: Partial<EmbedBlockLabels>;
+}
+
+export interface EditorTableMenuLabels {
+  table: string;
+  addRowAbove: string;
+  addRowBelow: string;
+  addColumnLeft: string;
+  addColumnRight: string;
+  toggleHeaderRow: string;
+  deleteRow: string;
+  deleteColumn: string;
+  deleteTable: string;
+}
+
+/** Labels as props take them: any subset, groups included. */
+export type RichTextEditorLabelsInput = Partial<Omit<RichTextEditorLabels, "toolbarGroups" | "slashGroups" | "table">> & {
+  table?: Partial<EditorTableMenuLabels>;
+  toolbarGroups?: Partial<Record<EditorToolbarGroupId, string>>;
+  slashGroups?: Partial<Record<SlashCommandGroupId, string>>;
+};
+
+export const defaultRichTextEditorLabels: RichTextEditorLabels = {
+  editor: "Editor",
+  headingPlaceholder: (level) => `Heading ${level}`,
+  slashHint: "Type / for blocks",
+  linkPrompt: "Link address",
+  toolbar: "Formatting",
+  toolbarGroups: { marks: "Text style", link: "Link", lists: "Lists", blocks: "Blocks", insert: "Insert", history: "History" },
+  moreFormatting: "More formatting",
+  blockType: (current) => `Block type: ${current}`,
+  turnInto: "Turn into",
+  selectionFormatting: "Selection formatting",
+  insertBlock: "Insert block",
+  slashGroups: { basic: "Basic blocks", media: "Media", advanced: "Advanced" },
+  noBlocks: (query) => `No blocks match “${query}”.`,
+  blocksFound: (count) => (count ? `${count} block${count === 1 ? "" : "s"}` : "No blocks match"),
+  commands: {},
+  wordCount: {},
+  longestBlockType: "Heading 2",
+  table: {
+    table: "Table",
+    addRowAbove: "Add row above",
+    addRowBelow: "Add row below",
+    addColumnLeft: "Add column left",
+    addColumnRight: "Add column right",
+    toggleHeaderRow: "Toggle header row",
+    deleteRow: "Delete row",
+    deleteColumn: "Delete column",
+    deleteTable: "Delete table",
+  },
+  imageBlock: {},
+  embedBlock: {},
+};
+
+/** Defaults with `labels` over them, groups merged key by key. */
+export function resolveRichTextEditorLabels(labels?: RichTextEditorLabelsInput): RichTextEditorLabels {
+  if (!labels) return defaultRichTextEditorLabels;
+  const d = defaultRichTextEditorLabels;
+  return {
+    ...d,
+    ...labels,
+    toolbarGroups: { ...d.toolbarGroups, ...labels.toolbarGroups },
+    slashGroups: { ...d.slashGroups, ...labels.slashGroups },
+    commands: { ...d.commands, ...labels.commands },
+    wordCount: { ...d.wordCount, ...labels.wordCount },
+    table: { ...d.table, ...labels.table },
+    imageBlock: { ...d.imageBlock, ...labels.imageBlock },
+    embedBlock: { ...d.embedBlock, ...labels.embedBlock },
+  };
+}
+
+/** A built-in command with its label and description from `labels.commands`. */
+export function localizeCommand(command: EditorCommand, labels: Pick<RichTextEditorLabels, "commands">): EditorCommand {
+  const own = labels.commands[command.id as EditorCommandId];
+  if (!own) return command;
+  return { ...command, label: own.label ?? command.label, description: own.description ?? command.description };
+}
+
+const slashGroupIds: Record<string, SlashCommandGroupId> = { "Basic blocks": "basic", Media: "media", Advanced: "advanced" };
+
+/** Slash menu items with the built-in names, descriptions and group headings from `labels`. */
+export function localizeSlashItems(items: readonly SlashCommandItem[], labels: RichTextEditorLabels): SlashCommandItem[] {
+  return items.map((item) => {
+    const own = labels.commands[item.id as EditorCommandId];
+    const group = slashGroupIds[item.group];
+    if (!own && !group) return item;
+    return {
+      ...item,
+      label: own?.label ?? item.label,
+      description: own?.description ?? item.description,
+      group: group ? labels.slashGroups[group] : item.group,
+    };
+  });
+}
+
+const editorLabels = new WeakMap<Editor, RichTextEditorLabels>();
+
+/** The labels the surrounding EditorRoot set for this editor (defaults without one). */
+export function getEditorLabels(editor: Editor): RichTextEditorLabels {
+  return editorLabels.get(editor) ?? defaultRichTextEditorLabels;
+}
 
 /** Is this command allowed by the editor's features? */
 export function commandAllowed(id: string, f: EditorFeatures): boolean {
@@ -994,12 +1166,14 @@ export function createEditorExtensions(
         : false,
     }),
     Placeholder.configure({
-      placeholder: ({ node, pos }) => {
-        if (node.type.name === "heading") return `Heading ${node.attrs.level}`;
+      // Read when the placeholders are drawn, so they follow the EditorRoot's labels.
+      placeholder: ({ editor, node, pos }) => {
+        const labels = getEditorLabels(editor as Editor);
+        if (node.type.name === "heading") return labels.headingPlaceholder(Number(node.attrs.level));
         return pos === 0
           ? options.placeholder ?? ""
           : (options.slashCommands ?? true) !== false
-          ? "Type / for blocks"
+          ? labels.slashHint
           : "";
       },
       showOnlyCurrent: true,
@@ -1059,8 +1233,14 @@ export interface UseRichTextEditorOptions
   autofocus?: FocusPosition;
   /** Accessible name of the writing surface. */
   label?: string;
+  /** Id of the element that names the surface (a visible label). Wins over `label`. */
+  labelledBy?: string;
   /** Id of the element that describes the surface (help text, error). */
   describedBy?: string;
+  /** Sets aria-invalid on the surface. */
+  invalid?: boolean;
+  /** Id of the contenteditable surface (a Field's label points at it). */
+  id?: string;
   /** Extra Tiptap extensions, appended. */
   extensions?: readonly AnyExtension[];
   /** Class on the contenteditable element. */
@@ -1153,6 +1333,17 @@ function useClientEditor(options: Partial<EditorOptions>, rebuildKey: string): E
   return editor;
 }
 
+/** The naming and state attributes of the writing surface, the same before and after the editor exists. */
+function surfaceAttributes(o: { id?: string; label?: string; labelledBy?: string; describedBy?: string; invalid?: boolean }) {
+  const attrs: Record<string, string> = { role: "textbox", "aria-multiline": "true" };
+  if (o.id) attrs.id = o.id;
+  if (o.labelledBy) attrs["aria-labelledby"] = o.labelledBy;
+  else if (o.label) attrs["aria-label"] = o.label;
+  if (o.describedBy) attrs["aria-describedby"] = o.describedBy;
+  if (o.invalid) attrs["aria-invalid"] = "true";
+  return attrs as { role: string; "aria-multiline": "true"; id?: string; "aria-label"?: string; "aria-labelledby"?: string; "aria-describedby"?: string; "aria-invalid"?: "true" };
+}
+
 /**
  * Creates a Kairos-configured Tiptap editor: SSR-safe (nothing Tiptap runs on
  * the server, so it prerenders without Suspense), controlled or uncontrolled,
@@ -1170,7 +1361,10 @@ export function useRichTextEditor(
     readOnly = false,
     autofocus = false,
     label,
+    labelledBy,
     describedBy,
+    invalid,
+    id,
     extensions: extra,
     editorClassName,
     onFocus,
@@ -1191,14 +1385,11 @@ export function useRichTextEditor(
   const f = resolveFeatures(extOptions.features);
   const attributes = React.useMemo(
     () => ({
-      role: "textbox",
-      "aria-multiline": "true",
-      ...(label ? { "aria-label": label } : {}),
-      ...(describedBy ? { "aria-describedby": describedBy } : {}),
+      ...surfaceAttributes({ id, label, labelledBy, describedBy, invalid }),
       "data-slot": "rich-text-editor-surface",
       class: cn(editorSurfaceClasses, editorClassName),
     }),
-    [label, describedBy, editorClassName],
+    [id, label, labelledBy, describedBy, invalid, editorClassName],
   );
 
   const editor = useClientEditor(
@@ -1246,12 +1437,15 @@ export function useRichTextEditor(
   }, [editor, readOnly]);
 
   React.useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
     const dom = editor.view.dom;
-    if (label) dom.setAttribute("aria-label", label);
-    if (describedBy) dom.setAttribute("aria-describedby", describedBy);
-    else dom.removeAttribute("aria-describedby");
-  }, [editor, label, describedBy]);
+    const next = surfaceAttributes({ id, label, labelledBy, describedBy, invalid });
+    for (const name of ["id", "aria-label", "aria-labelledby", "aria-describedby", "aria-invalid"] as const) {
+      const value = next[name];
+      if (value) dom.setAttribute(name, value);
+      else dom.removeAttribute(name);
+    }
+  }, [editor, id, label, labelledBy, describedBy, invalid]);
 
   return editor;
 }
@@ -1266,6 +1460,8 @@ export interface RichTextEditorContextValue {
   readOnly: boolean;
   linkEditorOpen: boolean;
   setLinkEditorOpen: (open: boolean) => void;
+  /** Every string of the editor and its toolbar, bubble menu and slash menu. */
+  labels: RichTextEditorLabels;
 }
 
 // The context object lives in lib/editor-context.ts so WordCount and
@@ -1283,6 +1479,7 @@ export function useRichTextEditorContext(): RichTextEditorContextValue {
       readOnly: false,
       linkEditorOpen: false,
       setLinkEditorOpen: () => {},
+      labels: defaultRichTextEditorLabels,
     };
   return ctx;
 }
@@ -1307,6 +1504,8 @@ export interface EditorRootProps {
   readOnly?: boolean;
   /** Called with the picked file when the image command runs. Without it, an empty image block asks for a URL. */
   onImageUpload?: ImageUploadHandler;
+  /** Every string of the toolbar, bubble menu, slash menu, placeholders and commands, for translation. */
+  labels?: RichTextEditorLabelsInput;
   children?: React.ReactNode;
 }
 
@@ -1320,11 +1519,23 @@ export function EditorRoot({
   features,
   readOnly = false,
   onImageUpload,
+  labels: labelsProp,
   children,
 }: EditorRootProps) {
   const [linkEditorOpen, setLinkEditorOpen] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const f = React.useMemo(() => resolveFeatures(features), [features]);
+  const labels = React.useMemo(() => resolveRichTextEditorLabels(labelsProp), [labelsProp]);
+
+  // Tiptap code (the slash menu filter, placeholders, the link prompt) reads the labels from the editor.
+  React.useEffect(() => {
+    if (editor) editorLabels.set(editor, labels);
+  }, [editor, labels]);
+  // Placeholders are drawn by a plugin: redraw them when their text changes.
+  const placeholderText = `${labels.headingPlaceholder(2)}\u0000${labels.slashHint}`;
+  React.useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta("kairosLabels", placeholderText));
+  }, [editor, placeholderText]);
 
   React.useEffect(() => {
     if (!editor) return;
@@ -1345,8 +1556,9 @@ export function EditorRoot({
       readOnly,
       linkEditorOpen,
       setLinkEditorOpen,
+      labels,
     }),
-    [editor, f, readOnly, linkEditorOpen]
+    [editor, f, readOnly, linkEditorOpen, labels]
   );
 
   return (
@@ -1450,6 +1662,8 @@ export interface RichTextEditorProps
   onEditorReady?: (editor: Editor | null) => void;
   /** Rendered inside the editor context, after the frame: outlines, side panels. */
   children?: React.ReactNode;
+  /** Every string (toolbar buttons and groups, menus, placeholders, the default name, the word count), for translation. */
+  labels?: RichTextEditorLabelsInput;
 }
 
 const cssLength = (v: number | string | undefined) =>
@@ -1490,9 +1704,30 @@ export function RichTextEditor({
   className,
   style,
   children,
+  labels: labelsProp,
   "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
   ...props
 }: RichTextEditorProps) {
+  const labels = React.useMemo(() => resolveRichTextEditorLabels(labelsProp), [labelsProp]);
+  // Inside a Field the surface takes the Field's id, label, description and invalid state.
+  const explicitLabel = label ?? ariaLabel;
+  const field = useFieldControl({
+    "aria-label": explicitLabel,
+    "aria-labelledby": ariaLabelledBy,
+    "aria-describedby": describedBy ?? ariaDescribedBy,
+    "aria-invalid": ariaInvalid,
+  });
+  const labelledBy = field["aria-labelledby"] ?? ariaLabelledBy;
+  const surface = {
+    id: field.id,
+    label: labelledBy ? undefined : explicitLabel ?? labels.editor,
+    labelledBy,
+    describedBy: field["aria-describedby"] ?? describedBy ?? ariaDescribedBy,
+    invalid: (field["aria-invalid"] ?? ariaInvalid) === true || (field["aria-invalid"] ?? ariaInvalid) === "true",
+  };
   const editor = useRichTextEditor({
     value,
     defaultValue,
@@ -1501,8 +1736,7 @@ export function RichTextEditor({
     placeholder,
     readOnly,
     autofocus,
-    label: label ?? ariaLabel ?? "Editor",
-    describedBy,
+    ...surface,
     characterLimit,
     features,
     slashCommands,
@@ -1532,6 +1766,7 @@ export function RichTextEditor({
       features={features}
       readOnly={readOnly}
       onImageUpload={onImageUpload}
+      labels={labelsProp}
     >
       <div
         data-slot="rich-text-editor"
@@ -1582,7 +1817,13 @@ export function RichTextEditor({
             }
           }}
         >
-          <EditorSurface editor={editor} />
+          {editor ? (
+            <EditorSurface editor={editor} />
+          ) : (
+            // Before the editor exists (the server HTML), the same name, description and id, so the
+            // Field's label and idrefs resolve.
+            <div data-slot="editor-surface" className="min-h-full" {...surfaceAttributes(surface)} aria-readonly={readOnly || undefined} />
+          )}
         </div>
         {showFooter ? (
           <div
@@ -1597,6 +1838,7 @@ export function RichTextEditor({
                 editor={editor}
                 limit={characterLimit}
                 variant="inline"
+                labels={labels.wordCount}
               />
             ) : (
               showFooter

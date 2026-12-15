@@ -151,6 +151,30 @@ export function placeholderClasses(axis: "x" | "y" | "both") {
 
 export const overlayClasses = cn(liftedClasses, "pointer-events-none cursor-grabbing list-none");
 
+const DndInstructionsContext = React.createContext<string | undefined>(undefined);
+
+/**
+ * The keyboard instructions every draggable inside points at with aria-describedby,
+ * rendered by us on the server and the client. dnd-kit renders its own copy only
+ * after mount, so its aria-describedby would point at nothing in the server HTML.
+ */
+export function DndInstructions({ id, instructions, children }: { id: string; instructions: string; children?: React.ReactNode }) {
+  return (
+    <DndInstructionsContext value={id}>
+      {children}
+      <div id={id} hidden data-slot="dnd-instructions">
+        {instructions}
+      </div>
+    </DndInstructionsContext>
+  );
+}
+
+/** dnd-kit's draggable attributes, described by the nearest DndInstructions. */
+export function useDndAttributes<T extends { "aria-describedby"?: string }>(attributes: T): T {
+  const id = React.useContext(DndInstructionsContext);
+  return id ? { ...attributes, "aria-describedby": id } : attributes;
+}
+
 /** Default spoken instructions for anything that lifts with the keyboard. */
 export const sortableInstructions =
   "To pick this item up, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel.";
@@ -527,6 +551,7 @@ export function SortableList<T extends SortableKey>({
         onDragCancel={() => setActiveId(null)}
         accessibility={{ announcements, screenReaderInstructions: { draggable: instructions } }}
       >
+        <DndInstructions id={`${dndId}-instructions`} instructions={instructions}>
         <SortableContext items={ids} strategy={sortingStrategy} disabled={disabled}>
           <Comp
             ref={listRef as React.Ref<HTMLUListElement & HTMLElement>}
@@ -548,6 +573,7 @@ export function SortableList<T extends SortableKey>({
         <SortableOverlay activeId={activeId} modifiers={modifiers}>
           {active && activeId !== null ? <OverlayItem id={activeId} info={active} /> : null}
         </SortableOverlay>
+        </DndInstructions>
       </DndContext>
     </SortableListContext>
   );
@@ -626,6 +652,7 @@ export function SortableItem({
 }: SortableItemProps) {
   const list = useListContext("SortableItem");
   const sortable = useSortable({ id, disabled: disabled || list.disabled });
+  const attributes = useDndAttributes(sortable.attributes);
   const name = label ?? String(id);
   const lifted = list.liftedId === id;
   const placeholder = sortable.isDragging;
@@ -660,7 +687,7 @@ export function SortableItem({
     lifted,
     overlay: false,
     disabled: disabled || list.disabled,
-    attributes: sortable.attributes,
+    attributes,
     listeners: sortable.listeners,
     setActivator,
     onKeyDown: (event) => list.onActivatorKeyDown(id, event),
@@ -690,7 +717,7 @@ export function SortableItem({
           placeholder && placeholderClasses(axis),
         )}
         {...(asActivator
-          ? { ...sortable.attributes, ...sortable.listeners, "aria-pressed": lifted, "aria-label": props["aria-label"] ?? name }
+          ? { ...attributes, ...sortable.listeners, "aria-pressed": lifted, "aria-label": props["aria-label"] ?? name }
           : {})}
         onKeyDown={(event: React.KeyboardEvent<HTMLLIElement>) => {
           onKeyDown?.(event);

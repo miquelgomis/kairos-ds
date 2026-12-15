@@ -28,6 +28,7 @@ export default defineMeta({
     { name: "startLabel / endLabel", type: "string", default: "\"Start date\" / \"End date\"", description: "Accessible names of the typed fields." },
     { name: "locale", type: "string", default: "LocaleProvider", description: "Segment order, first day of the week, range formatting (\"3–9 Nov 2026\")." },
     { name: "name", type: "string", description: "Hidden inputs name.from and name.to with ISO dates." },
+    { name: "labels", type: "Partial<DateRangePickerLabels>", description: "Every string, for translation: placeholder, start, end (field names) and dialog (the calendar popover). The placeholder, startLabel and endLabel props win. Defaults in defaultDateRangePickerLabels." },
   ],
   states: ["aria-expanded", "aria-invalid (end before start)", "aria-pressed (preset)", "data-placeholder (segment)"],
   tokens: ["input", "popover", "popover-foreground", "accent", "accent-foreground", "muted-foreground", "foreground", "ring", "border", "destructive", "card", "highlight", "highlight-foreground", "shadow-xs", "radius-lg", "radius-full"],

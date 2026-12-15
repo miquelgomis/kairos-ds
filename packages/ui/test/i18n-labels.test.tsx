@@ -22,6 +22,8 @@ import { FunnelChart } from "../src/components/funnel-chart.tsx";
 import { RadialBarChart } from "../src/components/radial-bar-chart.tsx";
 import { Treemap } from "../src/components/treemap.tsx";
 import { Heatmap } from "../src/components/heatmap.tsx";
+import { DateRangePicker } from "../src/components/date-range-picker.tsx";
+import { defaultEditorCommandLabels, editorCommands, resolveRichTextEditorLabels } from "../src/components/rich-text-editor.tsx";
 
 /* Components that had `labels` but still printed English of their own. */
 
@@ -214,5 +216,32 @@ describe("chart summaries take labels", () => {
     expect(container.innerHTML).toContain("Anillos.");
     expect(container.innerHTML).toContain("Mapa de calor, 1 rows by 1 columns");
     expect(screen.getByText("Menos")).toBeInTheDocument();
+  });
+});
+
+describe("RichTextEditor labels after the merge with the context labels", () => {
+  it("every built-in command takes its English name from defaultEditorCommandLabels", () => {
+    for (const [id, command] of Object.entries(editorCommands)) {
+      const own = defaultEditorCommandLabels[id as keyof typeof defaultEditorCommandLabels];
+      expect(command.label).toBe(own.label);
+      expect(command.description).toBe(own.description);
+    }
+    expect(editorCommands.heading2.label).toBe("Heading 2");
+  });
+
+  it("table, image and embed words merge key by key", () => {
+    const l = resolveRichTextEditorLabels({ table: { deleteRow: "Eliminar fila" }, imageBlock: { remove: "Quitar" } });
+    expect(l.table.deleteRow).toBe("Eliminar fila");
+    expect(l.table.addRowAbove).toBe("Add row above");
+    expect(l.imageBlock.remove).toBe("Quitar");
+    expect(l.longestBlockType).toBe("Heading 2");
+  });
+});
+
+describe("DateRangePicker labels", () => {
+  it("names the typed fields from labels; the old props still win", () => {
+    render(<DateRangePicker labels={{ start: "Inicio", end: "Fin" }} endLabel="Hasta" />);
+    expect(screen.getAllByLabelText(/Inicio/).length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText(/Hasta/).length).toBeGreaterThan(0);
   });
 });

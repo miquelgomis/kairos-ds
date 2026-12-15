@@ -27,6 +27,7 @@ import { Input } from "./input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 import { Textarea } from "./textarea.tsx";
 import {
+  getEditorLabels,
   queueUpload,
   sanitizeUrl,
   takeQueuedUpload,
@@ -524,7 +525,8 @@ function ImageBlockView({
   extension,
 }: ReactNodeViewProps) {
   const attrs = node.attrs as ImageBlockAttrs & { uploadId: string | null };
-  const { upload, labels } = extension.options as ImageBlockOptions;
+  const { upload, labels: own } = extension.options as ImageBlockOptions;
+  const labels = { ...getEditorLabels(editor).imageBlock, ...own };
   const t = { ...defaultEditorImageBlockLabels, ...labels };
   const fileRef = React.useRef<File | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);

@@ -10,6 +10,7 @@ import { checkFiles, Dropzone, DropzoneRejections } from "../src/components/drop
 import { EditorImageBlock } from "../src/components/editor-image-block.tsx";
 import { EditorOutline } from "../src/components/editor-outline.tsx";
 import { defaultToolbarGroups } from "../src/components/editor-toolbar.tsx";
+import { defaultRichTextEditorLabels } from "../src/components/rich-text-editor.tsx";
 import { EmailPreview } from "../src/components/email-preview.tsx";
 import { EmbedBlock } from "../src/components/embed-block.tsx";
 import { FileInput } from "../src/components/file-input.tsx";
@@ -175,7 +176,7 @@ describe("labels reach every string (d)", () => {
   });
 
   it("EditorToolbar group names", () => {
-    expect(defaultToolbarGroups({ marks: "Estilo" })[0]!.label).toBe("Estilo");
+    expect(defaultToolbarGroups({ ...defaultRichTextEditorLabels.toolbarGroups, marks: "Estilo" })[0]!.label).toBe("Estilo");
   });
 
   it("FileUpload passes labels to its parts", () => {

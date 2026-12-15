@@ -28,14 +28,18 @@ import {
 } from "./dropdown-menu.tsx";
 import {
   commandAllowed,
+  defaultRichTextEditorLabels,
   editorCommands,
   formatShortcut,
+  localizeCommand,
   useEditorFromProps,
   useEditorSelector,
   useRichTextEditorContext,
   type EditorCommand,
   type EditorCommandId,
   type EditorFeatures,
+  type EditorToolbarGroupId,
+  type RichTextEditorLabels,
 } from "./rich-text-editor.tsx";
 
 export type EditorToolbarItem = EditorCommandId | EditorCommand;
@@ -47,73 +51,35 @@ export interface EditorToolbarGroupSpec {
   items: readonly EditorToolbarItem[];
 }
 
-export type EditorToolbarGroupId =
-  | "marks"
-  | "link"
-  | "lists"
-  | "blocks"
-  | "insert"
-  | "history";
-
-/** Strings of the toolbar itself. Command names come from the editor's commands. */
-export interface EditorToolbarLabels {
-  /** Names of the default groups. */
-  groups: Record<EditorToolbarGroupId, string>;
-  /** The toolbar's name. The aria-label prop wins. */
-  toolbar: string;
-  /** The block type button: "Block type: Heading 2". */
-  blockType: (current: string) => string;
-  turnInto: string;
-  more: string;
-  /** Hidden text that sizes the block type button: the longest block name. */
-  measure: string;
-}
-
-export const defaultEditorToolbarLabels: EditorToolbarLabels = {
-  groups: {
-    marks: "Text style",
-    link: "Link",
-    lists: "Lists",
-    blocks: "Blocks",
-    insert: "Insert",
-    history: "History",
-  },
-  toolbar: "Formatting",
-  blockType: (current) => `Block type: ${current}`,
-  turnInto: "Turn into",
-  more: "More formatting",
-  measure: "Heading 2",
-};
-
-/** The default groups, in the order they collapse into "More" (last first). Pass group names to translate them. */
+/** The default groups, in the order they collapse into "More" (last first). Names from `labels` (RichTextEditor `labels.toolbarGroups`). */
 export function defaultToolbarGroups(
-  names: Partial<Record<EditorToolbarGroupId, string>> = {}
+  labels: Record<EditorToolbarGroupId, string> = defaultRichTextEditorLabels.toolbarGroups
 ): EditorToolbarGroupSpec[] {
-  const n = { ...defaultEditorToolbarLabels.groups, ...names };
   return [
     {
       id: "marks",
-      label: n.marks,
+      label: labels.marks,
       items: ["bold", "italic", "underline", "strike", "code"],
     },
-    { id: "link", label: n.link, items: ["link"] },
+    { id: "link", label: labels.link, items: ["link"] },
     {
       id: "lists",
-      label: n.lists,
+      label: labels.lists,
       items: ["bulletList", "orderedList", "taskList"],
     },
     {
       id: "blocks",
-      label: n.blocks,
+      label: labels.blocks,
       items: ["blockquote", "codeBlock", "horizontalRule"],
     },
-    { id: "insert", label: n.insert, items: ["image", "embed", "table"] },
-    { id: "history", label: n.history, items: ["undo", "redo"] },
+    { id: "insert", label: labels.insert, items: ["image", "embed", "table"] },
+    { id: "history", label: labels.history, items: ["undo", "redo"] },
   ];
 }
 
-const resolve = (item: EditorToolbarItem): EditorCommand =>
-  typeof item === "string" ? editorCommands[item] : item;
+/** A command id becomes the built-in command, named by the editor's labels; your own commands are kept as they are. */
+const resolve = (item: EditorToolbarItem, labels: RichTextEditorLabels): EditorCommand =>
+  typeof item === "string" ? localizeCommand(editorCommands[item], labels) : item;
 
 /** Block types offered by the block menu, filtered by features. */
 const blockTypeIds: EditorCommandId[] = [
@@ -210,7 +176,8 @@ export function EditorToolbarButton({
   ...props
 }: EditorToolbarButtonProps) {
   const editor = useEditorFromProps(editorProp);
-  const cmd = resolve(command);
+  const { labels } = useRichTextEditorContext();
+  const cmd = resolve(command, labels);
   const state = useCommandState(editor, [cmd]);
   const active = activeProp ?? state.active[cmd.id] ?? false;
   const disabled = disabledProp ?? (!editor || state.disabled[cmd.id]);
@@ -255,8 +222,6 @@ export function EditorToolbarButton({
 export interface EditorBlockTypeMenuProps
   extends Omit<React.ComponentProps<"button">, "children"> {
   editor?: Editor | null;
-  /** Uses blockType and turnInto. Defaults in defaultEditorToolbarLabels. */
-  labels?: Partial<EditorToolbarLabels>;
 }
 
 /** "Text ▾": shows the block under the caret and turns it into another. */
@@ -264,23 +229,23 @@ export function EditorBlockTypeMenu({
   editor: editorProp,
   className,
   disabled,
-  labels,
   ...props
 }: EditorBlockTypeMenuProps) {
-  const t = { ...defaultEditorToolbarLabels, ...labels };
   const editor = useEditorFromProps(editorProp);
-  const { features } = useRichTextEditorContext();
+  const { features, labels } = useRichTextEditorContext();
   const ids = blockTypeIds.filter((id) => commandAllowed(id, features));
   const state = useCommandState(editor, []);
-  const current =
-    editorCommands[state.block as EditorCommandId] ?? editorCommands.paragraph;
+  const current = localizeCommand(
+    editorCommands[state.block as EditorCommandId] ?? editorCommands.paragraph,
+    labels
+  );
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <ToolbarPrimitive.Button
           type="button"
           data-slot="editor-block-type-menu"
-          aria-label={t.blockType(current.label)}
+          aria-label={labels.blockType(current.label)}
           disabled={disabled ?? !editor?.isEditable}
           className={cn(
             toolbarItemClasses,
@@ -305,7 +270,7 @@ export function EditorBlockTypeMenu({
           editor?.commands.focus();
         }}
       >
-        <DropdownMenuLabel>{t.turnInto}</DropdownMenuLabel>
+        <DropdownMenuLabel>{labels.turnInto}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={current.id}
           onValueChange={(id) =>
@@ -313,7 +278,7 @@ export function EditorBlockTypeMenu({
           }
         >
           {ids.map((id) => {
-            const c = editorCommands[id];
+            const c = localizeCommand(editorCommands[id], labels);
             return (
               <DropdownMenuRadioItem key={id} value={id} startIcon={c.icon}>
                 {c.label}
@@ -340,8 +305,6 @@ export interface EditorToolbarProps
   blockType?: boolean;
   /** Pinned at the far end and never collapsed: a save status, a publish button. */
   end?: React.ReactNode;
-  /** Strings of the toolbar, for translation; aria-label still wins. Defaults in defaultEditorToolbarLabels. */
-  labels?: Partial<EditorToolbarLabels>;
 }
 
 /**
@@ -356,26 +319,18 @@ export function EditorToolbar({
   end,
   className,
   "aria-label": ariaLabelProp,
-  labels,
   ...props
 }: EditorToolbarProps) {
   const editor = useEditorFromProps(editorProp);
-  const { features } = useRichTextEditorContext();
-  const t = { ...defaultEditorToolbarLabels, ...labels };
-  const ariaLabel = ariaLabelProp ?? t.toolbar;
-  // Keyed on the group names' text, so a new labels object each render doesn't re-measure.
-  const groupNames = JSON.stringify(t.groups);
+  const { features, labels } = useRichTextEditorContext();
+  const ariaLabel = ariaLabelProp ?? labels.toolbar;
   const resolved = React.useMemo(
-    () =>
-      filterGroups(
-        groups ?? defaultToolbarGroups(JSON.parse(groupNames)),
-        features
-      ),
-    [groups, features, groupNames]
+    () => filterGroups(groups ?? defaultToolbarGroups(labels.toolbarGroups), features),
+    [groups, features, labels.toolbarGroups]
   );
   const all = React.useMemo(
-    () => resolved.flatMap((g) => g.items.map(resolve)),
-    [resolved]
+    () => resolved.flatMap((g) => g.items.map((item) => resolve(item, labels))),
+    [resolved, labels]
   );
   const state = useCommandState(editor, all);
 
@@ -459,7 +414,7 @@ export function EditorToolbar({
       >
         {blockType ? (
           <>
-            <EditorBlockTypeMenu editor={editor} labels={labels} />
+            <EditorBlockTypeMenu editor={editor} />
             <ToolbarPrimitive.Separator className="mx-0.5 h-5 w-px shrink-0 bg-border" />
           </>
         ) : null}
@@ -475,7 +430,7 @@ export function EditorToolbar({
               className="flex shrink-0 items-center gap-0.5"
             >
               {group.items.map((item) => {
-                const c = resolve(item);
+                const c = resolve(item, labels);
                 return (
                   <EditorToolbarButton
                     key={c.id}
@@ -495,7 +450,7 @@ export function EditorToolbar({
               <ToolbarPrimitive.Button
                 type="button"
                 data-slot="editor-toolbar-more"
-                aria-label={t.more}
+                aria-label={labels.moreFormatting}
                 className={cn(toolbarItemClasses, "w-8 px-0")}
                 disabled={!editor}
                 onMouseDown={(event) => event.preventDefault()}
@@ -516,7 +471,7 @@ export function EditorToolbar({
                   {gi > 0 ? <DropdownMenuSeparator /> : null}
                   <DropdownMenuLabel>{group.label}</DropdownMenuLabel>
                   {group.items.map((item) => {
-                    const c = resolve(item);
+                    const c = resolve(item, labels);
                     const shortcut = c.shortcut ? (
                       <DropdownMenuShortcut>
                         {formatShortcut(c.shortcut)}
@@ -572,8 +527,7 @@ export function EditorToolbar({
               className={cn(toolbarItemClasses, "w-auto gap-1.5 px-2")}
             >
               <span className="size-4" />
-              <span className="max-sm:hidden">{t.measure}</span>
-
+              <span className="max-sm:hidden">{labels.longestBlockType}</span>
               <span className="size-3.5" />
             </span>
           ) : null}
@@ -585,7 +539,7 @@ export function EditorToolbar({
             >
               {group.items.map((item) => (
                 <span
-                  key={resolve(item).id}
+                  key={resolve(item, labels).id}
                   className={cn(toolbarItemClasses, "w-8 px-0")}
                 />
               ))}

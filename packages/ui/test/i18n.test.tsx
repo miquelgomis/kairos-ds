@@ -250,14 +250,10 @@ describe("locale guard", () => {
 });
 
 describe("labels guard", () => {
-  // Components that still have an English aria-label literal and no labels
-  // prop. Translate one and remove it from this list; never add to it: a new
-  // component with built-in words takes labels (see LocaleProvider's docs).
-  const known = new Set(
-    `date-range-picker`
-      .split(/\s+/)
-      .filter(Boolean),
-  );
+  // Every component with an English aria-label literal takes a labels prop.
+  // Never add exceptions here: a new component with built-in words takes labels
+  // (see LocaleProvider's docs).
+  const known = new Set<string>();
 
   it("no new component hard-codes an English aria-label without a labels prop", () => {
     const fresh: string[] = [];

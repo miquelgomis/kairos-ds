@@ -20,12 +20,14 @@ import { ChevronRightIcon } from "../lib/icons.tsx";
 import { DragHandle } from "./drag-handle.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import {
+  DndInstructions,
   SortableOverlay,
   layoutTransition,
   liftedClasses,
   overlayClasses,
   placeholderClasses,
   useDragSensors,
+  useDndAttributes,
   useFlip,
   type SortableId,
 } from "./sortable.tsx";
@@ -437,6 +439,7 @@ export function SortableTree<T extends SortableTreeNode>({
         },
       }}
     >
+      <DndInstructions id={`${dndId}-instructions`} instructions={labels.instructions}>
       <SortableContext items={visible.map((i) => i.id)} strategy={verticalListSortingStrategy}>
         <ul
           ref={listRef}
@@ -488,6 +491,7 @@ export function SortableTree<T extends SortableTreeNode>({
           </div>
         ) : null}
       </SortableOverlay>
+      </DndInstructions>
     </DndContext>
   );
 }
@@ -529,6 +533,7 @@ function SortableTreeRow<T extends SortableTreeNode>({
   registerNode: (el: HTMLElement | null) => void;
 }) {
   const sortable = useSortable({ id: item.id });
+  const attributes = useDndAttributes(sortable.attributes);
   const label = item.node.label;
   return (
     <li
@@ -562,7 +567,7 @@ function SortableTreeRow<T extends SortableTreeNode>({
         }}
         size="sm"
         label={labels.handle(label)}
-        {...sortable.attributes}
+        {...attributes}
         {...sortable.listeners}
         aria-pressed={lifted}
         data-state={lifted ? "lifted" : "idle"}

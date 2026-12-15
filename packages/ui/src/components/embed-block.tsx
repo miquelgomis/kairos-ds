@@ -15,6 +15,7 @@ import { cn } from "../lib/cn.ts";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
 import { Input } from "./input.tsx";
+import { getEditorLabels } from "./rich-text-editor.tsx";
 
 export type EmbedProvider = "youtube" | "vimeo" | "x" | "link";
 
@@ -461,7 +462,8 @@ function EmbedView({
   extension,
 }: ReactNodeViewProps) {
   const url = node.attrs.url as string | null;
-  const { resolve, labels } = extension.options as EmbedOptions;
+  const { resolve, labels: own } = extension.options as EmbedOptions;
+  const labels = { ...getEditorLabels(editor).embedBlock, ...own };
   const [meta, setMeta] = React.useState<EmbedMetadata | null>(null);
   // Loading until the lookup for this url settles.
   const [settledUrl, setSettledUrl] = React.useState<string | null>(null);

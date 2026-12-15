@@ -46,7 +46,6 @@ export default defineMeta({
   ],
   variants: [],
   props: [
-    { name: "labels", type: "Partial<SlashCommandMenuLabels>", description: "Every string, for translation: insertBlock (list name), noMatch(query), count(n, fmt) and noMatchAnnouncement. The SlashCommand extension takes the same labels option. Item labels and group names come from items. Defaults in defaultSlashCommandMenuLabels." },
     {
       name: "items",
       type: "SlashCommandItem[]",

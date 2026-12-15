@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { checkArgs, createHandler, serve, staleNote, tokenText, tools } from "../src/mcp.ts";
-import { componentMarkdown, entryPeers, findComponent, findLocalManifest, findProjectConfig, loadManifest, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
+import { componentMarkdown, entryPeers, withExports, findComponent, findLocalManifest, findProjectConfig, loadManifest, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
 import { jsxElements, validateCode } from "../src/validate.ts";
 
 const manifestPath = join(import.meta.dirname, "../../ui/dist/manifest.json");
@@ -98,6 +98,8 @@ describe("data", () => {
     expect(top("verificación en dos pasos")).toBe("two-factor-setup");
     expect(top("horario de apertura")).toBe("time-picker");
     expect(top("sesiones activas")).toBe("session-list");
+    expect(top("botón principal")).toBe("button");
+    expect(top("contraseña olvidada")).toBe("forgot-password-form");
     expect(searchComponents(components, "the")).toEqual([]);
     expect(searchComponents(components, "permiso").map((r) => r.component.slug)).toContain("permission-request");
   });
@@ -120,11 +122,22 @@ describe("data", () => {
     await writeFile(join(dir, "exports.json"), JSON.stringify(exportsIndex));
     const loaded = await loadManifest(dir, join(dir, "manifest.json"));
     const toast = findComponent(loaded.manifest.components, "toast")!;
-    expect(toast.exports).toEqual(["Toaster"]);
+    expect(toast.exports).toEqual(["Toaster", "defaultToasterLabels", "toast"]);
     const md = componentMarkdown(toast);
     expect(validateCode(/`(import [^`]*)`/.exec(md)![1]!, loaded.manifest.components, exportsIndex)).toEqual([]);
     expect(staleNote("0.4.2")).toContain("0.4.2");
     expect(staleNote("99.0.0")).toBeNull();
+  });
+
+  it("explains a bare part name, and validate_code edges", async () => {
+    const handle = createHandler({ cwd: process.cwd(), manifest: manifestPath });
+    const res = (await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_component", arguments: { name: "Trigger" } } })) as {
+      result: { content: { text: string }[] };
+    };
+    expect(res.result.content[0]!.text).toContain("DialogTrigger (dialog)");
+    const rules = (code: string) => validateCode(code, components).map((f) => f.message);
+    expect(rules('<div style={{ background: "linear-gradient(var(--brand, #f0f), red, #00f)" }} />')[0]).toContain("#f0f, red, #00f");
+    expect(rules("<><Button variant={`primary`}>A</Button><Button>B</Button></>")).toHaveLength(1);
   });
 
   it("suggests the component a typo meant", async () => {
@@ -209,6 +222,21 @@ describe("validate_code", () => {
     expect(f[0]!.message).toContain("KairosHeroCard");
   });
 
+  it("gives old manifests' components their real exports: own name, module exports, never an empty import", () => {
+    const strip = (slug: string) => {
+      const { exports: _e, ...c } = components.find((x) => x.slug === slug)!;
+      return c as typeof components[number];
+    };
+    // Parts named like "ModelSelector (trigger)" or "spotlight": no part is an export.
+    const tour = { ...strip("tour"), parts: [{ name: "spotlight", description: "" }] } as typeof components[number];
+    const old = withExports({ ...manifest, components: [tour, strip("toast"), strip("button")] }, exportsIndex);
+    const byslug = Object.fromEntries(old.components.map((c) => [c.slug, c.exports]));
+    expect(byslug.tour).toEqual(["Tour", "defaultTourLabels"]);
+    expect(byslug.toast).toEqual(expect.arrayContaining(["Toaster", "toast"]));
+    expect(byslug.button).toEqual(expect.arrayContaining(["Button", "buttonVariants"]));
+    for (const c of old.components) expect(c.exports!.length).toBeGreaterThan(0);
+  });
+
   it("falls back to component names without exports.json", () => {
     const old = (code: string) => validateCode(code, components, null).map((f) => f.rule);
     expect(old('import { BarChart } from "@kairos-ds/ui";')).toEqual(["import-entry"]);
@@ -263,6 +291,20 @@ describe("validate_code", () => {
     expect(rules('import { Button as B } from "@kairos-ds/ui";\n<B>Save</B><B>Publish</B>')).toEqual(["one-primary"]);
     expect(rules('import Kairos from "@kairos-ds/ui";')).toEqual(["default-import"]);
     expect(rules('import { Button } from "kairos-ds";')).toEqual(["import-entry"]);
+  });
+
+  it("checks the names a subpath module and @kairos-ds/tokens really export", () => {
+    const errors = (code: string) => validateCode(code, components, exportsIndex).filter((f) => f.severity === "error").map((f) => f.message);
+    expect(errors('import { ToastTitle } from "@kairos-ds/ui/toast";')[0]).toContain('"@kairos-ds/ui/toast" exports Toaster, defaultToasterLabels, toast');
+    expect(errors('import { Nope } from "@kairos-ds/ui/button";')).toHaveLength(1);
+    expect(errors('import { Button, buttonVariants } from "@kairos-ds/ui/button";\nimport { cn } from "@kairos-ds/ui/lib/cn";')).toEqual([]);
+    expect(errors('import { cn } from "@kairos-ds/ui/lib/utils";')[0]).toContain("cn() is in lib/cn");
+    expect(errors('import * as B from "@kairos-ds/ui/button";\nB.Nope; B.Button;')).toHaveLength(1);
+    expect(errors('import { Button, Foo } from "@kairos-ds/tokens";')).toHaveLength(2);
+    expect(errors('import { ThemeName, type Scale, semanticGroups } from "@kairos-ds/tokens";')).toEqual([]);
+    expect(errors('import * as T from "@kairos-ds/tokens";\nT.noExiste; T.semanticGroups;')).toHaveLength(1);
+    expect(errors('import tokens from "@kairos-ds/tokens";')).toHaveLength(1);
+    expect(errors('import "@kairos-ds/tokens/theme.css";\nimport "@kairos-ds/tokens/dtcg/light.json";\nimport "@kairos-ds/tokens/nope.css";')).toHaveLength(1);
   });
 
   it("follows namespace imports, unknown subpaths and token imports", () => {

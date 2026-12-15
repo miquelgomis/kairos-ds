@@ -82,7 +82,6 @@ export default defineMeta({
       description:
         "A built-in command or your own: label, icon (any source), shortcut, isActive, isDisabled, run.",
     },
-    { name: "labels", type: "Partial<EditorToolbarLabels>", description: "Strings of the toolbar, for translation: group names (also defaultToolbarGroups(names)), toolbar name, blockType(current), turnInto, more, measure. Command names come from the editor's commands. aria-label still wins. Defaults in defaultEditorToolbarLabels." },
   ],
   states: [
     "data-state=on|off (toggle buttons)",

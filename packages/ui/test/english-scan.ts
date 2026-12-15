@@ -2,7 +2,7 @@
  * Finds English words a component shows or speaks without taking them from props:
  * JSX text, string literals in text attributes (aria-label, title, placeholder, alt…),
  * string children ({cond ? "Show" : "Hide"}), announce()/toast() arguments, and
- * label-like keys of object literals. Strings inside `default*Labels` objects are the
+ * label-like keys of object literals. Strings inside `default*Labels` / `default*Messages` objects are the
  * translatable defaults and never count.
  *
  * Run `node test/english-scan.ts` for a per-component report (`-v` lists the strings,
@@ -34,6 +34,8 @@ const textKeys = new Set(["label", "title", "description", "placeholder", "headi
 const words = /[A-Za-z]{2,}/;
 /** Values that are protocol, not prose. */
 const notProse = new Set(["polite", "assertive", "off"]);
+/** Ids built from another id: `${id}-label`. */
+const idSuffix = /^…-[a-z-]+$/;
 
 /** String leaves of an expression, without entering calls, functions or JSX. */
 function leaves(node: Node | null | undefined, out: string[]) {
@@ -70,12 +72,12 @@ export function scanSource(text: string, filename = "x.tsx"): string[] {
   const program = parseAst(text, { lang: "tsx" }, filename) as unknown as Node;
   const found: string[] = [];
   const add = (values: string[]) => {
-    for (const v of values) if (words.test(v) && !notProse.has(v)) found.push(v.trim().replace(/\s+/g, " "));
+    for (const v of values) if (words.test(v) && !notProse.has(v) && !idSuffix.test(v)) found.push(v.trim().replace(/\s+/g, " "));
   };
 
   const visit = (node: Node, parent: Node | null) => {
     if (!node || typeof node.type !== "string") return;
-    if (node.type === "VariableDeclarator" && node.id?.type === "Identifier" && /^default\w*Labels$/.test(node.id.name)) return;
+    if (node.type === "VariableDeclarator" && node.id?.type === "Identifier" && /^default\w*(Labels|Messages)$/.test(node.id.name)) return;
     // Type-level code never renders.
     if (node.type.startsWith("TS") && node.type !== "TSAsExpression" && node.type !== "TSSatisfiesExpression" && node.type !== "TSNonNullExpression") return;
     switch (node.type) {

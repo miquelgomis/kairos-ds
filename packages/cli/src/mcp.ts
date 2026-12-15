@@ -5,6 +5,7 @@ import { createRadius, motion, semanticDescriptions, semanticGroups, shadows, ty
 import { closest, toItemName } from "./commands.ts";
 import {
   componentMarkdown,
+  exportNames,
   entryOf,
   componentsExporting,
   findComponent,
@@ -93,6 +94,14 @@ export const tools: Tool[] = [
       const owners = componentsExporting(manifest.components, name);
       if (owners.length > 1) {
         throw new ToolError(`"${name}" is a part of several components: ${owners.map((o) => o.slug).join(", ")}. Ask for one of them.`);
+      }
+      // A bare part name ("Trigger", "Content"): the parts that end with it, and their components.
+      const part = /^[A-Z][A-Za-z]*$/.test(name.trim()) ? name.trim() : null;
+      if (part) {
+        const owners = manifest.components.flatMap((c) => exportNames(c).filter((e) => e !== part && e.endsWith(part)).map((e) => `${e} (${c.slug})`));
+        if (owners.length) {
+          throw new ToolError(`"${name}" is a part, not a component. Parts called that: ${owners.slice(0, 12).join(", ")}${owners.length > 12 ? `, and ${owners.length - 12} more` : ""}. Ask for the component, e.g. get_component ${owners[0]!.match(/\((.+)\)/)![1]}.`);
+        }
       }
       // Typos ("buton") first, then what the words point at.
       const typo = closest(toItemName(name), manifest.components.map((c) => c.slug));
@@ -277,6 +286,8 @@ export function createHandler(options: ServerOptions) {
   const load = () => {
     data ??= loadManifest(options.cwd, options.manifest).then((d) => {
       options.log?.(`kairos mcp: ${d.manifest.components.length} components from ${d.source}`);
+      const stale = staleNote(d.manifest.version);
+      if (stale) options.log?.(`kairos mcp: ${stale}`);
       return d;
     });
     data.catch(() => (data = null)); // retry on the next call, e.g. after a network blip

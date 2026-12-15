@@ -13,7 +13,7 @@ export const manifest = manifestJson as unknown as { name: string; version: stri
  */
 export const entryPeers: Record<string, readonly string[]> = {
   "@kairos-ds/ui/charts": ["recharts"],
-  "@kairos-ds/ui/editor": ["@tiptap/react", "@tiptap/pm", "@tiptap/starter-kit", "@tiptap/extensions", "@tiptap/extension-list", "@tiptap/extension-table", "@tiptap/extension-image", "@tiptap/extension-mention", "@tiptap/extension-bubble-menu", "@tiptap/extension-floating-menu", "@tiptap/suggestion"],
+  "@kairos-ds/ui/editor": ["@tiptap/react", "@tiptap/pm", "@tiptap/starter-kit", "@tiptap/extensions", "@tiptap/extension-list", "@tiptap/extension-table", "@tiptap/extension-mention", "@tiptap/extension-bubble-menu", "@tiptap/extension-floating-menu", "@tiptap/suggestion"],
   "@kairos-ds/ui/code": ["shiki", "react-markdown", "remark-gfm"],
   "@kairos-ds/ui/dnd": ["@dnd-kit/core", "@dnd-kit/sortable", "@dnd-kit/modifiers", "@dnd-kit/utilities"],
 };

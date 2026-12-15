@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import {
   CONFIG_FILE,
   DEFAULT_ALIASES,
@@ -72,10 +72,15 @@ export async function init(options: Options): Promise<void> {
   if (!deps.tailwindcss) throw new Error("Kairos needs Tailwind CSS v4 and tailwindcss is not installed. See https://tailwindcss.com/docs/installation/framework-guides/nextjs");
   if (/^[\^~>=]*[0-3]\./.test(deps.tailwindcss)) throw new Error(`Kairos needs Tailwind CSS v4; this project has ${deps.tailwindcss}. Upgrade first: npx @tailwindcss/upgrade`);
 
-  const css = findCss(cwd);
+  // A kairos.json from before names the CSS: use it, or stop if it points nowhere.
+  const configured = (await readConfig(cwd).catch(() => null))?.css;
+  if (configured && !existsSync(resolve(cwd, configured))) {
+    throw new Error(`${CONFIG_FILE} points "css" at ${configured}, which doesn't exist. Fix the path (e.g. src/app/globals.css) and run again.`);
+  }
+  const css = configured ?? findCss(cwd);
   let cssSource: string | null = null;
   if (css) {
-    cssSource = await readFile(join(cwd, css), "utf8");
+    cssSource = await readFile(resolve(cwd, css), "utf8");
     if (/^\s*@tailwind\s/m.test(cssSource)) throw new Error(`${css} uses Tailwind v3 @tailwind directives. Replace them with @import "tailwindcss"; and run again.`);
     if (!/@import\s+["']tailwindcss["']/.test(cssSource)) throw new Error(`${css} doesn't import Tailwind. Add @import "tailwindcss"; at the top and run again.`);
   }
@@ -121,7 +126,7 @@ export async function init(options: Options): Promise<void> {
       log(`✓ removed create-next-app's ${cleaned.removed.join(", ")} from ${css}: they overrode the Kairos colours and font`);
     }
     for (const line of cleaned.conflicts) log(`! ${css}:${line} redefines a colour or font Kairos sets; remove it, or Kairos's background and type won't apply`);
-    if (next !== cssSource && !options.dryRun) await writeFile(join(cwd, css), next);
+    if (next !== cssSource && !options.dryRun) await writeFile(resolve(cwd, css), next);
   } else {
     log(`! No global CSS found at ${config.css}. Create it with @import "tailwindcss"; then ${TOKENS_IMPORT}`);
   }
@@ -239,7 +244,7 @@ export async function list(filters: string[], options: Options): Promise<void> {
     index = await fetchRegistry<RegistryIndex>(registry, "index");
   } catch (error) {
     // Offline: the manifest bundled with this release still lists the components (add needs the registry).
-    const bundled = registry === DEFAULT_REGISTRY ? bundledManifest() : null;
+    const bundled = registry.replace(/\/+$/, "") === DEFAULT_REGISTRY.replace(/\/+$/, "") ? bundledManifest() : null;
     if (!bundled) throw error;
     const manifest = JSON.parse(await readFile(bundled, "utf8")) as Manifest;
     options.log(`${error instanceof Error ? error.message : String(error)}\nListing the components bundled with this CLI (${manifest.version}) instead.\n`);
@@ -258,7 +263,8 @@ export async function list(filters: string[], options: Options): Promise<void> {
       ).map((r) => items.find((i) => i.name === r.component.slug)!)
     : items;
   if (ui.length === 0) {
-    options.log(`No component matches "${filters.join(" ")}".`);
+    const near = closest(toItemName(filters.join(" ")), items.map((i) => i.name));
+    options.log(`No component matches "${filters.join(" ")}".${near.length ? ` Did you mean ${near.join(", ")}?` : ""}`);
     return;
   }
   for (const kind of ["agent", "core"]) {
