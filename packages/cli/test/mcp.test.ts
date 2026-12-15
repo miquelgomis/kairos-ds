@@ -129,6 +129,17 @@ describe("data", () => {
     expect(staleNote("99.0.0")).toBeNull();
   });
 
+  it("explains a bare part name, and validate_code edges", async () => {
+    const handle = createHandler({ cwd: process.cwd(), manifest: manifestPath });
+    const res = (await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_component", arguments: { name: "Trigger" } } })) as {
+      result: { content: { text: string }[] };
+    };
+    expect(res.result.content[0]!.text).toContain("DialogTrigger (dialog)");
+    const rules = (code: string) => validateCode(code, components).map((f) => f.message);
+    expect(rules('<div style={{ background: "linear-gradient(var(--brand, #f0f), red, #00f)" }} />')[0]).toContain("#f0f, red, #00f");
+    expect(rules("<><Button variant={`primary`}>A</Button><Button>B</Button></>")).toHaveLength(1);
+  });
+
   it("suggests the component a typo meant", async () => {
     const handle = createHandler({ cwd: process.cwd(), manifest: manifestPath });
     const res = (await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_component", arguments: { name: "buton" } } })) as {

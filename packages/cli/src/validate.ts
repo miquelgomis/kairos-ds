@@ -198,14 +198,24 @@ export function validateCode(code: string, components: ManifestComponent[], expo
       if (source[end] === "(") depth++;
       else if (source[end] === ")" && depth-- === 0) break;
     }
-    const args = source.slice(m.index! + m[0].length, end).replace(/var\([^)]*\)/g, "");
-    const colour = new RegExp(`#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\\(|(?<![\\w-])(?:${CSS_NAMED_COLOURS})(?![\\w-])`).exec(args);
-    if (!colour) continue;
+    // A token is fine; its fallback (var(--brand, #f0f)) is a hard-coded colour all the same.
+    const args = source
+      .slice(m.index! + m[0].length, end)
+      .replace(/var\(\s*--[\w-]+\s*\)/g, "")
+      .replace(/var\(\s*--[\w-]+\s*,/g, "(");
+    const colours = [
+      ...new Set(
+        [...args.matchAll(new RegExp(`#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\\(|(?<![\\w-])(?:${CSS_NAMED_COLOURS})(?![\\w-])`, "g"))].map((c) =>
+          c[0].replace(/\($/, "(...)"),
+        ),
+      ),
+    ];
+    if (!colours.length) continue;
     once(`gradient@${m.index}`, {
       rule: "semantic-colour",
       severity: "warning",
       line: lineAt(m.index!),
-      message: `A gradient with a hard-coded colour (${colour[0].replace(/\($/, "(...)")}). Use tokens: var(--primary), var(--highlight), or bg-linear-to-r from-primary to-highlight.`,
+      message: `A gradient with hard-coded colours (${colours.join(", ")}). Use tokens: var(--primary), var(--highlight), or bg-linear-to-r from-primary to-highlight.`,
     });
   }
   for (const m of source.matchAll(/(?<![\w-])(?:[a-z-]+:)*(bg|text|border)-(white|black)(?![\w-])/g)) {
@@ -270,9 +280,10 @@ export function validateCode(code: string, components: ManifestComponent[], expo
     .filter((b) => !inString(b.index))
     .sort((a, b) => a.index - b.index);
   const primaries = buttons.filter((b) => {
-    const variant = /\bvariant\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["']([^"']*)["']\s*\})/.exec(b.attrs);
-    if (/\bvariant\s*=\s*\{(?!\s*["'])/.test(b.attrs)) return false; // dynamic: can't tell
-    return !variant || (variant[1] ?? variant[2] ?? variant[3]) === "primary";
+    // variant="primary", variant={'primary'} and variant={`primary`} (a template without ${} is a literal).
+    const variant = /\bvariant\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*(?:["']([^"']*)["']|`([^`$]*)`)\s*\})/.exec(b.attrs);
+    if (/\bvariant\s*=\s*\{(?!\s*(?:["']|`[^`$]*`))/.test(b.attrs)) return false; // dynamic: can't tell
+    return !variant || (variant[1] ?? variant[2] ?? variant[3] ?? variant[4]) === "primary";
   });
   if (primaries.length > 1) {
     findings.push({
