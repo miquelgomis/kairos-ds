@@ -189,6 +189,23 @@ for (const meta of components) {
   (meta as ComponentMeta & { exports: string[] }).exports = exports;
 }
 
+/**
+ * The ranges this build was tested with, so `kairos-ds add` installs radix-ui@^1.8.4, not whatever
+ * is latest when someone runs an old CLI. In meta (the shadcn schema allows any meta): a released
+ * CLI that predates it reads dependencies as bare names, as before.
+ */
+const tokensVersion = (JSON.parse(await readFile(join(root, "../tokens/package.json"), "utf8")) as { version: string }).version;
+const ranges: Record<string, string> = {
+  ...Object.fromEntries(
+    Object.entries({ ...(pkg as { dependencies?: Record<string, string> }).dependencies, ...(pkg as { peerDependencies?: Record<string, string> }).peerDependencies }).filter(
+      ([, range]) => !range.startsWith("workspace:"),
+    ),
+  ),
+  "@kairos-ds/tokens": `^${tokensVersion}`,
+};
+const versionsOf = (deps: string[], extra: string[] = []) =>
+  Object.fromEntries([...deps, ...extra].filter((d) => ranges[d]).map((d) => [d, ranges[d]!]));
+
 const registryItems = [];
 for (const lib of libItems) {
   const raw = await readFile(join(root, "src", lib.file), "utf8");
@@ -202,6 +219,8 @@ for (const lib of libItems) {
     dependencies: [...new Set([...lib.dependencies, ...found.npm])].sort(),
     registryDependencies: [...new Set([...(("registryDependencies" in lib ? lib.registryDependencies : undefined) ?? []), ...found.registry])].sort(),
     files: [{ path: lib.file, type: "registry:lib", target: lib.target, content }],
+    // init installs the tokens next to cn(): their range travels with the utils item.
+    meta: { versions: versionsOf([...new Set([...lib.dependencies, ...found.npm])], lib.name === "utils" ? ["@kairos-ds/tokens"] : []) },
   };
   registryItems.push(item);
 }
@@ -222,7 +241,7 @@ for (const meta of components) {
     dependencies: [...found.npm].sort(),
     registryDependencies: [...found.registry].sort(),
     files: [{ path, type: "registry:ui", content }],
-    meta: { kind: meta.kind, importPath: entryOf.get(meta.slug) ?? "@kairos-ds/ui" },
+    meta: { kind: meta.kind, importPath: entryOf.get(meta.slug) ?? "@kairos-ds/ui", versions: versionsOf([...found.npm]) },
   });
 }
 // Every @/ import an item copies must resolve to a file that the item or its registry dependencies install.
@@ -307,12 +326,12 @@ const shadcnBase = `${(process.env.KAIROS_SITE ?? "https://kairos.miquelgomis.es
 const THEME_IMPORT = '@import "@kairos-ds/tokens/theme.css"';
 const KAIROS_CN = "@/lib/kairos/utils";
 // Pinned to the tokens this build was made with: unpinned, a package manager may reuse an old cached one.
-const TOKENS = `@kairos-ds/tokens@^${(JSON.parse(await readFile(join(root, "../tokens/package.json"), "utf8")) as { version: string }).version}`;
+const TOKENS = `@kairos-ds/tokens@^${tokensVersion}`;
 const toShadcn = <T extends { name: string; registryDependencies: string[]; dependencies?: string[]; files: { content?: string; target?: string }[] }>(
   item: T,
 ) => ({
   ...item,
-  dependencies: [...new Set([...(item.dependencies ?? []), TOKENS])],
+  dependencies: [...new Set([...(item.dependencies ?? []).map((d) => (ranges[d] ? `${d}@${ranges[d]}` : d)), TOKENS])],
   registryDependencies: item.registryDependencies.map((d) => `${shadcnBase}/${d}.json`),
   files: item.files.map((f) => ({
     ...f,
