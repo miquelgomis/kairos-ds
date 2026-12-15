@@ -31,6 +31,8 @@ describe("data", () => {
   it("ranks components for a need in plain words", () => {
     expect(searchComponents(components, "searchable select").map((r) => r.component.slug)).toContain("combobox");
     expect(searchComponents(components, "approval")[0]!.component.slug).toBe("approval");
+    expect(searchComponents(components, "approve")[0]!.component.slug).toBe("approval");
+    expect(searchComponents(components, "approve irreversible agent action")[0]!.component.slug).toBe("approval");
     expect(searchComponents(components, "pais bandera").length).toBeGreaterThanOrEqual(0);
     expect(searchComponents(components, "country flag").map((r) => r.component.slug)).toContain("country-flag");
     expect(searchComponents(components, "")).toEqual([]);
@@ -124,6 +126,13 @@ describe("validate_code", () => {
     expect(rules('<Button size="icon" variant="outline"><X /><VisuallyHidden>Close</VisuallyHidden></Button>')).toEqual([]);
     expect(rules('<Button size="icon-lg" variant="secondary" onClick={() => feed("b")}>\n  B\n</Button>')).toEqual([]);
     expect(rules('<Button size="icon" variant="ghost">{icon}</Button>')).toEqual(["icon-button-name"]);
+    expect(rules("<button><svg /></button>")).toEqual(["icon-button-name"]);
+    expect(rules('<button type="button">\n  <XIcon />\n</button>')).toEqual(["icon-button-name"]);
+    expect(rules('<Button variant="ghost"><TrashIcon /></Button>')).toEqual(["icon-button-name"]);
+    expect(rules('<button aria-label="Close"><svg /></button>')).toEqual([]);
+    expect(rules("<button><svg />Close</button>")).toEqual([]);
+    expect(rules('<Button variant="ghost"><PlusIcon />{t("add")}</Button>')).toEqual([]);
+    expect(rules("<button {...props}><svg /></button>")).toEqual([]);
   });
 
   it("reads JSX attributes that contain > and braces", () => {

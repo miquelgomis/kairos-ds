@@ -132,14 +132,17 @@ export function validateCode(code: string, components: ManifestComponent[], expo
       message: `${primaries.length} primary Buttons in this file (Button defaults to variant="primary"). Kairos keeps one primary action per view: make the others secondary, outline or ghost. Ignore this if they never show at the same time.`,
     });
   }
-  for (const b of buttons) {
-    if (!/\bsize\s*=\s*["'{]\s*["']?icon(?:-sm|-lg)?["']/.test(b.attrs)) continue;
-    if (/\baria-label(?:ledby)?\s*=/.test(b.attrs) || /sr-only|<VisuallyHidden\b/.test(b.children) || visibleText(b.children)) continue;
+  // Kairos Buttons and plain <button>s alike: icon size, or children that are only markup (an <svg/>, an icon).
+  for (const b of [...buttons, ...jsxElements(code, "button")].sort((x, y) => x.index - y.index)) {
+    const iconSize = /\bsize\s*=\s*["'{]\s*["']?icon(?:-sm|-lg)?["']/.test(b.attrs);
+    const onlyMarkup = /</.test(b.children) && !/\S/.test(b.children.replace(/<[^>]*>/g, ""));
+    if (!iconSize && !onlyMarkup) continue;
+    if (/\baria-label(?:ledby)?\s*=|\{\s*\.\.\./.test(b.attrs) || /sr-only|<VisuallyHidden\b/.test(b.children) || visibleText(b.children)) continue;
     findings.push({
       rule: "icon-button-name",
       severity: "error",
       line: lineAt(b.index),
-      message: "Icon-only Button without a name. Add aria-label (\"Close\", \"Copy link\") so screen readers can announce it.",
+      message: "Icon-only button without a name. Add aria-label (\"Close\", \"Copy link\") so screen readers can announce it.",
     });
   }
 

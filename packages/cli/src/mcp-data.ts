@@ -128,7 +128,12 @@ export function normalize(text: string): string {
 }
 
 const stopWords = new Set(["a", "an", "the", "for", "with", "of", "to", "and", "or", "in", "on", "my", "i", "need", "want", "component", "components", "ui"]);
-const stem = (w: string) => (w.length > 4 && w.endsWith("es") ? w.slice(0, -2) : w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
+/** Light suffix stripping so "approve", "approval" and "approving" meet; keeps at least four letters. */
+const suffixes = ["ations", "ation", "ings", "ing", "ions", "ion", "als", "al", "ers", "er", "es", "ed", "s", "e"];
+const stem = (w: string) => {
+  for (const suf of suffixes) if (w.endsWith(suf) && w.length - suf.length >= 4) return w.slice(0, -suf.length);
+  return w;
+};
 
 /** Exported PascalCase names a component documents (its parts), e.g. Combobox, BarChart. */
 export const exportNames = (c: ManifestComponent) => [...new Set(c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n)))];
@@ -166,6 +171,7 @@ export function searchComponents(components: ManifestComponent[], query: string,
       if (summary.includes(w)) score += 5;
       if (use.includes(w)) score += 4;
       if (parts.includes(w)) score += 2;
+      if (w === "agent" && c.kind === "agent") score += 6;
     }
     return { component: c, score };
   });
