@@ -9,6 +9,7 @@ import {
   entryOf,
   componentsExporting,
   findComponent,
+  loadBundledManifest,
   loadManifest,
   normalize,
   searchComponents,
@@ -47,6 +48,8 @@ interface Tool {
   description: string;
   inputSchema: { type: "object"; properties: Record<string, unknown>; required?: string[]; additionalProperties?: boolean };
   run: (args: Record<string, unknown>, data: LoadedManifest) => string;
+  /** Answers from the token modules alone: never waits for the manifest. */
+  offline?: boolean;
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -72,7 +75,13 @@ export const tools: Tool[] = [
       const query = str(args.query);
       const limit = typeof args.limit === "number" ? args.limit : 8;
       const results = searchComponents(manifest.components, query, limit);
-      if (results.length === 0) return `No Kairos component matches "${query}". Try other words, or list_components to browse by group.`;
+      if (results.length === 0) {
+        // A typo of one word ("buton", "combobx"): the nearest slugs, as get_component does.
+        const near = closest(toItemName(query), manifest.components.map((c) => c.slug));
+        return near.length
+          ? `No Kairos component matches "${query}". Did you mean ${near.join(", ")}?`
+          : `No Kairos component matches "${query}". Try other words, or list_components to browse by group.`;
+      }
       return [`Kairos components for "${query}", best first. Call get_component for props and an example.`, "", ...results.map((r) => line(r.component))].join("\n");
     },
   },
@@ -155,6 +164,7 @@ export const tools: Tool[] = [
       },
       additionalProperties: false,
     },
+    offline: true,
     run(args) {
       const category = str(args.category).toLowerCase() || "all";
       return tokenText(category);
@@ -237,7 +247,8 @@ export function checkArgs(schema: Tool["inputSchema"], args: unknown): string | 
     if (!(key in props) && schema.additionalProperties === false) return `Unknown argument "${key}". This tool takes: ${Object.keys(props).join(", ")}.`;
   }
   for (const key of schema.required ?? []) {
-    if (record[key] === undefined || (typeof record[key] === "string" && !(record[key] as string).trim())) return `Missing "${key}".`;
+    if (record[key] === undefined) return `Missing "${key}".`;
+    if (typeof record[key] === "string" && !(record[key] as string).trim()) return `"${key}" is empty.`;
   }
   for (const [key, value] of Object.entries(record)) {
     const p = props[key];
@@ -270,7 +281,7 @@ export function compareVersions(a: string, b: string): number {
 
 /** A project pinned to an older @kairos-ds/ui is answered from its own manifest: say so. */
 export function staleNote(manifestVersion: string | undefined): string | null {
-  if (!manifestVersion || compareVersions(manifestVersion, version) >= 0) return null;
+  if (!manifestVersion || !/^\d/.test(manifestVersion) || compareVersions(manifestVersion, version) >= 0) return null;
   return `Note: these docs come from @kairos-ds/ui ${manifestVersion} (the manifest this project resolves to); this MCP is ${version}. They match that version; update with npm i @kairos-ds/ui@latest for the newer ones.`;
 }
 
@@ -278,13 +289,15 @@ export interface ServerOptions {
   cwd: string;
   manifest?: string;
   log?: (line: string) => void;
+  /** Deadline for fetching the manifest (ms). */
+  timeoutMs?: number;
 }
 
 /** Handle one JSON-RPC message; resolves to the response, or null for notifications. */
 export function createHandler(options: ServerOptions) {
   let data: Promise<LoadedManifest> | null = null;
   const load = () => {
-    data ??= loadManifest(options.cwd, options.manifest).then((d) => {
+    data ??= loadManifest(options.cwd, options.manifest, options.timeoutMs).then((d) => {
       options.log?.(`kairos mcp: ${d.manifest.components.length} components from ${d.source}`);
       const stale = staleNote(d.manifest.version);
       if (stale) options.log?.(`kairos mcp: ${stale}`);
@@ -296,13 +309,15 @@ export function createHandler(options: ServerOptions) {
 
   return async function handle(message: unknown): Promise<Json | null> {
     const req = message as Request;
-    const id = req && typeof req === "object" && "id" in req ? (req.id ?? null) : undefined;
+    const isObject = !!req && typeof req === "object" && !Array.isArray(req);
+    const rawId = isObject && "id" in req ? req.id : undefined;
+    // JSON-RPC ids are strings, integers or null; anything else makes the request invalid.
+    const validId = rawId === undefined || rawId === null || typeof rawId === "string" || Number.isInteger(rawId);
+    const id = validId ? rawId : null;
     const reply = (result: Json) => ({ jsonrpc: "2.0", id: id ?? null, result }) as Json;
     const fail = (code: number, text: string) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message: text } }) as Json;
 
-    if (!req || typeof req !== "object" || req.jsonrpc !== "2.0" || typeof req.method !== "string") {
-      return id === undefined ? null : fail(-32600, "Invalid request");
-    }
+    if (!isObject || req.jsonrpc !== "2.0" || typeof req.method !== "string" || !validId) return fail(-32600, "Invalid request");
     if (id === undefined) return null; // notifications: initialized, cancelled... nothing to answer
 
     switch (req.method) {
@@ -335,7 +350,18 @@ export function createHandler(options: ServerOptions) {
         const problem = checkArgs(tool.inputSchema, args);
         if (problem) return reply({ content: [{ type: "text", text: problem }], isError: true });
         try {
-          const text = tool.run(args, await load());
+          // validate_code still answers from the bundled manifest when the configured one fails.
+          const data = tool.offline
+            ? ({} as LoadedManifest)
+            : tool.name === "validate_code"
+              ? await load().catch(async (error: unknown) => {
+                  const bundled = await loadBundledManifest(options.cwd);
+                  if (!bundled) throw error;
+                  options.log?.(`kairos mcp: validate_code uses the bundled manifest (${error instanceof Error ? error.message : String(error)})`);
+                  return bundled;
+                })
+              : await load();
+          const text = tool.run(args, data);
           return reply({ content: [{ type: "text", text }] });
         } catch (error) {
           return reply({ content: [{ type: "text", text: error instanceof Error ? error.message : String(error) }], isError: true });
@@ -354,10 +380,19 @@ export function createHandler(options: ServerOptions) {
 /** Serve over a pair of streams: one JSON message per line in, one per line out. */
 export function serve(input: Readable, output: Writable, options: ServerOptions): Promise<void> {
   const handle = createHandler(options);
-  const write = (message: Json) => output.write(`${JSON.stringify(message)}\n`);
-  const pending = new Set<Promise<unknown>>();
   const rl = createInterface({ input, crlfDelay: Infinity });
-  rl.on("line", (text) => {
+  // The client went away (EPIPE): stop reading instead of crashing on the next write.
+  let closed = false;
+  output.on("error", () => {
+    closed = true;
+    rl.close();
+  });
+  const write = (message: Json) => {
+    if (!closed) output.write(`${JSON.stringify(message)}\n`);
+  };
+  const pending = new Set<Promise<unknown>>();
+  rl.on("line", (line) => {
+    const text = line.replace(/^\uFEFF/, "");
     if (!text.trim()) return;
     let message: unknown;
     try {
@@ -367,7 +402,9 @@ export function serve(input: Readable, output: Writable, options: ServerOptions)
       return;
     }
     const task = (async () => {
-      if (Array.isArray(message)) {
+      if (Array.isArray(message) && message.length === 0) {
+        write({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request" } });
+      } else if (Array.isArray(message)) {
         const replies = (await Promise.all(message.map(handle))).filter((r): r is Json => r !== null);
         if (replies.length) write(replies);
       } else {

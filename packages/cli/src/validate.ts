@@ -15,11 +15,14 @@ export interface Finding {
  * It reads the source as text, so it can miss things a type checker would catch; it reports
  * only what it can see with confidence.
  */
-export function validateCode(code: string, components: ManifestComponent[], exportsIndex: ExportsIndex | null = null): Finding[] {
+export function validateCode(rawCode: string, components: ManifestComponent[], exportsIndex: ExportsIndex | null = null): Finding[] {
   const findings: Finding[] = [];
-  const lineAt = (index: number) => code.slice(0, index).split("\n").length;
+  const lineAt = (index: number) => rawCode.slice(0, index).split("\n").length;
   // Class and colour rules read the code without comments (same length, so line numbers hold).
-  const source = withoutComments(code);
+  const source = withoutComments(rawCode);
+  // Import rules read code only: no comments, no string or template contents except module
+  // specifiers, so `// import { Old } from "@kairos-ds/ui"` or an import in a doc string is no import.
+  const code = codeOnly(rawCode);
 
   // 1. Imports: a name from the wrong Kairos entry fails to build or drags in peers; a name no
   //    entry exports was invented. With exports.json we know each entry's exports; without it
@@ -37,16 +40,34 @@ export function validateCode(code: string, components: ManifestComponent[], expo
   // Subpath modules (@kairos-ds/ui/toast, @kairos-ds/ui/lib/format), from exports.json since 0.4.5.
   const modules = exportsIndex?.modules ?? {};
   const exportsOf = (from: string) => exportsIndex?.entries[from] ?? modules[from];
-  for (const m of code.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
-    const from = m[3]!;
-    if (m[1] || !(kairosEntries.has(from) || from in modules)) continue;
-    for (const raw of m[2]!.split(",")) {
-      const spec = raw.trim();
-      if (!spec || spec.startsWith("type ")) continue;
+  // import { A } from, export { A } from, their `type` forms, and const { A } = require(...) / await import(...).
+  const lists = [
+    ...[...code.matchAll(/\b(?:import|export)\s+(type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)].map((m) => ({ index: m.index!, start: m.index! + m[0].indexOf("{") + 1, typeOnly: !!m[1], names: m[2]!, from: m[3]! })),
+    ...[...code.matchAll(/\{([^}]*)\}\s*=\s*(?:await\s+import|require)\s*\(\s*["']([^"']+)["']\s*\)/g)].map((m) => ({
+      index: m.index!,
+      start: m.index! + 1,
+      typeOnly: false,
+      names: m[1]!.replace(/:\s*[\w$]+/g, ""), // { Button: B } names Button
+      from: m[2]!,
+    })),
+  ];
+  for (const m of lists) {
+    const from = m.from;
+    if (!(kairosEntries.has(from) || from in modules)) continue;
+    let offset = 0;
+    for (const raw of m.names.split(",")) {
+      const at = m.start + offset + (raw.length - raw.trimStart().length);
+      offset += raw.length + 1;
+      const typeOnly = m.typeOnly || /^\s*type\s/.test(raw);
+      const spec = raw.trim().replace(/^type\s+/, "");
+      if (!spec) continue;
       const name = spec.split(/\s+as\s+/)[0]!.trim();
-      const line = lineAt(m.index!);
+      if (!/^[A-Za-z_$][\w$]*$/.test(name)) continue;
+      const line = lineAt(at);
       if (exportsIndex) {
-        if (exportsOf(from)?.includes(name) || types.has(name)) continue;
+        if (types.has(name) || (!typeOnly && exportsOf(from)?.includes(name))) continue;
+        // A type list is only checked when exports.json lists types; otherwise a value export used as a type is fine.
+        if (typeOnly && (!types.size || exportsOf(from)?.includes(name))) continue;
         const home = Object.keys(exportsIndex.entries).find((e) => exportsIndex.entries[e]!.includes(name));
         const inModule = from in modules ? ` "${from}" exports ${modules[from]!.join(", ") || "nothing"}.` : "";
         findings.push(
@@ -54,7 +75,7 @@ export function validateCode(code: string, components: ManifestComponent[], expo
             ? { rule: "import-entry", severity: "error", line, message: `${name} is exported from "${home}", not "${from}".${peersNote(home)}` }
             : { rule: "unknown-export", severity: "error", line, message: `Kairos doesn't export ${name}.${inModule} Find the right component with search_components.` },
         );
-      } else {
+      } else if (!typeOnly) {
         const home = ownEntry.get(name);
         if (home && home !== from) findings.push({ rule: "import-entry", severity: "error", line, message: `${name} is exported from "${home}", not "${from}".${peersNote(home)}` });
       }
@@ -80,13 +101,16 @@ export function validateCode(code: string, components: ManifestComponent[], expo
 
   // import * as K from "@kairos-ds/ui": K.Name must be an export of that entry.
   const namespaces = new Map<string, string>();
-  for (const m of code.matchAll(/import\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s*["']([^"']+)["']/g)) {
-    if (kairosEntries.has(m[2]!) || m[2]! in modules) namespaces.set(m[1]!, m[2]!);
+  for (const m of code.matchAll(
+    /(?:import\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s*|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:await\s+import|require)\s*\(\s*)["']([^"']+)["']/g,
+  )) {
+    const from = m[3]!;
+    if (kairosEntries.has(from) || from in modules) namespaces.set((m[1] ?? m[2])!, from);
   }
   if (exportsIndex) {
     for (const [ns, from] of namespaces) {
       const seenNames = new Set<string>();
-      for (const m of source.matchAll(new RegExp(`(?<![\\w$.])${ns.replace(/\$/g, "\\$")}\\.([A-Za-z_$][\\w$]*)`, "g"))) {
+      for (const m of code.matchAll(new RegExp(`(?<![\\w$.])${ns.replace(/\$/g, "\\$")}\\.([A-Za-z_$][\\w$]*)`, "g"))) {
         const name = m[1]!;
         if (seenNames.has(name) || exportsOf(from)?.includes(name) || types.has(name)) continue;
         seenNames.add(name);
@@ -101,7 +125,7 @@ export function validateCode(code: string, components: ManifestComponent[], expo
   }
   // Subpaths: an optional entry, a component module (@kairos-ds/ui/button), a lib module or a file the package exports.
   const slugs = new Set(components.map((c) => c.slug));
-  for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["']@kairos-ds\/ui\/([^"']+)["']/g)) {
+  for (const m of code.matchAll(/(?:from|import|require)\s*\(?\s*["']@kairos-ds\/ui\/([^"']+)["']/g)) {
     const sub = m[1]!;
     const isModule = exportsIndex?.modules ? `@kairos-ds/ui/${sub}` in modules : slugs.has(sub) || /^lib\/[\w./-]+$/.test(sub);
     if (kairosEntries.has(`@kairos-ds/ui/${sub}`) || isModule || /^registry\/[\w./-]+$/.test(sub) || ["styles.css", "manifest.json", "exports.json"].includes(sub)) continue;
@@ -127,7 +151,7 @@ export function validateCode(code: string, components: ManifestComponent[], expo
       line: lineAt(index),
       message: `@kairos-ds/tokens doesn't export ${how}. It exports ${[...tokenExports].sort().join(", ")}; in CSS, use the variables (var(--primary)) or classes instead.`,
     });
-  for (const m of code.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s*from\s*["']@kairos-ds\/tokens["']/g)) {
+  for (const m of code.matchAll(/\b(?:import|export)\s+(type\s+)?\{([^}]*)\}\s*from\s*["']@kairos-ds\/tokens["']/g)) {
     for (const raw of m[2]!.split(",")) {
       const spec = raw.trim().replace(/^type\s+/, "");
       const name = spec.split(/\s+as\s+/)[0]!.trim();
@@ -141,7 +165,7 @@ export function validateCode(code: string, components: ManifestComponent[], expo
   for (const m of code.matchAll(/import\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s*["']@kairos-ds\/tokens["']/g)) {
     const ns = m[1]!;
     const seenNames = new Set<string>();
-    for (const n of source.matchAll(new RegExp(`(?<![\\w$.])${ns.replace(/\$/g, "\\$")}\\.([A-Za-z_$][\\w$]*)`, "g"))) {
+    for (const n of code.matchAll(new RegExp(`(?<![\\w$.])${ns.replace(/\$/g, "\\$")}\\.([A-Za-z_$][\\w$]*)`, "g"))) {
       if (seenNames.has(n[1]!) || tokenKnown(n[1]!)) continue;
       seenNames.add(n[1]!);
       tokenMiss(n[1]!, n.index!, `${n[1]} (${ns}.${n[1]})`);
@@ -149,7 +173,7 @@ export function validateCode(code: string, components: ManifestComponent[], expo
   }
   if (exportsIndex?.tokens) {
     const subpaths = exportsIndex.tokens.subpaths.map((s) => new RegExp(`^${s.replace(/[.]/g, "\\.").replace(/\*/g, ".+")}$`));
-    for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["']@kairos-ds\/tokens\/([^"']+)["']/g)) {
+    for (const m of code.matchAll(/(?:from|import|require)\s*\(?\s*["']@kairos-ds\/tokens\/([^"']+)["']/g)) {
       if (subpaths.some((r) => r.test(m[1]!))) continue;
       findings.push({
         rule: "unknown-export",
@@ -261,14 +285,20 @@ export function validateCode(code: string, components: ManifestComponent[], expo
 
   // 5. Buttons: one primary action per view, and every icon-only button has a name.
   // Button under any local name: import { Button as B } from Kairos or from a CLI copy.
-  const buttonNames = new Set(["Button"]);
+  // A Button imported from somewhere else (import { Button } from "./my-button") is not Kairos's;
+  // one imported from nowhere is (a snippet without its imports).
+  const buttonNames = new Set<string>();
+  let foreignButton = false;
   for (const m of code.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
-    if (!/^@kairos-ds\/ui|\/button$/.test(m[2]!)) continue;
+    const kairos = /^@kairos-ds\/ui|\/button$/.test(m[2]!);
     for (const spec of m[1]!.split(",")) {
-      const [name, local] = spec.trim().split(/\s+as\s+/);
-      if (name === "Button" && local) buttonNames.add(local.trim());
+      const [name, local] = spec.trim().replace(/^type\s+/, "").split(/\s+as\s+/);
+      if (name !== "Button") continue;
+      if (kairos) buttonNames.add((local ?? name).trim());
+      else if (!local || local.trim() === "Button") foreignButton = true;
     }
   }
+  if (!foreignButton) buttonNames.add("Button");
   for (const ns of namespaces.keys()) buttonNames.add(`${ns}.Button`);
   // Read JSX without comments, and skip tags inside string literals ("<Button>" in a doc string).
   const inString = (index: number) => {
@@ -298,7 +328,7 @@ export function validateCode(code: string, components: ManifestComponent[], expo
     const iconSize = /\bsize\s*=\s*["'{]\s*["']?icon(?:-sm|-lg)?["']/.test(b.attrs);
     const onlyMarkup = /</.test(b.children) && !/\S/.test(b.children.replace(/<[^>]*>/g, ""));
     if (!iconSize && !onlyMarkup) continue;
-    if (/\baria-label(?:ledby)?\s*=|\{\s*\.\.\./.test(b.attrs) || /sr-only|<VisuallyHidden\b/.test(b.children) || visibleText(b.children)) continue;
+    if (/\baria-label(?:ledby)?\s*=|\{\s*\.\.\./.test(b.attrs) || /sr-only|<VisuallyHidden\b/.test(b.children) || visibleText(b.children) || textExpression(b.children)) continue;
     findings.push({
       rule: "icon-button-name",
       severity: "error",
@@ -320,11 +350,64 @@ const FOREGROUND = new Set<string>(ALL_TOKENS.filter((t) => t.endsWith("-foregro
 /** Surfaces, fills and outlines (muted, card, border, ai-muted, warning...): never text. From the token roles. */
 const FILL_ONLY = ALL_TOKENS.filter((t) => !t.endsWith("-foreground") && !TEXT_TOKENS.has(t) && !/^chart-\d$/.test(t)).sort((a, b) => b.length - a.length);
 
+/**
+ * The code without comments and without the contents of strings and templates (same length and line
+ * breaks), keeping module specifiers (from "x", import("x"), require("x")). For the import rules.
+ * Quoted strings end at the line's end, so an apostrophe in JSX text (Don't) blanks one line at most.
+ */
+export function codeOnly(code: string): string {
+  let out = "";
+  let i = 0;
+  const blank = (s: string) => s.replace(/[^\n]/g, " ");
+  while (i < code.length) {
+    const ch = code[i]!;
+    const next = code[i + 1];
+    if (ch === "/" && next === "/") {
+      const end = code.indexOf("\n", i);
+      const stop = end < 0 ? code.length : end;
+      out += blank(code.slice(i, stop));
+      i = stop;
+    } else if (ch === "/" && next === "*") {
+      const end = code.indexOf("*/", i + 2);
+      const stop = end < 0 ? code.length : end + 2;
+      out += blank(code.slice(i, stop));
+      i = stop;
+    } else if (ch === '"' || ch === "'" || ch === "`") {
+      let j = i + 1;
+      for (; j < code.length; j++) {
+        if (code[j] === "\\") j++;
+        else if (code[j] === ch) break;
+        else if (ch !== "`" && code[j] === "\n") break;
+      }
+      const closed = j < code.length && code[j] === ch;
+      const body = code.slice(i + 1, j);
+      const specifier = ch !== "`" && /(?:\bfrom|\bimport|\brequire)\s*\(?\s*$/.test(out);
+      out += ch + (specifier ? body : blank(body)) + (closed ? ch : "");
+      i = closed ? j + 1 : j;
+    } else {
+      out += ch;
+      i++;
+    }
+  }
+  return out;
+}
+
 /** The code with comments blanked out (same length and line breaks), so a class in a comment isn't reported. */
 export function withoutComments(code: string): string {
   return code
     .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "))
     .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, (c, lead: string) => lead + " ".repeat(c.length - lead.length));
+}
+
+/**
+ * An {expression} child that may be text: {label}, {t("close")}, {count}. Not one that is markup
+ * ({<Icon />}, {icon}, {cond && <X />}) or a comment.
+ */
+function textExpression(children: string): boolean {
+  return [...children.matchAll(/\{([^{}]*)\}/g)].some((m) => {
+    const e = m[1]!.trim();
+    return !!e && !e.startsWith("/*") && !/</.test(e) && !/^[\w$.]*icon[\w$.]*$/i.test(e);
+  });
 }
 
 /** Text a JSX fragment shows, ignoring tags and {expressions}: a "B" key cap names its button. */

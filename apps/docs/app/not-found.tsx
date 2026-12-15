@@ -7,7 +7,9 @@ export const metadata: Metadata = {
   description: "This address has no page on the Kairos docs. Closest matches, search and links to the docs.",
   // A missing page has no canonical address; drop the one the root layout sets.
   alternates: { canonical: null },
-  robots: { index: false, follow: true },
+  // No robots here: Next already marks a 404 noindex, and a second tag contradicted it.
+  // Open Graph without the home's url: a missing page shared somewhere isn't the home.
+  openGraph: { type: "website", siteName: "Kairos", title: "Page not found", description: "This address has no page on the Kairos docs." },
 };
 
 /**

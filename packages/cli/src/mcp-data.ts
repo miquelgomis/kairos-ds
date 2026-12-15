@@ -130,11 +130,11 @@ export function findLocalManifest(cwd: string): string | null {
  * Load the manifest: an explicit path or URL, else the version installed in the project (so answers
  * match the code the project runs), else the latest published one on the docs site.
  */
-export async function loadManifest(cwd: string, explicit?: string): Promise<LoadedManifest> {
+export async function loadManifest(cwd: string, explicit?: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<LoadedManifest> {
   const project = await findProjectConfig(cwd);
   const source = explicit ?? findLocalManifest(cwd) ?? `${SITE}/kairos.manifest.json`;
   try {
-    return { ...(await readManifest(cwd, source)), project };
+    return { ...(await readManifest(cwd, source, timeoutMs)), project };
   } catch (error) {
     // Offline, or the site is down: the manifest bundled with this release still answers.
     const bundled = !explicit && /^https?:\/\//.test(source) ? bundledManifest() : null;
@@ -148,23 +148,82 @@ export async function loadManifest(cwd: string, explicit?: string): Promise<Load
   }
 }
 
-async function readManifest(cwd: string, source: string): Promise<LoadedManifest> {
-  let manifest: Manifest;
+/** How long a manifest or exports fetch may take before the MCP falls back to what it ships with. */
+export const FETCH_TIMEOUT_MS = 5000;
+
+/** The manifest bundled with this release, for a tool that must answer when the configured one fails. */
+export async function loadBundledManifest(cwd: string): Promise<LoadedManifest | null> {
+  const file = bundledManifest();
+  return file ? { ...(await readManifest(cwd, file)), source: `${file} (bundled)` } : null;
+}
+
+async function readManifest(cwd: string, source: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<LoadedManifest> {
+  let raw: unknown;
   let exportsSource: string;
+  let exportsLoad: Promise<ExportsIndex | null>;
   if (/^https?:\/\//.test(source)) {
-    const res = await fetch(source);
-    if (!res.ok) throw new Error(`Could not fetch the Kairos manifest from ${source}: HTTP ${res.status}`);
-    manifest = (await res.json()) as Manifest;
+    // Manifest and exports at once, each with a deadline: a site that accepts the connection and
+    // never answers must not hang the first tool call.
     exportsSource = source.replace(/(?:kairos\.)?manifest\.json$/, (m) => m.replace("manifest", "exports"));
+    exportsLoad = loadExports(exportsSource, timeoutMs);
+    let res: Response;
+    try {
+      res = await fetch(source, { signal: AbortSignal.timeout(timeoutMs) });
+      if (!res.ok) throw new Error(`Could not fetch the Kairos manifest from ${source}: HTTP ${res.status}`);
+      raw = await res.json();
+    } catch (error) {
+      if (error instanceof Error && error.name === "TimeoutError") throw new Error(`no answer from ${source} in ${timeoutMs / 1000} s`);
+      throw error;
+    }
   } else {
     const file = isAbsolute(source) ? source : resolve(cwd, source);
-    manifest = JSON.parse(await readFile(file, "utf8")) as Manifest;
+    raw = JSON.parse(await readFile(file, "utf8"));
     exportsSource = join(dirname(file), "exports.json");
+    exportsLoad = loadExports(exportsSource, timeoutMs);
   }
-  if (!Array.isArray(manifest?.components)) throw new Error(`${source} is not a Kairos manifest.`);
-  const exports = await loadExports(exportsSource);
-  const bundled = await bundledExports();
+  const manifest = checkManifest(raw, source);
+  const [exports, bundled] = await Promise.all([exportsLoad, bundledExports()]);
   return { manifest: withExports(manifest, exports ?? bundled, bundled?.modules), source, exports };
+}
+
+/**
+ * The shape the tools rely on, checked once: a component without a name or slug is a broken
+ * manifest (said plainly, not as a TypeError later); missing lists are empty; a repeated slug keeps
+ * its first entry.
+ */
+export function checkManifest(raw: unknown, source: string): Manifest {
+  const m = raw as Partial<Manifest> | null;
+  if (!m || typeof m !== "object" || !Array.isArray(m.components)) throw new Error(`${source} is not a Kairos manifest.`);
+  const seen = new Set<string>();
+  const components: ManifestComponent[] = [];
+  m.components.forEach((c: Partial<ManifestComponent> | null, i) => {
+    if (!c || typeof c !== "object" || typeof c.slug !== "string" || !c.slug || typeof c.name !== "string" || !c.name) {
+      throw new Error(`${source} is not a valid Kairos manifest: component ${i + 1} has no name or slug.`);
+    }
+    if (seen.has(c.slug)) return;
+    seen.add(c.slug);
+    const list = <T>(v: T[] | undefined) => (Array.isArray(v) ? v : []);
+    const a = c.accessibility;
+    components.push({
+      ...c,
+      name: c.name,
+      slug: c.slug,
+      kind: c.kind === "agent" ? "agent" : "core",
+      summary: typeof c.summary === "string" ? c.summary : "",
+      use: list(c.use),
+      avoid: list(c.avoid),
+      parts: list(c.parts),
+      variants: list(c.variants),
+      props: list(c.props),
+      states: list(c.states),
+      tokens: list(c.tokens),
+      motion: list(c.motion),
+      accessibility: { ...(a && typeof a === "object" ? a : {}), keyboard: list(a?.keyboard), notes: list(a?.notes) },
+      example: typeof c.example === "string" ? c.example : "",
+      ...(Array.isArray(c.exports) ? { exports: c.exports } : { exports: undefined }),
+    });
+  });
+  return { name: typeof m.name === "string" ? m.name : "@kairos-ds/ui", version: typeof m.version === "string" && m.version ? m.version : "unknown version", components };
 }
 
 async function bundledExports(): Promise<ExportsIndex | null> {
@@ -195,10 +254,12 @@ export function withExports(manifest: Manifest, index: ExportsIndex | null, modu
   };
 }
 
-async function loadExports(source: string): Promise<ExportsIndex | null> {
+async function loadExports(source: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<ExportsIndex | null> {
   try {
     const json = (
-      /^https?:\/\//.test(source) ? await fetch(source).then((r) => (r.ok ? r.json() : null)) : JSON.parse(await readFile(source, "utf8"))
+      /^https?:\/\//.test(source)
+        ? await fetch(source, { signal: AbortSignal.timeout(timeoutMs) }).then((r) => (r.ok ? r.json() : null))
+        : JSON.parse(await readFile(source, "utf8"))
     ) as ExportsIndex | null;
     return json && typeof json.entries === "object" && Array.isArray(json.types) ? json : null;
   } catch {
@@ -251,6 +312,12 @@ const spanishPhrases: [RegExp, string][] = [
   [/\b(?:dos|2) (?:pasos|factores)\b|\b2fa\b|\bdoble factor\b/g, "two factor"],
   [/\bcrear cuenta\b|\bregistrarse\b/g, "sign up"],
 ];
+/** English shorthand and other libraries' names for what Kairos calls something else. */
+const synonyms: Record<string, string> = { btn: "button", bttn: "button", sonner: "toast", snackbar: "toast", toaster: "toast", virtualized: "virtualize", virtualised: "virtualize" };
+const englishPhrases: [RegExp, string][] = [
+  [/\binfinite scroll(?:ing)?\b|\bvirtual(?:ized|ised)? (?:list|table|grid|scroll(?:ing)?)\b|\bwindowed list\b/g, "data table virtualize"],
+];
+
 /** Light suffix stripping so "approve", "approval" and "approving" meet; keeps at least four letters. */
 const suffixes = ["ations", "ation", "ings", "ing", "ions", "ion", "als", "al", "ers", "er", "es", "ed", "s", "e"];
 const stem = (w: string) => {
@@ -282,16 +349,16 @@ export function componentsExporting(components: ManifestComponent[], name: strin
 
 /** Rank components for a need written in plain words ("searchable country select"). */
 export function searchComponents(components: ManifestComponent[], query: string, limit = 8): { component: ManifestComponent; score: number }[] {
-  const phrase = spanishPhrases.reduce((text, [pattern, english]) => text.replace(pattern, english), normalize(query));
+  const phrase = [...spanishPhrases, ...englishPhrases].reduce((text, [pattern, english]) => text.replace(pattern, english), normalize(query));
   const english = phrase
     .split(" ")
     .filter((w) => w && !stopWords.has(w))
-    .map((w) => spanish[w] ?? w);
+    .map((w) => spanish[w] ?? synonyms[w] ?? w);
   const words = english.map(stem);
   // Only stop words ("a", "the"): nothing to look for, rather than every name starting with them.
   if (!phrase || words.length === 0) return [];
   // The query in English, in both orders for two words ("contraseña olvidada" → forgot password).
-  const englishPhrases = [english.join(" "), ...(english.length === 2 ? [`${english[1]} ${english[0]}`] : [])];
+  const queryPhrases = [english.join(" "), ...(english.length === 2 ? [`${english[1]} ${english[0]}`] : [])];
   const results = components.map((c) => {
     const name = normalize(`${c.name} ${c.slug.replace(/-/g, " ")}`);
     const nameWords = name.split(" ").map(stem);
@@ -301,11 +368,11 @@ export function searchComponents(components: ManifestComponent[], query: string,
     const parts = normalize(exportNames(c).join(" ").replace(/([a-z])([A-Z])/g, "$1 $2"));
     let score = 0;
     if (normalize(c.slug.replace(/-/g, " ")) === phrase || normalize(c.name) === phrase) score += 100;
-    else if (name.includes(phrase) || englishPhrases.some((p) => name.includes(p))) score += 40;
+    else if (name.includes(phrase) || queryPhrases.some((p) => name.includes(p))) score += 40;
     // A name the query covers completely ("button" for "primary button") beats a longer one that shares a word.
     if (nameWords.every((n) => words.includes(n))) score += 12;
     // The whole idea written out in what it's for ("opening hours" in TimePicker's uses).
-    if (english.length > 1 && englishPhrases.some((p) => use.includes(p) || summary.includes(p))) score += 20;
+    if (english.length > 1 && queryPhrases.some((p) => use.includes(p) || summary.includes(p))) score += 20;
     for (const w of words) {
       if (nameWords.some((n) => n === w)) score += 14;
       else if (nameWords.some((n) => n.startsWith(w))) score += 8;

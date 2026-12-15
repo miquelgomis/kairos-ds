@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { checkArgs, createHandler, serve, staleNote, tokenText, tools } from "../src/mcp.ts";
-import { componentMarkdown, entryPeers, withExports, findComponent, findLocalManifest, findProjectConfig, loadManifest, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
+import { checkManifest, componentMarkdown, entryPeers, withExports, findComponent, findLocalManifest, findProjectConfig, loadManifest, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
 import { jsxElements, validateCode } from "../src/validate.ts";
 
 const manifestPath = join(import.meta.dirname, "../../ui/dist/manifest.json");
@@ -21,6 +21,25 @@ const call = async (handle: ReturnType<typeof createHandler>, name: string, args
 };
 
 describe("data", () => {
+  it("knows other libraries' names and shorthand, and suggests a slug for a one-word typo", async () => {
+    const top = (q: string) => searchComponents(components, q)[0]?.component.slug;
+    expect(top("sonner")).toBe("toast");
+    expect(top("btn")).toBe("button");
+    expect(top("infinite scroll")).toBe("data-table");
+    expect(top("virtual list")).toBe("data-table");
+    const handle = createHandler({ cwd: tmpdir(), manifest: manifestPath });
+    expect((await call(handle, "search_components", { query: "buton" })).text).toContain("Did you mean button");
+  });
+
+  it("checks a manifest's shape once: clear errors, defaults, first slug wins", () => {
+    expect(() => checkManifest({ components: [{ name: "X" }] }, "m.json")).toThrow("component 1 has no name or slug");
+    const m = checkManifest({ components: [{ name: "Minimal", slug: "minimal" }, { name: "Again", slug: "minimal" }] }, "m.json");
+    expect(m.version).toBe("unknown version");
+    expect(m.components).toHaveLength(1);
+    expect(searchComponents(m.components, "minimal")[0]!.component.name).toBe("Minimal");
+    expect(componentMarkdown(m.components[0]!)).toContain("# Minimal");
+  });
+
   it("finds components by slug, name and part name", () => {
     expect(findComponent(components, "combobox")?.slug).toBe("combobox");
     expect(findComponent(components, "Bar Chart")?.slug).toBe("bar-chart");
@@ -202,6 +221,29 @@ describe("data", () => {
 describe("validate_code", () => {
   const rules = (code: string) => validateCode(code, components, exportsIndex).map((f) => f.rule);
 
+  it("reads imports as code: comments in a list, commented-out imports and imports in strings", () => {
+    expect(validateCode('import {\n  Button, // main action\n  Card, /* surface */\n} from "@kairos-ds/ui";', components, exportsIndex)).toEqual([]);
+    expect(rules('// import { NoSuch } from "@kairos-ds/ui";\nconst doc = `import { NoSuch } from "@kairos-ds/ui"`;\nconst s = \'import { NoSuch } from "@kairos-ds/ui"\';')).toEqual([]);
+    // Each name on its own line.
+    expect(validateCode('import {\n  Button,\n  NoSuch,\n} from "@kairos-ds/ui";', components, exportsIndex).map((f) => f.line)).toEqual([3]);
+  });
+
+  it("checks re-exports, type lists, require and dynamic import", () => {
+    expect(rules('export { NoSuch } from "@kairos-ds/ui";')).toEqual(["unknown-export"]);
+    expect(rules('export type { NoSuchProps, ButtonProps } from "@kairos-ds/ui";')).toEqual(["unknown-export"]);
+    expect(rules('import type { ButtonProps } from "@kairos-ds/ui";')).toEqual([]);
+    expect(rules('const { NoSuch } = require("@kairos-ds/ui");')).toEqual(["unknown-export"]);
+    expect(rules('const K = await import("@kairos-ds/ui");\nK.Button;\nK.NoSuch;')).toEqual(["unknown-export"]);
+  });
+
+  it("takes an expression child as a possible name, and counts only Kairos Buttons as primary", () => {
+    expect(rules('import { Button } from "@kairos-ds/ui";\n<Button size="icon" variant="ghost">{label}</Button>')).toEqual([]);
+    expect(rules('<Button size="icon" variant="ghost">{t("close")}</Button>')).toEqual([]);
+    expect(rules('<Button size="icon" variant="ghost">{icon}</Button>')).toEqual(["icon-button-name"]);
+    expect(rules('import { Button } from "./my-button";\n<Button>A</Button><Button>B</Button>')).toEqual([]);
+    expect(rules('<Button>A</Button><Button>B</Button>')).toEqual(["one-primary"]);
+  });
+
   it("flags names imported from the wrong entry", () => {
     const f = validateCode('import { BarChart, Button } from "@kairos-ds/ui";', components, exportsIndex);
     expect(f).toHaveLength(1);
@@ -213,7 +255,9 @@ describe("validate_code", () => {
 
   it("accepts names several entries export, and types", () => {
     expect(rules('import { ChartTooltipContent } from "@kairos-ds/ui";\nimport { ChartTooltipContent as T } from "@kairos-ds/ui/charts";')).toEqual([]);
-    expect(rules('import { ButtonProps, type ComboboxProps } from "@kairos-ds/ui";\nimport type { Nope } from "@kairos-ds/ui";')).toEqual([]);
+    expect(rules('import { ButtonProps, type ComboboxProps } from "@kairos-ds/ui";')).toEqual([]);
+    // exports.json lists every exported type, so an invented one is caught too.
+    expect(rules('import type { Nope } from "@kairos-ds/ui";')).toEqual(["unknown-export"]);
   });
 
   it("flags invented names", () => {
@@ -334,6 +378,44 @@ describe("validate_code", () => {
 
 describe("protocol", () => {
   const handle = createHandler({ cwd: tmpdir(), manifest: manifestPath });
+
+  it("answers invalid requests, odd ids and empty arguments plainly", async () => {
+    for (const bad of [42, null, "hello", { jsonrpc: "2.0", id: { a: 1 }, method: "ping" }, { jsonrpc: "2.0", id: 1.5, method: "ping" }]) {
+      expect(await handle(bad)).toMatchObject({ id: null, error: { code: -32600 } });
+    }
+    const r = (await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "search_components", arguments: { query: " " } } })) as { result: { content: { text: string }[]; isError: boolean } };
+    expect(r.result.isError).toBe(true);
+    expect(r.result.content[0]!.text).toBe('"query" is empty.');
+  });
+
+  it("reads a line that starts with a byte order mark", async () => {
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const done = serve(input, output, { cwd: tmpdir(), manifest: manifestPath });
+    input.end('\uFEFF{"jsonrpc":"2.0","id":7,"method":"ping"}\n');
+    await done;
+    expect(JSON.parse(output.read().toString())).toEqual({ jsonrpc: "2.0", id: 7, result: {} });
+  });
+
+  it("gives up on a manifest that never arrives, and get_tokens never waits for it", async () => {
+    const { createServer } = await import("node:http");
+    const server = createServer(() => {}); // accepts, never answers
+    await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+    const { port } = server.address() as { port: number };
+    try {
+      const slow = createHandler({ cwd: tmpdir(), manifest: `http://127.0.0.1:${port}/kairos.manifest.json`, timeoutMs: 300 });
+      const started = Date.now();
+      const tokens = await call(slow, "get_tokens", { category: "radius" });
+      expect(tokens.text).toContain("rounded-");
+      expect(Date.now() - started).toBeLessThan(250);
+      const search = (await slow({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "search_components", arguments: { query: "button" } } })) as { result: { content: { text: string }[]; isError: boolean } };
+      expect(search.result.isError).toBe(true);
+      expect(search.result.content[0]!.text).toContain("no answer");
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  });
 
   it("initializes with a supported protocol version and instructions", async () => {
     const res = (await handle({ jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {} } })) as {
