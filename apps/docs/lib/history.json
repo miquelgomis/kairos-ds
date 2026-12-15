@@ -1,11 +1,31 @@
 {
- "generatedAt": "2026-12-15T10:02:21.951Z",
+ "generatedAt": "2026-12-15T17:04:00.544Z",
  "versions": {
-  "@kairos-ds/ui": "0.4.1",
+  "@kairos-ds/ui": "0.4.2",
   "@kairos-ds/tokens": "0.4.0",
-  "kairos-ds": "0.4.1"
+  "kairos-ds": "0.4.2"
  },
  "commits": [
+  {
+   "hash": "2d4894d",
+   "date": "2026-12-15T18:04:00+01:00",
+   "subject": "fix(docs): DataTable currency example compiles, trust marks move to Directory"
+  },
+  {
+   "hash": "35cd256",
+   "date": "2026-12-15T18:04:00+01:00",
+   "subject": "fix(mcp): match word forms in search_components, flag unnamed plain icon buttons"
+  },
+  {
+   "hash": "7612094",
+   "date": "2026-12-15T18:04:00+01:00",
+   "subject": "fix(registry): read only real import statements for npm dependencies"
+  },
+  {
+   "hash": "686ae95",
+   "date": "2026-12-15T11:02:21+01:00",
+   "subject": "chore: release @kairos-ds/ui 0.4.1"
+  },
   {
    "hash": "1644189",
    "date": "2026-12-15T11:02:21+01:00",
@@ -348,6 +368,9 @@
   }
  ],
  "files": {
+  "packages/ui/src/components/compliance-facts.meta.ts": "2026-12-15T18:04:00+01:00",
+  "packages/ui/src/components/data-table.meta.ts": "2026-12-15T18:04:00+01:00",
+  "packages/ui/src/components/verification-badge.meta.ts": "2026-12-15T18:04:00+01:00",
   "apps/docs/app/docs/_demos/forms-inputs.tsx": "2026-12-15T11:02:21+01:00",
   "apps/docs/app/docs/_components/preview.tsx": "2026-12-15T10:43:29+01:00",
   "apps/docs/app/docs/_components/prose.tsx": "2026-12-15T10:43:29+01:00",
@@ -419,7 +442,6 @@
   "packages/ui/src/components/danger-zone.tsx": "2026-12-15T03:28:37+01:00",
   "packages/ui/src/components/data-export-request.tsx": "2026-12-15T03:28:37+01:00",
   "packages/ui/src/components/data-table-core.tsx": "2026-12-15T03:28:37+01:00",
-  "packages/ui/src/components/data-table.meta.ts": "2026-12-15T03:28:37+01:00",
   "packages/ui/src/components/date-field.tsx": "2026-12-15T03:28:37+01:00",
   "packages/ui/src/components/date-range-picker.tsx": "2026-12-15T03:28:37+01:00",
   "packages/ui/src/components/delivery-estimate.tsx": "2026-12-15T03:28:37+01:00",
@@ -580,10 +602,8 @@
   "packages/ui/src/components/email-preview.meta.ts": "2026-12-14T22:44:50+01:00",
   "packages/ui/src/components/search-autocomplete.meta.ts": "2026-12-14T22:44:50+01:00",
   "packages/ui/src/components/search-autocomplete.tsx": "2026-12-14T22:44:50+01:00",
-  "packages/ui/src/components/compliance-facts.meta.ts": "2026-12-14T22:42:33+01:00",
   "packages/ui/src/components/domain-verification.meta.ts": "2026-12-14T22:42:33+01:00",
   "packages/ui/src/components/domain-verification.tsx": "2026-12-14T22:42:33+01:00",
-  "packages/ui/src/components/verification-badge.meta.ts": "2026-12-14T22:42:33+01:00",
   "apps/docs/app/docs/_demos/emoji.tsx": "2026-12-14T22:42:03+01:00",
   "packages/ui/src/components/emoji-picker.meta.ts": "2026-12-14T22:42:03+01:00",
   "packages/ui/src/components/emoji-picker.tsx": "2026-12-14T22:42:03+01:00",
