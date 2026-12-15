@@ -48,7 +48,7 @@ export const defaultReviewWallLabels: ReviewWallLabels = {
   source: "Source",
   all: "All",
   showMore: "Show more reviews",
-  shown: (count) => `${count} more reviews shown.`,
+  shown: (count, n) => `${count} more ${n === 1 ? "review" : "reviews"} shown.`,
 };
 
 /**

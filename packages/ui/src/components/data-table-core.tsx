@@ -68,7 +68,7 @@ export const defaultDataTableCoreLabels: DataTableCoreLabels = {
   ungrouped: (column) => `Ungrouped ${column}`,
   notSaved: (column, message) => `${column} was not saved: ${message}`,
   couldNotSave: "Could not save",
-  exported: (rows) => `Exported ${rows} rows`,
+  exported: (rows) => `Exported ${rows} ${rows === 1 ? "row" : "rows"}`,
 };
 
 /**

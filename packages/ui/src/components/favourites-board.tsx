@@ -55,7 +55,7 @@ export const defaultFavouritesLabels: FavouritesBoardLabels = {
   cancel: "Cancel",
   saved: (n) => `${n} saved`,
   options: (n) => `Options for ${n}`,
-  maxLength: (n) => `${n} characters maximum`,
+  maxLength: (n) => `${n} ${n === 1 ? "character" : "characters"} maximum`,
   saveTo: "Save to wishlist",
   savedTo: (n) => `Saved to ${n}.`,
   removedFrom: (n) => `Removed from ${n}.`,

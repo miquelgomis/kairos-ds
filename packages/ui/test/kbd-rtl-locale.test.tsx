@@ -138,3 +138,16 @@ describe("LocaleProvider reaches Progress, Price and PricingTable", () => {
     expect(container.textContent).toContain("£12");
   });
 });
+
+describe("singular counts in the English defaults", () => {
+  it("says 1 row, 1 guest, 1 character, 1 seat and 1 review", async () => {
+    const m = await import("../src/index.ts");
+    const core = await import("../src/components/data-table-core.tsx");
+    expect(core.defaultDataTableCoreLabels.exported(1)).toBe("Exported 1 row");
+    expect(core.defaultDataTableCoreLabels.exported(3)).toBe("Exported 3 rows");
+    expect(m.defaultGuestPickerLabels.maxGuests(1)).toContain("maximum of 1 guest,");
+    expect(m.defaultFavouritesLabels.maxLength(1)).toBe("1 character maximum");
+    expect(m.defaultInviteMembersLabels.seatsAfter("0", "1")).toBe("0 of 1 seat left after this.");
+    expect(m.defaultReviewWallLabels.shown("1", 1)).toBe("1 more review shown.");
+  });
+});

@@ -41,7 +41,7 @@ export const defaultGuestPickerLabels: GuestPickerLabels = {
   increase: (c) => `Add one to ${c.toLowerCase()}`,
   count: { guests: plural("guest", "guests"), infants: plural("infant", "infants"), pets: plural("pet", "pets") },
   addGuests: "Add guests",
-  maxGuests: (n) => `This place has a maximum of ${n} guests, not including infants.`,
+  maxGuests: (n) => `This place has a maximum of ${n} ${n === 1 ? "guest" : "guests"}, not including infants.`,
   petsNotAllowed: "This place doesn't allow pets.",
   childAge: (i) => `Age of child ${i}`,
   childAgePlaceholder: "Age",
