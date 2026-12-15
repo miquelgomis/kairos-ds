@@ -17,6 +17,7 @@ export {
   formatDate,
   formatDateRange,
   formatDateTime,
+  toIsoDate,
   formatList,
   formatNumber,
   formatPercent,

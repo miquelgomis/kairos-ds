@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
-import { useFieldControl } from "./field.tsx";
+import { useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface RatingProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
@@ -104,19 +104,6 @@ function Star({ fill, className, icon }: { fill: number; className: string; icon
       )}
     </span>
   );
-}
-
-/** A div with role="slider" is not labelable: find a Field's label and point aria-labelledby at it. */
-function useLabelledBy(id: string | undefined, enabled: boolean) {
-  const [labelId, setLabelId] = React.useState<string>();
-  React.useEffect(() => {
-    if (!id || !enabled) return;
-    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
-    if (!label) return;
-    if (!label.id) label.id = `${id}-label`;
-    setLabelId(label.id);
-  }, [id, enabled]);
-  return labelId;
 }
 
 const defaultEmojis = { 3: ["🙁", "😐", "😍"], 5: ["😞", "🙁", "😐", "🙂", "😍"] } as const;

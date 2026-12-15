@@ -18,6 +18,11 @@ export interface CarouselProps extends React.ComponentProps<"section"> {
   setApi?: (api: CarouselApi) => void;
   /** Accessible name of the carousel, e.g. "Generated variants". */
   label: string;
+  /**
+   * Reading direction for Embla. Default: `opts.direction`, else the `dir`
+   * prop, else the closest `dir` attribute (an ancestor or `<html>`).
+   */
+  direction?: "ltr" | "rtl";
 }
 
 interface CarouselContextValue {
@@ -50,12 +55,27 @@ export function Carousel({
   orientation = "horizontal",
   setApi,
   label,
+  direction: directionProp,
   className,
   children,
   onKeyDown,
+  ref,
   ...props
 }: CarouselProps) {
-  const [carouselRef, api] = useEmblaCarousel({ ...opts, axis: orientation === "horizontal" ? "x" : "y" }, plugins);
+  const sectionRef = React.useRef<HTMLElement>(null);
+  const [inherited, setInherited] = React.useState<"ltr" | "rtl">("ltr");
+  const explicit = directionProp ?? opts?.direction ?? (props.dir === "rtl" || props.dir === "ltr" ? props.dir : undefined);
+  // No explicit direction: read the closest dir attribute once mounted (SSR renders ltr).
+  React.useLayoutEffect(() => {
+    if (explicit) return;
+    const node = sectionRef.current;
+    if (!node) return;
+    const attr = node.parentElement?.closest("[dir]")?.getAttribute("dir")?.toLowerCase();
+    const dir = attr === "rtl" || attr === "ltr" ? attr : getComputedStyle(node).direction;
+    setInherited(dir === "rtl" ? "rtl" : "ltr");
+  }, [explicit]);
+  const direction = explicit ?? inherited;
+  const [carouselRef, api] = useEmblaCarousel({ ...opts, direction, axis: orientation === "horizontal" ? "x" : "y" }, plugins);
   const [state, setState] = React.useState({ canScrollPrev: false, canScrollNext: false, selected: 0, count: 0 });
 
   const onSelect = React.useCallback((embla: NonNullable<CarouselApi>) => {
@@ -102,11 +122,17 @@ export function Carousel({
       <section
         data-slot="carousel"
         data-orientation={orientation}
+        data-direction={direction}
         aria-roledescription="carousel"
         aria-label={label}
         onKeyDown={handleKeyDown}
-        className={cn("relative", className)}
+        className={cn("relative min-w-0", className)}
         {...props}
+        ref={(node: HTMLElement | null) => {
+          sectionRef.current = node;
+          if (typeof ref === "function") return ref(node);
+          if (ref) ref.current = node;
+        }}
       >
         {children}
       </section>
@@ -117,7 +143,7 @@ export function Carousel({
 export function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
   const { carouselRef, orientation } = useCarousel();
   return (
-    <div ref={carouselRef} data-slot="carousel-viewport" className="overflow-hidden">
+    <div ref={carouselRef} data-slot="carousel-viewport" className="min-w-0 overflow-hidden">
       <div
         data-slot="carousel-content"
         className={cn("flex", orientation === "horizontal" ? "-ml-4 rtl:-mr-4 rtl:ml-0" : "-mt-4 flex-col", className)}

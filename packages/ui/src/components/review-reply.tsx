@@ -3,7 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatDate, formatNumber, formatUnit } from "../lib/format.ts";
+import { formatDate, formatNumber, formatUnit, toIsoDate } from "../lib/format.ts";
 import { InfoIcon, ReplyIcon } from "../lib/icons.tsx";
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { Button } from "./button.tsx";
@@ -74,7 +74,7 @@ export function ReviewReply({
             ) : null}
           </p>
           <p className="text-caption text-muted-foreground">
-            <time dateTime={date.toISOString().slice(0, 10)}>{formatDate(date, locale, { day: "numeric", month: "short", year: "numeric" })}</time>
+            <time dateTime={toIsoDate(date)}>{formatDate(date, locale, { day: "numeric", month: "short", year: "numeric" })}</time>
             {later ? ` · ${later}` : null}
           </p>
         </div>

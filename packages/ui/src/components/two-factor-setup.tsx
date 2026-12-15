@@ -11,6 +11,7 @@ import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
 import { Label } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { OtpVerification } from "./otp-verification.tsx";
 import type { AuthResult } from "./sign-in-form.tsx";
 
@@ -407,6 +408,7 @@ export function TwoFactorManage({
   ...props
 }: TwoFactorManageProps) {
   const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   return (
     <div data-slot="two-factor-manage" className={cn("grid gap-4", className)} {...props}>
       <div className="flex items-center gap-2 text-body-sm">
@@ -423,7 +425,7 @@ export function TwoFactorManage({
                 {m.primary ? <Badge variant="outline">Primary</Badge> : null}
               </span>
               <span className="text-caption text-muted-foreground">
-                {[m.addedAt ? `Added ${formatDate(m.addedAt, locale)}` : null, m.lastUsedAt ? `last used ${formatDate(m.lastUsedAt, locale)}` : null].filter(Boolean).join(", ")}
+                {[m.addedAt ? `Added ${formatDate(m.addedAt, locale, { timeZone })}` : null, m.lastUsedAt ? `last used ${formatDate(m.lastUsedAt, locale, { timeZone })}` : null].filter(Boolean).join(", ")}
               </span>
             </div>
             <div className="flex gap-1">

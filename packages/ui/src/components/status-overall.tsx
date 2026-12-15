@@ -21,7 +21,7 @@ import {
 } from "../lib/status-page.ts";
 import { useStatusPageLabels } from "./status-page-provider.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { RelativeTime } from "./relative-time.tsx";
+import { RelativeTime, useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { ComponentStatusGlyph, statusBorderClasses } from "./status-legend.tsx";
 
 export interface StatusOverallProps extends Omit<React.ComponentProps<"section">, "title"> {
@@ -70,7 +70,8 @@ export function StatusOverall({
   children,
   ...props
 }: StatusOverallProps) {
-  const { locale, timeZone } = useLocale(localeProp);
+  const { locale } = useLocale(localeProp);
+  const timeZone = useHydrationSafeTimeZone();
   const labels = useStatusPageLabels(labelsProp);
   const status = statusProp ?? overallStatus({ components, incidents, maintenances });
   const text = title ?? labels.overall[status];

@@ -7,7 +7,7 @@ import { formatDate, formatDateRange, formatTime } from "../lib/format.ts";
 import { CheckIcon, ChevronDownIcon, ClockIcon, InfoIcon, OctagonAlertIcon, TriangleAlertIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { RelativeTime } from "./relative-time.tsx";
+import { RelativeTime, useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 /* -------------------------------------------------------------------------------------------------
  * Data model (provider-neutral)
@@ -341,6 +341,7 @@ export function ProcessTracker({
   ...props
 }: ProcessTrackerProps) {
   const ctx = useLocale(localeProp);
+  const timeZone = useHydrationSafeTimeZone();
   const labels = React.useMemo(
     () => ({ ...defaultTrackerLabels, ...labelsProp, exception: { ...defaultTrackerLabels.exception, ...labelsProp?.exception } }),
     [labelsProp],
@@ -391,7 +392,7 @@ export function ProcessTracker({
     live,
     variant,
     locale: ctx.locale,
-    timeZone: ctx.timeZone,
+    timeZone,
     labels,
     headline,
     now,

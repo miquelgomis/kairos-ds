@@ -3,7 +3,7 @@
 import * as React from "react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
-import { useFieldControl } from "./field.tsx";
+import { useFieldControl, useLabelledBy } from "./field.tsx";
 
 export interface SegmentedControlProps extends React.ComponentProps<typeof RadioGroupPrimitive.Root> {
   size?: "sm" | "md" | "lg";
@@ -12,19 +12,6 @@ export interface SegmentedControlProps extends React.ComponentProps<typeof Radio
 }
 
 const SizeContext = React.createContext<"sm" | "md" | "lg">("md");
-
-/** Radio groups are not labelable: find a Field's label and point aria-labelledby at it. */
-function useLabelledBy(id: string | undefined, enabled: boolean) {
-  const [labelId, setLabelId] = React.useState<string>();
-  React.useEffect(() => {
-    if (!id || !enabled) return;
-    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
-    if (!label) return;
-    if (!label.id) label.id = `${id}-label`;
-    setLabelId(label.id);
-  }, [id, enabled]);
-  return labelId;
-}
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
 

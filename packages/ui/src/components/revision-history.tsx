@@ -23,7 +23,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "./segmented-control.tsx";
-import { useHydratedNow } from "./relative-time.tsx";
+import { useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export interface Revision {
   id: string;
@@ -180,7 +180,8 @@ export function RevisionHistory({
   className,
   ...props
 }: RevisionHistoryProps) {
-  const { locale, timeZone } = useLocale(localeProp);
+  const { locale } = useLocale(localeProp);
+  const timeZone = useHydrationSafeTimeZone();
   const [internal, setInternal] = React.useState(
     defaultSelectedId ?? revisions[0]?.id
   );

@@ -7,7 +7,7 @@ import { formatDate, formatDateRange, formatUnit } from "../lib/format.ts";
 import { Calendar } from "./calendar.tsx";
 import { DateField } from "./date-field.tsx";
 import { DatePickerButton, DatePickerPresets, DatePickerTrigger, type DatePreset } from "./date-picker.tsx";
-import { useFieldControl } from "./field.tsx";
+import { useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
 
@@ -27,18 +27,6 @@ function useMediaQuery(query: string, fallback: boolean) {
     return () => mql.removeEventListener("change", onChange);
   }, [query]);
   return matches;
-}
-
-function useLabelledBy(id: string | undefined, enabled: boolean) {
-  const [labelId, setLabelId] = React.useState<string>();
-  React.useEffect(() => {
-    if (!id || !enabled) return;
-    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
-    if (!label) return;
-    if (!label.id) label.id = `${id}-label`;
-    setLabelId(label.id);
-  }, [id, enabled]);
-  return labelId;
 }
 
 /** Ready-made presets. Functions, so "today" is evaluated when the picker opens. */

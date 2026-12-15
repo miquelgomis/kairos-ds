@@ -21,7 +21,8 @@ export default defineMeta({
   ],
   variants: [{ name: "size", values: ["sm", "md", "lg"], default: "md" }],
   props: [
-    { name: "options", type: "{ value; label; description?; group?; icon?; keywords?; disabled? }[]", description: "The list. Search matches value, label and keywords." },
+    { name: "options", type: "{ value; label; description?; group?; icon?; keywords?; disabled? }[]", description: "The list. The default search matches label and keywords (prefix, word prefix, substring) and value (prefix), accent- and case-insensitive." },
+    { name: "filter", type: "(value, search, keywords) => number", default: "comboboxFilter", description: "Custom scoring; keywords is [label, ...option.keywords]. 0 hides an option, higher scores sort first. comboboxFilter and normalizeSearchText are exported to build on." },
     { name: "multiple", type: "boolean", default: "false", description: "Pick several values; they show as chips." },
     { name: "value / defaultValue", type: "string | null  |  string[]", description: "Single or multiple selection." },
     { name: "onValueChange", type: "(value) => void", description: "Called with the new selection." },
@@ -38,7 +39,7 @@ export default defineMeta({
     role: "combobox + listbox",
     keyboard: [
       { keys: "Enter / Space / ArrowDown", action: "Open the list; focus goes to the search field" },
-      { keys: "Type", action: "Filter the options" },
+      { keys: "Type", action: "Filter the options (prefix matches first)" },
       { keys: "ArrowUp / ArrowDown", action: "Move the highlight (wraps)" },
       { keys: "Enter", action: "Pick the highlighted option (single mode closes)" },
       { keys: "Escape", action: "Close; focus returns to the trigger" },

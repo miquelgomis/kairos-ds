@@ -4,6 +4,7 @@ import * as React from "react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { StatusGlyph } from "../lib/status.tsx";
+import { formatTime } from "../lib/format.ts";
 import { formatDuration } from "../lib/time.ts";
 import {
   Approval,
@@ -16,6 +17,8 @@ import {
   type ApprovalDetailsProps,
 } from "./approval.tsx";
 import type { ButtonProps } from "./button.tsx";
+import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export type PermissionGrant = "once" | "session" | "always";
 export type PermissionStatus = "pending" | "allowed" | "denied" | "expired";
@@ -241,6 +244,8 @@ export function PermissionRequestActions({
   ...props
 }: PermissionRequestActionsProps) {
   const { status, grant, decidedAt, decidedBy, requestedAt } = usePermission("PermissionRequestActions");
+  const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   if (status !== "pending") {
     const waited = decidedAt !== undefined && requestedAt !== undefined ? decidedAt - requestedAt : undefined;
     return (
@@ -252,7 +257,7 @@ export function PermissionRequestActions({
         </span>
         {decidedAt !== undefined ? (
           <time dateTime={new Date(decidedAt).toISOString()} suppressHydrationWarning className="font-mono tabular-nums before:mr-2 before:font-sans before:content-['·']">
-            {new Date(decidedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+            {formatTime(decidedAt, locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone })}
           </time>
         ) : null}
         {waited !== undefined ? <span className="before:mr-2 before:content-['·']">after {formatDuration(waited)}</span> : null}

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatDate, formatNumber } from "../lib/format.ts";
+import { formatDate, formatNumber, toIsoDate } from "../lib/format.ts";
 import { CircleCheckIcon, FlagIcon, LanguagesIcon, ThumbsDownIcon, ThumbsUpIcon } from "../lib/icons.tsx";
 import { Slot } from "../lib/slot.tsx";
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
@@ -213,7 +213,7 @@ export interface ReviewDateProps extends Omit<React.ComponentProps<"time">, "chi
 export function ReviewDate({ date, locale: localeProp, format = "date", className, ...props }: ReviewDateProps) {
   const { locale } = useLocale(localeProp);
   return (
-    <time data-slot="review-date" dateTime={date.toISOString().slice(0, 10)} className={className} {...props}>
+    <time data-slot="review-date" dateTime={toIsoDate(date)} className={className} {...props}>
       {formatDate(date, locale, format === "month" ? { month: "long", year: "numeric" } : { day: "numeric", month: "short", year: "numeric" })}
     </time>
   );

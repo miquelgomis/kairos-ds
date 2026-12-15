@@ -19,7 +19,7 @@ import {
   formatRelativeTime,
 } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
-import { formatHydrationSafeDate, useHydratedNow } from "./relative-time.tsx";
+import { formatHydrationSafeDate, useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 /* ------------------------------------------------------------------------------------------------
  * Columns
@@ -659,6 +659,8 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
   const { columns, data, getSubRows, manual = false, onStateChange, onCellEdit } = options;
   const { locale: contextLocale, currency, timeZone } = useLocale(options.locale);
   const locale = contextLocale;
+  // Dates and date-times are instants: print them in a zone the server and the hydrating render share.
+  const displayZone = useHydrationSafeTimeZone();
   const hasRelative = options.columns.some((c) => c.format === "relative");
   const now = useHydratedNow({ enabled: hasRelative, fixed: options.now });
   const relative = React.useCallback(
@@ -736,16 +738,16 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
             case "percent": return formatPercent(value, locale);
             case "compact": return formatCompact(value, locale);
             case "bytes": return formatBytes(value, locale);
-            case "date": return formatDate(value, locale, "medium");
-            case "datetime": return formatDateTime(value, locale, "medium");
+            case "date": return formatDate(value, locale, { style: "medium", timeZone: displayZone });
+            case "datetime": return formatDateTime(value, locale, { style: "medium", timeZone: displayZone });
             case "relative": return relative(value);
-            default: return column.type === "date" ? formatDate(value, locale, "medium") : formatNumber(value, locale);
+            default: return column.type === "date" ? formatDate(value, locale, { style: "medium", timeZone: displayZone }) : formatNumber(value, locale);
           }
         }
         if (value instanceof Date) {
-          if (f === "datetime") return formatDateTime(value, locale, "medium");
+          if (f === "datetime") return formatDateTime(value, locale, { style: "medium", timeZone: displayZone });
           if (f === "relative") return relative(value);
-          return formatDate(value, locale, "medium");
+          return formatDate(value, locale, { style: "medium", timeZone: displayZone });
         }
       } catch {
         return valueToText(value);
@@ -754,7 +756,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
       if (column.type === "select") return column.resolvedOptions.find((o) => o.value === value)?.label ?? String(value);
       return String(value);
     },
-    [locale, currency, relative],
+    [locale, currency, relative, displayZone],
   );
 
   const primary = allColumns.find((c) => c.primary) ?? allColumns[0];

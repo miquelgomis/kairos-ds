@@ -76,6 +76,9 @@ const animations: Record<string, { keyframes: string; token: MotionName; tail: s
   stream: { keyframes: "kairos-fade-in", token: "stream", tail: "backwards", group: "transition" },
   morph: { keyframes: "kairos-morph", token: "morph", tail: "backwards", group: "transition" },
   "snap-in": { keyframes: "kairos-snap", token: "enter-toast", tail: "backwards", group: "transition" },
+  /* Disclosure height (Collapsible, Accordion). Radix measures the content into --radix-collapsible-content-height. */
+  "collapse-open": { keyframes: "kairos-collapse-open", token: "layout", tail: "", group: "transition" },
+  "collapse-close": { keyframes: "kairos-collapse-close", token: "exit-overlay", tail: "", group: "transition" },
   wobble: { keyframes: "kairos-wobble", token: "release", tail: "", group: "draw" },
   "draw-x": { keyframes: "kairos-draw-x", token: "reveal", tail: "backwards", group: "draw" },
   "draw-y": { keyframes: "kairos-draw-y", token: "reveal", tail: "backwards", group: "draw" },
@@ -119,6 +122,9 @@ const KEYFRAMES = String.raw`/* Overlays set --kairos-from-x / --kairos-from-y (
 @keyframes kairos-aurora { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @keyframes kairos-beam { to { rotate: 1turn; } }
 @keyframes kairos-glow-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+/* Disclosure content opening and closing to the height Radix measured. */
+@keyframes kairos-collapse-open { from { height: 0; opacity: 0; } to { height: var(--radix-collapsible-content-height); opacity: 1; } }
+@keyframes kairos-collapse-close { from { height: var(--radix-collapsible-content-height); opacity: 1; } to { height: 0; opacity: 0; } }
 /* State morph: the new state settles in place (no travel). */
 @keyframes kairos-morph { from { opacity: 0; scale: calc(1 - 0.015 * var(--kairos-reveal)); } }
 /* Rules and rails draw from their origin. --kairos-reveal is 0 under calm, so they simply appear. */

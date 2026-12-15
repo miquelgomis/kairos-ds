@@ -19,6 +19,7 @@ import { Button } from "./button.tsx";
 import { Field, FieldLabel } from "./field.tsx";
 import { Input } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export interface DangerZoneProps extends Omit<React.ComponentProps<"section">, "title"> {
   /** Default "Danger zone". */
@@ -180,12 +181,13 @@ export interface PendingDeletionProps extends React.ComponentProps<"div"> {
 /** The grace period: "Your account will be deleted on 14 Jan 2027 · Cancel deletion". */
 export function PendingDeletion({ date, onCancel, subject = "Your account", className, ...props }: PendingDeletionProps) {
   const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   const [pending, setPending] = React.useState(false);
   return (
     <div data-slot="pending-deletion" role="status" className={cn("flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/50 bg-card p-4", className)} {...props}>
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-destructive text-destructive-foreground"><ClockIcon /></span>
       <p className="min-w-0 flex-1 basis-56 text-body-sm text-pretty">
-        <strong className="font-semibold">{subject} will be deleted on {formatDate(date, locale, { dateStyle: "long" })}.</strong>{" "}
+        <strong className="font-semibold">{subject} will be deleted on {formatDate(date, locale, { dateStyle: "long", timeZone })}.</strong>{" "}
         <span className="text-muted-foreground">Until then you can change your mind and keep everything.</span>
       </p>
       {onCancel ? (

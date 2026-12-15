@@ -7,6 +7,7 @@ import { PhoneIcon } from "../lib/icons.tsx";
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import {
   ProcessTracker,
   ProcessTrackerActions,
@@ -258,6 +259,7 @@ export interface OrderTrackerProofProps extends React.ComponentProps<"figure"> {
 export function OrderTrackerProof({ photo, photoAlt = "", receivedBy, location, at, locale, className, children, ...props }: OrderTrackerProofProps) {
   const { orderLabels } = React.useContext(OrderContext);
   const loc = useLocale(locale).locale;
+  const timeZone = useHydrationSafeTimeZone();
   return (
     <figure data-slot="order-tracker-proof" className={cn("grid gap-4 rounded-2xl border border-border p-4 sm:grid-cols-[10rem_1fr]", className)} {...props}>
       {photo ? <img src={photo} alt={photoAlt} className="aspect-square w-full rounded-lg object-cover sm:w-40" /> : null}
@@ -268,7 +270,7 @@ export function OrderTrackerProof({ photo, photoAlt = "", receivedBy, location, 
             <>
               <dt className="text-muted-foreground">{orderLabels.deliveredAt}</dt>
               <dd className="tabular-nums">
-                <time dateTime={at.toISOString()}>{formatDate(at, loc, { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</time>
+                <time dateTime={at.toISOString()}>{formatDate(at, loc, { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone })}</time>
               </dd>
             </>
           ) : null}

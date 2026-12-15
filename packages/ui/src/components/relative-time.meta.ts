@@ -25,6 +25,7 @@ export default defineMeta({
     notes: [
       "Not a live region: the text updates quietly, so screen readers are not interrupted every minute.",
       "The server and hydrating render print the absolute date (UTC unless the LocaleProvider sets a time zone), so hydration matches; the relative text appears right after. useHydratedNow() exposes the same clock for your own relative labels.",
+      "useHydrationSafeTimeZone() gives the zone for your own absolute timestamps: the LocaleProvider zone, else UTC on the server and during hydration, then the browser zone. Kairos components that print instants (audit log, approvals, status pages, account security, data table date-times) use it.",
       "title and dateTime keep the exact moment available to hover and to machines.",
     ],
   },

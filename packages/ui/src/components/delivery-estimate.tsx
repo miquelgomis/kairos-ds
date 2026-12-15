@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { toIsoDate } from "../lib/format.ts";
 import { TruckIcon } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { useLocale } from "./locale-provider.tsx";
@@ -88,7 +89,7 @@ export function DeliveryEstimate({
       )}
       <p data-slot="delivery-estimate-date" className={cn("text-foreground", icon === null && "col-span-2")}>
         {`${labels.arrives} `}
-        <time dateTime={from.toISOString().slice(0, 10)} className="font-semibold">
+        <time dateTime={toIsoDate(from, ctx.timeZone)} className="font-semibold">
           {formatRange(from, to, ctx.locale, ctx.timeZone)}
         </time>
         {method ? <span className="text-muted-foreground">{" · "}{method}</span> : null}

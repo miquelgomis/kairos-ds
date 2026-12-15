@@ -8,7 +8,7 @@ import { formatList, formatNumber } from "../lib/format.ts";
 import { ChevronDownIcon, CloseIcon, FilterIcon as FilterIconGlyph, SlidersIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
-import { CollapseKeyframes, collapseMotion } from "./collapsible.tsx";
+import { collapseMotion } from "./collapsible.tsx";
 import { Input } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { formatPrice, type PriceFormatOptions } from "./price.tsx";
@@ -72,7 +72,6 @@ export function FilterGroup({ title, activeCount = 0, limit, defaultOpen = true,
         </CollapsiblePrimitive.Trigger>
       </h3>
       <CollapsiblePrimitive.Content className={collapseMotion}>
-        <CollapseKeyframes />
         <div role="group" aria-labelledby={headingId} className="grid gap-2.5 pt-3">
           {shown}
           {limit !== undefined && items.length > limit ? (

@@ -16,13 +16,17 @@ export default defineMeta({
     { name: "Label", slot: "label", description: "Standalone label." },
   ],
   variants: [],
-  props: [{ name: "invalid", type: "boolean", default: "false", description: "Sets aria-invalid on the control and shows FieldError." }],
+  props: [
+    { name: "invalid", type: "boolean", default: "false", description: "Sets aria-invalid on the control and shows FieldError." },
+    { name: "id (FieldLabel)", type: "string", description: "The label's id. Default a generated one. The control's aria-labelledby points at it (unless the control has its own aria-label or aria-labelledby)." },
+  ],
   states: ["data-invalid"],
   tokens: ["muted-foreground", "destructive"],
   motion: ["enter-content"],
   accessibility: {
     keyboard: [],
     notes: [
+      "FieldLabel names the control through <label for> and aria-labelledby, so groups and custom controls (sliders, segmented controls, ratings) are named too.",
       "Input, Textarea, Select, Checkbox and Switch read the Field context: no manual ids.",
       "Errors say what to do next, not only what went wrong.",
     ],

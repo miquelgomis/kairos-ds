@@ -20,6 +20,7 @@ import { DateTimePicker } from "./date-time-picker.tsx";
 import { Field, FieldError, FieldLabel } from "./field.tsx";
 import { Input } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { RadioGroup, RadioGroupItem } from "./radio-group.tsx";
 import {
   SegmentedControl,
@@ -133,7 +134,8 @@ export function PublishPanel({
   className,
   ...props
 }: PublishPanelProps) {
-  const { locale, timeZone } = useLocale(localeProp);
+  const { locale } = useLocale(localeProp);
+  const timeZone = useHydrationSafeTimeZone();
   const [internal, setInternal] = React.useState<PublishSettings>(() => ({
     when: "now",
     scheduledAt: null,

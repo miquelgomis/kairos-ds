@@ -8,6 +8,7 @@ import { DownloadIcon, FileArchiveIcon } from "../lib/icons.tsx";
 import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export type DataExportStatus = "idle" | "preparing" | "ready" | "expired" | "failed";
 
@@ -52,6 +53,7 @@ export function DataExportRequest({
   ...props
 }: DataExportRequestProps) {
   const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   const [pending, setPending] = React.useState(false);
   const status: DataExportStatus = current?.status ?? "idle";
 
@@ -108,7 +110,7 @@ export function DataExportRequest({
               <>
                 <p className="text-label">Your export is ready</p>
                 <p className="text-body-sm text-muted-foreground">
-                  {current.expiresAt ? `Download it before ${formatDateTime(current.expiresAt, locale)}. After that, request a new one.` : "Download it below."}
+                  {current.expiresAt ? `Download it before ${formatDateTime(current.expiresAt, locale, { timeZone })}. After that, request a new one.` : "Download it below."}
                 </p>
               </>
             ) : null}
@@ -130,7 +132,7 @@ export function DataExportRequest({
             {history.map((item) => (
               <li key={item.id} data-slot="data-export-item" data-status={item.status} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-body-sm">
                 <time dateTime={item.requestedAt.toISOString()} className="min-w-0 flex-1">
-                  {formatDate(item.requestedAt, locale, { dateStyle: "medium" })}
+                  {formatDate(item.requestedAt, locale, { dateStyle: "medium", timeZone })}
                 </time>
                 {item.size ? <span className="font-mono text-caption text-muted-foreground tabular-nums">{formatBytes(item.size, locale)}</span> : null}
                 <Badge variant={item.status === "failed" ? "danger" : item.status === "ready" ? "success" : "outline"}>{statusLabel[item.status]}</Badge>

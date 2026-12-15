@@ -4,7 +4,7 @@ import * as React from "react";
 import { Accordion as AccordionPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { ChevronDownIcon } from "../lib/icons.tsx";
-import { CollapseKeyframes, collapseMotion } from "./collapsible.tsx";
+import { collapseMotion } from "./collapsible.tsx";
 
 export function Accordion({ className, ...props }: React.ComponentProps<typeof AccordionPrimitive.Root>) {
   return <AccordionPrimitive.Root data-slot="accordion" className={cn("w-full", className)} {...props} />;
@@ -66,7 +66,6 @@ export function AccordionTrigger({ className, children, icon, startIcon, ...prop
 export function AccordionContent({ className, children, ...props }: React.ComponentProps<typeof AccordionPrimitive.Content>) {
   return (
     <AccordionPrimitive.Content data-slot="accordion-content" className={cn(collapseMotion, "text-body-sm")} {...props}>
-      <CollapseKeyframes />
       <div className={cn("pb-4 text-foreground", className)}>{children}</div>
     </AccordionPrimitive.Content>
   );

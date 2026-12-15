@@ -21,6 +21,7 @@ import {
 import { useStatusPageLabels } from "./status-page-provider.tsx";
 import { IncidentCard } from "./incident-card.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select.tsx";
 import { ComponentStatusGlyph, statusBarClasses } from "./status-legend.tsx";
 
@@ -100,7 +101,8 @@ export function IncidentHistory({
   className,
   ...props
 }: IncidentHistoryProps) {
-  const { locale, timeZone } = useLocale(localeProp);
+  const { locale } = useLocale(localeProp);
+  const timeZone = useHydrationSafeTimeZone();
   const labels = useStatusPageLabels(labelsProp);
   const [today] = React.useState(() => nowProp ?? Date.now());
   const current = monthOf(new Date(today));

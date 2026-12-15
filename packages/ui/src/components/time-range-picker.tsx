@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatList, formatUnit, type HourCycle } from "../lib/format.ts";
 import { TimeField, type TimeValue } from "./date-field.tsx";
-import { useFieldControl } from "./field.tsx";
+import { useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface TimeRange {
@@ -20,18 +20,6 @@ export function formatTimeSpan(minutes: number, locale = "en"): string {
   if (DurationFormat) return new DurationFormat(locale, { style: "narrow" }).format({ hours, minutes: mins });
   const parts = [hours ? formatUnit(hours, "hour", locale, { display: "narrow" }) : "", mins || !hours ? formatUnit(mins, "minute", locale, { display: "narrow" }) : ""];
   return formatList(parts.filter(Boolean), locale, { type: "unit", style: "narrow" });
-}
-
-function useLabelledBy(id: string | undefined, enabled: boolean) {
-  const [labelId, setLabelId] = React.useState<string>();
-  React.useEffect(() => {
-    if (!id || !enabled) return;
-    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
-    if (!label) return;
-    if (!label.id) label.id = `${id}-label`;
-    setLabelId(label.id);
-  }, [id, enabled]);
-  return labelId;
 }
 
 export interface TimeRangePickerProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {

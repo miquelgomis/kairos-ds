@@ -5,27 +5,20 @@ import { Collapsible as CollapsiblePrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 
 /**
- * Height keyframes for disclosure content. Radix measures the content and
- * exposes its height as a CSS variable; these animate to and from it, timed
- * by the motion tokens (so reduced and off tiers shorten or skip them).
- * React 19 hoists and de-duplicates this `<style>` by its `href`.
+ * @deprecated The collapse keyframes now ship with the theme
+ * (`@kairos-ds/tokens/theme.css`: `animate-collapse-open` / `animate-collapse-close`,
+ * timed by the layout and exit-overlay motion tokens). Renders nothing.
  */
-const collapseKeyframes = `@keyframes kairos-collapse-open{from{height:0;opacity:0}to{height:var(--radix-collapsible-content-height);opacity:1}}@keyframes kairos-collapse-close{from{height:var(--radix-collapsible-content-height);opacity:1}to{height:0;opacity:0}}`;
-
 export function CollapseKeyframes() {
-  return (
-    <style href="kairos-collapse-keyframes" precedence="default">
-      {collapseKeyframes}
-    </style>
-  );
+  return null;
 }
 
-/** Classes that animate a Radix Collapsible/Accordion content's height. */
-export const collapseMotion = [
-  "overflow-hidden",
-  "data-[state=open]:animate-[kairos-collapse-open_var(--motion-layout-duration)_var(--motion-layout-easing)]",
-  "data-[state=closed]:animate-[kairos-collapse-close_var(--motion-exit-overlay-duration)_var(--motion-exit-overlay-easing)]",
-].join(" ");
+/**
+ * Classes that animate a Radix Collapsible/Accordion content's height, with
+ * the theme's collapse keyframes and motion tokens (reduced and off tiers
+ * shorten or skip them).
+ */
+export const collapseMotion = "overflow-hidden data-[state=open]:animate-collapse-open data-[state=closed]:animate-collapse-close";
 
 export function Collapsible({ className, ...props }: React.ComponentProps<typeof CollapsiblePrimitive.Root>) {
   return <CollapsiblePrimitive.Root data-slot="collapsible" className={className} {...props} />;
@@ -53,7 +46,6 @@ export function CollapsibleContent({ className, animated = true, children, ...pr
       className={cn(animated && collapseMotion, className)}
       {...props}
     >
-      {animated ? <CollapseKeyframes /> : null}
       {children}
     </CollapsiblePrimitive.Content>
   );

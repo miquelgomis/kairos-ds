@@ -17,6 +17,7 @@ import {
 } from "../lib/status-page.ts";
 import { useStatusPageLabels } from "./status-page-provider.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { ComponentStatusGlyph, IncidentStageGlyph, statusBorderClasses } from "./status-legend.tsx";
 
 /** Re-render every `ms` while `active`, for elapsed times. */
@@ -46,7 +47,8 @@ export function markdownExcerpt(md: string, max = 220): string {
 
 /** A local date and time with the UTC equivalent in the title. */
 export function StatusTime({ date, locale: localeProp, options, className, ...props }: { date: DateInput; locale?: string; options?: Intl.DateTimeFormatOptions } & Omit<React.ComponentProps<"time">, "dateTime">) {
-  const { locale, timeZone } = useLocale(localeProp);
+  const { locale } = useLocale(localeProp);
+  const timeZone = useHydrationSafeTimeZone();
   const ms = toMs(date);
   return (
     <time

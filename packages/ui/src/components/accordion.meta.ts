@@ -25,7 +25,7 @@ export default defineMeta({
   ],
   states: ["data-state=open|closed", "data-disabled", "data-orientation"],
   tokens: ["border", "foreground", "muted-foreground", "ring", "text-label", "text-body-sm"],
-  motion: ["release", "exit-overlay", "hover"],
+  motion: ["release", "layout", "exit-overlay", "hover"],
   accessibility: {
     role: "region",
     keyboard: [

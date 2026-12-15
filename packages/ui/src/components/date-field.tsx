@@ -9,7 +9,7 @@ import {
   type DateSegmentType,
   type HourCycle,
 } from "../lib/format.ts";
-import { useFieldControl } from "./field.tsx";
+import { useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
 /** A time of day without a date. */
@@ -63,19 +63,6 @@ function bounds(type: DateSegmentType, segments: Segments, cycle: HourCycle): [n
 
 function maxDigits(type: DateSegmentType) {
   return type === "year" ? 4 : 2;
-}
-
-/** Finds a Field's label for a non-labelable group and returns its id. */
-function useLabelledBy(id: string | undefined, enabled: boolean) {
-  const [labelId, setLabelId] = React.useState<string>();
-  React.useEffect(() => {
-    if (!id || !enabled) return;
-    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
-    if (!label) return;
-    if (!label.id) label.id = `${id}-label`;
-    setLabelId(label.id);
-  }, [id, enabled]);
-  return labelId;
 }
 
 interface SegmentedInputProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {

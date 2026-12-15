@@ -6,6 +6,7 @@ import { formatDate, formatTime, formatUnit } from "../lib/format.ts";
 import { toMs, type DateInput } from "../lib/status-page.ts";
 import { LineChart } from "./line-chart.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control.tsx";
 
 export type ResponseTimeRange = "24h" | "7d" | "30d" | (string & {});
@@ -72,7 +73,8 @@ export function StatusResponseTime({
   className,
   ...props
 }: StatusResponseTimeProps) {
-  const { locale, timeZone } = useLocale(localeProp);
+  const { locale } = useLocale(localeProp);
+  const timeZone = useHydrationSafeTimeZone();
   const byRange = Array.isArray(data) ? ({ "24h": data } as Record<string, readonly ResponseTimePoint[]>) : (data as Record<string, readonly ResponseTimePoint[]>);
   const ranges = rangesProp ?? (Object.keys(byRange) as ResponseTimeRange[]);
   const [inner, setInner] = React.useState<ResponseTimeRange>(defaultRange ?? ranges[0] ?? "24h");

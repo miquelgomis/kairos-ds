@@ -66,6 +66,7 @@ export default defineMeta({
     { name: "exportFilename", type: "string", description: "CSV export of the current view." },
     { name: "locale", type: "string", description: "Override the LocaleProvider locale for formatting." },
     { name: "now", type: "Date | number", description: "Clock for format: \"relative\" columns. Default: the browser clock after hydration; prerendered HTML prints the absolute date so it never mismatches. Pin it for tests and screenshots." },
+    { name: "(date formats)", type: "format: \"date\" | \"datetime\"", description: "Printed in the LocaleProvider time zone; without one, in UTC on the server and during hydration, then the browser zone, so prerendered HTML never mismatches." },
   ],
   states: [
     "data-layout=table|stack",

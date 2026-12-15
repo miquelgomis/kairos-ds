@@ -7,6 +7,7 @@ import { CheckIcon, ExternalLinkIcon, MinusIcon, ShieldCheckIcon } from "../lib/
 import { CountryLabel, FlagGroup } from "./country-flag.tsx";
 import { DescriptionDetails, DescriptionItem, DescriptionList, DescriptionTerm } from "./description-list.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 /**
  * A fact's state. true = yes, false = no, null = unknown (nobody has said).
@@ -65,6 +66,7 @@ export interface FactSourceProps extends Omit<React.ComponentProps<"span">, "chi
 /** Who stands behind a claim: the vendor's own declaration, or a check by you or a third party. */
 export function FactSource({ source, verifiedAt, by, className, ...props }: FactSourceProps) {
   const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   return (
     <span
       data-slot="fact-source"
@@ -79,7 +81,7 @@ export function FactSource({ source, verifiedAt, by, className, ...props }: Fact
       {source === "verified" ? <ShieldCheckIcon aria-hidden="true" /> : null}
       {source === "verified" ? "Verified" : "Declared by vendor"}
       {source === "verified" && by ? <> {by}</> : null}
-      {source === "verified" && verifiedAt ? <span className="text-muted-foreground">· {formatDate(verifiedAt, locale, { dateStyle: "medium" })}</span> : null}
+      {source === "verified" && verifiedAt ? <span className="text-muted-foreground">· {formatDate(verifiedAt, locale, { dateStyle: "medium", timeZone })}</span> : null}
     </span>
   );
 }

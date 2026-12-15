@@ -7,9 +7,12 @@ import { cn } from "../lib/cn.ts";
 import { iconHostSm } from "./icon.tsx";
 import { ChevronDownIcon } from "../lib/icons.tsx";
 import { StatusGlyph } from "../lib/status.tsx";
+import { formatTime } from "../lib/format.ts";
 import { formatDuration } from "../lib/time.ts";
 import { Button, type ButtonProps } from "./button.tsx";
 import { Elapsed } from "./elapsed.tsx";
+import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "expired";
 
@@ -222,6 +225,8 @@ const outcomeText: Record<Exclude<ApprovalStatus, "pending">, string> = {
  */
 export function ApprovalActions({ className, children, ...props }: React.ComponentProps<"div">) {
   const { status, decidedAt, decidedBy, requestedAt } = useApproval("ApprovalActions");
+  const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   if (status !== "pending") {
     const waited = decidedAt !== undefined && requestedAt !== undefined ? decidedAt - requestedAt : undefined;
     return (
@@ -233,7 +238,7 @@ export function ApprovalActions({ className, children, ...props }: React.Compone
         </span>
         {decidedAt !== undefined ? (
           <time dateTime={new Date(decidedAt).toISOString()} suppressHydrationWarning className="font-mono tabular-nums before:mr-2 before:font-sans before:content-['·']">
-            {new Date(decidedAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+            {formatTime(decidedAt, locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone })}
           </time>
         ) : null}
         {waited !== undefined ? <span className="before:mr-2 before:content-['·']">after {formatDuration(waited)}</span> : null}

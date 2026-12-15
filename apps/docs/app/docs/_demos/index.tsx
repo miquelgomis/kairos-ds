@@ -92,6 +92,26 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
 };
 
 /**
+ * Demos built around today's date or the current time (calendars, pickers,
+ * bookings, delivery windows, trackers). The pages are prerendered at build
+ * time, so "today" there is neither the reader's day nor in the reader's time
+ * zone: these render after hydration.
+ */
+const clientOnlyDemos = new Set([
+  "calendar",
+  "date-picker",
+  "date-range-picker",
+  "date-time-picker",
+  "delivery-estimate",
+  "booking-calendar-timeline",
+  "cancellation-policy",
+  "reservation-card",
+  "reservation-detail",
+  "order-tracker",
+  "process-tracker",
+]);
+
+/**
  * The demo for a component page. Looked up on the client: the area files are
  * client modules, so their `demos` records cannot be read from a server page.
  */
@@ -100,7 +120,7 @@ export function ComponentDemo({ slug, code, label }: { slug: string; code: strin
   if (!demo) return null;
   return (
     <div className="mt-10">
-      <Preview code={code} timed={demo.timed} label={label}>
+      <Preview code={code} timed={demo.timed} clientOnly={clientOnlyDemos.has(slug)} label={label}>
         <demo.Demo />
       </Preview>
     </div>

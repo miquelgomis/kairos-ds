@@ -6,6 +6,7 @@ import { cn } from "../lib/cn.ts";
 import { formatDate } from "../lib/format.ts";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { ProviderMark } from "./social-login-buttons.tsx";
 
 export interface ConnectedAccount {
@@ -37,6 +38,7 @@ export interface ConnectedAccountsProps extends Omit<React.ComponentProps<"ul">,
  */
 export function ConnectedAccounts({ accounts, onConnect, onDisconnect, hasPassword = false, className, ...props }: ConnectedAccountsProps) {
   const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   const [busy, setBusy] = React.useState<string | null>(null);
   const signInMethods = accounts.filter((a) => a.connected && a.signIn !== false).length + (hasPassword ? 1 : 0);
 
@@ -64,7 +66,7 @@ export function ConnectedAccounts({ accounts, onConnect, onDisconnect, hasPasswo
               <span className="text-label">{a.name}</span>
               <span className="truncate text-body-sm text-muted-foreground">
                 {a.connected
-                  ? [a.account, a.connectedAt ? `connected ${formatDate(a.connectedAt, locale)}` : null].filter(Boolean).join(" · ") || "Connected"
+                  ? [a.account, a.connectedAt ? `connected ${formatDate(a.connectedAt, locale, { timeZone })}` : null].filter(Boolean).join(" · ") || "Connected"
                   : a.description ?? "Not connected"}
               </span>
               {isLast ? (

@@ -7,6 +7,10 @@ import { iconHost, iconHostSm } from "./icon.tsx";
 
 interface FieldContextValue {
   id: string;
+  /** Id of the mounted FieldLabel (its own `id` prop or a generated one). */
+  labelId: string | undefined;
+  generatedLabelId: string;
+  setLabelId: (value: string | undefined) => void;
   descriptionId: string;
   errorId: string;
   invalid: boolean;
@@ -23,7 +27,13 @@ const FieldContext = React.createContext<FieldContextValue | null>(null);
  * aria-invalid, wired to the field's label, description and error.
  * Returns an empty object outside a Field.
  */
-export function useFieldControl(props: { id?: string; "aria-describedby"?: string; "aria-invalid"?: React.AriaAttributes["aria-invalid"] }) {
+export function useFieldControl(props: {
+  id?: string;
+  "aria-describedby"?: string;
+  "aria-invalid"?: React.AriaAttributes["aria-invalid"];
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+}) {
   const field = React.useContext(FieldContext);
   if (!field) return {};
   const describedBy = [
@@ -35,9 +45,30 @@ export function useFieldControl(props: { id?: string; "aria-describedby"?: strin
     .join(" ");
   return {
     id: props.id ?? field.id,
+    // The FieldLabel names the control; an explicit aria-label or aria-labelledby wins.
+    "aria-labelledby": props["aria-labelledby"] ?? (props["aria-label"] ? undefined : field.labelId),
     "aria-describedby": describedBy || undefined,
     "aria-invalid": props["aria-invalid"] ?? (field.invalid || undefined),
   };
+}
+
+/**
+ * The id of the label naming a control that is not a labelable element (a
+ * group, a slider thumb), for aria-labelledby: the Field's FieldLabel id, or
+ * else a `<label for={id}>` found in the document (given an id if it has none).
+ */
+export function useLabelledBy(id: string | undefined, enabled: boolean): string | undefined {
+  const field = React.useContext(FieldContext);
+  const fromField = enabled && field?.labelId && id === field.id ? field.labelId : undefined;
+  const [found, setFound] = React.useState<string>();
+  React.useEffect(() => {
+    if (!id || !enabled || fromField || typeof document === "undefined") return;
+    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
+    if (!label) return;
+    if (!label.id) label.id = `${id}-label`;
+    setFound(label.id);
+  }, [id, enabled, fromField]);
+  return fromField ?? (enabled ? found : undefined);
 }
 
 export interface FieldProps extends React.ComponentProps<"div"> {
@@ -50,9 +81,13 @@ export function Field({ className, invalid = false, ...props }: FieldProps) {
   const id = React.useId();
   const [hasDescription, setHasDescription] = React.useState(false);
   const [hasError, setHasError] = React.useState(false);
+  const [labelId, setLabelId] = React.useState<string>();
   const value = React.useMemo(
     () => ({
       id: `${id}-control`,
+      labelId,
+      generatedLabelId: `${id}-label`,
+      setLabelId,
       descriptionId: `${id}-description`,
       errorId: `${id}-error`,
       invalid,
@@ -61,7 +96,7 @@ export function Field({ className, invalid = false, ...props }: FieldProps) {
       setHasDescription,
       setHasError,
     }),
-    [id, invalid, hasDescription, hasError],
+    [id, labelId, invalid, hasDescription, hasError],
   );
   return (
     <FieldContext value={value}>
@@ -90,9 +125,16 @@ export function Label({ className, ...props }: React.ComponentProps<typeof Label
   );
 }
 
-export function FieldLabel({ htmlFor, ...props }: React.ComponentProps<typeof Label>) {
+/** The field's label. Pass `id` to choose its id; the control's aria-labelledby follows it. */
+export function FieldLabel({ htmlFor, id: idProp, ...props }: React.ComponentProps<typeof Label>) {
   const field = React.useContext(FieldContext);
-  return <Label data-slot="field-label" htmlFor={htmlFor ?? field?.id} {...props} />;
+  const id = idProp ?? field?.generatedLabelId;
+  const setLabelId = field?.setLabelId;
+  React.useLayoutEffect(() => {
+    setLabelId?.(id);
+    return () => setLabelId?.(undefined);
+  }, [setLabelId, id]);
+  return <Label data-slot="field-label" id={id} htmlFor={htmlFor ?? field?.id} {...props} />;
 }
 
 export function FieldDescription({ className, id, ...props }: React.ComponentProps<"p">) {

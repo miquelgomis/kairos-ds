@@ -18,7 +18,7 @@ import {
 import { useStatusPageLabels } from "./status-page-provider.tsx";
 import { markdownExcerpt, useNow } from "./incident-card.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { RelativeTime } from "./relative-time.tsx";
+import { RelativeTime, useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { ComponentStatusGlyph } from "./status-legend.tsx";
 
 /** The live status of a window: a scheduled one whose start has passed is in progress. */
@@ -58,7 +58,8 @@ export function MaintenanceNotice({
   children,
   ...props
 }: MaintenanceNoticeProps) {
-  const { locale, timeZone } = useLocale(localeProp);
+  const { locale } = useLocale(localeProp);
+  const timeZone = useHydrationSafeTimeZone();
   const labels = useStatusPageLabels(labelsProp);
   const now = useNow(m.status !== "completed", 30_000, nowProp);
   const phase = maintenancePhase(m, now);

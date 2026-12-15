@@ -283,6 +283,15 @@ export function formatTime(date: Date | number, locale = "en", options?: DateFor
   return new Intl.DateTimeFormat(locale, o).format(date);
 }
 
+/**
+ * "2026-11-23": the calendar date for <time dateTime>, in the given zone or,
+ * by default, the runtime's local zone (the same day formatDate prints).
+ * Unlike toISOString().slice(0, 10), a local-midnight date stays on its day.
+ */
+export function toIsoDate(date: Date | number, timeZone?: string): string {
+  return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(date);
+}
+
 export function formatDateTime(date: Date | number, locale = "en", options?: DateFormatOptions | DateStyle): string {
   return new Intl.DateTimeFormat(locale, dateOptions(options, "both")).format(date);
 }

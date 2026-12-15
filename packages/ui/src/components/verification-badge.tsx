@@ -5,6 +5,7 @@ import { cn } from "../lib/cn.ts";
 import { formatDate } from "../lib/format.ts";
 import { BuildingIcon, CircleCheckIcon, ClockIcon, ExternalLinkIcon, IdCardIcon, MailIcon, MinusIcon, PhoneIcon, ShieldCheckIcon } from "../lib/icons.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 
 export type VerificationKind = "identity" | "email" | "phone" | "business" | "custom";
@@ -118,6 +119,7 @@ export function VerificationBadge({
   ...props
 }: VerificationBadgeProps) {
   const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   const reference = now ?? new Date();
   const status: VerificationStatus =
     statusProp === "verified" && expiresAt && expiresAt.getTime() < reference.getTime() ? "expired" : statusProp;
@@ -164,7 +166,7 @@ export function VerificationBadge({
     );
   }
 
-  const date = (d: Date) => formatDate(d, locale, { dateStyle: "long" });
+  const date = (d: Date) => formatDate(d, locale, { dateStyle: "long", timeZone });
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -257,6 +259,7 @@ const criterionStatus: Record<VerificationCriterionStatus, { text: string; icon:
  */
 export function VerificationCriteria({ criteria, caption, showCaption = false, levels, className, ...props }: VerificationCriteriaProps) {
   const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   const of = Math.max(levels?.length ?? 0, ...criteria.map((c) => c.level));
   return (
     <div data-slot="verification-criteria" className={cn("@container/vc min-w-0", className)} {...props}>
@@ -305,7 +308,7 @@ export function VerificationCriteria({ criteria, caption, showCaption = false, l
                 </td>
                 <td className={cn("py-3 whitespace-nowrap text-muted-foreground tabular-nums", "@max-[34rem]/vc:col-span-2 @max-[34rem]/vc:row-start-3 @max-[34rem]/vc:p-0 @max-[34rem]/vc:text-caption")}>
                   {c.checkedAt ? (
-                    <time dateTime={c.checkedAt.toISOString()}>{formatDate(c.checkedAt, locale, { dateStyle: "medium" })}</time>
+                    <time dateTime={c.checkedAt.toISOString()}>{formatDate(c.checkedAt, locale, { dateStyle: "medium", timeZone })}</time>
                   ) : (
                     <><span aria-hidden="true">—</span><span className="sr-only">Not checked</span></>
                   )}

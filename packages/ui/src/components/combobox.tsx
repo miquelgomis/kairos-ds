@@ -10,6 +10,58 @@ import { useFieldControl } from "./field.tsx";
 import { controlClasses } from "./input.tsx";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
 
+/**
+ * Scores an option against the search: 0 hides it, higher sorts first.
+ * `keywords` is `[label, ...option.keywords]`.
+ */
+export type ComboboxFilter = (value: string, search: string, keywords?: string[]) => number;
+
+/** Lowercase, accent-free, single-spaced text: "Österreich" → "osterreich". */
+export function normalizeSearchText(text: string): string {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+const wordStart = (text: string, query: string) => {
+  let index = text.indexOf(query);
+  while (index !== -1) {
+    if (index === 0 || /[^\p{L}\p{N}]/u.test(text[index - 1]!)) return true;
+    index = text.indexOf(query, index + 1);
+  }
+  return false;
+};
+
+/** How well one text matches: 1 starts with the query, 0.75 a word starts with it, 0.4 contains it (2+ characters), else 0. */
+function textScore(text: string, query: string): number {
+  if (!text) return 0;
+  if (text.startsWith(query)) return 1;
+  if (wordStart(text, query)) return 0.75;
+  if (query.length >= 2 && text.includes(query)) return 0.4;
+  // Several words: each must start a word somewhere ("new zea" → "New Zealand").
+  const words = query.split(" ");
+  if (words.length > 1 && words.every((word) => wordStart(text, word))) return 0.3;
+  return 0;
+}
+
+/**
+ * The default Combobox search. Accent- and case-insensitive; matches the
+ * label and keywords by prefix, word prefix or (two characters or more)
+ * substring, and the value by prefix. Prefix matches rank first and the
+ * label outranks keywords. No fuzzy matching: "osterr" finds "Österreich",
+ * not every option sharing those letters.
+ */
+export const comboboxFilter: ComboboxFilter = (value, search, keywords = []) => {
+  const query = normalizeSearchText(search);
+  if (!query) return 1;
+  const [label = "", ...rest] = keywords;
+  let best = textScore(normalizeSearchText(label), query);
+  for (const keyword of rest) {
+    if (best >= 1) break;
+    best = Math.max(best, textScore(normalizeSearchText(keyword), query) * 0.9);
+  }
+  if (normalizeSearchText(value).startsWith(query)) best = Math.max(best, 0.6);
+  return best;
+};
+
 export interface ComboboxOption {
   value: string;
   label: string;
@@ -43,6 +95,12 @@ interface ComboboxBaseProps
   onOpenChange?: (open: boolean) => void;
   /** Class for the popover surface. */
   contentClassName?: string;
+  /**
+   * Custom search scoring, `(value, search, keywords) => number` where
+   * keywords is `[label, ...option.keywords]`; 0 hides, higher sorts first.
+   * Default `comboboxFilter`: accent-insensitive prefix and substring match.
+   */
+  filter?: ComboboxFilter;
 }
 
 export interface ComboboxSingleProps extends ComboboxBaseProps {
@@ -88,6 +146,7 @@ export function Combobox(props: ComboboxProps) {
     open: openProp,
     onOpenChange,
     contentClassName,
+    filter = comboboxFilter,
     className,
     disabled,
     multiple,
@@ -271,7 +330,7 @@ export function Combobox(props: ComboboxProps) {
         align="start"
         className={cn("w-(--radix-popover-trigger-width) min-w-56 p-0", contentClassName)}
       >
-        <CommandPrimitive data-slot="combobox-command" label={searchPlaceholder} loop className="flex flex-col">
+        <CommandPrimitive data-slot="combobox-command" label={searchPlaceholder} loop filter={filter} className="flex flex-col">
           <div data-slot="combobox-search" className="flex items-center gap-2 border-b border-border px-3">
             <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             <CommandPrimitive.Input

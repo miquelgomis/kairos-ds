@@ -9,6 +9,7 @@ import { Button } from "./button.tsx";
 import { Field, FieldError, FieldLabel } from "./field.tsx";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot, REGEXP_ONLY_DIGITS } from "./input-otp.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { useResendCooldown } from "./magic-link-sent.tsx";
 import type { AuthResult } from "./sign-in-form.tsx";
 
@@ -79,7 +80,8 @@ export function OtpVerification({
   className,
   ...props
 }: OtpVerificationProps) {
-  const { locale, hourCycle, timeZone } = useLocale();
+  const { locale, hourCycle } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   const [code, setCode] = React.useState("");
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);

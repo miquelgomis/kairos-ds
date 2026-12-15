@@ -4,6 +4,9 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { SearchIcon } from "../lib/icons.tsx";
 import { controlClasses } from "./input.tsx";
+import { formatTime as formatClock } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export type AuditActorType = "human" | "agent" | "system";
 export type AuditOutcome = "done" | "allowed" | "denied" | "failed" | "reverted";
@@ -39,7 +42,7 @@ export interface AuditLogProps extends Omit<React.ComponentProps<"section">, "ti
   title?: React.ReactNode;
   /** Show the search and actor filter. Default true. */
   filterable?: boolean;
-  /** Time format. Default hour:minute:second in the reader's locale. */
+  /** Time format. Default hour:minute:second in the LocaleProvider locale and time zone (UTC until hydrated when none is set). */
   formatTime?: (date: Date) => string;
   /** Newest first. Default true. */
   newestFirst?: boolean;
@@ -54,11 +57,14 @@ export function AuditLog({
   entries,
   title = "Audit log",
   filterable = true,
-  formatTime = (d) => d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+  formatTime: formatTimeProp,
   newestFirst = true,
   className,
   ...props
 }: AuditLogProps) {
+  const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
+  const formatTime = formatTimeProp ?? ((d: Date) => formatClock(d, locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone }));
   const id = React.useId();
   const [query, setQuery] = React.useState("");
   const [actors, setActors] = React.useState<ReadonlySet<AuditActorType>>(() => new Set());

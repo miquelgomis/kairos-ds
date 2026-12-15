@@ -184,7 +184,7 @@ function SearchResultsBlockDemo() {
                       </p>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
                         <Badge variant="outline">{r.type}</Badge>
-                        {r.date ? <time dateTime={r.date}>{formatDate(new Date(r.date), "en-GB")}</time> : null}
+                        {r.date ? <time dateTime={r.date}>{formatDate(new Date(r.date), "en-GB", { timeZone: "UTC" })}</time> : null}
                         {r.meta ? <span>{r.meta}</span> : null}
                       </div>
                     </div>

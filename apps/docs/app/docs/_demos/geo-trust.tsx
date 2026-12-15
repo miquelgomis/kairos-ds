@@ -41,7 +41,8 @@ import {
 } from "@kairos-ds/ui";
 
 const icon = { strokeWidth: 1.75 } as const;
-const NOW = new Date(2026, 10, 20).getTime();
+// Noon UTC: absolute dates print the same day on the server and in any browser zone.
+const NOW = Date.UTC(2026, 10, 20, 12);
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000);
 const wait = (ms = 900) => new Promise<void>((r) => setTimeout(r, ms));
 

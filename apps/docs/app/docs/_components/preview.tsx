@@ -1,12 +1,17 @@
 "use client";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@kairos-ds/ui";
+import { Tabs, TabsContent, TabsList, TabsTrigger, useHydrated } from "@kairos-ds/ui";
 import { Fragment, useState, type ReactNode } from "react";
 import { CopyButton } from "../../_components/copy-button";
 
-/** A live example and its code. Timed examples replay from the start. */
-export function Preview({ children, code, timed = false, label }: { children: ReactNode; code: string; timed?: boolean; label: string }) {
+/**
+ * A live example and its code. Timed examples replay from the start.
+ * `clientOnly` examples read today's date or the browser's time zone: the page
+ * is prerendered at build time, so they render after hydration instead.
+ */
+export function Preview({ children, code, timed = false, clientOnly = false, label }: { children: ReactNode; code: string; timed?: boolean; clientOnly?: boolean; label: string }) {
   const [run, setRun] = useState(0);
+  const hydrated = useHydrated();
   return (
     <Tabs defaultValue="preview" className="gap-0">
       <div className="flex items-end justify-between gap-4">
@@ -27,7 +32,7 @@ export function Preview({ children, code, timed = false, label }: { children: Re
       <TabsContent value="preview" className="mt-4">
         <div className="flex min-h-64 items-center justify-center rounded-3xl border border-border bg-card px-5 py-10 sm:px-10">
           <div className="w-full [&>*]:mx-auto">
-            <Fragment key={run}>{children}</Fragment>
+            {clientOnly && !hydrated ? null : <Fragment key={run}>{children}</Fragment>}
           </div>
         </div>
       </TabsContent>

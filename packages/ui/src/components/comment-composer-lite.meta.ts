@@ -9,10 +9,12 @@ export default defineMeta({
     "The small editor of comment boxes and replies: bold, italic, link and mentions, Markdown shortcuts, Mod+Enter to post, Escape to cancel; grows with its text.",
   use: [
     "Comments, replies, reviews and chat-like threads with light formatting",
+    "It is the comment composer: there is no separate heavier CommentComposer. It ships in the @kairos-ds/ui/editor entry because it runs on the RichTextEditor (Tiptap) engine",
   ],
   avoid: [
     "Long-form writing: use RichTextEditor",
-    "Plain text without formatting: use Textarea",
+    "Plain text without formatting, or no Tiptap in the bundle: use Textarea",
+    "Reviews with a star rating: use ReviewComposer; replies from a business to a review: use ReviewReply",
   ],
   parts: [
     {

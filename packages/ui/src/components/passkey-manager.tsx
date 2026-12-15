@@ -18,6 +18,7 @@ import {
 import { Button } from "./button.tsx";
 import { Input } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export interface Passkey {
   id: string;
@@ -45,6 +46,7 @@ export interface PasskeyManagerProps extends Omit<React.ComponentProps<"div">, "
 /** Passkeys and security keys on an account: add, rename, remove, with created and last-used dates. */
 export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveLast = true, className, ...props }: PasskeyManagerProps) {
   const { locale } = useLocale();
+  const timeZone = useHydrationSafeTimeZone();
   const [adding, setAdding] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<string | null>(null);
@@ -129,7 +131,7 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
                       <span className="text-caption text-muted-foreground" suppressHydrationWarning>
                         {[
                           key.syncedVia,
-                          `Added ${formatDate(key.createdAt, locale)}`,
+                          `Added ${formatDate(key.createdAt, locale, { timeZone })}`,
                           key.lastUsedAt ? `last used ${formatRelativeTime(key.lastUsedAt, locale)}` : "never used",
                         ]
                           .filter(Boolean)

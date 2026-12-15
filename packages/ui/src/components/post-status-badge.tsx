@@ -5,6 +5,7 @@ import { cn } from "../lib/cn.ts";
 import { formatDateTime } from "../lib/format.ts";
 import { Badge } from "./badge.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export type PostStatus = "draft" | "scheduled" | "published" | "archived";
 export type PostVisibility = "public" | "members" | "paid" | "private";
@@ -91,7 +92,8 @@ export function PostStatusBadge({
   className,
   ...props
 }: PostStatusBadgeProps) {
-  const { locale, timeZone } = useLocale(localeProp);
+  const { locale } = useLocale(localeProp);
+  const timeZone = useHydrationSafeTimeZone();
   const when = date != null ? new Date(date) : null;
   const dateText =
     when && !Number.isNaN(when.valueOf())

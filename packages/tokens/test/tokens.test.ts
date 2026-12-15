@@ -76,6 +76,12 @@ describe("theme.css", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toMatch(/\[data-motion="off"\] \{[^}]*--animate-enter-popover: none;/);
   });
+  it("ships disclosure height keyframes timed by motion tokens", () => {
+    expect(css).toContain("--animate-collapse-open: kairos-collapse-open var(--motion-layout-duration) var(--motion-layout-easing)");
+    expect(css).toContain("--animate-collapse-close: kairos-collapse-close var(--motion-exit-overlay-duration) var(--motion-exit-overlay-easing)");
+    expect(css).toMatch(/@keyframes kairos-collapse-open \{[^\n]*--radix-collapsible-content-height/);
+    expect(css).toMatch(/\[data-motion="off"\] \{[^}]*--animate-collapse-open: none;/);
+  });
   it("supports system theme, intensity and density", () => {
     expect(css).toContain('[data-theme="system"]');
     expect(css).toContain('[data-intensity="expressive"]');

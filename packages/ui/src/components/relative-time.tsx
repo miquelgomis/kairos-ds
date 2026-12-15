@@ -29,6 +29,20 @@ export function useHydratedNow(options: { enabled?: boolean; fixed?: Date | numb
   return React.useMemo(() => (fixedMs !== undefined ? fixedMs : hydrated && enabled ? Date.now() : null), [fixedMs, hydrated, enabled]);
 }
 
+/**
+ * The time zone to format absolute dates in, so server HTML and the hydrating
+ * render agree: the zone you pass, else LocaleProvider's `timeZone`, else UTC
+ * on the server and during hydration and the browser's own zone after it
+ * (`undefined`). Spread it into any Intl or lib/format date call that prints
+ * an instant (timestamps, "added on", deadlines). Civil dates built from
+ * year/month/day in the browser (calendars, pickers) don't need it.
+ */
+export function useHydrationSafeTimeZone(timeZone?: string): string | undefined {
+  const ctx = useLocale();
+  const hydrated = useHydrated();
+  return timeZone ?? ctx.timeZone ?? (hydrated ? undefined : "UTC");
+}
+
 /** The absolute form printed before hydration: deterministic, UTC unless a zone is set. */
 export function formatHydrationSafeDate(date: Date | number, locale: string, timeZone?: string): string {
   return formatDateTime(date, locale, { dateStyle: "medium", timeStyle: "short", timeZone: timeZone ?? "UTC" });
@@ -54,6 +68,7 @@ export interface RelativeTimeProps extends Omit<React.ComponentProps<"time">, "d
  */
 export function RelativeTime({ date, numeric = "auto", formatStyle = "long", live = true, locale: localeProp, now: nowProp, className, title, ...props }: RelativeTimeProps) {
   const ctx = useLocale(localeProp);
+  const timeZone = useHydrationSafeTimeZone(ctx.timeZone);
   const when = React.useMemo(() => new Date(date), [date]);
   const hydratedNow = useHydratedNow({ fixed: nowProp });
   const [tickNow, setNow] = React.useState<number | null>(null);
@@ -77,7 +92,7 @@ export function RelativeTime({ date, numeric = "auto", formatStyle = "long", liv
     <time
       data-slot="relative-time"
       dateTime={when.toISOString()}
-      title={title ?? formatDateTime(when, ctx.locale, { dateStyle: "full", timeStyle: "short", timeZone: ctx.timeZone })}
+      title={title ?? formatDateTime(when, ctx.locale, { dateStyle: "full", timeStyle: "short", timeZone })}
       className={cn("tabular-nums", className)}
       suppressHydrationWarning
       {...props}

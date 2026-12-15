@@ -4,7 +4,7 @@ import * as React from "react";
 import { Slider as SliderPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
-import { useFieldControl } from "./field.tsx";
+import { useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface SliderProps extends Omit<React.ComponentProps<typeof SliderPrimitive.Root>, "value" | "defaultValue" | "onValueChange" | "onValueCommit"> {
@@ -81,22 +81,6 @@ function logTicks(min: number, max: number, majorOnly: boolean): number[] {
     }
   }
   return [...out].sort((a, b) => a - b);
-}
-
-/**
- * Finds the label element pointing at `id` (a Field's FieldLabel) so thumbs,
- * which are not labelable elements, can be named with aria-labelledby.
- */
-function useLabelledBy(id: string | undefined, enabled: boolean) {
-  const [labelId, setLabelId] = React.useState<string>();
-  React.useEffect(() => {
-    if (!id || !enabled || typeof document === "undefined") return;
-    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
-    if (!label) return;
-    if (!label.id) label.id = `${id}-label`;
-    setLabelId(label.id);
-  }, [id, enabled]);
-  return labelId;
 }
 
 /**

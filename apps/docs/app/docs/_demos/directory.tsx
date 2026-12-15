@@ -231,7 +231,7 @@ function nf(n: number) {
 /** A seal only on items that were actually checked: unchecked listings get nothing, not a look-alike badge. */
 function seal(tool: Tool) {
   return tool.verified ? (
-    <VerificationBadge kind="business" size="sm" label="Checked" details="Company register and domain ownership were checked by the editors." verifiedAt={new Date(2026, 9, 2)} />
+    <VerificationBadge kind="business" size="sm" label="Checked" details="Company register and domain ownership were checked by the editors." verifiedAt={new Date(Date.UTC(2026, 9, 2, 12))} />
   ) : undefined;
 }
 

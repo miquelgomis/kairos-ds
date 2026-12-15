@@ -28,7 +28,7 @@ export default defineMeta({
     keyboard: [{ keys: "Enter / Space", action: "Toggles the content" }],
     notes: [
       "The trigger carries aria-expanded and aria-controls.",
-      "Height keyframes are injected once through a hoisted React 19 <style>; durations come from motion tokens, so reduced and off tiers shorten or remove them.",
+      "Height keyframes ship with the theme (animate-collapse-open / animate-collapse-close) and are timed by the layout and exit-overlay motion tokens, so reduced and off tiers shorten or remove them.",
     ],
   },
   registryDependencies: ["utils"],
