@@ -6,6 +6,7 @@ import { cn } from "../lib/cn.ts";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from "../lib/icons.tsx";
 import { buttonVariants } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrated } from "./relative-time.tsx";
 
 export type { DateRange, Matcher, Modifiers } from "react-day-picker";
 
@@ -185,6 +186,18 @@ export function Calendar({
 }: CalendarProps) {
   const ctx = useLocale(localeProp);
   const intl = useIntlCalendar(ctx.locale, props.timeZone ?? ctx.timeZone);
+  const hydrated = useHydrated();
+  const sizeClass = size === "lg" ? "[--cell-size:--spacing(12)]" : "[--cell-size:--spacing(9)]";
+  // Without a `today`, react-day-picker reads the clock while rendering. On the server that is the
+  // build's clock (a stale "today"), and Next.js with cacheComponents refuses to prerender it. Draw
+  // a same-size placeholder until the browser takes over; pass `today` to render on the server.
+  if (!hydrated && !props.today) {
+    return (
+      <div data-slot="calendar" data-size={size} data-pending="" aria-busy="true" className={cn("w-fit p-3", sizeClass, className)}>
+        <div className="h-[calc(var(--cell-size)*8)] w-[calc(var(--cell-size)*7)]" />
+      </div>
+    );
+  }
   return (
     <DayContentContext value={dayContent}>
     <DayPicker
@@ -198,7 +211,7 @@ export function Calendar({
       labels={{ ...intl.labels, ...labels }}
       showOutsideDays={showOutsideDays}
       data-size={size}
-      className={cn("w-fit p-3", size === "lg" ? "[--cell-size:--spacing(12)]" : "[--cell-size:--spacing(9)]", className)}
+      className={cn("w-fit p-3", sizeClass, className)}
       classNames={{
         root: "w-fit",
         months: "relative flex flex-col gap-6 sm:flex-row",

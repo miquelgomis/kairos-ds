@@ -9,6 +9,7 @@ import { useFieldControl } from "./field.tsx";
 import { controlClasses } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 export interface PeriodCell {
   key: string;
@@ -214,8 +215,11 @@ export function MonthPicker({
   const field = useFieldControl(props);
   const [internal, setInternal] = React.useState<MonthValue | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
-  const today = new Date();
-  const [year, setYear] = React.useState(current?.year ?? today.getFullYear());
+  // The clock only after hydration: the server's "this month" is the build's.
+  const now = useHydratedNow();
+  const today = now === null ? null : new Date(now);
+  const [pickedYear, setYear] = React.useState<number | null>(current?.year ?? null);
+  const year = pickedYear ?? today?.getFullYear() ?? new Date(0).getUTCFullYear();
   const [open, setOpen] = React.useState(false);
   const short = getMonthNames(ctx.locale, "short");
   const longFmt = new Intl.DateTimeFormat(ctx.locale, { month: "long", year: "numeric" });
@@ -235,8 +239,8 @@ export function MonthPicker({
       nextLabel="Next year"
       canPrevious={!minValue || year > minValue.year}
       canNext={!maxValue || year < maxValue.year}
-      onPrevious={() => setYear((y) => y - 1)}
-      onNext={() => setYear((y) => y + 1)}
+      onPrevious={() => setYear(year - 1)}
+      onNext={() => setYear(year + 1)}
       autoFocus={variant === "popover"}
       onSelect={(i) => select({ year, month: i + 1 })}
       cells={short.map((name, i) => {
@@ -246,7 +250,7 @@ export function MonthPicker({
           label: name,
           fullLabel: label(v),
           selected: !!current && toIndex(current) === toIndex(v),
-          current: today.getFullYear() === year && today.getMonth() === i,
+          current: today !== null && today.getFullYear() === year && today.getMonth() === i,
           disabled: (minValue && toIndex(v) < toIndex(minValue)) || (maxValue && toIndex(v) > toIndex(maxValue)),
         };
       })}
@@ -266,7 +270,7 @@ export function MonthPicker({
     <Popover
       open={open}
       onOpenChange={(next) => {
-        if (next) setYear(current?.year ?? today.getFullYear());
+        if (next) setYear(current?.year ?? today?.getFullYear() ?? null);
         setOpen(next);
       }}
     >

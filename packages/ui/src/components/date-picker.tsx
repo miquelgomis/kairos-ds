@@ -11,6 +11,7 @@ import { useFieldControl } from "./field.tsx";
 import { controlClasses } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 /** Icon hosts: SVGs and non-SVG icons wrapped in [data-icon] get a 16px box. */
 const iconHost =
@@ -301,12 +302,15 @@ export function DatePicker({
 }
 
 function RelativeDay({ date, locale }: { date: Date; locale: string }) {
-  const days = daysBetween(new Date(), date);
+  // The clock only after hydration: the server's "today" is the build's.
+  const now = useHydratedNow();
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
+  if (now === null) return <span>{weekday}</span>;
+  const days = daysBetween(new Date(now), date);
   const relative =
     Math.abs(days) < 7
       ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day")
-      : formatRelativeTime(startOfDay(date), locale, { now: startOfDay(new Date()) });
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(date);
+      : formatRelativeTime(startOfDay(date), locale, { now: startOfDay(new Date(now)) });
   return (
     <span>
       {weekday} · {relative}

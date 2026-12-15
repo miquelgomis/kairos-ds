@@ -8,6 +8,7 @@ import { controlClasses } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { PeriodGrid } from "./month-picker.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 const PAGE = 12;
 
@@ -47,9 +48,12 @@ export function YearPicker({
   const field = useFieldControl(props);
   const [internal, setInternal] = React.useState<number | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
-  const thisYear = new Date().getFullYear();
+  // The clock only after hydration: the server's "this year" is the build's.
+  const now = useHydratedNow();
+  const thisYear = now === null ? null : new Date(now).getFullYear();
   const pageStart = (y: number) => Math.floor(y / PAGE) * PAGE;
-  const [start, setStart] = React.useState(pageStart(current ?? thisYear));
+  const [pickedStart, setStart] = React.useState<number | null>(current != null ? pageStart(current) : null);
+  const start = pickedStart ?? pageStart(thisYear ?? new Date(0).getUTCFullYear());
   const [open, setOpen] = React.useState(false);
   const fmt = new Intl.DateTimeFormat(ctx.locale, { year: "numeric" });
   const label = (y: number) => fmt.format(new Date(y, 6, 1));
@@ -65,8 +69,8 @@ export function YearPicker({
       nextLabel="Next years"
       canPrevious={minValue === undefined || start > minValue}
       canNext={maxValue === undefined || start + PAGE <= maxValue}
-      onPrevious={() => setStart((s) => s - PAGE)}
-      onNext={() => setStart((s) => s + PAGE)}
+      onPrevious={() => setStart(start - PAGE)}
+      onNext={() => setStart(start + PAGE)}
       autoFocus={variant === "popover"}
       onSelect={(i) => select(start + i)}
       cells={Array.from({ length: PAGE }, (_, i) => {
@@ -95,7 +99,7 @@ export function YearPicker({
     <Popover
       open={open}
       onOpenChange={(next) => {
-        if (next) setStart(pageStart(current ?? thisYear));
+        if (next) setStart(current != null ? pageStart(current) : thisYear !== null ? pageStart(thisYear) : null);
         setOpen(next);
       }}
     >
