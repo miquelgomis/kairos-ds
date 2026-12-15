@@ -138,8 +138,18 @@ export default defineMeta({
     {
       name: "label",
       type: "string",
-      default: '"Editor"',
-      description: "Accessible name of the writing surface.",
+      default: "labels.editor (\"Editor\")",
+      description: "Accessible name of the writing surface. Inside a Field the FieldLabel names it instead (aria-labelledby), unless you pass label or aria-label.",
+    },
+    {
+      name: "aria-describedby / aria-invalid / aria-labelledby",
+      type: "string / boolean / string",
+      description: "Go to the contenteditable surface, not the frame. Inside a Field they are added to the Field's own: the surface takes the Field's id (so the FieldLabel's for points at it), its description and error, and its invalid state, already in the server HTML.",
+    },
+    {
+      name: "labels",
+      type: "Partial<RichTextEditorLabels>",
+      description: "Every string, for translation: editor (the default name), toolbar, toolbarGroups, moreFormatting, blockType(current), turnInto, selectionFormatting, insertBlock, slashGroups, noBlocks(query), blocksFound(count), headingPlaceholder(level), slashHint, linkPrompt, commands (label and description of each built-in command by id: bold, heading2, table…) and wordCount. EditorRoot takes the same prop for your own layouts; the toolbar, bubble menu and slash menu read it from there.",
     },
     {
       name: "extensions",
@@ -223,7 +233,8 @@ export default defineMeta({
       },
     ],
     notes: [
-      "The surface is a labelled textbox; pass `label` or aria-label.",
+      "The surface is a labelled textbox; pass `label` or aria-label, or put it in a Field: it takes the Field's id, label, description, error and invalid state.",
+      "Before the editor exists (the server HTML) a stand-in carries the same id, name, description and invalid state, so every idref resolves before hydration.",
       "SSR-safe: the editor is created after mount and no Tiptap code runs on the server, so Next.js prerenders it without a Suspense boundary; the server renders an empty frame of the same size.",
       "Images ask for alt text until it is written or the image is marked decorative.",
       "Embeds wait behind a consent placeholder and load sandboxed, privacy-enhanced iframes.",
@@ -236,6 +247,7 @@ export default defineMeta({
     "editor-bubble-menu",
     "link-editor",
     "slash-command-menu",
+    "field",
     "mention-picker",
     "editor-image-block",
     "embed-block",

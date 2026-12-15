@@ -68,7 +68,8 @@ import {
   parseEmbedUrl,
   type EmbedResolver,
 } from "./embed-block.tsx";
-import { WordCount } from "./word-count.tsx";
+import { WordCount, type WordCountLabels } from "./word-count.tsx";
+import { useFieldControl } from "./field.tsx";
 
 export type { Editor, JSONContent } from "@tiptap/react";
 
@@ -316,7 +317,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
         const url =
           typeof window !== "undefined"
             ? window.prompt(
-                "Link address",
+                getEditorLabels(e).linkPrompt,
                 e.getAttributes("link").href ?? "https://"
               )
             : null;
@@ -454,6 +455,118 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
     run: (e) => e.chain().focus().redo().run(),
   },
 };
+
+/* -------------------------------------------------------------------------------------------------
+ * Labels: every English string of the editor, for translation
+ * -----------------------------------------------------------------------------------------------*/
+
+export type EditorToolbarGroupId = "marks" | "link" | "lists" | "blocks" | "insert" | "history";
+export type SlashCommandGroupId = "basic" | "media" | "advanced";
+
+export interface RichTextEditorLabels {
+  /** Accessible name of the writing surface when no `label`, `aria-label` or FieldLabel names it. */
+  editor: string;
+  /** Placeholder of an empty heading. */
+  headingPlaceholder: (level: number) => string;
+  /** Placeholder of an empty line after the first, when the slash menu is on. */
+  slashHint: string;
+  /** Asked by the link command when no link editor is mounted. */
+  linkPrompt: string;
+  /** Accessible name of the toolbar. */
+  toolbar: string;
+  /** Toolbar groups: their accessible names and headings in the overflow menu. */
+  toolbarGroups: Record<EditorToolbarGroupId, string>;
+  /** The overflow button of the toolbar. */
+  moreFormatting: string;
+  /** Name of the block type menu, with the current block: "Block type: Text". */
+  blockType: (current: string) => string;
+  /** Heading of the block type menu. */
+  turnInto: string;
+  /** Accessible name of the bubble menu over a selection. */
+  selectionFormatting: string;
+  /** Accessible name of the slash menu. */
+  insertBlock: string;
+  /** Slash menu headings. */
+  slashGroups: Record<SlashCommandGroupId, string>;
+  /** Shown when the slash query matches nothing. */
+  noBlocks: (query: string) => string;
+  /** Announced as the slash menu filters: "4 blocks", or none left. */
+  blocksFound: (count: number) => string;
+  /** Names (toolbar buttons, tooltips, menus) and slash menu descriptions of the built-in commands, by id. */
+  commands: Partial<Record<EditorCommandId, { label?: string; description?: string }>>;
+  /** Passed to the footer's WordCount. */
+  wordCount: Partial<WordCountLabels>;
+}
+
+/** Labels as props take them: any subset, groups included. */
+export type RichTextEditorLabelsInput = Partial<Omit<RichTextEditorLabels, "toolbarGroups" | "slashGroups">> & {
+  toolbarGroups?: Partial<Record<EditorToolbarGroupId, string>>;
+  slashGroups?: Partial<Record<SlashCommandGroupId, string>>;
+};
+
+export const defaultRichTextEditorLabels: RichTextEditorLabels = {
+  editor: "Editor",
+  headingPlaceholder: (level) => `Heading ${level}`,
+  slashHint: "Type / for blocks",
+  linkPrompt: "Link address",
+  toolbar: "Formatting",
+  toolbarGroups: { marks: "Text style", link: "Link", lists: "Lists", blocks: "Blocks", insert: "Insert", history: "History" },
+  moreFormatting: "More formatting",
+  blockType: (current) => `Block type: ${current}`,
+  turnInto: "Turn into",
+  selectionFormatting: "Selection formatting",
+  insertBlock: "Insert block",
+  slashGroups: { basic: "Basic blocks", media: "Media", advanced: "Advanced" },
+  noBlocks: (query) => `No blocks match “${query}”.`,
+  blocksFound: (count) => (count ? `${count} block${count === 1 ? "" : "s"}` : "No blocks match"),
+  commands: {},
+  wordCount: {},
+};
+
+/** Defaults with `labels` over them, groups merged key by key. */
+export function resolveRichTextEditorLabels(labels?: RichTextEditorLabelsInput): RichTextEditorLabels {
+  if (!labels) return defaultRichTextEditorLabels;
+  const d = defaultRichTextEditorLabels;
+  return {
+    ...d,
+    ...labels,
+    toolbarGroups: { ...d.toolbarGroups, ...labels.toolbarGroups },
+    slashGroups: { ...d.slashGroups, ...labels.slashGroups },
+    commands: { ...d.commands, ...labels.commands },
+    wordCount: { ...d.wordCount, ...labels.wordCount },
+  };
+}
+
+/** A built-in command with its label and description from `labels.commands`. */
+export function localizeCommand(command: EditorCommand, labels: Pick<RichTextEditorLabels, "commands">): EditorCommand {
+  const own = labels.commands[command.id as EditorCommandId];
+  if (!own) return command;
+  return { ...command, label: own.label ?? command.label, description: own.description ?? command.description };
+}
+
+const slashGroupIds: Record<string, SlashCommandGroupId> = { "Basic blocks": "basic", Media: "media", Advanced: "advanced" };
+
+/** Slash menu items with the built-in names, descriptions and group headings from `labels`. */
+export function localizeSlashItems(items: readonly SlashCommandItem[], labels: RichTextEditorLabels): SlashCommandItem[] {
+  return items.map((item) => {
+    const own = labels.commands[item.id as EditorCommandId];
+    const group = slashGroupIds[item.group];
+    if (!own && !group) return item;
+    return {
+      ...item,
+      label: own?.label ?? item.label,
+      description: own?.description ?? item.description,
+      group: group ? labels.slashGroups[group] : item.group,
+    };
+  });
+}
+
+const editorLabels = new WeakMap<Editor, RichTextEditorLabels>();
+
+/** The labels the surrounding EditorRoot set for this editor (defaults without one). */
+export function getEditorLabels(editor: Editor): RichTextEditorLabels {
+  return editorLabels.get(editor) ?? defaultRichTextEditorLabels;
+}
 
 /** Is this command allowed by the editor's features? */
 export function commandAllowed(id: string, f: EditorFeatures): boolean {
@@ -994,12 +1107,14 @@ export function createEditorExtensions(
         : false,
     }),
     Placeholder.configure({
-      placeholder: ({ node, pos }) => {
-        if (node.type.name === "heading") return `Heading ${node.attrs.level}`;
+      // Read when the placeholders are drawn, so they follow the EditorRoot's labels.
+      placeholder: ({ editor, node, pos }) => {
+        const labels = getEditorLabels(editor as Editor);
+        if (node.type.name === "heading") return labels.headingPlaceholder(Number(node.attrs.level));
         return pos === 0
           ? options.placeholder ?? ""
           : (options.slashCommands ?? true) !== false
-          ? "Type / for blocks"
+          ? labels.slashHint
           : "";
       },
       showOnlyCurrent: true,
@@ -1059,8 +1174,14 @@ export interface UseRichTextEditorOptions
   autofocus?: FocusPosition;
   /** Accessible name of the writing surface. */
   label?: string;
+  /** Id of the element that names the surface (a visible label). Wins over `label`. */
+  labelledBy?: string;
   /** Id of the element that describes the surface (help text, error). */
   describedBy?: string;
+  /** Sets aria-invalid on the surface. */
+  invalid?: boolean;
+  /** Id of the contenteditable surface (a Field's label points at it). */
+  id?: string;
   /** Extra Tiptap extensions, appended. */
   extensions?: readonly AnyExtension[];
   /** Class on the contenteditable element. */
@@ -1153,6 +1274,17 @@ function useClientEditor(options: Partial<EditorOptions>, rebuildKey: string): E
   return editor;
 }
 
+/** The naming and state attributes of the writing surface, the same before and after the editor exists. */
+function surfaceAttributes(o: { id?: string; label?: string; labelledBy?: string; describedBy?: string; invalid?: boolean }) {
+  const attrs: Record<string, string> = { role: "textbox", "aria-multiline": "true" };
+  if (o.id) attrs.id = o.id;
+  if (o.labelledBy) attrs["aria-labelledby"] = o.labelledBy;
+  else if (o.label) attrs["aria-label"] = o.label;
+  if (o.describedBy) attrs["aria-describedby"] = o.describedBy;
+  if (o.invalid) attrs["aria-invalid"] = "true";
+  return attrs as { role: string; "aria-multiline": "true"; id?: string; "aria-label"?: string; "aria-labelledby"?: string; "aria-describedby"?: string; "aria-invalid"?: "true" };
+}
+
 /**
  * Creates a Kairos-configured Tiptap editor: SSR-safe (nothing Tiptap runs on
  * the server, so it prerenders without Suspense), controlled or uncontrolled,
@@ -1170,7 +1302,10 @@ export function useRichTextEditor(
     readOnly = false,
     autofocus = false,
     label,
+    labelledBy,
     describedBy,
+    invalid,
+    id,
     extensions: extra,
     editorClassName,
     onFocus,
@@ -1191,14 +1326,11 @@ export function useRichTextEditor(
   const f = resolveFeatures(extOptions.features);
   const attributes = React.useMemo(
     () => ({
-      role: "textbox",
-      "aria-multiline": "true",
-      ...(label ? { "aria-label": label } : {}),
-      ...(describedBy ? { "aria-describedby": describedBy } : {}),
+      ...surfaceAttributes({ id, label, labelledBy, describedBy, invalid }),
       "data-slot": "rich-text-editor-surface",
       class: cn(editorSurfaceClasses, editorClassName),
     }),
-    [label, describedBy, editorClassName],
+    [id, label, labelledBy, describedBy, invalid, editorClassName],
   );
 
   const editor = useClientEditor(
@@ -1246,12 +1378,15 @@ export function useRichTextEditor(
   }, [editor, readOnly]);
 
   React.useEffect(() => {
-    if (!editor) return;
+    if (!editor || editor.isDestroyed) return;
     const dom = editor.view.dom;
-    if (label) dom.setAttribute("aria-label", label);
-    if (describedBy) dom.setAttribute("aria-describedby", describedBy);
-    else dom.removeAttribute("aria-describedby");
-  }, [editor, label, describedBy]);
+    const next = surfaceAttributes({ id, label, labelledBy, describedBy, invalid });
+    for (const name of ["id", "aria-label", "aria-labelledby", "aria-describedby", "aria-invalid"] as const) {
+      const value = next[name];
+      if (value) dom.setAttribute(name, value);
+      else dom.removeAttribute(name);
+    }
+  }, [editor, id, label, labelledBy, describedBy, invalid]);
 
   return editor;
 }
@@ -1266,6 +1401,8 @@ export interface RichTextEditorContextValue {
   readOnly: boolean;
   linkEditorOpen: boolean;
   setLinkEditorOpen: (open: boolean) => void;
+  /** Every string of the editor and its toolbar, bubble menu and slash menu. */
+  labels: RichTextEditorLabels;
 }
 
 // The context object lives in lib/editor-context.ts so WordCount and
@@ -1283,6 +1420,7 @@ export function useRichTextEditorContext(): RichTextEditorContextValue {
       readOnly: false,
       linkEditorOpen: false,
       setLinkEditorOpen: () => {},
+      labels: defaultRichTextEditorLabels,
     };
   return ctx;
 }
@@ -1307,6 +1445,8 @@ export interface EditorRootProps {
   readOnly?: boolean;
   /** Called with the picked file when the image command runs. Without it, an empty image block asks for a URL. */
   onImageUpload?: ImageUploadHandler;
+  /** Every string of the toolbar, bubble menu, slash menu, placeholders and commands, for translation. */
+  labels?: RichTextEditorLabelsInput;
   children?: React.ReactNode;
 }
 
@@ -1320,11 +1460,23 @@ export function EditorRoot({
   features,
   readOnly = false,
   onImageUpload,
+  labels: labelsProp,
   children,
 }: EditorRootProps) {
   const [linkEditorOpen, setLinkEditorOpen] = React.useState(false);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const f = React.useMemo(() => resolveFeatures(features), [features]);
+  const labels = React.useMemo(() => resolveRichTextEditorLabels(labelsProp), [labelsProp]);
+
+  // Tiptap code (the slash menu filter, placeholders, the link prompt) reads the labels from the editor.
+  React.useEffect(() => {
+    if (editor) editorLabels.set(editor, labels);
+  }, [editor, labels]);
+  // Placeholders are drawn by a plugin: redraw them when their text changes.
+  const placeholderText = `${labels.headingPlaceholder(2)}\u0000${labels.slashHint}`;
+  React.useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.view.dispatch(editor.state.tr.setMeta("kairosLabels", placeholderText));
+  }, [editor, placeholderText]);
 
   React.useEffect(() => {
     if (!editor) return;
@@ -1345,8 +1497,9 @@ export function EditorRoot({
       readOnly,
       linkEditorOpen,
       setLinkEditorOpen,
+      labels,
     }),
-    [editor, f, readOnly, linkEditorOpen]
+    [editor, f, readOnly, linkEditorOpen, labels]
   );
 
   return (
@@ -1450,6 +1603,8 @@ export interface RichTextEditorProps
   onEditorReady?: (editor: Editor | null) => void;
   /** Rendered inside the editor context, after the frame: outlines, side panels. */
   children?: React.ReactNode;
+  /** Every string (toolbar buttons and groups, menus, placeholders, the default name, the word count), for translation. */
+  labels?: RichTextEditorLabelsInput;
 }
 
 const cssLength = (v: number | string | undefined) =>
@@ -1490,9 +1645,30 @@ export function RichTextEditor({
   className,
   style,
   children,
+  labels: labelsProp,
   "aria-label": ariaLabel,
+  "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
+  "aria-invalid": ariaInvalid,
   ...props
 }: RichTextEditorProps) {
+  const labels = React.useMemo(() => resolveRichTextEditorLabels(labelsProp), [labelsProp]);
+  // Inside a Field the surface takes the Field's id, label, description and invalid state.
+  const explicitLabel = label ?? ariaLabel;
+  const field = useFieldControl({
+    "aria-label": explicitLabel,
+    "aria-labelledby": ariaLabelledBy,
+    "aria-describedby": describedBy ?? ariaDescribedBy,
+    "aria-invalid": ariaInvalid,
+  });
+  const labelledBy = field["aria-labelledby"] ?? ariaLabelledBy;
+  const surface = {
+    id: field.id,
+    label: labelledBy ? undefined : explicitLabel ?? labels.editor,
+    labelledBy,
+    describedBy: field["aria-describedby"] ?? describedBy ?? ariaDescribedBy,
+    invalid: (field["aria-invalid"] ?? ariaInvalid) === true || (field["aria-invalid"] ?? ariaInvalid) === "true",
+  };
   const editor = useRichTextEditor({
     value,
     defaultValue,
@@ -1501,8 +1677,7 @@ export function RichTextEditor({
     placeholder,
     readOnly,
     autofocus,
-    label: label ?? ariaLabel ?? "Editor",
-    describedBy,
+    ...surface,
     characterLimit,
     features,
     slashCommands,
@@ -1532,6 +1707,7 @@ export function RichTextEditor({
       features={features}
       readOnly={readOnly}
       onImageUpload={onImageUpload}
+      labels={labelsProp}
     >
       <div
         data-slot="rich-text-editor"
@@ -1582,7 +1758,13 @@ export function RichTextEditor({
             }
           }}
         >
-          <EditorSurface editor={editor} />
+          {editor ? (
+            <EditorSurface editor={editor} />
+          ) : (
+            // Before the editor exists (the server HTML), the same name, description and id, so the
+            // Field's label and idrefs resolve.
+            <div data-slot="editor-surface" className="min-h-full" {...surfaceAttributes(surface)} aria-readonly={readOnly || undefined} />
+          )}
         </div>
         {showFooter ? (
           <div
@@ -1597,6 +1779,7 @@ export function RichTextEditor({
                 editor={editor}
                 limit={characterLimit}
                 variant="inline"
+                labels={labels.wordCount}
               />
             ) : (
               showFooter

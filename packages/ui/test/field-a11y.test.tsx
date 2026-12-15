@@ -1,7 +1,7 @@
 import * as React from "react";
 import { renderToString } from "react-dom/server";
 import { hydrateRoot, type Root } from "react-dom/client";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Field, FieldDescription, FieldError, FieldLabel } from "../src/components/field.tsx";
@@ -14,6 +14,15 @@ import { Kanban, KanbanCardTitle } from "../src/components/kanban.tsx";
 import { SortableHandle, SortableItem, SortableList } from "../src/components/sortable.tsx";
 import { SortableTree } from "../src/components/sortable-tree.tsx";
 import { Approval, ApprovalTitle } from "../src/components/approval.tsx";
+import {
+  RichTextEditor,
+  getEditorLabels,
+  localizeSlashItems,
+  resolveFeatures,
+  resolveRichTextEditorLabels,
+  type Editor,
+} from "../src/components/rich-text-editor.tsx";
+import { defaultSlashCommandItems } from "../src/components/slash-command-menu.tsx";
 
 /** Every id an aria-labelledby, aria-describedby or label[for] in `html` points at, and those missing from it. */
 export function idrefs(html: string) {
@@ -290,5 +299,113 @@ describe("ApprovalTitle level", () => {
     const heading = screen.getByRole("heading", { level: 2, name: "Deploy to production?" });
     expect(heading.getAttribute("data-slot")).toBe("approval-title");
     expect(screen.getByRole("region", { name: "Deploy to production?" })).toBeTruthy();
+  });
+});
+
+describe("RichTextEditor in a Field", () => {
+  const ui = (onReady?: (e: Editor | null) => void) => (
+    <Field invalid>
+      <FieldLabel>Body</FieldLabel>
+      <RichTextEditor onEditorReady={onReady} />
+      <FieldDescription>Markdown shortcuts work.</FieldDescription>
+      <FieldError>Write something first.</FieldError>
+    </Field>
+  );
+
+  it("server HTML: the label targets the surface, which carries the Field's name, description and state", () => {
+    const { doc, missing } = idrefs(renderToString(ui()));
+    const label = doc.querySelector("[data-slot=field-label]")!;
+    const surface = doc.querySelector("[role=textbox]")!;
+    expect(surface.id).toBe(label.getAttribute("for"));
+    expect(surface.getAttribute("aria-labelledby")).toBe(label.id);
+    expect(surface.hasAttribute("aria-label")).toBe(false);
+    expect(surface.getAttribute("aria-describedby")).toBe(
+      `${doc.querySelector("[data-slot=field-description]")!.id} ${doc.querySelector("[data-slot=field-error]")!.id}`,
+    );
+    expect(surface.getAttribute("aria-invalid")).toBe("true");
+    expect(missing).toEqual([]);
+  });
+
+  it("the contenteditable surface gets the same attributes once the editor exists", async () => {
+    let editor: Editor | null = null;
+    render(ui((e) => (editor = e)));
+    await waitFor(() => expect(editor).not.toBeNull());
+    const surface = document.querySelector<HTMLElement>("[data-slot=rich-text-editor-surface]")!;
+    expect(surface.getAttribute("contenteditable")).toBe("true");
+    expect(surface.id).toBe(screen.getByText("Body").getAttribute("for"));
+    expect(surface).toHaveAccessibleName("Body");
+    expect(surface).toHaveAccessibleDescription("Markdown shortcuts work. Write something first.");
+    expect(surface.getAttribute("aria-invalid")).toBe("true");
+    expect(document.querySelectorAll(`[id="${surface.id}"]`)).toHaveLength(1);
+  });
+
+  it("hydrates without a mismatch", async () => {
+    const { errors } = await hydrate(ui());
+    expect(errors).toEqual([]);
+  });
+
+  it("outside a Field: label, aria-describedby and aria-invalid reach the surface; the default name is a label", async () => {
+    let editor: Editor | null = null;
+    const { rerender } = render(
+      <>
+        <p id="help">Help</p>
+        <RichTextEditor aria-describedby="help" aria-invalid onEditorReady={(e) => (editor = e)} />
+      </>,
+    );
+    await waitFor(() => expect(editor).not.toBeNull());
+    const surface = document.querySelector<HTMLElement>("[data-slot=rich-text-editor-surface]")!;
+    expect(surface).toHaveAccessibleName("Editor");
+    expect(surface).toHaveAccessibleDescription("Help");
+    expect(surface.getAttribute("aria-invalid")).toBe("true");
+    rerender(
+      <>
+        <p id="help">Help</p>
+        <RichTextEditor labels={{ editor: "Éditeur" }} onEditorReady={(e) => (editor = e)} />
+      </>,
+    );
+    await waitFor(() => expect(surface).toHaveAccessibleName("Éditeur"));
+    expect(surface.hasAttribute("aria-describedby")).toBe(false);
+    expect(surface.hasAttribute("aria-invalid")).toBe(false);
+  });
+});
+
+describe("RichTextEditor labels", () => {
+  it("names the toolbar, its buttons and groups, and reaches Tiptap code through the editor", async () => {
+    let editor: Editor | null = null;
+    render(
+      <RichTextEditor
+        label="Texte"
+        labels={{
+          toolbar: "Mise en forme",
+          toolbarGroups: { marks: "Style du texte" },
+          blockType: (current) => `Type de bloc : ${current}`,
+          commands: { bold: { label: "Gras" }, paragraph: { label: "Texte" } },
+          linkPrompt: "Adresse du lien",
+        }}
+        onEditorReady={(e) => (editor = e)}
+      />,
+    );
+    await waitFor(() => expect(editor).not.toBeNull());
+    expect(screen.getByRole("toolbar", { name: "Mise en forme" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Style du texte" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Gras" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Italic" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Type de bloc : Texte" })).toBeTruthy();
+    const labels = getEditorLabels(editor!);
+    expect(labels.linkPrompt).toBe("Adresse du lien");
+    expect(labels.toolbarGroups.lists).toBe("Lists");
+  });
+
+  it("names and groups the slash menu items", () => {
+    const labels = resolveRichTextEditorLabels({
+      commands: { heading2: { label: "Titre 2", description: "Titre de section" } },
+      slashGroups: { media: "Médias" },
+    });
+    const items = localizeSlashItems(defaultSlashCommandItems(resolveFeatures()), labels);
+    const h2 = items.find((i) => i.id === "heading2")!;
+    expect(h2.label).toBe("Titre 2");
+    expect(h2.description).toBe("Titre de section");
+    expect(items.find((i) => i.id === "image")!.group).toBe("Médias");
+    expect(items.find((i) => i.id === "paragraph")!.group).toBe("Basic blocks");
   });
 });
