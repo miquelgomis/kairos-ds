@@ -35,7 +35,7 @@ export default defineMeta({
       { keys: "Escape", action: "Close and return focus to the trigger" },
       { keys: "Tab", action: "Cycles within the panel" },
     ],
-    notes: ["Built on Sheet (Radix Dialog): focus is trapped and restored.", "The trigger's name reads \"Cart, 3 items\"; the visible figure is aria-hidden."],
+    notes: ["Built on Sheet (Radix Dialog): focus is trapped and restored.", "The trigger's name starts with its visible text: \"3 items in cart\", or \"Cart 3 items\" with a label (WCAG 2.5.3)."],
   },
   registryDependencies: ["utils", "sheet"],
   dependencies: ["lucide-react", "radix-ui"],

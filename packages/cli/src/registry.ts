@@ -46,7 +46,9 @@ export async function resolveItems(registry: string, names: string[]): Promise<R
   const order: RegistryItem[] = [];
   async function visit(name: string, trail: string[]) {
     if (seen.has(name)) return;
-    if (trail.includes(name)) throw new Error(`Circular dependency: ${[...trail, name].join(" → ")}`);
+    // Source files may import each other (rich-text-editor ↔ editor-toolbar); ES modules allow it,
+    // so a cycle just means the item is already on its way in.
+    if (trail.includes(name)) return;
     const item = await fetchRegistry<RegistryItem>(registry, name);
     for (const dep of item.registryDependencies ?? []) await visit(dep, [...trail, name]);
     if (!seen.has(name)) {

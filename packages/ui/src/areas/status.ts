@@ -10,7 +10,6 @@ export * from "../components/maintenance-notice.tsx";
 export * from "../components/incident-history.tsx";
 export * from "../components/status-subscribe.tsx";
 export * from "../components/status-region-switcher.tsx";
-export * from "../components/status-response-time.tsx";
 export * from "../components/system-status-banner.tsx";
 export * from "../components/status-badge.tsx";
 export * from "../components/incident-composer.tsx";

@@ -168,11 +168,11 @@ export function ChangeReview({
                       isCurrent ? "bg-highlight text-highlight-foreground" : "hover:bg-accent hover:text-accent-foreground",
                     )}
                   >
-                    <span aria-hidden="true" className={cn("font-mono text-caption", isCurrent ? "text-highlight-foreground/70" : "text-muted-foreground")}>
+                    <span aria-hidden="true" className={cn("font-mono text-caption", isCurrent ? "text-highlight-foreground" : "text-muted-foreground")}>
                       {changeMark[file.change ?? "modified"]}
                     </span>
                     <span className="min-w-0 truncate font-mono text-code">
-                      <span className={isCurrent ? "text-highlight-foreground/70" : "text-muted-foreground"}>{dir}</span>
+                      <span className={isCurrent ? "text-highlight-foreground" : "text-muted-foreground"}>{dir}</span>
                       {name}
                       <span className="sr-only">, {file.change ?? "modified"}, {done} of {hunks.length} reviewed</span>
                     </span>
@@ -272,7 +272,7 @@ export function ChangeReview({
                       ))}
                     </span>
                   </div>
-                  <DiffView lines={hunk.lines} className={cn(decision === "rejected" && "opacity-50")} />
+                  <DiffView lines={hunk.lines} scrollLabel={`${current.file.path}, ${hunkLabel.charAt(0).toLowerCase()}${hunkLabel.slice(1)}`} className={cn(decision === "rejected" && "opacity-50")} />
                 </div>
               );
             })}

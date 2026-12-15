@@ -528,7 +528,7 @@ function PromoBannerDemo() {
           Show banner again
         </Button>
       )}
-      <PromoBanner variant="inline" tone="inverted">
+      <PromoBanner variant="inline" tone="inverted" label="First-order promotion">
         <PromoBannerContent>10% off your first notebook.</PromoBannerContent>
         <PromoBannerCode code="LEDGER10" />
       </PromoBanner>

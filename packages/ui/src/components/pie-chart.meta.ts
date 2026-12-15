@@ -24,7 +24,7 @@ export default defineMeta({
       { keys: "Home / End", action: "First / last part" },
       { keys: "Escape", action: "Clears the selection" },
     ], notes: ["Hover or arrow keys show a tooltip with the slice's amount and share."] },
-  registryDependencies: ["utils", "chart", "locale-provider", "donut-chart"],
+  registryDependencies: ["utils", "chart-core", "locale-provider", "donut-chart"],
   dependencies: [],
   example: `<PieChart label="Tickets by priority" data={tickets} index="priority" value="count" />`,
 });

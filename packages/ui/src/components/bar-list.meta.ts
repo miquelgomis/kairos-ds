@@ -37,7 +37,7 @@ export default defineMeta({
     ],
     notes: ["Names and values are text, so the list itself is the accessible table; bars are decorative."],
   },
-  registryDependencies: ["utils", "format", "chart", "slot", "locale-provider"],
+  registryDependencies: ["utils", "format", "chart-core", "slot", "locale-provider"],
   dependencies: [],
   example: `<BarList\n  aria-label="Top pages"\n  items={[{ name: "/pricing", value: 18420, href: "/pricing" }, { name: "/docs/agents", value: 9310 }]}\n  format="compact"\n  showShare\n/>`,
 });

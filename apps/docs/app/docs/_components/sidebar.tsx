@@ -107,10 +107,12 @@ export function Sidebar() {
 }
 
 function SidebarSection({ section, pathname }: { section: NavSection; pathname: string }) {
-  const id = `nav-${(section.family ?? "") + section.title}`.replace(/\W+/g, "-").toLowerCase();
+  // useId, not a slug: the sidebar renders twice (phone drawer and desktop rail), so ids must differ.
+  const id = useId();
   return (
     <div>
-      <h2
+      {/* A label, not a heading: these come before the page's h1 in the DOM and would break the outline. */}
+      <p
         id={id}
         className={cn(
           "mb-1 flex items-baseline justify-between px-3 text-caption font-semibold text-muted-foreground",
@@ -118,7 +120,7 @@ function SidebarSection({ section, pathname }: { section: NavSection; pathname: 
       >
         {section.title}
         {section.family ? <span className="font-medium tabular-nums">{section.items.length}</span> : null}
-      </h2>
+      </p>
       <ul aria-labelledby={id} className="grid">
         {section.items.map((item) => {
           const current = pathname === item.href;

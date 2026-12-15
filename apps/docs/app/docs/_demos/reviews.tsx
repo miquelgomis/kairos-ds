@@ -15,7 +15,6 @@ import {
   ReviewCarousel,
   ReviewCategoryBreakdown,
   ReviewCategoryScores,
-  ReviewComposer,
   ReviewContext,
   ReviewDate,
   ReviewFilters,
@@ -33,7 +32,6 @@ import {
   ReviewReplyComposer,
   ReviewReport,
   ReviewRequest,
-  ReviewsStats,
   ReviewStatus,
   ReviewSummary,
   ReviewTitle,
@@ -45,6 +43,12 @@ import {
   type ReviewData,
   type ReviewFilterValue,
 } from "@kairos-ds/ui";
+import {
+  ReviewsStats,
+} from "@kairos-ds/ui/charts";
+import {
+  ReviewComposer,
+} from "@kairos-ds/ui/dnd";
 import { BadgeCheck, CalendarDays, Heart, KeyRound, MapPin, MessageSquareText, SprayCan, Star, Tag, Target } from "lucide-react";
 import { useState, type ComponentType } from "react";
 import { photo } from "./media";

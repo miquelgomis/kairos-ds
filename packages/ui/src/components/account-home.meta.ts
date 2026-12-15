@@ -46,6 +46,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { "name": "headingAs", "type": "\"h1\" | \"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\"", "default": "\"h1\"", "description": "Element for the name. Default \"h1\"; \"h2\" when it sits under another h1." },
     {
       "name": "name / subtitle / avatar / attention",
       "type": "ReactNode",

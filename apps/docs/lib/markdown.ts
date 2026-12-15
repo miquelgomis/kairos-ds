@@ -1,5 +1,5 @@
 import type { ComponentMeta } from "@kairos-ds/ui";
-import { SITE } from "./docs";
+import { SITE, importOf } from "./docs";
 
 const table = (head: string[], rows: string[][]) =>
   rows.length === 0
@@ -12,7 +12,9 @@ export function componentMarkdown(c: ComponentMeta): string {
   out.push(`# ${c.name}`, "", c.summary, "");
   out.push(`- Kind: ${c.kind === "agent" ? "agent component" : "core component"}`);
   out.push(`- Install: \`npx kairos-ds add ${c.slug}\` or \`npx shadcn add ${SITE}/r/${c.slug}.json\``);
-  out.push(`- Import: \`import { ${[...new Set(c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n)))].join(", ")} } from "@kairos-ds/ui"\``);
+  const entry = importOf(c);
+  out.push(`- Import: \`import { ${[...new Set(c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n)))].join(", ")} } from "${entry.from}"\``);
+  if (entry.peers.length) out.push(`- Optional entry: first \`npm i ${entry.peers.join(" ")}\``);
   out.push(`- Docs: ${SITE}/docs/components/${c.slug}`, "");
   out.push("## Use it for", "", ...c.use.map((u) => `- ${u}`), "");
   if (c.avoid.length) out.push("## Don't use it for", "", ...c.avoid.map((u) => `- ${u}`), "");

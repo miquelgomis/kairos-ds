@@ -69,6 +69,7 @@ function SearchAutocompleteDemo() {
   return (
     <div className="grid w-full max-w-xl gap-3">
       <SearchAutocomplete
+        aria-label="Search the workspace"
         groups={groups}
         getSuggestions={fakeApi}
         placeholder="Search docs, products, people"
@@ -115,7 +116,7 @@ function SearchResultsBlockDemo() {
   const shown = results.filter((g) => kind === "all" || g.kind === kind);
   return (
     <section aria-label="Search results page" className="grid w-full max-w-3xl gap-6">
-      <SearchAutocomplete key={query} defaultValue={query} groups={groups} getSuggestions={fakeApi} recentKey={null} onSearch={() => setEmpty(false)} />
+      <SearchAutocomplete aria-label="Search results" key={query} defaultValue={query} groups={groups} getSuggestions={fakeApi} recentKey={null} onSearch={() => setEmpty(false)} />
       {empty ? (
         <EmptyState>
           <EmptyStateMedia>

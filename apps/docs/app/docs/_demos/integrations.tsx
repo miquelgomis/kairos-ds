@@ -2,11 +2,13 @@
 
 import {
   HumanCall,
-  HumanCallComposer,
   ToolCall,
   type CallHumanCallRequest,
   type HumanCallStatus,
 } from "@kairos-ds/ui";
+import {
+  HumanCallComposer,
+} from "@kairos-ds/ui/dnd";
 import { useState, type ComponentType } from "react";
 import { useReplay } from "./use-replay";
 

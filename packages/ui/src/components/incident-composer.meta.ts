@@ -36,7 +36,7 @@ export default defineMeta({
     ],
     notes: ["Validation focuses the first invalid field and ties messages to it.", "Impact follows the worst chosen component state until set by hand."],
   },
-  registryDependencies: ["utils", "format", "status-page", "status-page-provider", "button", "checkbox", "field", "incident-card", "input", "locale-provider", "maintenance-notice", "markdown", "segmented-control", "select", "status-legend", "switch", "tabs", "textarea"],
+  registryDependencies: ["utils", "format", "status-page", "status-page-provider", "button", "checkbox", "field", "incident-card", "input", "locale-provider", "maintenance-notice", "basic-markdown", "segmented-control", "select", "status-legend", "switch", "tabs", "textarea"],
   dependencies: [],
   example: `<IncidentComposer components={items} incident={open} subscriberCounts={{ email: 1204 }} onSubmit={post} />`,
 });

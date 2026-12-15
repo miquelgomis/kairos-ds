@@ -1,7 +1,5 @@
 // Barrel for the conversation area. Each line: export * from "../components/<slug>.tsx";
 export * from "../components/conversation.tsx";
-export * from "../components/code-block.tsx";
-export * from "../components/markdown.tsx";
 export * from "../components/attachment.tsx";
 export * from "../components/model-selector.tsx";
 export * from "../components/suggestions.tsx";

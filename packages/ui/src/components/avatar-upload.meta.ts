@@ -40,7 +40,7 @@ export default defineMeta({
       "cropImage() is exported for custom croppers.",
     ],
   },
-  registryDependencies: ["utils", "icons", "announce", "button", "slider", "locale-provider", "dropzone", "image-upload"],
+  registryDependencies: ["utils", "icons", "announce", "button", "slider", "locale-provider", "dropzone", "object-url"],
   dependencies: [],
   example: `<AvatarUpload src={user.avatar} fallback="MG" onChange={(blob) => blob ? save(blob) : clear()} />`,
 });

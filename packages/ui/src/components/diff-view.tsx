@@ -1,5 +1,8 @@
+"use client";
+
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { scrollRegionFocus, useScrollRegion } from "./scroll-area.tsx";
 
 export interface DiffLine {
   type: "add" | "remove" | "context";
@@ -33,15 +36,20 @@ export interface DiffViewProps extends Omit<React.ComponentProps<"figure">, "chi
   /** File path shown in the caption. */
   file?: string;
   lines: DiffLine[];
+  /** Name of the code region while long lines make it scroll. Default "Diff of <file>", or "Diff". Make it unique when a page shows several diffs. */
+  scrollLabel?: string;
 }
 
 /**
  * A unified diff. Additions and removals are marked by <ins>/<del>, a sign
  * column and colour, so the change survives without colour.
  */
-export function DiffView({ file, lines, className, ...props }: DiffViewProps) {
+export function DiffView({ file, lines, scrollLabel, className, ...props }: DiffViewProps) {
   const added = lines.filter((l) => l.type === "add").length;
   const removed = lines.filter((l) => l.type === "remove").length;
+  const scroller = React.useRef<HTMLPreElement>(null);
+  // Long lines scroll sideways: while they do, the <pre> is a focusable, named region.
+  const region = useScrollRegion(scroller, { axis: "x", label: scrollLabel ?? (file ? `Diff of ${file}` : "Diff") });
   return (
     <figure data-slot="diff-view" className={cn("overflow-hidden rounded-xl border border-border bg-card", className)} {...props}>
       {file ? (
@@ -63,7 +71,7 @@ export function DiffView({ file, lines, className, ...props }: DiffViewProps) {
           </span>
         </figcaption>
       ) : null}
-      <pre className="overflow-x-auto py-1 font-mono text-code">
+      <pre ref={scroller} data-slot="diff-view-code" {...region} className={cn("overflow-x-auto py-1 font-mono text-code", scrollRegionFocus)}>
         {lines.map((line, i) => {
           const Tag = line.type === "add" ? "ins" : line.type === "remove" ? "del" : "span";
           return (
@@ -79,8 +87,8 @@ export function DiffView({ file, lines, className, ...props }: DiffViewProps) {
                 line.type === "remove" && "bg-destructive/10",
               )}
             >
-              <span aria-hidden="true" className="pr-2 text-right text-muted-foreground/70 select-none tabular-nums">{line.oldNumber ?? ""}</span>
-              <span aria-hidden="true" className="pr-2 text-right text-muted-foreground/70 select-none tabular-nums">{line.newNumber ?? ""}</span>
+              <span aria-hidden="true" className="pr-2 text-right text-muted-foreground select-none tabular-nums">{line.oldNumber ?? ""}</span>
+              <span aria-hidden="true" className="pr-2 text-right text-muted-foreground select-none tabular-nums">{line.newNumber ?? ""}</span>
               <span
                 aria-hidden="true"
                 className={cn(

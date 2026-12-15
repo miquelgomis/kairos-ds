@@ -171,7 +171,7 @@ describe("Icon contract", () => {
       expect(screen.getByText(name)).toHaveAttribute("data-icon");
     }
     expect(screen.getByRole("button", { name: "Save Loupe" })).toHaveTextContent("bookmark");
-    expect(screen.getByRole("button", { name: "Cart, 2 items" })).toHaveTextContent("shopping_cart");
+    expect(screen.getByRole("button", { name: "2 items in cart" })).toHaveTextContent("shopping_cart");
   });
 });
 
@@ -459,7 +459,7 @@ describe("CartSheet", () => {
         </CartSheetContent>
       </CartSheet>,
     );
-    const trigger = screen.getByRole("button", { name: "Cart, 3 items" });
+    const trigger = screen.getByRole("button", { name: "3 items in cart" });
     trigger.focus();
     await userEvent.keyboard("{Enter}");
     const dialog = await screen.findByRole("dialog");

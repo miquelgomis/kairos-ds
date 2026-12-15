@@ -115,10 +115,10 @@ describe("ToolCall and StepList", () => {
         </StepList>
       </main>,
     );
-    const trigger = screen.getByRole("button", { name: "read_file src/auth.ts, Done" });
+    const trigger = screen.getByRole("button", { name: /^read_file src\/auth\.ts .*, Done$/ });
     await userEvent.click(trigger);
     expect(screen.getByText("export const a = 1;")).toBeInTheDocument();
-    expect(screen.getAllByText("Running")[0]).toHaveClass("sr-only");
+    expect(screen.getAllByText(/Running$/)[0]).toHaveClass("sr-only");
     const current = screen.getAllByRole("listitem").find((li) => li.getAttribute("aria-current") === "step");
     expect(current).toHaveTextContent("Write");
     expect(await axeViolations(document.body)).toEqual([]);

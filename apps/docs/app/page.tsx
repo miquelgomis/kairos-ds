@@ -202,7 +202,8 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="mx-auto mt-32 max-w-[84rem] px-5 pb-12 sm:px-8">
+      {/* An aside, not a <footer>: the site footer below (root layout) is the page's one contentinfo landmark. */}
+      <aside aria-label="Project and display settings" className="mx-auto mt-32 max-w-[84rem] px-5 pb-12 sm:px-8">
         <div className="grid gap-10 rounded-[2rem] bg-ink p-8 text-ink-foreground sm:p-12 md:grid-cols-[1fr_auto]">
           <div className="grid content-start gap-4">
             <span className="inline-flex items-center gap-2">
@@ -218,7 +219,7 @@ export default function Home() {
             <DisplaySettings compact />
           </div>
         </div>
-      </footer>
+      </aside>
     </div>
   );
 }

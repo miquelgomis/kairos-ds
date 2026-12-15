@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
+import { entryPeers } from "../../../lib/docs";
 import { metadataFor } from "../../../lib/seo";
 import { CodeBlock } from "../_components/preview";
 import { Code, Pager, PageHeader, Section } from "../_components/prose";
 
 export const metadata: Metadata = metadataFor("/docs/installation");
+
+const entryUse: Record<string, string> = {
+  "@kairos-ds/ui/charts": "Bar, line, area, radar, scatter and combo charts, ChartContainer, ReviewsStats, StatusResponseTime.",
+  "@kairos-ds/ui/editor": "RichTextEditor and its toolbar, menus, link editor, image and embed blocks, outline, CommentComposerLite.",
+  "@kairos-ds/ui/code": "CodeBlock, Markdown, MarkdownEditor.",
+  "@kairos-ds/ui/dnd": "Sortable lists, grids and trees, Kanban, TransferList, RepeaterField, ImageUpload, PhotoManager, ReviewComposer, HumanCallComposer.",
+};
 
 const css = `@import "tailwindcss";
 @import "@kairos-ds/ui/styles.css";`;
@@ -75,6 +83,21 @@ export default function Installation() {
         <CodeBlock code="npm install @kairos-ds/ui" />
         <p>Import the styles once, after Tailwind. They bring the tokens and tell Tailwind where the component classes are.</p>
         <CodeBlock code={css} label="Copy CSS" />
+        <p>
+          The package installs only what the core components need. Four features sit behind their own entry and their
+          own peers, so a project that never draws a chart never downloads a charting library. Install the peers of the
+          entries you use:
+        </p>
+        <ul className="grid list-none gap-2">
+          {Object.entries(entryPeers).map(([entry, peers]) => (
+            <li key={entry} className="grid gap-1 rounded-xl bg-muted px-4 py-3">
+              <Code>{entry}</Code>
+              <span className="text-body-sm text-muted-foreground">
+                {entryUse[entry]} <Code>{`npm i ${peers.join(" ")}`}</Code>
+              </span>
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section id="layout" title="Fonts and providers">

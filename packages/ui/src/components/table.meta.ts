@@ -23,6 +23,7 @@ export default defineMeta({
     { name: "responsive", values: ["scroll", "stack"], default: "scroll", description: "stack: each row becomes a card of label/value pairs below 40rem of container width." },
   ],
   props: [
+    { name: "scrollLabel", type: "string", description: "Name of the scroll container while the table overflows it; the container then becomes a focusable region (tabIndex 0) so keyboard users can scroll. Default: the caption, else the table aria-label." },
     { name: "stickyFirstColumn", type: "boolean", default: "false", description: "First column stays visible while the table scrolls sideways (phones)." },
     { name: "framed", type: "boolean", default: "false", description: "Draw the table as a card: rounded-2xl, bordered, on the card surface." },
     { name: "containerProps", type: "ComponentProps<\"div\">", description: "Props for the scroll container (max height, region role)." },
@@ -38,7 +39,7 @@ export default defineMeta({
   motion: ["hover"],
   accessibility: {
     role: "table",
-    keyboard: [{ keys: "Tab", action: "Moves to interactive content inside cells" }],
+    keyboard: [{ keys: "Tab", action: "Moves to interactive content inside cells; an overflowing container is a stop of its own" }, { keys: "Arrow keys", action: "Scroll the focused container sideways" }],
     notes: [
       "Give every table a name: a TableCaption or aria-label.",
       "Use scope=\"col\" / scope=\"row\" on th when headers are not in the first row or column.",

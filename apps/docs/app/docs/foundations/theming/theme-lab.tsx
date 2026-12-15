@@ -72,7 +72,7 @@ export function ThemeLab() {
       >
         <Card variant="elevated" size="sm">
           <CardMedia ratio={16 / 10}>
-            <div className="grid size-full place-items-center bg-muted font-display text-display font-bold text-muted-foreground/50">Aa</div>
+            <div aria-hidden="true" className="grid size-full place-items-center bg-muted font-display text-display font-bold text-muted-foreground">Aa</div>
           </CardMedia>
           <CardHeader>
             <CardEyebrow>Stationery · in stock</CardEyebrow>

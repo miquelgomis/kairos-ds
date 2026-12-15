@@ -67,6 +67,7 @@ import {
   StickySidebarLayoutAside,
   StickySidebarLayoutMain,
   Tabs,
+  TabsContent,
   TabsList,
   TabsTrigger,
   Text,
@@ -264,7 +265,7 @@ function GridDemo() {
         </GridItem>
       </Grid>
       {/* a sticky side column: it sticks only where it sits beside the main column (@lg of this frame) */}
-      <div className="@container h-72 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-background p-4">
+      <div tabIndex={0} role="region" aria-label="Sticky side column preview" className="@container h-72 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-background p-4 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
         <Grid cols={{ base: 1, "@lg": 12 }} gap={4}>
           <GridItem span={{ base: "full", "@lg": 8 }} className="grid gap-3">
             {Array.from({ length: 8 }, (_, i) => (
@@ -350,42 +351,45 @@ function DividerWithLabelDemo() {
 
 function PageHeaderDemo() {
   return (
-    <PageHeader bordered className="w-full">
-      <PageHeaderBreadcrumb>
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem><BreadcrumbLink href="#">Store</BreadcrumbLink></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbLink href="#">Orders</BreadcrumbLink></BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbItem><BreadcrumbPage>#1042</BreadcrumbPage></BreadcrumbItem>
-          </BreadcrumbList>
-        </Breadcrumb>
-      </PageHeaderBreadcrumb>
-      <PageHeaderContent>
-        <PageHeaderEyebrow>Order · placed 14 Dec, 09:41</PageHeaderEyebrow>
-        <PageHeaderTitle>Order #1042</PageHeaderTitle>
-        <PageHeaderDescription>Two items for Marta Ruiz, shipping to Porto.</PageHeaderDescription>
-        <PageHeaderMeta>
-          <Badge variant="success">Paid</Badge>
-          <Badge variant="outline">Unfulfilled</Badge>
-          <span className="tabular-nums">€128.00</span>
-        </PageHeaderMeta>
-      </PageHeaderContent>
-      <PageHeaderActions>
-        <Button variant="outline" size="sm">Refund</Button>
-        <Button size="sm">Fulfil order</Button>
-      </PageHeaderActions>
-      <PageHeaderTabs>
-        <Tabs defaultValue="details">
+    <Tabs defaultValue="details" className="w-full gap-4">
+      <PageHeader bordered className="w-full">
+        <PageHeaderBreadcrumb>
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem><BreadcrumbLink href="#">Store</BreadcrumbLink></BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem><BreadcrumbLink href="#">Orders</BreadcrumbLink></BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem><BreadcrumbPage>#1042</BreadcrumbPage></BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </PageHeaderBreadcrumb>
+        <PageHeaderContent>
+          <PageHeaderEyebrow>Order · placed 14 Dec, 09:41</PageHeaderEyebrow>
+          <PageHeaderTitle as="h2">Order #1042</PageHeaderTitle>
+          <PageHeaderDescription>Two items for Marta Ruiz, shipping to Porto.</PageHeaderDescription>
+          <PageHeaderMeta>
+            <Badge variant="success">Paid</Badge>
+            <Badge variant="outline">Unfulfilled</Badge>
+            <span className="tabular-nums">€128.00</span>
+          </PageHeaderMeta>
+        </PageHeaderContent>
+        <PageHeaderActions>
+          <Button variant="outline" size="sm">Refund</Button>
+          <Button size="sm">Fulfil order</Button>
+        </PageHeaderActions>
+        <PageHeaderTabs>
           <TabsList aria-label="Order sections">
             <TabsTrigger value="details">Details</TabsTrigger>
             <TabsTrigger value="timeline">Timeline</TabsTrigger>
             <TabsTrigger value="notes">Notes</TabsTrigger>
           </TabsList>
-        </Tabs>
-      </PageHeaderTabs>
-    </PageHeader>
+        </PageHeaderTabs>
+      </PageHeader>
+      <TabsContent value="details" className="text-body-sm text-muted-foreground">Two field notebooks · ships to Porto in 1–2 days.</TabsContent>
+      <TabsContent value="timeline" className="text-body-sm text-muted-foreground">Paid 14 Dec, 09:41 · awaiting fulfilment.</TabsContent>
+      <TabsContent value="notes" className="text-body-sm text-muted-foreground">Gift wrap requested. No note for the courier.</TabsContent>
+    </Tabs>
   );
 }
 
@@ -435,7 +439,7 @@ function AppShellDemo() {
           <Button size="icon" variant="ghost" aria-label="Search"><SearchIcon /></Button>
           <Button size="icon" variant="ghost" aria-label="Notifications"><BellIcon /></Button>
         </AppShellHeader>
-        <AppShellMain id="demo-shell-main" className="p-4 md:p-6">
+        <AppShellMain as="div" id="demo-shell-main" className="p-4 md:p-6">
           {/* sits under the shell header on its own: AppShell publishes --kairos-header-height */}
           <Sticky top={2} className="mb-4 flex w-fit items-center gap-1 rounded-full border border-border bg-background p-1 data-stuck:shadow-sm">
             {["All", "Unpaid", "To ship"].map((f, i) => (

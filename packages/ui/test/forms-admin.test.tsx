@@ -5,18 +5,20 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CsvImport,
   Leaderboard,
-  RepeaterField,
   autoMapColumns,
-  compactRepeaterFormData,
   csvErrorReport,
   parseCsv,
   rankEntries,
-  readRepeaterRows,
   sniffDelimiter,
   toCsv,
   validateCsvRows,
   type CsvImportField,
 } from "../src/areas/forms-admin.ts";
+import {
+  RepeaterField,
+  compactRepeaterFormData,
+  readRepeaterRows,
+} from "../src/dnd.ts";
 import { Field, FieldError, FieldLabel } from "../src/components/field.tsx";
 import { Form, FormErrorSummary } from "../src/components/form.tsx";
 import { Input } from "../src/components/input.tsx";

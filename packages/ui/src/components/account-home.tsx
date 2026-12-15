@@ -11,6 +11,8 @@ export interface AccountHomeProps extends React.ComponentProps<"div"> {
   avatar?: React.ReactNode;
   /** The one thing that needs attention, usually an Alert. */
   attention?: React.ReactNode;
+  /** Element for the name. Default "h1" (this is the page); "h2" when it sits under another h1. */
+  headingAs?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 }
 
 /**
@@ -18,14 +20,14 @@ export interface AccountHomeProps extends React.ComponentProps<"div"> {
  * you, a row of key cards and a grid of shortcuts, the way Airbnb's
  * Account page and Google Account open.
  */
-export function AccountHome({ name, subtitle, avatar, attention, className, children, ...props }: AccountHomeProps) {
+export function AccountHome({ name, subtitle, avatar, attention, headingAs: Heading = "h1", className, children, ...props }: AccountHomeProps) {
   return (
     <div data-slot="account-home" className={cn("grid gap-8", className)} {...props}>
       {name ? (
         <header data-slot="account-home-header" className="flex items-center gap-4">
           {avatar}
           <div className="grid min-w-0 gap-1">
-            <h1 className="font-display text-heading-1 text-balance max-sm:text-heading-2">{name}</h1>
+            <Heading className="font-display text-heading-1 text-balance max-sm:text-heading-2">{name}</Heading>
             {subtitle ? (
               <p className="text-body text-muted-foreground [&_a]:rounded-xs [&_a]:font-semibold [&_a]:text-foreground [&_a]:underline [&_a]:decoration-primary [&_a]:decoration-2 [&_a]:underline-offset-4 [&_a]:focus-ring">
                 {subtitle}

@@ -9,6 +9,9 @@ import { PageHeader, Pager, Section } from "../../_components/prose";
 import { BlockPreview } from "../_components/block-preview";
 import { blockSource } from "../source";
 
+/** Unknown slugs go straight to the site 404 (rendered statically, inside the root layout). */
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return blocks.map((b) => ({ slug: b.slug }));
 }

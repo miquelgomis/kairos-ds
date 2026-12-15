@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Button, Checkbox, Step, StepList, StepTitle, Switch, Tabs, TabsList, TabsTrigger, ToolCall, UsageMeter,
+  Button, Checkbox, Step, StepList, StepTitle, Switch, Tabs, TabsContent, TabsList, TabsTrigger, ToolCall, UsageMeter,
 } from "@kairos-ds/ui";
 import { Fragment, useState } from "react";
 
@@ -62,6 +62,9 @@ export function FeedbackBench() {
             <TabsTrigger value="b">Activity</TabsTrigger>
             <TabsTrigger value="c">Settings</TabsTrigger>
           </TabsList>
+          <TabsContent value="a" className="text-body-sm text-muted-foreground">Three runs this week.</TabsContent>
+          <TabsContent value="b" className="text-body-sm text-muted-foreground">Last change 2 hours ago.</TabsContent>
+          <TabsContent value="c" className="text-body-sm text-muted-foreground">Notifications on.</TabsContent>
         </Tabs>
       </Item>
     </div>

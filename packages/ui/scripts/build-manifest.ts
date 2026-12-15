@@ -13,13 +13,24 @@ const componentsDir = join(root, "src/components");
 const dist = join(root, "dist");
 const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8")) as { version: string };
 
+/**
+ * Optional entries (src/<entry>.ts → @kairos-ds/ui/<entry>): components that need
+ * an optional peer. Everything else is exported from the root entry.
+ */
+const optionalEntries = ["charts", "editor", "code", "dnd"] as const;
+const entryOf = new Map<string, string>();
+for (const entry of optionalEntries) {
+  const source = await readFile(join(root, "src", `${entry}.ts`), "utf8");
+  for (const [, slug] of source.matchAll(/export \* from "\.\/components\/([\w-]+)\.tsx"/g)) entryOf.set(slug!, `@kairos-ds/ui/${entry}`);
+}
+
 const metaFiles = (await readdir(componentsDir)).filter((f) => f.endsWith(".meta.ts")).sort();
 const components: ComponentMeta[] = [];
 for (const file of metaFiles) {
   const mod = (await import(pathToFileURL(join(componentsDir, file)).href)) as { default: ComponentMeta };
   const meta = mod.default;
   if (`${meta.slug}.meta.ts` !== file) throw new Error(`${file}: slug "${meta.slug}" does not match the file name`);
-  components.push(meta);
+  components.push({ ...meta, importPath: entryOf.get(meta.slug) ?? "@kairos-ds/ui" });
 }
 
 /** Library files every component may depend on, exposed as registry items. */
@@ -43,6 +54,10 @@ const libItems = [
   { name: "emoji-data", file: "lib/emoji-data.ts", target: "lib/kairos/emoji-data.ts", dependencies: [] },
   { name: "emoji-core", file: "lib/emoji.ts", target: "lib/kairos/emoji.ts", dependencies: [], registryDependencies: ["emoji-data"] },
   { name: "csv", file: "lib/csv.ts", target: "lib/kairos/csv.ts", dependencies: [] },
+  { name: "chart-core", file: "lib/chart-core.tsx", target: "lib/kairos/chart-core.tsx", dependencies: [] },
+  { name: "editor-context", file: "lib/editor-context.ts", target: "lib/kairos/editor-context.ts", dependencies: [] },
+  { name: "object-url", file: "lib/object-url.ts", target: "lib/kairos/object-url.ts", dependencies: [] },
+  { name: "basic-markdown", file: "lib/basic-markdown.tsx", target: "lib/kairos/basic-markdown.tsx", dependencies: [], registryDependencies: ["utils"] },
 ];
 
 const libByFile = new Map(libItems.map((l) => [l.file.replace(/^lib\//, "").replace(/\.tsx?$/, ""), l.name]));
@@ -69,6 +84,8 @@ function detectImports(source: string, from: "lib" | "components") {
       registry.add(name);
     } else if (from === "components" && spec.startsWith("./") && comp?.[1]) {
       registry.add(comp[1]);
+    } else if (from === "lib" && spec.startsWith("../components/") && comp?.[1]) {
+      registry.add(comp[1]);
     } else if (!spec.startsWith(".") && !spec.startsWith("node:")) {
       const pkgName = spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : (spec.split("/")[0] ?? spec);
       if (!IGNORED_PACKAGES.has(pkgName)) npm.add(pkgName);
@@ -94,6 +111,7 @@ export function toAppImports(source: string): string {
     .replace(/from "\.\.\/lib\/([\w-]+)\.tsx?"/g, 'from "@/lib/kairos/$1"')
     .replace(/from "\.\/lib\/([\w-]+)\.tsx?"/g, 'from "@/lib/kairos/$1"')
     .replace(/from "\.\/cn\.ts"/g, 'from "@/lib/utils"')
+    .replace(/from "\.\.\/components\/([\w-]+)\.tsx?"/g, 'from "@/components/ui/$1"')
     .replace(/from "\.\/([\w-]+)\.tsx?"/g, 'from "@/components/ui/$1"');
 }
 
@@ -138,7 +156,7 @@ for (const meta of components) {
     dependencies: [...new Set([...meta.dependencies, ...found.npm])].sort(),
     registryDependencies: [...new Set([...meta.registryDependencies, ...found.registry])].sort(),
     files: [{ path, type: "registry:ui", content }],
-    meta: { kind: meta.kind },
+    meta: { kind: meta.kind, importPath: entryOf.get(meta.slug) ?? "@kairos-ds/ui" },
   });
 }
 for (const item of registryItems) {

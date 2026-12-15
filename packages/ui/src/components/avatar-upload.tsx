@@ -6,7 +6,7 @@ import { cn } from "../lib/cn.ts";
 import { ImageIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { checkFiles, useFileDrop, type FileRejection } from "./dropzone.tsx";
-import { useObjectUrl } from "./image-upload.tsx";
+import { useObjectUrl } from "../lib/object-url.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { Slider } from "./slider.tsx";
 

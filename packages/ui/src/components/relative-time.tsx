@@ -5,6 +5,35 @@ import { cn } from "../lib/cn.ts";
 import { formatDateTime, formatRelativeTime, relativeTimeRefreshInterval } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
 
+const noopSubscribe = () => () => {};
+
+/**
+ * False on the server and during hydration, true after it (and straight away on
+ * client-only renders). Use it to gate output that depends on the clock or the
+ * browser, so the hydrating render matches the server HTML.
+ */
+export function useHydrated(): boolean {
+  return React.useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
+
+/**
+ * `Date.now()` captured once the tree has hydrated; `null` on the server and in
+ * the hydrating render. Clock-relative text ("3 hours ago") rendered from it
+ * never mismatches the prerendered HTML. Pass `fixed` to pin the clock (tests,
+ * snapshots, demos); pass `enabled: false` to skip the post-hydration re-render.
+ */
+export function useHydratedNow(options: { enabled?: boolean; fixed?: Date | number } = {}): number | null {
+  const { enabled = true, fixed } = options;
+  const hydrated = useHydrated();
+  const fixedMs = fixed === undefined ? undefined : new Date(fixed).valueOf();
+  return React.useMemo(() => (fixedMs !== undefined ? fixedMs : hydrated && enabled ? Date.now() : null), [fixedMs, hydrated, enabled]);
+}
+
+/** The absolute form printed before hydration: deterministic, UTC unless a zone is set. */
+export function formatHydrationSafeDate(date: Date | number, locale: string, timeZone?: string): string {
+  return formatDateTime(date, locale, { dateStyle: "medium", timeStyle: "short", timeZone: timeZone ?? "UTC" });
+}
+
 export interface RelativeTimeProps extends Omit<React.ComponentProps<"time">, "dateTime" | "children"> {
   date: Date | number | string;
   /** "auto" says "yesterday"; "always" says "1 day ago". Default "auto". */
@@ -15,20 +44,23 @@ export interface RelativeTimeProps extends Omit<React.ComponentProps<"time">, "d
   live?: boolean;
   /** Default: the nearest LocaleProvider. */
   locale?: string;
+  /** Pin "now" (tests, screenshots). Default: the browser clock after hydration. */
+  now?: Date | number;
 }
 
 /**
  * "3 minutes ago", "in 2 days", in the locale, inside a <time dateTime>.
  * The exact date is in the title for pointer users and agents read dateTime.
  */
-export function RelativeTime({ date, numeric = "auto", formatStyle = "long", live = true, locale: localeProp, className, title, ...props }: RelativeTimeProps) {
+export function RelativeTime({ date, numeric = "auto", formatStyle = "long", live = true, locale: localeProp, now: nowProp, className, title, ...props }: RelativeTimeProps) {
   const ctx = useLocale(localeProp);
   const when = React.useMemo(() => new Date(date), [date]);
-  const [now, setNow] = React.useState<number | null>(null);
+  const hydratedNow = useHydratedNow({ fixed: nowProp });
+  const [tickNow, setNow] = React.useState<number | null>(null);
+  const now = nowProp !== undefined ? hydratedNow : (tickNow ?? hydratedNow);
 
   React.useEffect(() => {
-    setNow(Date.now());
-    if (!live) return;
+    if (!live || nowProp !== undefined) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       const t = Date.now();
@@ -37,10 +69,10 @@ export function RelativeTime({ date, numeric = "auto", formatStyle = "long", liv
     };
     timer = setTimeout(tick, relativeTimeRefreshInterval(when, Date.now()));
     return () => clearTimeout(timer);
-  }, [when, live]);
+  }, [when, live, nowProp]);
 
-  // Before mount, print the absolute date so server and client agree.
-  const text = now === null ? formatDateTime(when, ctx.locale, { dateStyle: "medium", timeStyle: "short", timeZone: ctx.timeZone }) : formatRelativeTime(when, ctx.locale, { now, numeric, style: formatStyle });
+  // Before hydration, print the absolute date (UTC unless a zone is set) so server and client agree.
+  const text = now === null ? formatHydrationSafeDate(when, ctx.locale, ctx.timeZone) : formatRelativeTime(when, ctx.locale, { now, numeric, style: formatStyle });
   return (
     <time
       data-slot="relative-time"

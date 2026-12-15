@@ -29,6 +29,7 @@ export default defineMeta({
     { name: "HeroTitle.voice", values: ["grotesk", "serif"], default: "grotesk", description: "serif is kept for compatibility and renders as display semibold." },
   ],
   props: [
+    { "name": "HeroTitle.as", "type": "\"h1\" | \"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\"", "default": "\"h1\"", "description": "Heading element. Default \"h1\"; \"h2\" for a hero further down a page." },
     { name: "contained", type: "boolean", default: "true", description: "Constrain content to max-w-7xl." },
     { name: "HeroMedia.scrim", type: "50 | 70 | 85", default: "70", description: "Scrim opacity over background media, for legible text." },
   ],

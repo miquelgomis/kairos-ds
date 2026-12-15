@@ -30,7 +30,7 @@ export default defineMeta({
   tokens: ["muted", "chart-2", "foreground"],
   motion: ["motion-layout"],
   accessibility: { role: "progressbar", keyboard: [], notes: ["aria-valuenow, min, max and valuetext are set; the printed share is hidden from assistive tech to avoid reading it twice."] },
-  registryDependencies: ["utils", "format", "chart", "locale-provider"],
+  registryDependencies: ["utils", "format", "chart-core", "locale-provider"],
   dependencies: [],
   example: `<ProgressRing value={72} label="Profile complete" size="lg" />`,
 });

@@ -5,24 +5,26 @@ import { describe, expect, it, vi } from "vitest";
 import {
   HumanCall,
   HumanCallActions,
-  HumanCallComposer,
   HumanCallMessage,
   HumanCallOptions,
   HumanCallRecipient,
   HumanCallStatus,
   describeHumanCall,
   fromCallHuman,
-  isE164,
   maskPhone,
-  optionIds,
   redactConfidential,
-  spokenLength,
   splitConfidential,
-  wrapConfidential,
   type CallHumanCall,
   type CallHumanCallRequest,
   type HumanCallStatus as Status,
 } from "../src/index.ts";
+import {
+  HumanCallComposer,
+  isE164,
+  optionIds,
+  spokenLength,
+  wrapConfidential,
+} from "../src/dnd.ts";
 import { axeViolations } from "./axe.ts";
 
 const announcer = () => document.querySelector("[data-kairos-announcer]");

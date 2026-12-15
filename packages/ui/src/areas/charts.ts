@@ -1,14 +1,8 @@
 // Barrel for the charts area. Each line: export * from "../components/<slug>.tsx";
-// chart.tsx itself is exported from the data-display barrel.
-export * from "../components/bar-chart.tsx";
-export * from "../components/line-chart.tsx";
-export * from "../components/area-chart.tsx";
+// Root-safe charts only (no Recharts). Recharts charts and chart.tsx are in src/charts.ts (@kairos-ds/ui/charts).
 export * from "../components/donut-chart.tsx";
 export * from "../components/pie-chart.tsx";
 export * from "../components/radial-bar-chart.tsx";
-export * from "../components/radar-chart.tsx";
-export * from "../components/scatter-chart.tsx";
-export * from "../components/combo-chart.tsx";
 export * from "../components/funnel-chart.tsx";
 export * from "../components/treemap.tsx";
 export * from "../components/heatmap.tsx";

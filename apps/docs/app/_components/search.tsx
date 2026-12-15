@@ -46,11 +46,15 @@ export function Search() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Search the docs"
+        // No aria-label: the name comes from the visible "Search" (plus a hidden " the docs"), so it
+        // matches what people see and say (WCAG 2.5.3). The shortcut is announced, not read as text.
+        aria-keyshortcuts="Meta+K Control+K"
         className="flex h-9 items-center gap-3 rounded-full border border-border pr-2 pl-3.5 text-body-sm text-muted-foreground transition-colors motion-hover focus-ring hover:border-foreground hover:text-foreground"
       >
         <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-        <span className="max-sm:sr-only">Search</span>
+        <span className="max-sm:sr-only">
+          Search<span className="sr-only"> the docs</span>
+        </span>
         <KbdGroup className="max-sm:hidden" aria-hidden="true">
           <Kbd>⌘</Kbd>
           <Kbd>K</Kbd>

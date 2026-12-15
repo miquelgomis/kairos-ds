@@ -2,7 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
-import { ReorderItem, ReorderItemContent, ReorderItemMoveButtons, ReorderItemTitle, ReorderList } from "../src/areas/dnd-files.ts";
+import { ReorderItem, ReorderItemContent, ReorderItemMoveButtons, ReorderItemTitle, ReorderList } from "../src/dnd.ts";
 import { axeViolations } from "./axe.ts";
 
 function announced() {
@@ -82,7 +82,8 @@ describe("Sortable lists", () => {
 
 // ── Cross-list moves ──
 
-import { Dropzone, FileInput, FileList, FileListItem, ImageUpload, Kanban, KanbanCardTitle, SortableTree, TransferList, checkFiles, getFileCategory, type ImageUploadItem, type KanbanColumnData, type SortableTreeNode } from "../src/areas/dnd-files.ts";
+import { Dropzone, FileInput, FileList, FileListItem, checkFiles, getFileCategory } from "../src/areas/dnd-files.ts";
+import { ImageUpload, Kanban, KanbanCardTitle, SortableTree, TransferList, type ImageUploadItem, type KanbanColumnData, type SortableTreeNode } from "../src/dnd.ts";
 
 type Ticket = { id: string; title: string };
 function Board({ onChange }: { onChange: (cols: KanbanColumnData<Ticket>[]) => void }) {

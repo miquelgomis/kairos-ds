@@ -23,6 +23,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "./segmented-control.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 export interface Revision {
   id: string;
@@ -215,12 +216,14 @@ export function RevisionHistory({
   const removed = wordCount(parts, "remove");
 
   const groups: { day: string; items: Revision[] }[] = [];
-  const today = new Date();
+  // "Today" and "Yesterday" depend on the clock: only after hydration, so prerendered HTML matches.
+  const nowMs = useHydratedNow();
+  const today = nowMs === null ? null : new Date(nowMs);
   for (const r of revisions) {
     const d = new Date(r.createdAt);
-    const sameDay = d.toDateString() === today.toDateString();
+    const sameDay = today !== null && d.toDateString() === today.toDateString();
     const yesterday =
-      d.toDateString() === new Date(today.valueOf() - 864e5).toDateString();
+      today !== null && d.toDateString() === new Date(today.valueOf() - 864e5).toDateString();
     const day = sameDay
       ? "Today"
       : yesterday

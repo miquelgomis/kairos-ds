@@ -20,7 +20,10 @@ export default defineMeta({
     { name: "PageHeaderTabs", slot: "page-header-tabs", description: "Slot for Tabs or a nav; sits on the bottom rule when bordered." },
   ],
   variants: [{ name: "size", values: ["default", "large"], default: "default", description: "large uses heading-1 for the title." }],
-  props: [{ name: "bordered", type: "boolean", default: "false", description: "Hairline under the header." }],
+  props: [
+    { "name": "PageHeaderTitle.as", "type": "\"h1\" | \"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\"", "default": "\"h1\"", "description": "Heading element. Default \"h1\"; \"h2\" for a section header under the page h1." },
+    { name: "bordered", type: "boolean", default: "false", description: "Hairline under the header." },
+  ],
   states: ["data-size"],
   tokens: ["foreground", "muted-foreground", "border"],
   motion: [],

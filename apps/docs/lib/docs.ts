@@ -7,7 +7,42 @@ export const REPO = "https://github.com/miquelgomis/kairos-ds";
 
 export const manifest = manifestJson as unknown as { name: string; version: string; components: ComponentMeta[] };
 
-export const components = [...manifest.components].sort((a, b) => a.name.localeCompare(b.name));
+/**
+ * Optional package entries and the peers to install for each. Components that
+ * need them are not exported from the root `@kairos-ds/ui` entry.
+ */
+export const entryPeers: Record<string, readonly string[]> = {
+  "@kairos-ds/ui/charts": ["recharts"],
+  "@kairos-ds/ui/editor": ["@tiptap/react", "@tiptap/pm", "@tiptap/starter-kit", "@tiptap/extensions", "@tiptap/extension-list", "@tiptap/extension-table", "@tiptap/extension-image", "@tiptap/extension-mention", "@tiptap/extension-bubble-menu", "@tiptap/extension-floating-menu", "@tiptap/suggestion"],
+  "@kairos-ds/ui/code": ["shiki", "react-markdown", "remark-gfm"],
+  "@kairos-ds/ui/dnd": ["@dnd-kit/core", "@dnd-kit/sortable", "@dnd-kit/modifiers", "@dnd-kit/utilities"],
+};
+
+/** Where a component is imported from, and the peers that entry needs. */
+export function importOf(c: Pick<ComponentMeta, "importPath">): { from: string; peers: readonly string[] } {
+  const from = c.importPath ?? "@kairos-ds/ui";
+  return { from, peers: entryPeers[from] ?? [] };
+}
+
+/**
+ * One naming style for component pages, the sidebar, search, the pager, OG cards and llms.txt:
+ * the component's PascalCase name, as you import it ("AccountHome", "AppShell", "SeoPreview").
+ * Metas written in prose ("Account Home", "App shell") are normalised here; when an exported part
+ * has the same letters, its exact casing wins ("SEO preview" → SeoPreview).
+ */
+export function displayName(c: Pick<ComponentMeta, "name" | "parts">): string {
+  if (/^[A-Z][A-Za-z0-9]*$/.test(c.name)) return c.name;
+  const joined = c.name
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .map((w) => w[0]!.toUpperCase() + w.slice(1))
+    .join("");
+  return c.parts.find((p) => p.name.toLowerCase() === joined.toLowerCase())?.name ?? joined;
+}
+
+export const components = manifest.components
+  .map((c) => ({ ...c, name: displayName(c) }))
+  .sort((a, b) => a.name.localeCompare(b.name));
 export const agentComponents = components.filter((c) => c.kind === "agent");
 export const coreComponents = components.filter((c) => c.kind === "core");
 

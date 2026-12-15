@@ -334,7 +334,7 @@ describe("LanguageSwitcher flags", () => {
         />
       </FlagProvider>,
     );
-    const trigger = screen.getByRole("button", { name: "Language: Català" });
+    const trigger = screen.getByRole("button", { name: "CA, Language: Català" });
     expect(trigger.querySelector("[data-slot=language-switcher-flag] [data-code=ES-CT]")).not.toBeNull();
     await userEvent.click(trigger);
     const item = await screen.findByRole("menuitemradio", { name: /Català/ });

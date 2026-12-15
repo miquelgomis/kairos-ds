@@ -65,6 +65,7 @@ export default defineMeta({
     { name: "empty", type: "ReactNode", description: "Shown when there is no data." },
     { name: "exportFilename", type: "string", description: "CSV export of the current view." },
     { name: "locale", type: "string", description: "Override the LocaleProvider locale for formatting." },
+    { name: "now", type: "Date | number", description: "Clock for format: \"relative\" columns. Default: the browser clock after hydration; prerendered HTML prints the absolute date so it never mismatches. Pin it for tests and screenshots." },
   ],
   states: [
     "data-layout=table|stack",

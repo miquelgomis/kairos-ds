@@ -5,7 +5,7 @@ import { cn } from "../lib/cn.ts";
 import { formatPercent } from "../lib/format.ts";
 import { ArrowDownIcon } from "../lib/icons.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { ChartFrame, chartTones, useChartFormatter, type ChartBaseProps, type ChartTone } from "./chart.tsx";
+import { ChartFrame, chartTones, useChartFormatter, type ChartBaseProps, type ChartTone } from "../lib/chart-core.tsx";
 
 export interface FunnelChartProps<T extends object> extends Omit<ChartBaseProps<T>, "legend" | "height" | "texture"> {
   /** The field that names each step, in order: "Visited", "Added to cart", "Paid". */

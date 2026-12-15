@@ -19,6 +19,7 @@ import {
   formatRelativeTime,
 } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
+import { formatHydrationSafeDate, useHydratedNow } from "./relative-time.tsx";
 
 /* ------------------------------------------------------------------------------------------------
  * Columns
@@ -498,6 +499,12 @@ export interface DataTableEngineOptions<TRow> {
   onCellEdit?: (edit: DataTableEditEvent<TRow>) => void | Promise<void>;
   /** Override the LocaleProvider locale for formatting. */
   locale?: string;
+  /**
+   * The clock for `format: "relative"` columns. Default: the browser clock, read
+   * after hydration (prerendered HTML prints the absolute date instead, so it never
+   * mismatches). Pin it for tests and screenshots.
+   */
+  now?: Date | number;
 }
 
 export interface DataTableInstance<TRow> {
@@ -650,8 +657,14 @@ export function defaultDataTableState<TRow>(columns: readonly DataTableColumn<TR
 /** The table engine. Pure state and derived rows; render them however you like. */
 export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>): DataTableInstance<TRow> {
   const { columns, data, getSubRows, manual = false, onStateChange, onCellEdit } = options;
-  const { locale: contextLocale, currency } = useLocale(options.locale);
+  const { locale: contextLocale, currency, timeZone } = useLocale(options.locale);
   const locale = contextLocale;
+  const hasRelative = options.columns.some((c) => c.format === "relative");
+  const now = useHydratedNow({ enabled: hasRelative, fixed: options.now });
+  const relative = React.useCallback(
+    (value: Date | number) => (now === null ? formatHydrationSafeDate(value, locale, timeZone) : formatRelativeTime(value, locale, { now })),
+    [now, locale, timeZone],
+  );
 
   const [inner, setInner] = React.useState<DataTableState>(() => ({ ...defaultDataTableState(columns), ...options.defaultState }));
   const controlled = options.state;
@@ -725,13 +738,13 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
             case "bytes": return formatBytes(value, locale);
             case "date": return formatDate(value, locale, "medium");
             case "datetime": return formatDateTime(value, locale, "medium");
-            case "relative": return formatRelativeTime(value, locale);
+            case "relative": return relative(value);
             default: return column.type === "date" ? formatDate(value, locale, "medium") : formatNumber(value, locale);
           }
         }
         if (value instanceof Date) {
           if (f === "datetime") return formatDateTime(value, locale, "medium");
-          if (f === "relative") return formatRelativeTime(value, locale);
+          if (f === "relative") return relative(value);
           return formatDate(value, locale, "medium");
         }
       } catch {
@@ -741,7 +754,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
       if (column.type === "select") return column.resolvedOptions.find((o) => o.value === value)?.label ?? String(value);
       return String(value);
     },
-    [locale, currency],
+    [locale, currency, relative],
   );
 
   const primary = allColumns.find((c) => c.primary) ?? allColumns[0];

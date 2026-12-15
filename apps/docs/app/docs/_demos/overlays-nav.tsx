@@ -628,7 +628,7 @@ const productLinks = [
 export function NavigationMenuDemo() {
   return (
     <div className="flex h-80 w-full items-start justify-center">
-      <NavigationMenu aria-label="Main">
+      <NavigationMenu aria-label="Store">
         <NavigationMenuList>
           <NavigationMenuItem>
             <NavigationMenuTrigger>Product</NavigationMenuTrigger>
@@ -1079,7 +1079,7 @@ export function SidebarDemo() {
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
-      <SidebarInset>
+      <SidebarInset as="div">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
           <SidebarTrigger />
           <Breadcrumb>
@@ -1181,7 +1181,7 @@ export function ToggleGroupDemo() {
   const [filters, setFilters] = useState<string[]>(["running", "waiting"]);
   const visible = runs.filter((r) => filters.length === 0 || filters.includes(r.status));
   return (
-    <div className="grid w-full max-w-lg gap-3">
+    <div className="grid w-full min-w-0 max-w-lg gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ToggleGroup type="single" value={view} onValueChange={(v) => v && setView(v)} aria-label="View" size="sm">
           <ToggleGroupItem value="list" aria-label="List">
@@ -1194,7 +1194,7 @@ export function ToggleGroupDemo() {
             <TimelineGlyph />
           </ToggleGroupItem>
         </ToggleGroup>
-        <ToggleGroup type="multiple" variant="outline" size="sm" value={filters} onValueChange={setFilters} aria-label="Filter by status">
+        <ToggleGroup type="multiple" variant="outline" size="sm" attached={false} value={filters} onValueChange={setFilters} aria-label="Filter by status" className="max-w-full flex-wrap">
           <ToggleGroupItem value="running">
             <LoaderCircle strokeWidth={1.75} aria-hidden /> Running
           </ToggleGroupItem>

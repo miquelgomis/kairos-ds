@@ -4,8 +4,6 @@ import * as React from "react";
 import type { ComponentType } from "react";
 import { AtSignIcon, ExternalLinkIcon, GlobeIcon, MailIcon, MicIcon, SearchIcon, TrendingUpIcon, UsersIcon } from "lucide-react";
 import {
-  AreaChart,
-  BarChart,
   BarList,
   ChartCard,
   ChartCardActions,
@@ -16,17 +14,13 @@ import {
   ChartCardHeader,
   ChartCardTitle,
   ChartCardValue,
-  ComboChart,
   DonutChart,
   FunnelChart,
   Gauge,
   Heatmap,
-  LineChart,
   PieChart,
   ProgressRing,
-  RadarChart,
   RadialBarChart,
-  ScatterChart,
   SegmentedControl,
   SegmentedControlItem,
   Select,
@@ -37,6 +31,14 @@ import {
   Sparkline,
   Treemap,
 } from "@kairos-ds/ui";
+import {
+  AreaChart,
+  BarChart,
+  ComboChart,
+  LineChart,
+  RadarChart,
+  ScatterChart,
+} from "@kairos-ds/ui/charts";
 
 /* -------------------------------------------------------------------------- */
 /* Shared bits                                                                 */
@@ -725,7 +727,7 @@ function SparklineDemo() {
     { name: "Lead research", value: "$2,260", data: [140, 160, 90, 180, 210, 60, 70, 150, 190, 170, 220, 80, 60, 240], variant: "bar" as const, highlight: true },
   ];
   return (
-    <div className="w-full overflow-x-auto">
+    <div tabIndex={0} role="region" aria-label="Agent spend" className="w-full overflow-x-auto rounded-xs outline-none focus-visible:outline-2 focus-visible:outline-ring">
       <table className="w-full min-w-[28rem] text-body-sm">
         <thead>
           <tr className="border-b border-border text-caption text-muted-foreground">

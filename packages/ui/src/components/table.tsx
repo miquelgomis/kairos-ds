@@ -1,5 +1,8 @@
+"use client";
+
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { scrollRegionFocus, useScrollRegion } from "./scroll-area.tsx";
 
 export interface TableProps extends React.ComponentProps<"table"> {
   /** Props for the scroll container that wraps the table (overflow, max height, sticky headers). */
@@ -22,6 +25,11 @@ export interface TableProps extends React.ComponentProps<"table"> {
    * give each TableCell a `label`.
    */
   responsive?: "scroll" | "stack";
+  /**
+   * Name of the scroll container while the table overflows it. The container then becomes a
+   * focusable region so keyboard users can scroll it. Default: the caption, else the table's aria-label.
+   */
+  scrollLabel?: string;
 }
 
 // Row fills are painted on the cells through --row-bg so sticky cells (which must be opaque)
@@ -42,15 +50,29 @@ export function Table({
   stickyFirstColumn = false,
   framed = false,
   responsive = "scroll",
+  scrollLabel,
   ...props
 }: TableProps) {
-  const { className: containerClassName, ...container } = containerProps ?? {};
+  const { className: containerClassName, ref: containerRef, ...container } = containerProps ?? {};
+  const ownRef = React.useRef<HTMLDivElement>(null);
+  const setRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      ownRef.current = node;
+      if (typeof containerRef === "function") containerRef(node);
+      else if (containerRef) containerRef.current = node;
+    },
+    [containerRef],
+  );
+  const region = useScrollRegion(ownRef, { label: scrollLabel ?? props["aria-label"] });
   return (
     <div
+      ref={setRef}
       data-slot="table-container"
       data-framed={framed || undefined}
+      {...region}
       className={cn(
         "@container/table relative w-full overflow-x-auto overscroll-x-contain [--table-surface:var(--color-background)]",
+        scrollRegionFocus,
         framed && "rounded-2xl border border-border bg-card text-card-foreground [--table-surface:var(--color-card)]",
         containerClassName,
       )}

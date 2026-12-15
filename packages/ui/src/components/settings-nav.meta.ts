@@ -46,6 +46,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { "name": "SettingsLayout.headingAs", "type": "\"h1\" | \"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\"", "default": "\"h1\"", "description": "Element for the title. Default \"h1\"; \"h2\" under another h1." },
     {
       "name": "groups",
       "type": "{ label?, items: { id, label, href?, icon?, badge?, keywords?, tone? }[] }[]",

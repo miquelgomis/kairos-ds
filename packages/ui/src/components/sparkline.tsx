@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { chartTones, useChartFormatter, type ChartFormat, type ChartTone, type ChartValueFormatter } from "./chart.tsx";
+import { chartTones, useChartFormatter, type ChartFormat, type ChartTone, type ChartValueFormatter } from "../lib/chart-core.tsx";
 
 export interface SparklineProps extends Omit<React.ComponentProps<"span">, "children"> {
   /** Numbers, or objects with `dataKey`. Oldest first. */

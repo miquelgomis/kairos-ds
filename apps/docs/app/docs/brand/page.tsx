@@ -266,13 +266,13 @@ export default function BrandPage() {
           ))}
         </ul>
         <h3 className="mt-6 font-display text-heading-4 text-foreground">Favicons and app icons</h3>
-        <FileTable files={iconFiles} />
+        <FileTable files={iconFiles} caption="Favicon and app icon files" />
         <h3 className="mt-6 font-display text-heading-4 text-foreground">Social accounts</h3>
         <p>
           Avatars keep the mark inside the centre half, so circular crops on GitHub, npm, X, LinkedIn and Bluesky never cut
           a part. Banners keep the text away from where each site puts the profile picture.
         </p>
-        <FileTable files={socialFiles} />
+        <FileTable files={socialFiles} caption="Social account files" />
       </Section>
 
       <p className="mt-16 text-caption text-muted-foreground">
@@ -287,10 +287,10 @@ export default function BrandPage() {
   );
 }
 
-function FileTable({ files }: { files: { href: string; label: string; size: string }[] }) {
+function FileTable({ files, caption }: { files: { href: string; label: string; size: string }[]; caption: string }) {
   return (
     <DataTable
-      caption="Files"
+      caption={caption}
       head={["File", "Size", "Download"]}
       rows={files.map((f) => [
         f.label,

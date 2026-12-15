@@ -10,36 +10,40 @@ import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
-  CommentComposerLite,
   CoverImagePicker,
+  PostStatusBadge,
+  PublishPanel,
+  RevisionHistory,
+  SaveStatus,
+  SeoPreview,
+  TaxonomyPicker,
+  WordCount,
+  countWords,
+  diffText,
+  slugify,
+  truncateForPreview,
+} from "../src/index.ts";
+import {
+  CommentComposerLite,
   EditorImageBlock,
   EditorOutline,
   EmbedBlock,
   LinkEditor,
-  MarkdownEditor,
   MentionPicker,
-  PostStatusBadge,
-  PublishPanel,
-  RevisionHistory,
   RichTextEditor,
-  SaveStatus,
-  SeoPreview,
   SlashCommandMenu,
-  TaxonomyPicker,
-  WordCount,
-  countWords,
   defaultEditorFeatures,
   defaultSlashCommandItems,
-  diffText,
   editorToMarkdown,
   filterSlashCommandItems,
   markdownToHtml,
   normalizeLinkUrl,
   parseEmbedUrl,
-  slugify,
-  truncateForPreview,
   type Editor,
-} from "../src/index.ts";
+} from "../src/editor.ts";
+import {
+  MarkdownEditor,
+} from "../src/code.ts";
 import { axeViolations } from "./axe.ts";
 
 async function mountEditor(

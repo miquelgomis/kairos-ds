@@ -1,12 +1,11 @@
 "use client";
 
 import * as React from "react";
-import type { Editor } from "@tiptap/react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
-import { useEditorFromProps, useEditorSelector } from "./rich-text-editor.tsx";
+import { useEditorFromContext, useEditorSelector, type EditorEventSource } from "../lib/editor-context.ts";
 
 /** Words in any script: Intl.Segmenter where available (Chinese, Japanese, Thai), whitespace otherwise. */
 export function countWords(
@@ -49,10 +48,16 @@ export function readingMinutes(words: number, wordsPerMinute = 238): number {
   return words === 0 ? 0 : Math.max(1, Math.round(words / wordsPerMinute));
 }
 
+/** What WordCount reads from an editor. A Tiptap `Editor` (RichTextEditor's) fits. */
+export interface WordCountEditor extends EditorEventSource {
+  getText(options?: { blockSeparator?: string }): string;
+  readonly storage: unknown;
+}
+
 export interface WordCountProps
   extends Omit<React.ComponentProps<"div">, "children"> {
   /** Count an editor's text (live). */
-  editor?: Editor | null;
+  editor?: WordCountEditor | null;
   /** Or count this text. */
   text?: string;
   /** Character limit: a meter appears and turns to warning near it. */
@@ -86,7 +91,7 @@ export function WordCount({
   ...props
 }: WordCountProps) {
   const { locale } = useLocale(localeProp);
-  const editor = useEditorFromProps(editorProp);
+  const editor = useEditorFromContext<WordCountEditor>(editorProp);
   const fromEditor = useEditorSelector(
     editor,
     (e) => {

@@ -9,7 +9,6 @@ export * from "../components/booking-calendar-timeline.tsx";
 export * from "../components/listing-card.tsx";
 export * from "../components/amenities-list.tsx";
 export * from "../components/listing-editor-wizard.tsx";
-export * from "../components/photo-manager.tsx";
 export * from "../components/pricing-rules-editor.tsx";
 export * from "../components/reservation-card.tsx";
 export * from "../components/reservation-detail.tsx";

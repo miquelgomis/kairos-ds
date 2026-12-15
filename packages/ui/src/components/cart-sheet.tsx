@@ -30,11 +30,13 @@ export interface CartSheetTriggerProps extends React.ComponentProps<"button"> {
 }
 
 /**
- * The header's cart button. Its accessible name carries the count ("Cart, 3
- * items"); the count itself is a figure, not a pulsing badge.
+ * The header's cart button. Its accessible name carries the count ("3 items
+ * in cart"); the count itself is a figure, not a pulsing badge.
  */
 export function CartSheetTrigger({ count = 0, label, icon, className, children, ...props }: CartSheetTriggerProps) {
-  const name = `Cart, ${count} ${count === 1 ? "item" : "items"}`;
+  // The name starts with the visible text (WCAG 2.5.3): "Cart 3 items" with a label, "3 items in cart" without.
+  const items = `${count} ${count === 1 ? "item" : "items"}`;
+  const name = typeof label === "string" || typeof label === "number" ? `${label} ${items}` : `${items} in cart`;
   return (
     <SheetTrigger asChild>
       <button
@@ -50,7 +52,8 @@ export function CartSheetTrigger({ count = 0, label, icon, className, children, 
         {...props}
       >
         {icon ?? children ?? <ShoppingBagIcon aria-hidden="true" strokeWidth={1.75} />}
-        {label ? <span>{label}</span> : null}
+        {/* The space keeps "Cart" and the count separate words in the computed visible text. */}
+        {label ? <span>{label}</span> : null}{" "}
         <span
           data-slot="cart-sheet-count"
           aria-hidden="true"

@@ -446,12 +446,12 @@ function ErrorRecoveryDemo() {
 
 function ConfidenceDemo() {
   return (
-    <div className="grid w-full max-w-xl gap-6">
-      <div className="grid gap-2">
+    <div className="grid w-full max-w-xl grid-cols-1 gap-6">
+      <div className="grid grid-cols-1 gap-2">
         <p className="text-body">Germany's grant covers up to 70% of a €30,000 install for owner-occupied homes.</p>
         <Confidence level="high" reason="Stated on the agency's own page, updated last month." />
       </div>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-1 gap-2">
         <p className="text-body">Italy's 65% credit will be extended into 2026.</p>
         <Confidence level="low" reason="One news source says so; the ministry has published nothing yet." />
       </div>

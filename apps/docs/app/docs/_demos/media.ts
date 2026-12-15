@@ -45,7 +45,11 @@ export function photo(seed: string, w = 800, h = 1000): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-/** A local path that does not exist: used on purpose to show an image's error fallback. */
-export const missingImage = "/demo/this-image-does-not-exist.jpg";
+/**
+ * An image that fails to decode, used on purpose to show an image's error fallback.
+ * A data URL with a truncated JPEG header fires the same error event as a broken link,
+ * without a network request or a 404 in the console.
+ */
+export const missingImage = "data:image/jpeg;base64,/9j/AA==";
 
 export const demoVideo = { src: "/demo/kairos-loop.webm", captions: "/demo/kairos-loop.vtt", poster: "/demo/kairos-loop-poster.webp" } as const;

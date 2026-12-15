@@ -14,7 +14,7 @@ import {
   useChartReducedMotion,
   type ChartBaseProps,
   type ChartTone,
-} from "./chart.tsx";
+} from "../lib/chart-core.tsx";
 
 export interface DonutChartProps<T extends object> extends Omit<ChartBaseProps<T>, "legend"> {
   /** The field that names each part: a category, a model, a channel. */

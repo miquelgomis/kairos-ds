@@ -45,6 +45,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { cn } from "../lib/cn.ts";
+import { EditorContext, formatShortcut, useEditorFromContext, useEditorSelector as useEditorSelectorBase } from "../lib/editor-context.ts";
 import { proseVariants } from "./prose.tsx";
 import { EditorToolbar } from "./editor-toolbar.tsx";
 import { EditorBubbleMenu } from "./editor-bubble-menu.tsx";
@@ -465,20 +466,7 @@ export function commandAllowed(id: string, f: EditorFeatures): boolean {
   return key in f ? Boolean(f[key]) : true;
 }
 
-function isApple(): boolean {
-  if (typeof navigator === "undefined") return false;
-  return /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
-}
-
-/** "⌘B" on Apple keyboards, "Ctrl+B" elsewhere. */
-export function formatShortcut(keys: readonly string[]): string {
-  const apple = isApple();
-  const map: Record<string, string> = apple
-    ? { Mod: "⌘", Alt: "⌥", Shift: "⇧", Ctrl: "⌃", Enter: "↵" }
-    : { Mod: "Ctrl", Alt: "Alt", Shift: "Shift", Ctrl: "Ctrl", Enter: "Enter" };
-  const parts = keys.map((k) => map[k] ?? k);
-  return apple ? parts.join("") : parts.join("+");
-}
+export { formatShortcut };
 
 /* -------------------------------------------------------------------------------------------------
  * Markdown in and out (no extra dependency)
@@ -1241,8 +1229,10 @@ export interface RichTextEditorContextValue {
   setLinkEditorOpen: (open: boolean) => void;
 }
 
+// The context object lives in lib/editor-context.ts so WordCount and
+// MarkdownEditor can read it without loading Tiptap; this is its typed view.
 const RichTextEditorContext =
-  React.createContext<RichTextEditorContextValue | null>(null);
+  EditorContext as unknown as React.Context<RichTextEditorContextValue | null>;
 
 /** The editor and settings of the nearest EditorRoot (or RichTextEditor). */
 export function useRichTextEditorContext(): RichTextEditorContextValue {
@@ -1260,8 +1250,7 @@ export function useRichTextEditorContext(): RichTextEditorContextValue {
 
 /** The editor passed as a prop, or the one from context. */
 export function useEditorFromProps(editor?: Editor | null): Editor | null {
-  const ctx = React.useContext(RichTextEditorContext);
-  return editor ?? ctx?.editor ?? null;
+  return useEditorFromContext<Editor>(editor);
 }
 
 /** Re-render when the selection or content changes, returning `selector(editor)`. Safe with a null editor; skips renders when the result is unchanged. */
@@ -1270,42 +1259,7 @@ export function useEditorSelector<T>(
   selector: (editor: Editor) => T,
   fallback: T
 ): T {
-  const selectorRef = React.useRef(selector);
-  selectorRef.current = selector;
-  const fallbackRef = React.useRef(fallback);
-  const cache = React.useRef<{ editor: Editor; key: string; value: T } | null>(
-    null
-  );
-  const subscribe = React.useCallback(
-    (onChange: () => void) => {
-      if (!editor) return () => {};
-      editor.on("transaction", onChange);
-      editor.on("update", onChange);
-      return () => {
-        editor.off("transaction", onChange);
-        editor.off("update", onChange);
-      };
-    },
-    [editor]
-  );
-  const getSnapshot = () => {
-    if (!editor || editor.isDestroyed) return fallbackRef.current;
-    const value = selectorRef.current(editor);
-    const key = JSON.stringify(value);
-    if (
-      cache.current &&
-      cache.current.editor === editor &&
-      cache.current.key === key
-    )
-      return cache.current.value;
-    cache.current = { editor, key, value };
-    return value;
-  };
-  return React.useSyncExternalStore(
-    subscribe,
-    getSnapshot,
-    () => fallbackRef.current
-  );
+  return useEditorSelectorBase(editor, selector, fallback);
 }
 
 export interface EditorRootProps {

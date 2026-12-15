@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { CircleCheckIcon, OctagonAlertIcon, TriangleAlertIcon } from "../lib/icons.tsx";
-import { chartTones, useChartFormatter, type ChartFormat, type ChartValueFormatter } from "./chart.tsx";
+import { chartTones, useChartFormatter, type ChartFormat, type ChartValueFormatter } from "../lib/chart-core.tsx";
 
 export type GaugeStatus = "good" | "warning" | "critical";
 

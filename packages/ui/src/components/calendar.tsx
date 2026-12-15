@@ -91,6 +91,15 @@ function CalendarChevron({ orientation = "left", className, disabled: _disabled,
   return <Glyph data-slot="calendar-chevron" className={cn("size-4 rtl:-scale-x-100", className)} {...props} />;
 }
 
+/** Plain text of a ReactNode, as far as it can be read without rendering. */
+function nodeText(node: React.ReactNode): string {
+  if (node == null || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(nodeText).join("");
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) return nodeText(node.props.children);
+  return "";
+}
+
 /** The day button. Keeps DayPicker's focus contract: the focused day takes DOM focus. */
 export function CalendarDayButton({ day, modifiers, className, children, ...props }: DayButtonProps) {
   const ref = React.useRef<HTMLButtonElement>(null);
@@ -100,6 +109,13 @@ export function CalendarDayButton({ day, modifiers, className, children, ...prop
   }, [modifiers.focused]);
   const single = modifiers.selected && !modifiers.range_start && !modifiers.range_end && !modifiers.range_middle;
   const extra = dayContent?.(day.date, modifiers);
+  // With day content ("€164"), the button shows "1 €164": start the name with that visible text
+  // (WCAG 2.5.3) and drop the repeated value from the rest: "1 €164, Friday, January 1, 2027".
+  const label = props["aria-label"];
+  const extraText = extra != null && extra !== false ? nodeText(extra).trim() : "";
+  const visibleText = extraText ? `${nodeText(children).trim()} ${extraText}` : "";
+  const ariaLabel =
+    label && visibleText && !label.startsWith(visibleText) ? `${visibleText}, ${label.replace(`, ${extraText}`, "")}` : label;
   return (
     <button
       ref={ref}
@@ -135,6 +151,7 @@ export function CalendarDayButton({ day, modifiers, className, children, ...prop
         className,
       )}
       {...props}
+      aria-label={ariaLabel}
     >
       <span data-slot="calendar-day-number">{children}</span>
       {extra != null && extra !== false ? (
@@ -217,7 +234,7 @@ export function Calendar({
         range_middle: "bg-primary/15",
         range_end: "rounded-e-full bg-primary/15",
         today: "",
-        outside: "text-muted-foreground aria-selected:text-muted-foreground [&>button]:text-muted-foreground/70",
+        outside: "text-muted-foreground aria-selected:text-muted-foreground [&>button]:text-muted-foreground",
         disabled: "text-muted-foreground opacity-45",
         hidden: "invisible",
         footer: "pt-3 text-caption text-muted-foreground",

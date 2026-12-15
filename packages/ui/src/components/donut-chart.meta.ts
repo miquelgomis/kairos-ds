@@ -45,7 +45,7 @@ export default defineMeta({
     ],
     notes: ["The summary lists every part with its amount and share, largest first.", "The legend prints each part's amount and share, so no value depends on hover."],
   },
-  registryDependencies: ["utils", "format", "chart", "locale-provider"],
+  registryDependencies: ["utils", "format", "chart-core", "locale-provider"],
   dependencies: [],
   example: `<DonutChart\n  label="Sales by channel"\n  data={channels}\n  index="channel"\n  value="sales"\n  format="currency"\n/>`,
 });

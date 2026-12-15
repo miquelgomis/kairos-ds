@@ -143,16 +143,18 @@ export interface HeroTitleProps extends React.ComponentProps<"h1"> {
    * Kairos has no serif, so it renders a lighter display weight for an editorial statement.
    */
   voice?: "grotesk" | "serif";
+  /** Heading element. Default "h1"; use "h2" for a hero further down a page that has its h1. */
+  as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 }
 
 /**
  * The h1, in the display face. Wrap one or two words in <mark> to set them
  * on a pink block: the only emphasis a Kairos headline takes.
  */
-export function HeroTitle({ voice = "grotesk", className, ...props }: HeroTitleProps) {
+export function HeroTitle({ voice = "grotesk", as: Heading = "h1", className, ...props }: HeroTitleProps) {
   const { variant } = React.use(HeroContext);
   return (
-    <h1
+    <Heading
       data-slot="hero-title"
       data-voice={voice}
       className={cn(

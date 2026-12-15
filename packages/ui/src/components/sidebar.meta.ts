@@ -40,6 +40,7 @@ export default defineMeta({
     { name: "size", values: ["sm", "md", "lg"], default: "md", description: "On SidebarMenuButton." },
   ],
   props: [
+    { "name": "SidebarInset.as", "type": "\"main\" | \"div\"", "default": "\"main\"", "description": "The main landmark by default; \"div\" when the layout is nested in another page's main (previews)." },
     { name: "defaultOpen / open / onOpenChange", type: "boolean / boolean / (open) => void", default: "true", description: "On SidebarProvider: desktop open state." },
     { name: "storageKey", type: "string", description: "On SidebarProvider: persist the desktop state in localStorage (no cookies)." },
     { name: "keyboardShortcut", type: "string | false", default: '"b"', description: "On SidebarProvider: ⌘/Ctrl + this letter toggles. Ignored inside contenteditable." },

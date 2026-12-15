@@ -33,7 +33,7 @@ export default defineMeta({
     keyboard: [{ keys: "Tab", action: "Moves through links in the bodies" }],
     notes: ["Stages are words with a glyph; the glyph is decorative.", "Times use <time dateTime> with UTC in the title."],
   },
-  registryDependencies: ["utils", "icons", "status-page", "status-page-provider", "incident-card", "locale-provider", "markdown", "status-legend"],
+  registryDependencies: ["utils", "icons", "status-page", "status-page-provider", "incident-card", "locale-provider", "basic-markdown", "status-legend"],
   dependencies: [],
   example: `<IncidentUpdates updates={incident.updates} components={components} postmortem={incident.postmortem} />`,
 });

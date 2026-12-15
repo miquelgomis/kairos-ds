@@ -14,7 +14,6 @@ import {
   ReviewCard,
   ReviewCarousel,
   ReviewCategoryBreakdown,
-  ReviewComposer,
   ReviewFilters,
   ReviewHighlights,
   ReviewInbox,
@@ -23,12 +22,17 @@ import {
   ReviewReply,
   ReviewReplyComposer,
   ReviewRequest,
-  ReviewsStats,
   ReviewSummary,
   ReviewWall,
   VerdictBox,
   type ReviewData,
 } from "../src/areas/reviews.ts";
+import {
+  ReviewsStats,
+} from "../src/charts.ts";
+import {
+  ReviewComposer,
+} from "../src/dnd.ts";
 import { Rating } from "../src/components/rating.tsx";
 import { Review, ReviewBody, ReviewList, ReviewReport, ReviewTranslated } from "../src/components/review-list.tsx";
 import { axeViolations } from "./axe.ts";

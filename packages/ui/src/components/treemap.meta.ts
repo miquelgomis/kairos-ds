@@ -33,7 +33,7 @@ export default defineMeta({
     ],
     notes: ["Tiles are tonal washes with a solid edge in the group tone, so names stay readable in both themes.", "Arrow keys walk the tiles from largest to smallest."],
   },
-  registryDependencies: ["utils", "format", "chart", "locale-provider"],
+  registryDependencies: ["utils", "format", "chart-core", "locale-provider"],
   dependencies: [],
   example: `<Treemap label="Token spend by agent" data={agents} index="agent" value="spend" group="team" format="currency" />`,
 });

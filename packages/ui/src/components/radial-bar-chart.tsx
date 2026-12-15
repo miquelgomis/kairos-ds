@@ -13,7 +13,7 @@ import {
   useChartReducedMotion,
   type ChartBaseProps,
   type ChartTone,
-} from "./chart.tsx";
+} from "../lib/chart-core.tsx";
 
 export interface RadialBarChartProps<T extends object> extends Omit<ChartBaseProps<T>, "legend"> {
   /** The field that names each ring. */

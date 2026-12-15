@@ -220,7 +220,7 @@ export function BookingCalendarTimeline({
                     >
                       <button
                         type="button"
-                        aria-label={`${listing.title}: ${r.guest}, ${labels.status[status]}, ${dates}, ${labels.nights(nightsBetween(r.checkIn, r.checkOut))}`}
+                        aria-label={`${r.guest}, ${listing.title}, ${labels.status[status]}, ${dates}, ${labels.nights(nightsBetween(r.checkIn, r.checkOut))}`}
                         aria-describedby={editable ? hintId : undefined}
                         onClick={() => {
                           if (!dragMoved.current) onReservationSelect?.(r.id);
@@ -261,9 +261,12 @@ export function BookingCalendarTimeline({
                         )}
                       >
                         {status !== "blocked" ? (
-                          <span aria-hidden="true" className="grid size-6 shrink-0 place-content-center rounded-full bg-background/20 text-[0.625rem] font-bold">
-                            {initialsOf(r.guest)}
-                          </span>
+                          // Decorative initials, drawn with CSS content so the name starts with the visible guest name (WCAG 2.5.3).
+                          <span
+                            aria-hidden="true"
+                            data-initials={initialsOf(r.guest)}
+                            className="grid size-6 shrink-0 place-content-center rounded-full bg-background/20 text-[0.625rem] font-bold before:content-[attr(data-initials)]"
+                          />
                         ) : null}
                         <span className="truncate">{r.guest}</span>
                       </button>

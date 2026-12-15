@@ -39,7 +39,6 @@ import {
   OrderTrackerStages,
   OrderTrackerStatus,
   OrderTrackerStops,
-  PhotoManager,
   PricingRulesEditor,
   ProcessTracker,
   ProcessTrackerActions,
@@ -81,14 +80,17 @@ import {
   type DestinationOption,
   type GuestCounts,
   type LatLng,
-  type ManagedPhoto,
   type MapPriceItem,
-  type PhotoGroup,
   type PricingRules,
   type TimelineReservation,
   type TrackerEvent,
   type Wishlist,
 } from "@kairos-ds/ui";
+import {
+  PhotoManager,
+  type ManagedPhoto,
+  type PhotoGroup,
+} from "@kairos-ds/ui/dnd";
 import {
   AirVent,
   Award,
@@ -868,7 +870,7 @@ function ReservationDetailDemo() {
   const checkOut = new Date(origin.getFullYear(), origin.getMonth(), 20, 11);
   return (
     <ReservationDetail className="w-full max-w-2xl">
-      <ReservationDetailHeader title="Your stay at Casa Azul" subtitle="Sóller, Mallorca · 5 nights · 2 guests" status="upcoming" code="HMX4RT2Q9P" />
+      <ReservationDetailHeader headingAs="h2" title="Your stay at Casa Azul" subtitle="Sóller, Mallorca · 5 nights · 2 guests" status="upcoming" code="HMX4RT2Q9P" />
       <ReservationDetailItinerary checkIn={checkIn} checkOut={checkOut} />
       <ReservationDetailHost
         person={{ name: "Marta Ruiz", avatar: photo("marta", 80, 80) }}
@@ -1023,7 +1025,7 @@ function LocationMapDemo() {
           { label: "Open in Apple Maps", href: "https://maps.apple.com/?ll=39.766,2.715" },
         ]}
       />
-      <LocationMap position={{ lat: 39.748, lng: 2.648 }} approximate title="Deià, Mallorca" description="The exact address is shared after you book." />
+      <LocationMap position={{ lat: 39.748, lng: 2.648 }} approximate title="Deià, Mallorca" description="The exact address is shared after you book." labels={{ map: "Map of the area in Deià" }} />
     </div>
   );
 }

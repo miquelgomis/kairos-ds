@@ -22,6 +22,7 @@ export default defineMeta({
     { name: "breakpoint", values: ["md", "lg"], default: "md", description: "Where the sidebar appears." },
   ],
   props: [
+    { "name": "AppShellMain.as", "type": "\"main\" | \"div\"", "default": "\"main\"", "description": "The main landmark by default; \"div\" when the shell is nested in another page's main (previews)." },
     { name: "sidebarWidth", type: "string", default: '"16rem"', description: "--app-shell-sidebar-width." },
     { name: "asideWidth", type: "string", default: '"20rem"', description: "--app-shell-aside-width." },
     { name: "headerHeight", type: "string", default: '"3.5rem"', description: "--app-shell-header-height; the sticky sidebar sits under it." },

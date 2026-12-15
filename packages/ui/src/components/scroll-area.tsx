@@ -4,6 +4,68 @@ import * as React from "react";
 import { ScrollArea as ScrollAreaPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 
+/** Focus ring for a scroll container: drawn inside, so an overflow parent never clips it. */
+export const scrollRegionFocus = "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+
+/** The name of the scrolled content itself (a direct child's caption, label or labelledby), never of a control deep inside. */
+function regionName(el: HTMLElement): string {
+  const child = el.firstElementChild as HTMLElement | null;
+  const labelledBy = child?.getAttribute("aria-labelledby");
+  const text =
+    child?.querySelector(":scope > caption")?.textContent ||
+    child?.getAttribute("aria-label") ||
+    (labelledBy ? labelledBy.split(/\s+/).map((id) => el.ownerDocument.getElementById(id)?.textContent ?? "").join(" ") : "");
+  return text.trim().replace(/\s+/g, " ").slice(0, 80) || "Scrollable content";
+}
+
+export interface ScrollRegionOptions {
+  /** Accessible name of the region. Default: the caption or first aria-label inside, else "Scrollable content". */
+  label?: string;
+  /** Which overflow counts. Default "both". */
+  axis?: "x" | "y" | "both";
+  /** Turn the behaviour off (the element is never made focusable). Default true. */
+  enabled?: boolean;
+}
+
+export interface ScrollRegionProps {
+  tabIndex?: number;
+  role?: "region";
+  "aria-label"?: string;
+  "data-overflowing"?: "";
+}
+
+/**
+ * Keyboard access for a native overflow container (WCAG 2.1.1). While the element
+ * actually overflows it becomes a named, focusable region (tabIndex 0, role region,
+ * aria-label), so keyboard users can scroll it with the arrow keys. When everything
+ * fits it is a plain box again: no stray tab stop. Spread the result on the element.
+ */
+export function useScrollRegion(ref: React.RefObject<HTMLElement | null>, options: ScrollRegionOptions = {}): ScrollRegionProps {
+  const { label, axis = "both", enabled = true } = options;
+  const [state, setState] = React.useState<{ overflowing: boolean; name: string }>({ overflowing: false, name: "" });
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || !enabled) {
+      setState((s) => (s.overflowing ? { overflowing: false, name: "" } : s));
+      return;
+    }
+    const read = () => {
+      const x = el.scrollWidth - el.clientWidth > 1;
+      const y = el.scrollHeight - el.clientHeight > 1;
+      const overflowing = axis === "x" ? x : axis === "y" ? y : x || y;
+      const name = overflowing ? (label ?? regionName(el)) : "";
+      setState((s) => (s.overflowing === overflowing && s.name === name ? s : { overflowing, name }));
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    for (const child of Array.from(el.children)) ro.observe(child);
+    return () => ro.disconnect();
+  }, [ref, axis, enabled, label]);
+  return state.overflowing ? { tabIndex: 0, role: "region", "aria-label": state.name, "data-overflowing": "" } : {};
+}
+
 export interface ScrollAreaProps extends React.ComponentProps<typeof ScrollAreaPrimitive.Root> {
   /** Which scrollbars to render. Default "vertical". */
   orientation?: "vertical" | "horizontal" | "both";

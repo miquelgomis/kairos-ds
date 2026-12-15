@@ -312,9 +312,15 @@ export function SidebarRail({ className, ...props }: React.ComponentProps<"butto
 }
 
 /** The main region next to the sidebar. */
-export function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
+export interface SidebarInsetProps extends React.ComponentProps<"main"> {
+  /** "main" (default) is the page's main landmark. Use "div" when the layout is nested in another page's main, as in a preview. */
+  as?: "main" | "div";
+}
+
+export function SidebarInset({ as = "main", className, ...props }: SidebarInsetProps) {
+  const Comp = as as "main";
   return (
-    <main
+    <Comp
       data-slot="sidebar-inset"
       className={cn(
         "relative flex w-full min-w-0 flex-1 flex-col bg-background",

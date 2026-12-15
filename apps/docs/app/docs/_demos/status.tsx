@@ -23,7 +23,6 @@ import {
   StatusOverall,
   StatusPageProvider,
   StatusRegionSwitcher,
-  StatusResponseTime,
   StatusSubscribe,
   SystemStatusBanner,
   UptimeBar,
@@ -33,9 +32,12 @@ import {
   type DailyUptime,
   type Incident,
   type Maintenance,
-  type ResponseTimePoint,
   type StatusListItem,
 } from "@kairos-ds/ui";
+import {
+  StatusResponseTime,
+  type ResponseTimePoint,
+} from "@kairos-ds/ui/charts";
 import {
   Activity,
   Bell,
@@ -369,7 +371,7 @@ const subscribeProps = {
 
 function StatusSubscribeDemo() {
   return (
-    <div className="grid w-full max-w-xl gap-6">
+    <div className="grid w-full max-w-xl grid-cols-1 gap-6">
       <Popover>
         <PopoverTrigger asChild>
           <Button className="w-fit">
@@ -392,6 +394,7 @@ function StatusRegionSwitcherDemo() {
   return (
     <div className="grid w-full max-w-3xl gap-6">
       <StatusRegionSwitcher
+        label="Status by region"
         regions={[
           { id: "eu", label: "Europe", status: "degraded", icon: <Globe strokeWidth={1.75} /> },
           { id: "us", label: "United States", status: "operational" },
@@ -400,6 +403,7 @@ function StatusRegionSwitcherDemo() {
         ]}
       />
       <StatusRegionSwitcher
+        label="Status by product"
         regions={[
           { id: "api", label: "API", status: "degraded" },
           { id: "dashboard", label: "Dashboard", status: "operational" },
@@ -435,7 +439,7 @@ function SystemStatusBannerDemo() {
         <div className="p-5 text-body-sm text-muted-foreground">Your app</div>
       </div>
       <div className="overflow-hidden rounded-2xl border border-border bg-background">
-        <SystemStatusBanner maintenances={[maintenances[0]!]} href="#status" maintenanceLead={3 * DAY} />
+        <SystemStatusBanner aria-label="Planned maintenance" maintenances={[maintenances[0]!]} href="#status" maintenanceLead={3 * DAY} />
         <div className="p-5 text-body-sm text-muted-foreground">Your app</div>
       </div>
       <div className="flex flex-wrap items-center gap-3">

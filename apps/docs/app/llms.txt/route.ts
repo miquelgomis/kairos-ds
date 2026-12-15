@@ -12,6 +12,7 @@ export function GET() {
     "> A design system for products built with AI, for Next.js (React 19, Tailwind CSS v4, Radix). Pine & Pink: pine green carries structure, pink marks what a person does (primary action, selection, focus, the decision an agent waits for), agent activity is a quiet green. Every component ships machine-readable metadata.",
     "",
     "Install: `npx kairos-ds init`, then `npx kairos-ds add <component>`. Or `npm i @kairos-ds/ui` and import `@kairos-ds/ui/styles.css` after Tailwind.",
+    "Charts, the rich text editor, code highlighting with Markdown, and drag and drop come from optional entries (`@kairos-ds/ui/charts`, `/editor`, `/code`, `/dnd`) whose peers you install yourself: recharts; @tiptap/*; shiki, react-markdown, remark-gfm; @dnd-kit/*. Each component page names its entry.",
     "Rules for generated UI: use semantic tokens (bg-primary, text-muted-foreground), never palette primitives; one primary action per view; use Approval for any irreversible agent action; never move focus on the user's behalf.",
     `Made by Miquel Gomis (https://www.miquelgomis.es). MIT licence. About: ${SITE}/about. Changelog: ${SITE}/changelog.`,
     "",

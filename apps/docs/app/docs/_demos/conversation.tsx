@@ -11,14 +11,12 @@ import {
   ChatWidgetPanel,
   ChatWidgetTrigger,
   Citation,
-  CodeBlock,
   ContextWindow,
   Conversation,
   ConversationContent,
   ConversationEmpty,
   ConversationScrollButton,
   Feedback,
-  Markdown,
   Message,
   MessageAttachments,
   MessageFailed,
@@ -49,6 +47,10 @@ import {
   type PromptMessage,
   type VoiceInputStatus,
 } from "@kairos-ds/ui";
+import {
+  CodeBlock,
+  Markdown,
+} from "@kairos-ds/ui/code";
 import { BookOpenText, Bot, Bug, FileSpreadsheet, GitPullRequest, HardDrive, MessagesSquare, Search } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useReplay } from "./use-replay";

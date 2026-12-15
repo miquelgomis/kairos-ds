@@ -30,7 +30,7 @@ export default defineMeta({
       { keys: "Home / End", action: "First / last part" },
       { keys: "Escape", action: "Clears the selection" },
     ], notes: ["Every ring is read as \"value of maximum (share)\"; the centre shows the active ring."] },
-  registryDependencies: ["utils", "format", "chart", "locale-provider"],
+  registryDependencies: ["utils", "format", "chart-core", "locale-provider"],
   dependencies: [],
   example: `<RadialBarChart\n  label="Plan usage"\n  data={[{ name: "Seats", used: 42, limit: 50 }, { name: "Storage", used: 61, limit: 100 }]}\n  index="name"\n  value="used"\n  maxKey="limit"\n/>`,
 });

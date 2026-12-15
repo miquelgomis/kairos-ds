@@ -374,6 +374,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
     facetCounts,
     onCellEdit,
     locale,
+    now,
     label,
     caption,
     toolbar = true,
@@ -425,6 +426,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
     facetCounts,
     onCellEdit,
     locale,
+    now,
   });
 
   const rootRef = React.useRef<HTMLDivElement>(null);

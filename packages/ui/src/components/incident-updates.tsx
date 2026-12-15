@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { BasicMarkdown } from "../lib/basic-markdown.tsx";
 import { cn } from "../lib/cn.ts";
 import { ArrowRightIcon } from "../lib/icons.tsx";
 import {
@@ -12,7 +13,6 @@ import {
 import { useStatusPageLabels } from "./status-page-provider.tsx";
 import { StatusTime } from "./incident-card.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { Markdown } from "./markdown.tsx";
 import { ComponentStatusGlyph, IncidentStageGlyph } from "./status-legend.tsx";
 
 export interface IncidentUpdatesProps extends Omit<React.ComponentProps<"div">, "children"> {
@@ -23,8 +23,14 @@ export interface IncidentUpdatesProps extends Omit<React.ComponentProps<"div">, 
   postmortem?: React.ReactNode;
   /** Default "newest" first, as status pages read. */
   order?: "newest" | "oldest";
-  /** Render a body yourself (default: Markdown). */
+  /** Render a body yourself (default: `renderMarkdown(update.body)`). */
   renderBody?: (update: IncidentUpdate) => React.ReactNode;
+  /**
+   * Renders Markdown bodies and a string postmortem. The default covers
+   * paragraphs, lists, bold, italic, code and links with no dependency; for
+   * full Markdown pass `(md) => <Markdown>{md}</Markdown>` from `@kairos-ds/ui/code`.
+   */
+  renderMarkdown?: (source: string) => React.ReactNode;
   labels?: StatusPageLabelsInput;
   locale?: string;
 }
@@ -40,6 +46,7 @@ export function IncidentUpdates({
   postmortem,
   order = "newest",
   renderBody,
+  renderMarkdown = (source) => <BasicMarkdown className="text-body-sm">{source}</BasicMarkdown>,
   labels: labelsProp,
   locale: localeProp,
   className,
@@ -55,7 +62,7 @@ export function IncidentUpdates({
       {postmortem ? (
         <section data-slot="incident-updates-postmortem" aria-label={labels.postmortem} className="grid gap-2 rounded-xl border border-border bg-background p-4">
           <h3 className="font-display text-heading-4">{labels.postmortem}</h3>
-          {typeof postmortem === "string" ? <Markdown className="text-body-sm">{postmortem}</Markdown> : postmortem}
+          {typeof postmortem === "string" ? renderMarkdown(postmortem) : postmortem}
         </section>
       ) : null}
       <ol data-slot="incident-updates-list" className="grid">
@@ -81,7 +88,7 @@ export function IncidentUpdates({
                 <StatusTime date={u.at} locale={locale} className="text-caption text-muted-foreground" />
               </p>
               <div data-slot="incident-update-body" className="max-w-[65ch] text-body-sm text-pretty">
-                {renderBody ? renderBody(u) : <Markdown className="text-body-sm">{u.body}</Markdown>}
+                {renderBody ? renderBody(u) : renderMarkdown(u.body)}
               </div>
               {u.affected?.length ? (
                 <ul data-slot="incident-update-changes" className="grid gap-1 text-caption text-muted-foreground">

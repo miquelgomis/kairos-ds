@@ -82,8 +82,9 @@ export function StatusSubscribe({
   ...props
 }: StatusSubscribeProps) {
   return (
-    <div data-slot="status-subscribe" className={cn("grid gap-4", className)} {...props}>
-      <Tabs defaultValue={defaultChannel ?? channels[0]}>
+    // grid-cols-1 is minmax(0, 1fr): the channel row scrolls inside a narrow parent instead of widening it.
+    <div data-slot="status-subscribe" className={cn("grid grid-cols-1 gap-4", className)} {...props}>
+      <Tabs defaultValue={defaultChannel ?? channels[0]} className="min-w-0">
         <div className="-mx-1 overflow-x-auto px-1">
           <TabsList aria-label="Subscribe by">
             {channels.map((c) => (

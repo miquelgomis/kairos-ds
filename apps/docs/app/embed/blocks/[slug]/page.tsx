@@ -8,6 +8,9 @@ import { BlockEmbed } from "../block-embed";
  * thumbnails on /docs/blocks. Media queries inside see the frame's width.
  * Not for search engines: the docs page is the canonical one.
  */
+/** Unknown slugs get the static root 404, not the client error shell. */
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return blocks.map((b) => ({ slug: b.slug }));
 }

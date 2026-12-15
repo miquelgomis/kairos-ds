@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
   Tabs,
+  TabsContent,
   TabsList,
   TabsTrigger,
   Tag,
@@ -135,6 +136,9 @@ function FlagsAsIcons() {
           <TabsTrigger value="au" startIcon={<FlagIcon code="AU" />}>Australia</TabsTrigger>
           <TabsTrigger value="ar" startIcon={<FlagIcon code="AR" />}>Argentina</TabsTrigger>
         </TabsList>
+        <TabsContent value="fr" className="text-body-sm text-muted-foreground">Prices in euros, delivery in 2–4 days.</TabsContent>
+        <TabsContent value="au" className="text-body-sm text-muted-foreground">Prices in Australian dollars, delivery in 6–9 days.</TabsContent>
+        <TabsContent value="ar" className="text-body-sm text-muted-foreground">Prices in Argentine pesos, delivery in 7–10 days.</TabsContent>
       </Tabs>
       <div className="grid w-full max-w-md gap-4 sm:grid-cols-2">
         <Field>

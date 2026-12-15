@@ -63,6 +63,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { "name": "AuthCardTitle.as", "type": "\"h1\" | \"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\"", "default": "\"h1\"", "description": "Heading element. Default \"h1\"; \"h2\" when the page already has an h1." },
     {
       "name": "media",
       "type": "ReactNode",

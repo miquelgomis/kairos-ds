@@ -121,7 +121,7 @@ export default defineMeta({
     "toggle",
     "tooltip",
     "word-count",
-    "rich-text-editor",
+    "editor-context",
   ],
   dependencies: ["radix-ui", "lucide-react"],
   example:

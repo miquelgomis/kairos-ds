@@ -28,9 +28,9 @@ export interface WishlistButtonProps extends Omit<React.ComponentProps<"button">
 }
 
 /**
- * Saves a product for later. A toggle button (aria-pressed) whose name never
- * changes, so screen readers read "Save Field Notebook, toggle button,
- * pressed". Pressed, it becomes a pink pill with a filled heart: the
+ * Saves a product for later. A toggle button (aria-pressed): screen readers
+ * read "Save Field Notebook, toggle button, pressed". The labelled variant's
+ * name follows its visible word ("Saved Field Notebook"). Pressed, it becomes a pink pill with a filled heart: the
  * shopper chose this, and that is what pink marks.
  */
 export function WishlistButton({
@@ -49,7 +49,9 @@ export function WishlistButton({
   const labels = { save: "Save", saved: "Saved", added: "Saved to your wishlist.", removed: "Removed from your wishlist.", ...labelsProp };
   const [internal, setInternal] = React.useState(defaultPressed);
   const pressed = pressedProp ?? internal;
-  const name = productName ? `${labels.save} ${productName}` : `${labels.save} to wishlist`;
+  // The name starts with the visible word (WCAG 2.5.3): the button variant reads "Saved …" once pressed.
+  const word = variant === "button" && pressed ? labels.saved : labels.save;
+  const name = productName ? `${word} ${productName}` : `${word} to wishlist`;
 
   return (
     <button

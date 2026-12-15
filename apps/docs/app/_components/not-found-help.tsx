@@ -2,8 +2,7 @@
 
 import { Button } from "@kairos-ds/ui";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { searchDocs } from "../../lib/search";
 
 /** "/docs/components/date-pickr" → "date pickr": the words worth searching for. */
@@ -70,7 +69,10 @@ function Tumbled() {
 }
 
 export function NotFoundHelp({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
-  const pathname = usePathname() ?? "";
+  // The 404 is prerendered once for every missing address, so the real path only exists in the
+  // browser. Read it after hydration: server and first client render agree, then the matches fill in.
+  const [pathname, setPathname] = useState("");
+  useEffect(() => setPathname(window.location.pathname), []);
   const initial = useMemo(() => queryFrom(pathname), [pathname]);
   const suggestions = useMemo(() => (initial ? closest(initial) : []), [initial]);
   const [query, setQuery] = useState("");

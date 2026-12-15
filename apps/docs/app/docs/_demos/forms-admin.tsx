@@ -15,7 +15,6 @@ import {
   Input,
   Leaderboard,
   RelativeTime,
-  RepeaterField,
   SegmentedControl,
   SegmentedControlItem,
   Select,
@@ -44,11 +43,14 @@ import {
   foldByType,
   groupByDay,
   isFoldedRun,
-  readRepeaterRows,
   type CsvImportField,
   type FormErrorSummaryItem,
   type LeaderboardEntry,
 } from "@kairos-ds/ui";
+import {
+  RepeaterField,
+  readRepeaterRows,
+} from "@kairos-ds/ui/dnd";
 import { Heart, MessageSquare, Package, PackagePlus, Star, UserPlus, Users } from "lucide-react";
 import { useMemo, useState, type ComponentType, type FormEvent } from "react";
 import { photo } from "./media";

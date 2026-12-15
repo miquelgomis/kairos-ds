@@ -13,8 +13,11 @@ import {
   FileInput,
   FileList,
   FileListItem,
-  ImageUpload,
   Input,
+  type FileListStatus,
+} from "@kairos-ds/ui";
+import {
+  ImageUpload,
   Kanban,
   KanbanCardDescription,
   KanbanCardFooter,
@@ -34,12 +37,11 @@ import {
   SortableList,
   SortableTree,
   TransferList,
-  type FileListStatus,
   type ImageUploadItem,
   type KanbanColumnData,
   type SortableTreeNode,
   type TransferItem,
-} from "@kairos-ds/ui";
+} from "@kairos-ds/ui/dnd";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { CloudUpload, FileText, GripHorizontal, Home, ImagePlus, Paperclip, ShoppingBag, Sparkles } from "lucide-react";
 import { photo } from "./media";

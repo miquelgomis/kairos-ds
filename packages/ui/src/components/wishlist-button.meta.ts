@@ -17,7 +17,7 @@ export default defineMeta({
     { name: "icon", type: "ReactNode", description: "Replace the heart. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>. SVG fills follow the pressed state." },
     { name: "pressed / defaultPressed", type: "boolean", description: "Saved state." },
     { name: "onPressedChange", type: "(pressed: boolean) => void", description: "Fires on toggle." },
-    { name: "productName", type: "string", description: "Accessible name becomes \"Save <name>\"." },
+    { name: "productName", type: "string", description: "Accessible name becomes \"Save <name>\" (\"Saved <name>\" on the pressed button variant)." },
     { name: "onMedia", type: "boolean", default: "true for icon", description: "Solid disc so the icon stays legible over photos." },
     { name: "labels", type: "{ save, saved, added, removed }", description: "Reword or translate." },
   ],
@@ -27,7 +27,7 @@ export default defineMeta({
   accessibility: {
     role: "button (toggle)",
     keyboard: [{ keys: "Enter / Space", action: "Toggle saved" }],
-    notes: ["The accessible name never changes; aria-pressed carries the state.", "Saving and removing are announced once."],
+    notes: ["aria-pressed carries the state. The icon variant's name never changes; the button variant's name follows its visible word (\"Saved <name>\", WCAG 2.5.3).", "Saving and removing are announced once."],
   },
   registryDependencies: ["utils", "announce"],
   dependencies: ["lucide-react"],

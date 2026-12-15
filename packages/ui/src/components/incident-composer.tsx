@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { BasicMarkdown } from "../lib/basic-markdown.tsx";
 import { cn } from "../lib/cn.ts";
 import { formatList, formatNumber } from "../lib/format.ts";
 import {
@@ -28,7 +29,6 @@ import { IncidentCard } from "./incident-card.tsx";
 import { Input } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { MaintenanceNotice } from "./maintenance-notice.tsx";
-import { Markdown } from "./markdown.tsx";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select.tsx";
 import { ComponentStatusGlyph, IncidentStageGlyph } from "./status-legend.tsx";
@@ -81,6 +81,12 @@ export interface IncidentComposerProps extends Omit<React.ComponentProps<"form">
   /** Offered when resolving. */
   onDraftPostmortem?: () => void;
   labels?: StatusPageLabelsInput;
+  /**
+   * Renders the message preview. The default covers paragraphs, lists, bold,
+   * italic, code and links with no dependency; for full Markdown pass
+   * `(md) => <Markdown>{md}</Markdown>` from `@kairos-ds/ui/code`.
+   */
+  renderMarkdown?: (source: string) => React.ReactNode;
 }
 
 const STAGES: readonly IncidentStage[] = ["investigating", "identified", "monitoring", "update", "resolved"];
@@ -102,6 +108,7 @@ export function IncidentComposer({
   onCancel,
   onDraftPostmortem,
   labels: labelsProp,
+  renderMarkdown = (source) => <BasicMarkdown className="text-body-sm">{source}</BasicMarkdown>,
   className,
   ...props
 }: IncidentComposerProps) {
@@ -332,7 +339,7 @@ export function IncidentComposer({
               <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={6} placeholder="What do people see, and what are you doing about it?" aria-label="Message" />
             </TabsContent>
             <TabsContent value="preview" className="min-h-36 rounded-lg border border-border bg-background p-3">
-              {message.trim() ? <Markdown className="text-body-sm">{message}</Markdown> : <p className="text-body-sm text-muted-foreground">Nothing to preview yet.</p>}
+              {message.trim() ? renderMarkdown(message) : <p className="text-body-sm text-muted-foreground">Nothing to preview yet.</p>}
             </TabsContent>
           </Tabs>
           <FieldDescription>Markdown: **bold**, _italic_, [links](https://example.com), lists.</FieldDescription>

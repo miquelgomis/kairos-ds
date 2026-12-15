@@ -69,10 +69,18 @@ export function UserMenu({
   const [storedTheme, setStoredTheme] = useTheme();
   const theme = themeProp ?? storedTheme;
   const setTheme = onThemeChange ?? setStoredTheme;
-  const avatar = (size: "md" | "lg") => (
+  const avatar = (size: "md" | "lg", decorative = false) => (
     <Avatar size={size}>
       {user.avatarSrc ? <AvatarImage src={user.avatarSrc} alt="" /> : null}
-      <AvatarFallback>{initialsOf(user.name)}</AvatarFallback>
+      <AvatarFallback>
+        {decorative ? (
+          // The avatar trigger is named by aria-label: draw the initials with CSS content so they
+          // are not visible text that the name would have to repeat (WCAG 2.5.3).
+          <span aria-hidden="true" data-initials={initialsOf(user.name)} className="before:content-[attr(data-initials)]" />
+        ) : (
+          initialsOf(user.name)
+        )}
+      </AvatarFallback>
     </Avatar>
   );
 
@@ -86,7 +94,7 @@ export function UserMenu({
             aria-label={`Account menu for ${user.name}`}
             className={cn("grid size-10 place-items-center rounded-full pressable focus-ring hover:bg-accent", className)}
           >
-            {avatar("md")}
+            {avatar("md", true)}
           </button>
         ) : (
           <button

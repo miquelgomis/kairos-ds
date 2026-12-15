@@ -87,6 +87,12 @@ export interface ComponentMeta {
   /** npm packages the copied source needs. */
   dependencies: readonly string[];
   example: string;
+  /**
+   * The package entry that exports it: "@kairos-ds/ui", or an optional entry
+   * such as "@kairos-ds/ui/charts" whose peers must be installed. Filled in
+   * by the manifest build from src/<entry>.ts; leave it out of .meta.ts files.
+   */
+  importPath?: string;
 }
 
 export function defineMeta<const T extends ComponentMeta>(meta: T): T {

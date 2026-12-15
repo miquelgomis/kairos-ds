@@ -34,7 +34,7 @@ export default defineMeta({
     ],
     notes: ["The summary names the overall conversion and the step with the biggest drop."],
   },
-  registryDependencies: ["utils", "format", "chart", "locale-provider", "icons"],
+  registryDependencies: ["utils", "format", "chart-core", "locale-provider", "icons"],
   dependencies: [],
   example: `<FunnelChart\n  label="Checkout funnel, December"\n  data={[\n    { step: "Visited product", count: 48210 },\n    { step: "Added to cart", count: 9120 },\n    { step: "Paid", count: 2840 },\n  ]}\n  index="step"\n  value="count"\n/>`,
 });

@@ -95,9 +95,9 @@ export default defineMeta({
     "announce",
     "format",
     "locale-provider",
-    "rich-text-editor",
+    "editor-context",
   ],
-  dependencies: ["@tiptap/react"],
+  dependencies: [],
   example:
     '<WordCount text={excerpt} limit={300} />\n<WordCount editor={editor} variant="detailed" />',
 });

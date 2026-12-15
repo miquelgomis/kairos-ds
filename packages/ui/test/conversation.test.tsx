@@ -11,13 +11,11 @@ import {
   ChatWidgetHeader,
   ChatWidgetPanel,
   ChatWidgetTrigger,
-  CodeBlock,
   ContextWindow,
   Conversation,
   ConversationContent,
   ConversationScrollButton,
   Feedback,
-  Markdown,
   Message,
   MessageBranch,
   MessageBranchContent,
@@ -31,11 +29,15 @@ import {
   Suggestions,
   TypingIndicator,
   VoiceInput,
-  completeMarkdown,
   formatBytes,
+} from "../src/index.ts";
+import {
+  CodeBlock,
+  Markdown,
+  completeMarkdown,
   parseLineRanges,
   safeUrl,
-} from "../src/index.ts";
+} from "../src/code.ts";
 import { axeViolations } from "./axe.ts";
 
 const announcer = () => document.querySelector("[data-kairos-announcer]");

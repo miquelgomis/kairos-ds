@@ -22,10 +22,11 @@ export * from "../components/scroll-area.tsx";
 export * from "../components/aspect-ratio.tsx";
 export * from "../components/resizable.tsx";
 export * from "../components/carousel.tsx";
-export * from "../components/chart.tsx";
 export * from "../components/stat.tsx";
 export * from "../components/timeline.tsx";
 export * from "../components/description-list.tsx";
 export * from "../components/banner.tsx";
 export * from "../components/list.tsx";
 export * from "../components/notification-center.tsx";
+// The chart kit without Recharts (palette, formatting, ChartFrame); chart.tsx is in the charts entry.
+export * from "../lib/chart-core.tsx";

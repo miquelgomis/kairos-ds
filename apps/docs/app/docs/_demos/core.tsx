@@ -329,7 +329,7 @@ export function PopoverDemo() {
         <Button variant="outline">Run details</Button>
       </PopoverTrigger>
       <PopoverContent aria-label="Run details" className="grid gap-3">
-        <p className="font-mono text-overline uppercase text-muted-foreground">Run 42</p>
+        <p className="text-label">Run <span className="font-mono">#42</span></p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-body-sm">
           <dt className="text-muted-foreground">Tools</dt>
           <dd>14 calls</dd>

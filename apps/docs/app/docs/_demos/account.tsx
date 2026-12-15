@@ -98,6 +98,9 @@ const wait = (ms = 900) => new Promise<void>((r) => setTimeout(r, ms));
 const NOW = Math.floor(Date.now() / 600_000) * 600_000;
 const minutesAgo = (m: number) => new Date(NOW - m * 60_000);
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000);
+// Old dates that are printed as absolute dates: anchored to a fixed noon (UTC) so the
+// prerendered HTML and the browser print the same day, whatever the time zone or build date.
+const longAgo = (d: number) => new Date(Date.UTC(2026, 11, 1, 12) - d * 86_400_000);
 
 const providers = [
   { id: "google", name: "Google", lastUsed: true },
@@ -139,7 +142,7 @@ export function SignInBlock() {
         {view === "sign-in" ? (
           <>
             <AuthCardHeader>
-              <AuthCardTitle>Welcome back</AuthCardTitle>
+              <AuthCardTitle as="h2">Welcome back</AuthCardTitle>
               <AuthCardDescription>Sign in to manage your stays and messages.</AuthCardDescription>
             </AuthCardHeader>
             <AuthCardBody>
@@ -165,7 +168,7 @@ export function SignInBlock() {
         ) : view === "sso" ? (
           <>
             <AuthCardHeader>
-              <AuthCardTitle>Sign in with SSO</AuthCardTitle>
+              <AuthCardTitle as="h2">Sign in with SSO</AuthCardTitle>
               <AuthCardDescription>Use your work email and we'll find your company.</AuthCardDescription>
             </AuthCardHeader>
             <SsoDomainPrompt
@@ -213,6 +216,7 @@ export function AccountSettingsBlock() {
   return (
     <div className="w-full rounded-3xl bg-background p-4 sm:p-8">
       <SettingsLayout
+        headingAs="h2"
         title="Account settings"
         showContent={mobileContent}
         onBack={() => setMobileContent(false)}
@@ -522,8 +526,8 @@ function TwoFactorManageDemo() {
   return (
     <TwoFactorManage
       methods={[
-        { id: "1", label: "Authenticator app", kind: "app", addedAt: daysAgo(400), lastUsedAt: daysAgo(2), primary: true },
-        { id: "2", label: "Text message to •• ••• 812", kind: "sms", addedAt: daysAgo(380) },
+        { id: "1", label: "Authenticator app", kind: "app", addedAt: longAgo(400), lastUsedAt: daysAgo(2), primary: true },
+        { id: "2", label: "Text message to •• ••• 812", kind: "sms", addedAt: longAgo(380) },
       ]}
       recoveryCodesLeft={2}
       onAddMethod={() => {}}
@@ -560,8 +564,8 @@ function SessionListDemo() {
 
 function PasskeyManagerDemo() {
   const [keys, setKeys] = React.useState<Passkey[]>([
-    { id: "1", name: "iCloud Keychain", syncedVia: "Synced with iCloud", createdAt: daysAgo(210), lastUsedAt: minutesAgo(90) },
-    { id: "2", name: "YubiKey 5C", kind: "security-key" as const, createdAt: daysAgo(500), lastUsedAt: null },
+    { id: "1", name: "iCloud Keychain", syncedVia: "Synced with iCloud", createdAt: longAgo(210), lastUsedAt: minutesAgo(90) },
+    { id: "2", name: "YubiKey 5C", kind: "security-key" as const, createdAt: longAgo(500), lastUsedAt: null },
   ]);
   return (
     <div className="w-full max-w-2xl">
@@ -581,7 +585,7 @@ function PasskeyManagerDemo() {
 
 function ConnectedAccountsDemo() {
   const [accounts, setAccounts] = React.useState<ConnectedAccount[]>([
-    { id: "google", name: "Google", connected: true, account: "ines.rocha@gmail.com", connectedAt: daysAgo(700) },
+    { id: "google", name: "Google", connected: true, account: "ines.rocha@gmail.com", connectedAt: longAgo(700) },
     { id: "apple", name: "Apple", connected: false, description: "Sign in with Face ID or Touch ID" },
     { id: "github", name: "GitHub", connected: false, description: "Show your projects on your profile", signIn: false },
   ]);
@@ -634,7 +638,7 @@ function DataExportRequestDemo() {
       <DataExportRequest
         current={current}
         contents="Profile, bookings, messages, reviews and payments"
-        history={[{ id: "h1", requestedAt: daysAgo(120), status: "expired", size: 48_200_000 }]}
+        history={[{ id: "h1", requestedAt: longAgo(120), status: "expired", size: 48_200_000 }]}
         onRequest={async () => {
           await wait(500);
           setCurrent({ id: "x", status: "preparing", requestedAt: new Date() });
@@ -727,7 +731,7 @@ function NotificationPreferencesDemo() {
 function ProfileCardDemo() {
   const badges = (
     <>
-      <VerificationBadge kind="identity" details="Government ID and a selfie, matched by Veriff." verifiedAt={daysAgo(300)} />
+      <VerificationBadge kind="identity" details="Government ID and a selfie, matched by Veriff." verifiedAt={longAgo(300)} />
       <VerificationBadge kind="email" size="md" />
       <VerificationBadge kind="phone" />
     </>
@@ -774,7 +778,7 @@ function ProfileCompletenessDemo() {
 function VerificationBadgeDemo() {
   return (
     <div className="flex flex-wrap gap-2">
-      <VerificationBadge kind="identity" details="Government ID and a selfie, matched by Veriff." verifiedAt={daysAgo(300)} />
+      <VerificationBadge kind="identity" details="Government ID and a selfie, matched by Veriff." verifiedAt={longAgo(300)} />
       <VerificationBadge kind="email" />
       <VerificationBadge kind="phone" status="pending" />
       <VerificationBadge kind="business" details="Company registration B-12345678 checked against the Spanish registry." />
@@ -870,6 +874,7 @@ function AccountHomeDemo() {
   return (
     <div className="w-full">
       <AccountHome
+        headingAs="h2"
         name="Account"
         subtitle={<>Ines Rocha, ines@example.com · <a href="#profile">Go to profile</a></>}
         attention={

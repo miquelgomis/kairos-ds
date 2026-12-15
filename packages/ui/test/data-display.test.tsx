@@ -20,10 +20,6 @@ import {
   CarouselContent,
   CarouselControls,
   CarouselItem,
-  ChartContainer,
-  ChartLegend,
-  ChartTooltip,
-  ChartLegendContent,
   ChartTooltipContent,
   DataTable,
   DescriptionDetails,
@@ -79,6 +75,12 @@ import {
   type EditableGridColumn,
   type EditableGridRow,
 } from "../src/index.ts";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartTooltip,
+  ChartLegendContent,
+} from "../src/charts.ts";
 import { axeViolations } from "./axe.ts";
 
 // Embla observes intersections; jsdom has no IntersectionObserver.

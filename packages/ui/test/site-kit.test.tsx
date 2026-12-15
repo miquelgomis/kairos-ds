@@ -620,7 +620,7 @@ describe("LanguageSwitcher", () => {
     const user = userEvent.setup();
     const onValueChange = vi.fn();
     const { container } = render(<LanguageSwitcher languages={languages} defaultValue="en" onValueChange={onValueChange} />);
-    const trigger = screen.getByRole("button", { name: "Language: English" });
+    const trigger = screen.getByRole("button", { name: "EN, Language: English" });
     expect(await axeViolations(container)).toEqual([]);
     trigger.focus();
     await user.keyboard("{Enter}");
@@ -629,7 +629,7 @@ describe("LanguageSwitcher", () => {
     expect(within(menu).getByText("Español")).toHaveAttribute("lang", "es");
     await user.keyboard("{ArrowDown}{ArrowDown}{Enter}");
     expect(onValueChange).toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: /^Language: / })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^[A-Z]{2}, Language: / })).toBeInTheDocument();
   });
 
   it("renders the list variant as navigation with lang and hreflang", async () => {

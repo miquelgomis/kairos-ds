@@ -107,7 +107,7 @@ export function KeyValueTable({
                   )}
                 >
                   <span className="flex items-center gap-1.5">{entry.key}</span>
-                  {entry.hint ? <span className="block text-caption text-muted-foreground/80">{entry.hint}</span> : null}
+                  {entry.hint ? <span className="block text-caption text-muted-foreground">{entry.hint}</span> : null}
                 </th>
                 <td
                   className={cn(

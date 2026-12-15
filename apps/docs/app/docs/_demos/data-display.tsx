@@ -19,10 +19,6 @@ import {
   CarouselContent,
   CarouselControls,
   CarouselItem,
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
   ChartTooltipContent,
   ComparisonTable,
   DataTable,
@@ -34,6 +30,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
   Tabs,
+  TabsContent,
   TabsList,
   TabsTrigger,
   TreeTable,
@@ -99,6 +96,12 @@ import {
   type EditableGridRow,
   type NotificationEntry,
 } from "@kairos-ds/ui";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+} from "@kairos-ds/ui/charts";
 import { InboxIcon } from "@kairos-ds/ui/lib/icons";
 import {
   Activity,
@@ -586,16 +589,28 @@ function DataTableDemo() {
   const [example, setExample] = useState("runs");
   return (
     <div className="grid w-full gap-4">
-      <Tabs value={example} onValueChange={setExample}>
+      <Tabs value={example} onValueChange={setExample} className="grid gap-4">
         <TabsList aria-label="Example">
           <TabsTrigger value="runs">Agent runs (10k)</TabsTrigger>
           <TabsTrigger value="orders">Store orders</TabsTrigger>
           <TabsTrigger value="users">Users admin</TabsTrigger>
         </TabsList>
+        <TabsContent value="runs">
+          <DeviceFrame>
+            <AgentRunsTable />
+          </DeviceFrame>
+        </TabsContent>
+        <TabsContent value="orders">
+          <DeviceFrame>
+            <StoreOrdersTable />
+          </DeviceFrame>
+        </TabsContent>
+        <TabsContent value="users">
+          <DeviceFrame>
+            <UsersAdminTable />
+          </DeviceFrame>
+        </TabsContent>
       </Tabs>
-      <DeviceFrame>
-        {example === "runs" ? <AgentRunsTable /> : example === "orders" ? <StoreOrdersTable /> : <UsersAdminTable />}
-      </DeviceFrame>
     </div>
   );
 }
@@ -945,7 +960,7 @@ function AspectRatioDemo() {
       {presets.map((r) => (
         <figure key={r} className="grid gap-1.5">
           <AspectRatio ratio={r} className="grid place-content-center">
-            <span className="text-label tabular-nums text-muted-foreground">{r}</span>
+            <span className="text-label tabular-nums text-foreground">{r}</span>
           </AspectRatio>
           <figcaption className="text-caption text-muted-foreground">
             {r === "1:1" ? "Avatars, products" : r === "4:3" ? "Photos" : r === "16:9" ? "Video, previews" : r === "3:4" ? "Portraits" : "Banners"}

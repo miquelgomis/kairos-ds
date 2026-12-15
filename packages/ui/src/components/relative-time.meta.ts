@@ -13,6 +13,7 @@ export default defineMeta({
   props: [
     { name: "date", type: "Date | number | string", description: "The moment." },
     { name: "numeric", type: "\"auto\" | \"always\"", default: "\"auto\"", description: "auto says \"yesterday\", always says \"1 day ago\"." },
+    { name: "now", type: "Date | number", description: "Pin the clock (tests, screenshots, demos). Then the server prints the relative text too." },
     { name: "live", type: "boolean", default: "true", description: "Refresh: every second under a minute, every 30 s under an hour, every 5 min under a day, then hourly." },
     { name: "locale", type: "string", default: "LocaleProvider", description: "Words and digits: hace 3 minutos, vor 3 Minuten, 3 分前." },
   ],
@@ -23,7 +24,7 @@ export default defineMeta({
     keyboard: [],
     notes: [
       "Not a live region: the text updates quietly, so screen readers are not interrupted every minute.",
-      "The server and first client render print the absolute date, so hydration matches; the relative text appears after mount.",
+      "The server and hydrating render print the absolute date (UTC unless the LocaleProvider sets a time zone), so hydration matches; the relative text appears right after. useHydratedNow() exposes the same clock for your own relative labels.",
       "title and dateTime keep the exact moment available to hover and to machines.",
     ],
   },

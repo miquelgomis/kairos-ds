@@ -14,7 +14,6 @@ import {
   StatusOverall,
   StatusPageProvider,
   StatusRegionSwitcher,
-  StatusResponseTime,
   StatusSubscribe,
   SystemStatusBanner,
   UptimeBar,
@@ -35,6 +34,9 @@ import {
   type Maintenance,
   type StatusListItem,
 } from "../src/index.ts";
+import {
+  StatusResponseTime,
+} from "../src/charts.ts";
 import { axeViolations } from "./axe.ts";
 
 // input-otp probes for password managers with elementFromPoint, which jsdom lacks.
@@ -262,6 +264,18 @@ describe("Incidents", () => {
     expect(container.querySelector("[data-slot=incident-update-changes]")).toHaveTextContent("API");
     expect(screen.getByRole("region", { name: "Postmortem" })).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("renders Markdown without the optional peers, or through renderMarkdown", () => {
+    const { container, rerender } = render(
+      <IncidentUpdates updates={[]} postmortem={"**Root cause** found.\n\n- [Timeline](https://example.com)\n- `pg_bouncer` limits"} />,
+    );
+    const basic = container.querySelector("[data-slot=markdown][data-renderer=basic]");
+    expect(basic?.querySelector("strong")).toHaveTextContent("Root cause");
+    expect(basic?.querySelector("ul a")).toHaveAttribute("href", "https://example.com");
+    expect(basic?.querySelector("code")).toHaveTextContent("pg_bouncer");
+    rerender(<IncidentUpdates updates={[]} postmortem="**Root cause**" renderMarkdown={(md) => <div data-testid="custom">{md.length}</div>} />);
+    expect(screen.getByTestId("custom")).toHaveTextContent("14");
   });
 
   it("pages through months and says when a day was quiet", async () => {

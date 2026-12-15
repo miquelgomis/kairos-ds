@@ -29,7 +29,7 @@ export default defineMeta({
     { name: "pressed / defaultPressed / onPressedChange", type: "boolean / boolean / (pressed) => void | Promise", description: "Controlled or not. Return a promise for an optimistic vote: busy until it settles, rolled back and announced on rejection." },
     { name: "minVisible", type: "number", default: "0", description: "Hide the number below this many; the box shows \"Vote\" instead." },
     { name: "readOnly", type: "boolean", default: "false", description: "Render the count with no control." },
-    { name: "itemName", type: "string", description: "Completes the stable name: \"Upvote Northwind\"." },
+    { name: "itemName", type: "string", description: "Completes the name: \"128, Upvote Northwind\"." },
     { name: "icon", type: "React.ReactNode", description: "Replace the triangle with any icon; SVG fills follow the pressed state." },
     { name: "compactFrom", type: "number | false", default: "10000", description: "Abbreviate from this count (\"12K\"), through lib/format." },
     { name: "labels", type: "Partial<VoteButtonLabels>", description: "action, short, count(n, formatted), added(name), removed(name), failed." },
@@ -45,7 +45,7 @@ export default defineMeta({
       { keys: "Space", action: "Toggles the vote" },
     ],
     notes: [
-      "The name stays the same (\"Upvote Northwind\"); the count is the button's description, so the state is read as pressed or not pressed.",
+      "The name starts with the visible text (\"128, Upvote Northwind\", WCAG 2.5.3); the spelled-out count is the button's description and the state is read as pressed or not pressed.",
       "Adding, removing and a failed save are announced through the shared live region.",
       "Pressed uses the highlight fill and a filled triangle: shape and colour, not colour alone.",
       "readOnly renders a span with the count as text; with the count hidden it is aria-hidden.",

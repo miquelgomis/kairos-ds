@@ -2,7 +2,6 @@
 export * from "../components/review-summary.tsx";
 export * from "../components/review-category-breakdown.tsx";
 export * from "../components/review-card.tsx";
-export * from "../components/review-composer.tsx";
 export * from "../components/review-reply.tsx";
 export * from "../components/review-filters.tsx";
 export * from "../components/review-highlights.tsx";
@@ -16,5 +15,4 @@ export * from "../components/verdict-box.tsx";
 export * from "../components/report-content-dialog.tsx";
 export * from "../components/review-moderation-queue.tsx";
 export * from "../components/review-inbox.tsx";
-export * from "../components/reviews-stats.tsx";
 export * from "../lib/review-jsonld.ts";

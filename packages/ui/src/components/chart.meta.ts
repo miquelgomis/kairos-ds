@@ -66,7 +66,7 @@ export default defineMeta({
       "Reduced motion (OS setting or data-motion) turns chart animation off.",
     ],
   },
-  registryDependencies: ["utils", "format", "locale-provider"],
+  registryDependencies: ["utils", "format", "locale-provider", "chart-core"],
   dependencies: ["recharts"],
   example: `import { Bar, BarChart, XAxis } from "recharts";\n\nconst config = { spend: { label: "Spend" }, budget: { label: "Budget", tone: "highlight" } } satisfies ChartConfig;\n\n<ChartContainer config={config} aria-label="Daily token spend">\n  <BarChart data={days}>\n    <XAxis dataKey="day" />\n    <Bar dataKey="spend" fill="var(--color-spend)" radius={[4, 4, 0, 0]} />\n    <ChartTooltip content={<ChartTooltipContent />} />\n  </BarChart>\n</ChartContainer>`,
 });

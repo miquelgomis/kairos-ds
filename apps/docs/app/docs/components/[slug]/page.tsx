@@ -4,12 +4,15 @@ import { notFound } from "next/navigation";
 import { CopyButton } from "../../../_components/copy-button";
 import { familyOf, Shape, type Family } from "../../../_components/parts";
 import { blockHref, blocksUsing } from "../../../../lib/blocks";
-import { componentFamilies, components, getComponent, groupOf, SITE } from "../../../../lib/docs";
+import { componentFamilies, components, getComponent, groupOf, importOf, SITE } from "../../../../lib/docs";
 import { ComponentDemo } from "../../_demos";
 import { CodeBlock } from "../../_components/preview";
 import { Chip, Code, DataTable, PageHeader, Pager, Section } from "../../_components/prose";
 import { formatDate, lastUpdated } from "../../../../lib/history";
-import { authorJsonLd, breadcrumbs, componentDescription, jsonLd, pageMetadata } from "../../../../lib/seo";
+import { authorJsonLd, breadcrumbs, componentDescription, componentTitle, jsonLd, pageMetadata } from "../../../../lib/seo";
+
+/** Unknown slugs go straight to the site 404 (rendered statically, inside the root layout). */
+export const dynamicParams = false;
 
 export function generateStaticParams() {
   return components.map((c) => ({ slug: c.slug }));
@@ -22,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const group = groupOf(c);
   const family = componentFamilies.find((f) => (f.groups as string[]).includes(group))?.title ?? (c.kind === "agent" ? "Agent components" : "Core components");
   const description = componentDescription(c.summary, c.name, family.replace(/ components$/, ""));
-  return pageMetadata({ title: c.name, description, path: `/docs/components/${slug}`, markdown: `/docs/components/${slug}.md` });
+  return pageMetadata({ title: componentTitle(c.name), description, path: `/docs/components/${slug}`, markdown: `/docs/components/${slug}.md` });
 }
 
 /** TechArticle + breadcrumbs for a component page. */
@@ -109,7 +112,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
     <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_11rem] xl:gap-12">
       <article className="min-w-0">
         <PageHeader overline={`${familyTitle.replace(/ components$/, "")} · ${group}`} title={c.name} lead={c.summary} family={family}>
-          <CopyButton fetchFrom={`${href}.md`} label="Copy this page as Markdown">
+          <CopyButton fetchFrom={`${href}.md`}>
             Copy as Markdown
           </CopyButton>
           <a
@@ -127,6 +130,8 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
         </PageHeader>
 
         <div className="max-w-[60rem]">
+          {/* Demo titles are h3s: give them an h2 to sit under. */}
+          <h2 className="sr-only">Example</h2>
           <ComponentDemo slug={slug} code={c.example} label={c.name} />
           <UsedInBlocks slug={slug} />
         </div>
@@ -165,7 +170,16 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
             The shadcn CLI reads the same registry: <Code>{`npx shadcn add ${SITE}/r/${slug}.json`}</Code>. Or use the
             package as a dependency:
           </p>
-          <CodeBlock code={`import { ${exports.join(", ")} } from "@kairos-ds/ui";`} label="Copy the import" />
+          <CodeBlock code={`import { ${exports.join(", ")} } from "${importOf(c).from}";`} label="Copy the import" />
+          {importOf(c).peers.length ? (
+            <>
+              <p>
+                <Code>{importOf(c).from}</Code> is an optional entry: install its peers first. The root{" "}
+                <Code>@kairos-ds/ui</Code> entry never needs them.
+              </p>
+              <CodeBlock code={`npm i ${importOf(c).peers.join(" ")}`} label="Copy the peer install command" />
+            </>
+          ) : null}
         </Section>
 
         {c.variants.length || c.props.length ? (
@@ -182,7 +196,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
                 ]),
                 ...c.props.filter((p) => !c.variants.some((v) => v.name === p.name)).map((p) => [
                   <code key="n" className="font-mono text-code font-medium">{p.name}</code>,
-                  <span key="t" className="font-mono text-code">{p.type}</span>,
+                  <span key="t" className="font-mono text-code break-words">{p.type}</span>,
                   p.default ? <Chip key="d" strong>{p.default}</Chip> : <span key="d">none</span>,
                   p.description,
                 ]),
@@ -206,7 +220,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
           <DataTable
             caption={`${c.name} parts`}
             head={["Part", "data-slot", "Role"]}
-            rows={c.parts.map((p) => [<code key="n" className="font-mono text-code font-medium">{p.name}</code>, <span key="s" className="font-mono text-code">{p.slot}</span>, p.description])}
+            rows={c.parts.map((p) => [<code key="n" className="font-mono text-code font-medium">{p.name}</code>, <span key="s" className="font-mono text-code break-words">{p.slot}</span>, p.description])}
           />
         </Section>
 

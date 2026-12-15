@@ -198,7 +198,7 @@ function CalendarDemo() {
         className="rounded-lg border border-border"
         footer={days?.length ? `${days.length} report ${days.length === 1 ? "run" : "runs"} scheduled` : "No runs scheduled"}
       />
-      <p className="font-mono text-overline text-muted-foreground uppercase">Weekdays only · past days disabled</p>
+      <p className="text-caption text-muted-foreground">Weekdays only. Past days are disabled.</p>
     </div>
   );
 }
@@ -643,7 +643,7 @@ function RatingDemo() {
       <div className="grid gap-2">
         <p id="rate-answer" className="text-label">How useful was this answer?</p>
         <Rating aria-labelledby="rate-answer" tone="accent" value={score} onValueChange={setScore} size="lg" />
-        <p className="font-mono text-overline text-muted-foreground uppercase">
+        <p className="text-caption text-muted-foreground">
           {score ? `${score} / 5 · thanks, this tunes the next run` : "Not rated"}
         </p>
       </div>

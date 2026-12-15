@@ -350,8 +350,11 @@ export function Rating({
     });
   }
 
+  // Read-only and disabled ratings are display content: render phrasing elements (spans) so a
+  // rating can sit inside a <p>, a <button> or a sentence without invalid nesting.
+  const Root = (interactive ? "div" : "span") as "div";
   return (
-    <div
+    <Root
       data-slot="rating"
       data-variant={variant}
       data-invalid={invalid || undefined}
@@ -381,9 +384,9 @@ export function Rating({
           {marks}
         </div>
       ) : (
-        <div role="img" aria-label={label} data-slot="rating-control" className={cn("inline-flex items-center", isEmoji && "gap-1")} {...props}>
+        <Root role="img" aria-label={label} data-slot="rating-control" className={cn("inline-flex items-center", isEmoji && "gap-1")} {...props}>
           {marks}
-        </div>
+        </Root>
       )}
       {(showValue || count !== undefined) && (
         <span data-slot="rating-value" aria-hidden={interactive || undefined} className="text-label text-muted-foreground tabular-nums">
@@ -397,6 +400,6 @@ export function Rating({
         </span>
       )}
       {name && <input type="hidden" name={name} value={hasValue ? value : ""} />}
-    </div>
+    </Root>
   );
 }

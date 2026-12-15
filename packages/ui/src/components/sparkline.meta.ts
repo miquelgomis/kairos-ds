@@ -36,7 +36,7 @@ export default defineMeta({
       "Pass decorative when the surrounding text already states the trend.",
     ],
   },
-  registryDependencies: ["utils", "chart", "locale-provider"],
+  registryDependencies: ["utils", "chart-core", "locale-provider"],
   dependencies: [],
   example: `<Sparkline data={[212, 230, 198, 260, 301, 288, 412]} label="Spend, last 7 days" format="currency" variant="area" />`,
 });

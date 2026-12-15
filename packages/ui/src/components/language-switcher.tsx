@@ -134,7 +134,10 @@ export function LanguageSwitcher({
           data-variant="menu"
           variant={triggerVariant}
           size="sm"
-          aria-label={current ? `${label}: ${current.label}` : label}
+          aria-label={
+            // The name starts with the visible text (WCAG 2.5.3): "English, Language" or "EN, Language: English".
+            current ? (display === "code" ? `${current.code.split("-")[0]?.toUpperCase()}, ${label}: ${current.label}` : `${current.label}, ${label}`) : label
+          }
           className={cn("gap-1.5", className)}
         >
           {current?.flag ? <LanguageFlag flag={current.flag} /> : <GlobeIcon />}

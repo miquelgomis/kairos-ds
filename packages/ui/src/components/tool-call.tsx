@@ -28,9 +28,16 @@ export function ToolCall({ name, target, status, startedAt, duration, input, out
   const expandable = input != null || output != null;
   const row = (
     <>
-      <StatusGlyph status={status} />
+      {/* The status is spoken last, so the row's accessible name is its visible text first (WCAG 2.5.3):
+          "read_file src/auth.ts 0.4 s, Done". The spaces keep words apart in the computed name. */}
+      <StatusGlyph status={status} label="" />
       <span className="font-mono text-code text-foreground">{name}</span>
-      {target != null ? <span className="min-w-0 truncate font-mono text-code text-muted-foreground">{target}</span> : null}
+      {target != null ? (
+        <>
+          {" "}
+          <span className="min-w-0 truncate font-mono text-code text-muted-foreground">{target}</span>
+        </>
+      ) : null}{" "}
       <span className="ml-auto flex shrink-0 items-center gap-2 font-mono text-caption text-muted-foreground tabular-nums">
         {status === "running" && startedAt !== undefined ? <Elapsed since={startedAt} /> : null}
         {status !== "running" && duration !== undefined ? <span>{formatDuration(duration)}</span> : null}
@@ -38,6 +45,7 @@ export function ToolCall({ name, target, status, startedAt, duration, input, out
           <ChevronRightIcon className="size-3.5 transition-[rotate] motion-release group-data-[state=open]/tool:rotate-90 rtl:rotate-180" />
         ) : null}
       </span>
+      <span className="sr-only">, {statusLabel[status]}</span>
     </>
   );
   const rowClasses = cn(
@@ -54,7 +62,6 @@ export function ToolCall({ name, target, status, startedAt, duration, input, out
     >
       {expandable ? (
         <CollapsiblePrimitive.Trigger
-          aria-label={`${name}${typeof target === "string" ? ` ${target}` : ""}, ${statusLabel[status]}`}
           className={cn(
             rowClasses,
             "transition-colors motion-hover hover:bg-accent focus-ring data-[state=open]:bg-accent",

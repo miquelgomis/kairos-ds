@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { getWeekdayNames } from "../lib/format.ts";
+import { scrollRegionFocus, useScrollRegion } from "./scroll-area.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import {
   ChartFrame,
@@ -11,7 +12,7 @@ import {
   useChartFormatter,
   type ChartBaseProps,
   type ChartTone,
-} from "./chart.tsx";
+} from "../lib/chart-core.tsx";
 
 export interface HeatmapProps<T extends object> extends Omit<ChartBaseProps<T>, "legend" | "height"> {
   /** "calendar": one cell per day, weeks as columns (contributions). "matrix": rows × columns from two fields. */
@@ -259,6 +260,7 @@ export function Heatmap<T extends object>({
           active={active}
           onActive={setActive}
           colorOf={(v) => colorOf(level(v))}
+          scrollLabel={label ?? ariaLabel ?? "Calendar heatmap"}
         />
       ) : matrix ? (
         <div
@@ -323,8 +325,10 @@ function CalendarGrid({
   active,
   onActive,
   colorOf,
+  scrollLabel,
 }: {
   cells: { i: number; week: number; row: number; date: Date; inRange: boolean; value?: number }[];
+  scrollLabel: string;
   weeks: number;
   locale: string;
   weekStartsOn: number;
@@ -347,6 +351,8 @@ function CalendarGrid({
   const width = left + weeks * (size + gap);
   const height = top + 7 * (size + gap);
   const scroller = React.useRef<HTMLDivElement>(null);
+  // On narrow screens the grid scrolls sideways: then the scroller is a focusable, named region.
+  const region = useScrollRegion(scroller, { axis: "x", label: scrollLabel });
   // The latest weeks matter most: on narrow screens start scrolled to the end.
   React.useLayoutEffect(() => {
     const el = scroller.current;
@@ -357,7 +363,7 @@ function CalendarGrid({
     scroller.current?.querySelector(`[data-chart-index="${active}"]`)?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [active]);
   return (
-    <div ref={scroller} data-slot="heatmap-scroller" className="overflow-x-auto pb-1">
+    <div ref={scroller} data-slot="heatmap-scroller" {...region} className={cn("overflow-x-auto pb-1", scrollRegionFocus)}>
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className="block" onPointerLeave={() => onActive(null)}>
         {months.map((m) => (
           <text key={m.week} x={left + m.week * (size + gap)} y={11} fontSize={11} fill="var(--color-muted-foreground)">

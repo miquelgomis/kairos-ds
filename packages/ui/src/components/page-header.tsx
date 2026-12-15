@@ -59,11 +59,13 @@ export function PageHeaderEyebrow({ className, ...props }: React.ComponentProps<
 export interface PageHeaderTitleProps extends React.ComponentProps<"h1"> {
   /** Render your own heading element (e.g. an h2 inside a sub-page). */
   asChild?: boolean;
+  /** Heading element. Default "h1"; use "h2" for a section header under the page's h1. */
+  as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 }
 
 /** The page's h1. */
-export function PageHeaderTitle({ asChild = false, className, ...props }: PageHeaderTitleProps) {
-  const Comp = asChild ? Slot : "h1";
+export function PageHeaderTitle({ asChild = false, as = "h1", className, ...props }: PageHeaderTitleProps) {
+  const Comp = asChild ? Slot : as;
   return (
     <Comp
       data-slot="page-header-title"

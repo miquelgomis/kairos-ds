@@ -221,7 +221,7 @@ function Viewport({
         data-width={width}
         className={`mx-auto w-full overflow-hidden rounded-2xl border border-border bg-background transition-[max-width] motion-layout ${widths[width]}`}
       >
-        <div ref={scrollRef} className={`relative overflow-y-auto overscroll-contain ${height}`}>
+        <div ref={scrollRef} tabIndex={0} role="region" aria-label="Scrolling page preview" className={`relative overflow-y-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${height}`}>
           {children(scrollRef)}
         </div>
       </div>
@@ -422,7 +422,7 @@ function HeroDemo() {
               <HeroEyebrow asChild>
                 <a href="#changelog" onClick={noNav}><Megaphone />Version 2: approvals by email</a>
               </HeroEyebrow>
-              <HeroTitle>Let the agent work. Keep the <mark>decision</mark>.</HeroTitle>
+              <HeroTitle as="h2">Let the agent work. Keep the <mark>decision</mark>.</HeroTitle>
               <HeroDescription>
                 Northwind runs your support queue overnight and stops before anything it cannot undo, with the evidence in front of you.
               </HeroDescription>
@@ -830,16 +830,16 @@ function AnnouncementBarDemo() {
   const [run, setRun] = useState(0);
   return (
     <div className="grid w-full gap-3" key={run}>
-      <AnnouncementBar dismissible onDismiss={() => setTimeout(() => setRun((r) => r + 1), 1500)}>
+      <AnnouncementBar aria-label="Release announcement" dismissible onDismiss={() => setTimeout(() => setRun((r) => r + 1), 1500)}>
         <AnnouncementBarTag><Megaphone />New</AnnouncementBarTag>
         <span>Approvals now work from email.</span>
         <AnnouncementBarLink href="#changelog" onClick={noNav}>Read the changelog</AnnouncementBarLink>
       </AnnouncementBar>
-      <AnnouncementBar variant="inverted">
+      <AnnouncementBar variant="inverted" aria-label="Maintenance announcement">
         <AnnouncementBarTag>Maintenance</AnnouncementBarTag>
         <span>Sunday 02:00–02:30 CET: runs pause and resume on their own.</span>
       </AnnouncementBar>
-      <AnnouncementBar variant="moment">
+      <AnnouncementBar variant="moment" aria-label="Account announcement">
         <span>Your API keys expire on 31 December.</span>
         <AnnouncementBarLink href="#keys" onClick={noNav}>Rotate keys</AnnouncementBarLink>
       </AnnouncementBar>
@@ -922,7 +922,7 @@ function FooterDemo() {
             </FooterColumns>
           </FooterMain>
           <FooterBottom>
-            <FooterLegal>
+            <FooterLegal aria-label="Legal notices">
               <FooterCopyright>© 2026 Northwind Labs</FooterCopyright>
               <a href="#imprint" onClick={noNav}>Imprint</a>
               <a href="#settings" onClick={noNav}>Cookie settings</a>

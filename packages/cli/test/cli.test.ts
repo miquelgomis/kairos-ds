@@ -77,6 +77,31 @@ describe("init and add", () => {
     expect(await readFile(path, "utf8")).not.toContain("rounded-[3px]");
   });
 
+  it("installs a heavy library only for the components that use it", async () => {
+    const { cwd, options, lines } = await project();
+    await init(options);
+    const installed = async (name: string) => {
+      lines.length = 0;
+      await add([name], options);
+      return lines.filter((l) => /^\s+npm install /.test(l)).join(" ");
+    };
+    const heavy = /@tiptap\/|recharts|shiki|react-markdown|remark-gfm|@dnd-kit\//;
+    for (const core of ["button", "donut-chart", "incident-updates", "word-count", "avatar-upload"]) {
+      expect(await installed(core), core).not.toMatch(heavy);
+    }
+    const editor = await installed("rich-text-editor");
+    expect(editor).toContain("@tiptap/react");
+    expect(editor).toContain("@tiptap/starter-kit");
+    expect(await installed("bar-chart")).toContain("recharts");
+    const markdown = await installed("markdown");
+    for (const dep of ["react-markdown", "remark-gfm", "shiki"]) expect(markdown).toContain(dep);
+    expect(await installed("kanban")).toContain("@dnd-kit/core");
+    // A lib that imports a component (chart-core uses the locale provider) brings it along, with app imports.
+    const core = await readFile(join(cwd, "src/lib/kairos/chart-core.tsx"), "utf8");
+    expect(core).toContain('from "@/components/ui/locale-provider"');
+    expect(existsSync(join(cwd, "src/components/ui/locale-provider.tsx"))).toBe(true);
+  });
+
   it("explains unknown components", async () => {
     const { options } = await project();
     await init(options);

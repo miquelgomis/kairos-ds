@@ -15,6 +15,7 @@ import Suggestion, {
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { popoverSurface } from "../lib/surface.ts";
+import { scrollRegionFocus, useScrollRegion } from "./scroll-area.tsx";
 import {
   commandAllowed,
   editorCommands,
@@ -266,6 +267,8 @@ export function SlashCommandMenu({
     g.rows.push({ item, index });
   });
   const listRef = React.useRef<HTMLDivElement>(null);
+  // Keyboard users who reach a long list outside the editor can scroll it.
+  const region = useScrollRegion(listRef, { axis: "y", label: "Insert block" });
   React.useEffect(() => {
     listRef.current
       ?.querySelector(`[data-index="${activeIndex}"]`)
@@ -276,7 +279,8 @@ export function SlashCommandMenu({
     <div
       ref={listRef}
       data-slot="slash-command-menu"
-      className={cn(suggestionListClasses, className)}
+      {...region}
+      className={cn(suggestionListClasses, scrollRegionFocus, className)}
       {...props}
     >
       {items.length === 0 ? (

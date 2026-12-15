@@ -29,11 +29,13 @@ export interface ReservationDetailHeaderProps extends Omit<React.ComponentProps<
   /** Confirmation code with a copy button. */
   code?: string;
   labels?: { code?: string; copy?: string; copied?: string };
+  /** Element for the title. Default "h1" (the reservation is the page); "h2" under another h1. */
+  headingAs?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 }
 
 const statusVariant = { upcoming: "success", in_progress: "outline", completed: "neutral", cancelled: "danger", pending: "warning", request: "moment" } as const;
 
-export function ReservationDetailHeader({ title, subtitle, status, statusLabel, code, labels, className, children, ...props }: ReservationDetailHeaderProps) {
+export function ReservationDetailHeader({ title, subtitle, status, statusLabel, code, labels, headingAs: Heading = "h1", className, children, ...props }: ReservationDetailHeaderProps) {
   const l = { code: "Confirmation code", copy: "Copy confirmation code", copied: "Copied", ...labels };
   const [copied, setCopied] = React.useState(false);
   return (
@@ -41,7 +43,7 @@ export function ReservationDetailHeader({ title, subtitle, status, statusLabel, 
       <div className="flex flex-wrap items-center gap-2">
         {status ? <Badge variant={statusVariant[status]}>{statusLabel ?? defaultReservationLabels.status[status]}</Badge> : null}
       </div>
-      <h1 className="font-display text-heading-1 text-balance">{title}</h1>
+      <Heading className="font-display text-heading-1 text-balance">{title}</Heading>
       {subtitle ? <p className="text-body text-muted-foreground">{subtitle}</p> : null}
       {code ? (
         <div className="flex flex-wrap items-center gap-2 text-body-sm">

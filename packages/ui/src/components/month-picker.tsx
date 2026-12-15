@@ -41,6 +41,14 @@ export interface PeriodGridProps extends Omit<React.ComponentProps<"div">, "onSe
  * A page of periods (months of a year, years of a span) with arrow-key
  * navigation. Arrows move by cell and row, Page Up/Down turn the page.
  */
+/** The cell's name starts with its visible text (WCAG 2.5.3): "Jan, January 2028"; "May 2028" as is. */
+function cellName(label: string, full: string) {
+  const f = full.toLocaleLowerCase();
+  const l = label.toLocaleLowerCase();
+  // A whole-word match: "Mar" is not "March".
+  return f === l || (f.startsWith(l) && /[\s,.]/.test(f.charAt(l.length))) ? full : `${label}, ${full}`;
+}
+
 export function PeriodGrid({
   title,
   cells,
@@ -117,7 +125,7 @@ export function PeriodGrid({
             data-slot="period-grid-cell"
             data-current={cell.current || undefined}
             aria-pressed={!!cell.selected}
-            aria-label={cell.fullLabel}
+            aria-label={cellName(cell.label, cell.fullLabel)}
             aria-current={cell.current ? "date" : undefined}
             disabled={cell.disabled}
             tabIndex={i === focused ? 0 : -1}

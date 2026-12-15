@@ -11,7 +11,7 @@ import {
   useChartFormatter,
   type ChartBaseProps,
   type ChartTone,
-} from "./chart.tsx";
+} from "../lib/chart-core.tsx";
 
 export interface TreemapProps<T extends object> extends ChartBaseProps<T> {
   /** The field that names each tile. */

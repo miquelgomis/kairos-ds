@@ -72,9 +72,9 @@ function VoteGlyph({ className }: { className?: string }) {
 
 /**
  * An upvote with its count. Pressed is the person's own vote, so it takes the
- * pink selected fill; everything else stays quiet. The button's name never
- * changes ("Upvote Northwind, toggle button, pressed"); the count is its
- * description and every change is announced.
+ * pink selected fill; everything else stays quiet. The button's name starts
+ * with what it shows ("128, Upvote Northwind, toggle button, pressed"); the
+ * spelled-out count is its description and every change is announced.
  */
 export function VoteButton({
   count,
@@ -110,6 +110,19 @@ export function VoteButton({
   const formatted = compactFrom !== false && total >= compactFrom ? formatCompact(total, locale) : formatNumber(total, locale);
   const visible = total >= minVisible;
   const description = labels.count(total, formatNumber(total, locale));
+  // The name starts with the visible text (WCAG 2.5.3): "128, Upvote Northwind" on a tile,
+  // "Upvote 128, Northwind" on the inline button. The spelled-out count stays the description.
+  const item = itemName ? ` ${itemName}` : "";
+  const name =
+    size === "inline"
+      ? visible
+        ? `${labels.action} ${formatted}${itemName ? `, ${itemName}` : ""}`
+        : `${labels.action}${item}`
+      : visible
+        ? `${formatted}, ${labels.action}${item}`
+        : size === "box"
+          ? `${labels.short}, ${labels.action}${item}`
+          : `${labels.action}${item}`;
 
   // Replay the snap only when the number changes after the first paint.
   const first = React.useRef(true);
@@ -184,7 +197,7 @@ export function VoteButton({
       data-state={pressed ? "on" : "off"}
       data-pending={pending || undefined}
       aria-pressed={pressed}
-      aria-label={`${labels.action}${itemName ? ` ${itemName}` : ""}`}
+      aria-label={name}
       aria-describedby={descId}
       aria-busy={pending || undefined}
       disabled={disabled}
@@ -206,6 +219,7 @@ export function VoteButton({
     >
       <span aria-hidden="true" className="inline-flex">{glyph}</span>
       {size === "inline" ? <span data-slot="vote-button-label">{labels.action}</span> : null}
+      {size === "inline" ? " " : null}
       {size === "inline" && number ? <span aria-hidden="true" className="h-4 w-px bg-current opacity-30" /> : null}
       {number ?? (size === "box" ? <span aria-hidden="true" className="text-caption">{labels.short}</span> : null)}
       <span id={descId} className="sr-only">

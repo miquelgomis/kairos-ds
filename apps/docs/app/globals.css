@@ -34,7 +34,13 @@
     /* Height of the sticky site header, for Kairos <Sticky offset="header"> and friends. */
     --kairos-header-height: 4rem;
   }
-  /* clip, not hidden: the full-bleed header background must not create a scroll container. */
+  /*
+   * Safety net, not a layout tool. The header's full-bleed background is 100vw wide, which is wider
+   * than the page whenever a vertical scrollbar takes room, so the page clips sideways (clip, not
+   * hidden: no scroll container, sticky still works). The catch: real overflow gets cut instead of
+   * scrolling, so it is invisible. Check pages at 390px with a clip-aware test (any element whose box
+   * crosses the viewport edge outside an inner scroller), not with scrollWidth.
+   */
   html, body {
     overflow-x: clip;
   }

@@ -130,16 +130,18 @@ export interface SettingsLayoutProps extends Omit<React.ComponentProps<"div">, "
   /** "Back to settings" on phones. */
   onBack?: () => void;
   backLabel?: string;
+  /** Element for the title. Default "h1"; "h2" when the layout sits under another h1. */
+  headingAs?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 }
 
 /**
  * Menu beside content when there's room (a container query, 48rem); narrower,
  * a list that opens a page with a back button, the way iOS Settings and Airbnb's account area work.
  */
-export function SettingsLayout({ nav, title, showContent = false, onBack, backLabel = "Settings", className, children, ...props }: SettingsLayoutProps) {
+export function SettingsLayout({ nav, title, showContent = false, onBack, backLabel = "Settings", headingAs: Heading = "h1", className, children, ...props }: SettingsLayoutProps) {
   return (
     <div data-slot="settings-layout" data-view={showContent ? "content" : "nav"} className={cn("@container/settings grid gap-6", className)} {...props}>
-      {title ? <h1 className={cn("font-display text-heading-2", showContent && "@max-3xl/settings:hidden")}>{title}</h1> : null}
+      {title ? <Heading className={cn("font-display text-heading-2", showContent && "@max-3xl/settings:hidden")}>{title}</Heading> : null}
       <div className="grid gap-8 @3xl/settings:grid-cols-[14rem_minmax(0,1fr)] @5xl/settings:grid-cols-[16rem_minmax(0,1fr)] @5xl/settings:gap-12">
         <div data-slot="settings-layout-nav" className={cn("@3xl/settings:sticky @3xl/settings:top-6 @3xl/settings:self-start", showContent && "@max-3xl/settings:hidden")}>{nav}</div>
         <div data-slot="settings-layout-content" className={cn("grid min-w-0 content-start gap-10", !showContent && "@max-3xl/settings:hidden")}>

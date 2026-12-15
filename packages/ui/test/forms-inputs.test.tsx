@@ -766,13 +766,13 @@ describe("MonthPicker, YearPicker and WeekPicker", () => {
   it("moves through months with arrows and picks one", async () => {
     const onChange = vi.fn();
     const { container } = render(<MonthPicker variant="inline" locale="es-ES" defaultValue={{ year: 2026, month: 3 }} onValueChange={onChange} />);
-    const march = screen.getByRole("button", { name: "marzo de 2026" });
+    const march = screen.getByRole("button", { name: /^\w+\.?, marzo de 2026$/ });
     expect(march).toHaveAttribute("aria-pressed", "true");
     march.focus();
     await userEvent.keyboard("{ArrowDown}");
-    expect(screen.getByRole("button", { name: "junio de 2026" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: /^\w+\.?, junio de 2026$/ })).toHaveFocus();
     await userEvent.keyboard("{PageDown}");
-    await waitFor(() => expect(screen.getByRole("button", { name: "junio de 2027" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^\w+\.?, junio de 2027$/ })).toHaveFocus());
     await userEvent.keyboard("{Enter}");
     expect(onChange).toHaveBeenLastCalledWith({ year: 2027, month: 6 });
     expect(await axeViolations(container)).toEqual([]);

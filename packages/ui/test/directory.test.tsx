@@ -63,10 +63,11 @@ describe("Avatar brand kind (logo tiles)", () => {
 });
 
 describe("VoteButton", () => {
-  it("toggles the person's vote, keeps a stable name and describes the count", async () => {
+  it("toggles the person's vote, names it from the visible text and describes the count", async () => {
     const onChange = vi.fn();
     render(<VoteButton count={128} itemName="Northwind" onPressedChange={onChange} />);
-    const button = screen.getByRole("button", { name: "Upvote Northwind" });
+    // WCAG 2.5.3: the accessible name starts with the visible count.
+    const button = screen.getByRole("button", { name: "128, Upvote Northwind" });
     expect(button).toHaveAttribute("aria-pressed", "false");
     expect(button).toHaveAccessibleDescription("128 upvotes");
     await userEvent.click(button);

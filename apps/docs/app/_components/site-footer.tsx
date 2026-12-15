@@ -29,11 +29,11 @@ const links = [
 
 /**
  * The strip at the bottom of every page: who makes Kairos and where the project lives.
- * A nav, not a <footer>: the home page already has its own footer landmark.
+ * The page's one <footer> (contentinfo landmark): it sits outside <main>, so its text belongs to a landmark.
  */
 export function SiteFooter() {
   return (
-    <div data-slot="site-footer" className="mx-auto mt-24 max-w-[90rem] px-5 sm:px-8">
+    <footer data-slot="site-footer" className="mx-auto mt-24 max-w-[90rem] px-5 sm:px-8">
       <div className="flex flex-col gap-4 border-t border-border py-8 text-body-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
         <div className="grid gap-1">
           <p className="flex items-center gap-2">
@@ -66,6 +66,6 @@ export function SiteFooter() {
           </ul>
         </nav>
       </div>
-    </div>
+    </footer>
   );
 }

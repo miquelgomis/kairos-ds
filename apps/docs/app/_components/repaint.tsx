@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Checkbox, Field, FieldLabel, Input, Progress, Slider, Switch, Tabs, TabsList, TabsTrigger } from "@kairos-ds/ui";
+import { Badge, Button, Checkbox, Field, FieldLabel, Input, Progress, Slider, Switch, Tabs, TabsContent, TabsList, TabsTrigger } from "@kairos-ds/ui";
 import { useId, useState } from "react";
 import { CopyButton } from "./copy-button";
 
@@ -28,20 +28,20 @@ export function Repaint({ paints }: { paints: Paint[] }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12">
       <style>{paints.map((x) => x.scoped).join("\n")}</style>
-      <div className="grid min-w-0 content-start gap-6">
-        <fieldset className="grid gap-2">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-6">
+        <fieldset className="grid min-w-0 gap-2">
           <legend className="mb-2 text-label">Theme preset</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
             {paints.map((x) => (
               <label
                 key={x.name}
-                className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-border p-2.5 pr-3 text-body-sm font-semibold pressable transition-colors hover:border-foreground has-checked:border-foreground has-checked:bg-card has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
+                className="flex min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border p-2.5 pr-3 text-body-sm font-semibold pressable transition-colors hover:border-foreground has-checked:border-foreground has-checked:bg-card has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring"
               >
                 <input type="radio" name={`${id}-paint`} value={x.name} checked={name === x.name} onChange={() => setName(x.name)} className="sr-only" />
                 <span aria-hidden="true" className="relative size-9 shrink-0 overflow-hidden rounded-xl" style={{ background: x.swatch.ink }}>
                   <span className="absolute right-0 bottom-0 size-6 rounded-tl-full" style={{ background: x.swatch.accent }} />
                 </span>
-                <span className="capitalize">{x.name}</span>
+                <span className="min-w-0 break-words capitalize">{x.name}</span>
               </label>
             ))}
           </div>
@@ -66,36 +66,64 @@ export function Repaint({ paints }: { paints: Paint[] }) {
       </div>
 
       <div className={`paint-${p.name} grid min-w-0 content-start gap-5 self-start rounded-3xl border border-border bg-background p-5 text-foreground shadow-md sm:p-7`}>
-        <Tabs defaultValue="general">
+        {/* Real tabs with real panels: General carries most of the preview, the others stay short. */}
+        <Tabs defaultValue="general" className="gap-5">
           <TabsList aria-label="Workspace settings">
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="members">Members</TabsTrigger>
             <TabsTrigger value="billing">Billing</TabsTrigger>
           </TabsList>
+          <TabsContent value="general" className="grid gap-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge>Draft</Badge>
+              <Badge variant="success">Paid</Badge>
+              <Badge variant="moment">Needs you</Badge>
+            </div>
+            <Field>
+              <FieldLabel>Workspace name</FieldLabel>
+              <Input defaultValue="Northwind Studio" />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="flex items-center justify-between gap-3 text-body-sm">
+                Weekly digest <Switch defaultChecked />
+              </label>
+              <label className="flex items-center gap-2 text-body-sm">
+                <Checkbox defaultChecked /> Invite by link
+              </label>
+            </div>
+            <Slider defaultValue={[40]} max={100} aria-label="Seats" />
+            <Progress value={68} label="Import" showValue />
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button>Create workspace</Button>
+              <Button variant="outline">Cancel</Button>
+            </div>
+          </TabsContent>
+          <TabsContent value="members" className="grid gap-4">
+            <ul className="grid gap-2 text-body-sm">
+              {[
+                ["Ana Ruiz", "Owner"],
+                ["Leo Park", "Editor"],
+                ["Sam Okafor", "Viewer"],
+              ].map(([who, role]) => (
+                <li key={who} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2">
+                  <span className="font-semibold">{who}</span>
+                  <Badge variant="outline">{role}</Badge>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <Button>Invite people</Button>
+            </div>
+          </TabsContent>
+          <TabsContent value="billing" className="grid gap-4">
+            <p className="text-body-sm text-muted-foreground">Team plan, renews on the 1st. 12 of 20 seats used.</p>
+            <Progress value={60} label="Seats" showValue />
+            <div className="flex flex-wrap gap-2">
+              <Button>Add seats</Button>
+              <Button variant="outline">Download invoices</Button>
+            </div>
+          </TabsContent>
         </Tabs>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge>Draft</Badge>
-          <Badge variant="success">Paid</Badge>
-          <Badge variant="moment">Needs you</Badge>
-        </div>
-        <Field>
-          <FieldLabel>Workspace name</FieldLabel>
-          <Input defaultValue="Northwind Studio" />
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="flex items-center justify-between gap-3 text-body-sm">
-            Weekly digest <Switch defaultChecked />
-          </label>
-          <label className="flex items-center gap-2 text-body-sm">
-            <Checkbox defaultChecked /> Invite by link
-          </label>
-        </div>
-        <Slider defaultValue={[40]} max={100} aria-label="Seats" />
-        <Progress value={68} label="Import" showValue />
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button>Create workspace</Button>
-          <Button variant="outline">Cancel</Button>
-        </div>
       </div>
     </div>
   );

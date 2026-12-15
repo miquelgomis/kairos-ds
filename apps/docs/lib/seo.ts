@@ -117,6 +117,15 @@ export function metadataFor(path: PagePath): Metadata {
   return pageMetadata({ title: p.title, description: p.description, path, type: p.type ?? "article" });
 }
 
+/**
+ * `<title>` for a component page, before the " · Kairos" suffix: the PascalCase name plus what it is,
+ * so short names ("Box", "Alert") still say something in a results page. Stays within 60 characters.
+ */
+export function componentTitle(name: string): string {
+  const long = `${name}: accessible React component`;
+  return `${long} · ${SITE_NAME}`.length <= 60 ? long : `${name}: React component`;
+}
+
 /** Search-result length (about 70–160 characters) for a component summary from the manifest. */
 export function componentDescription(summary: string, name: string, family: string): string {
   const text = summary.trim();

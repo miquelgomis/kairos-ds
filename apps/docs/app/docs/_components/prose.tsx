@@ -94,7 +94,7 @@ export function Code({ children }: { children: ReactNode }) {
 /** A value chip for props tables: pink for defaults. */
 export function Chip({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
   return (
-    <code className={`inline-block rounded-md px-1.5 py-0.5 font-mono text-[0.75rem] ${strong ? "bg-highlight text-highlight-foreground" : "bg-muted text-foreground"}`}>
+    <code className={`inline-block max-w-full rounded-md px-1.5 py-0.5 font-mono text-[0.75rem] break-words ${strong ? "bg-highlight text-highlight-foreground" : "bg-muted text-foreground"}`}>
       {children}
     </code>
   );
@@ -104,20 +104,24 @@ export function Pager({ href }: { href: string }) {
   const index = allPages.findIndex((p) => p.href === href);
   const prev = index > 0 ? allPages[index - 1] : undefined;
   const next = index >= 0 && index < allPages.length - 1 ? allPages[index + 1] : undefined;
+  const card =
+    "group grid min-w-0 rounded-2xl border border-border p-4 transition-[translate,box-shadow,border-color] motion-hover focus-ring hover:-translate-y-0.5 hover:border-foreground hover:shadow-md";
+  // Long PascalCase names ("BookingCalendarTimeline") wrap between words, then anywhere; one column on phones.
+  const name = "mt-1 font-display text-heading-4 text-balance [overflow-wrap:anywhere]";
   return (
-    <nav aria-label="Pagination" className="mt-24 grid max-w-[48rem] grid-cols-2 gap-3">
+    <nav aria-label="Previous and next pages" className="mt-24 grid max-w-[48rem] grid-cols-1 gap-3 sm:grid-cols-2">
       {prev ? (
-        <Link href={prev.href} className="group grid rounded-2xl border border-border p-4 transition-[translate,box-shadow,border-color] motion-hover focus-ring hover:-translate-y-0.5 hover:border-foreground hover:shadow-md">
+        <Link href={prev.href} rel="prev" className={card}>
           <span className="text-caption text-muted-foreground">Previous</span>
-          <span className="mt-1 font-display text-heading-4">{prev.title}</span>
+          <span className={name}>{breakable(prev.title)}</span>
         </Link>
       ) : (
-        <span />
+        <span className="max-sm:hidden" />
       )}
       {next ? (
-        <Link href={next.href} className="group grid justify-items-end rounded-2xl border border-border p-4 text-right transition-[translate,box-shadow,border-color] motion-hover focus-ring hover:-translate-y-0.5 hover:border-foreground hover:shadow-md">
+        <Link href={next.href} rel="next" className={`${card} sm:justify-items-end sm:text-right`}>
           <span className="text-caption text-muted-foreground">Next</span>
-          <span className="mt-1 font-display text-heading-4">{next.title}</span>
+          <span className={name}>{breakable(next.title)}</span>
         </Link>
       ) : null}
     </nav>

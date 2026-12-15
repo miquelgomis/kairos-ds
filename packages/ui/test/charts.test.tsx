@@ -3,8 +3,6 @@ import { act, fireEvent, render, renderHook, screen, within } from "@testing-lib
 import userEvent from "@testing-library/user-event";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  AreaChart,
-  BarChart,
   BarList,
   ChartCard,
   ChartCardContent,
@@ -16,7 +14,6 @@ import {
   FunnelChart,
   Gauge,
   Heatmap,
-  LineChart,
   ProgressRing,
   Sparkline,
   describeChart,
@@ -25,6 +22,11 @@ import {
   sequentialColor,
   useChartFormatter,
 } from "../src/index.ts";
+import {
+  AreaChart,
+  BarChart,
+  LineChart,
+} from "../src/charts.ts";
 import { LocaleProvider } from "../src/components/locale-provider.tsx";
 import { axeViolations } from "./axe.ts";
 

@@ -143,8 +143,13 @@ export function AppShellSidebar({ asChild = false, className, ...props }: Region
 }
 
 /** The page content. Rendered as <main id="main"> so the skip link lands here. */
-export function AppShellMain({ asChild = false, id = "main", className, ...props }: RegionProps) {
-  const Comp = asChild ? Slot : "main";
+export interface AppShellMainProps extends RegionProps {
+  /** "main" (default) is the page's main landmark. Use "div" when the shell is nested in another page's main, as in a preview. */
+  as?: "main" | "div";
+}
+
+export function AppShellMain({ asChild = false, as = "main", id = "main", className, ...props }: AppShellMainProps) {
+  const Comp = asChild ? Slot : as;
   return (
     <Comp
       data-slot="app-shell-main"

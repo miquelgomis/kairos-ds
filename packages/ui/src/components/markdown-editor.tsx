@@ -30,7 +30,7 @@ import {
   TooltipTrigger,
 } from "./tooltip.tsx";
 import { WordCount } from "./word-count.tsx";
-import { formatShortcut } from "./rich-text-editor.tsx";
+import { formatShortcut } from "../lib/editor-context.ts";
 
 export interface MarkdownAction {
   id: string;

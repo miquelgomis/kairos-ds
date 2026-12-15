@@ -5,7 +5,7 @@ import { cn } from "../lib/cn.ts";
 import { formatPercent } from "../lib/format.ts";
 import { Slot } from "../lib/slot.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { chartTones, useChartFormatter, type ChartFormat, type ChartTone, type ChartValueFormatter } from "./chart.tsx";
+import { chartTones, useChartFormatter, type ChartFormat, type ChartTone, type ChartValueFormatter } from "../lib/chart-core.tsx";
 
 export interface BarListItem {
   /** Row name: a page path, a referrer, a product. */

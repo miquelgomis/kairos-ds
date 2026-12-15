@@ -58,11 +58,13 @@ export function AuthCardHeader({ className, ...props }: React.ComponentProps<"di
 export interface AuthCardTitleProps extends React.ComponentProps<"h1"> {
   /** Render your own heading level through the child. */
   asChild?: boolean;
+  /** Heading element. Default "h1" (the card is the page); use "h2" when the page already has an h1. */
+  as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 }
 
 /** The page's h1: "Sign in to Kairos". */
-export function AuthCardTitle({ asChild = false, className, ...props }: AuthCardTitleProps) {
-  const Comp = asChild ? Slot : "h1";
+export function AuthCardTitle({ asChild = false, as = "h1", className, ...props }: AuthCardTitleProps) {
+  const Comp = asChild ? Slot : as;
   return <Comp data-slot="auth-card-title" className={cn("font-display text-heading-2 text-balance", className)} {...props} />;
 }
 

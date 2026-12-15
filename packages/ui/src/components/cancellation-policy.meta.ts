@@ -88,6 +88,7 @@ export default defineMeta({
     "keyboard": [],
     "notes": [
       "Ordered list; the tier that applies now has aria-current=\"step\" and a Today label.",
+      "Passed tiers keep full-contrast text, struck through with a Passed label; only the decorative track fades.",
       "Partial refunds are striped, not only lighter."
     ]
   },

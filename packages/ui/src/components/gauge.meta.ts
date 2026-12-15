@@ -34,7 +34,7 @@ export default defineMeta({
       "Status is shape and words first (icon and label); colour only repeats it. A single value needs no data table.",
     ],
   },
-  registryDependencies: ["utils", "chart", "icons", "locale-provider"],
+  registryDependencies: ["utils", "chart-core", "icons", "locale-provider"],
   dependencies: [],
   example: `<Gauge\n  label="Monthly budget used"\n  value={0.82}\n  max={1}\n  format="percent"\n  thresholds={[{ from: 0, status: "good" }, { from: 0.75, status: "warning" }, { from: 0.95, status: "critical", label: "Over budget soon" }]}\n/>`,
 });

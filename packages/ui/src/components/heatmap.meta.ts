@@ -43,7 +43,7 @@ export default defineMeta({
     ],
     notes: ["The calendar starts weeks on the locale's first day (LocaleProvider).", "Sequential steps are one hue mixed with the surface; diverging steps are two hues around a neutral midpoint."],
   },
-  registryDependencies: ["utils", "format", "chart", "locale-provider"],
+  registryDependencies: ["utils", "format", "chart-core", "locale-provider"],
   dependencies: [],
   example: `<Heatmap label="Agent runs per day" data={days} index="date" value="runs" unit="runs" />`,
 });

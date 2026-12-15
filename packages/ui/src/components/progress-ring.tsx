@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatPercent } from "../lib/format.ts";
-import { chartTones, type ChartTone } from "./chart.tsx";
+import { chartTones, type ChartTone } from "../lib/chart-core.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface ProgressRingProps extends Omit<React.ComponentProps<"div">, "children"> {

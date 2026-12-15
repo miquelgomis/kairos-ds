@@ -27,6 +27,8 @@ export interface CancellationPolicyLabels {
   booked: string;
   youGetBack: (amount: string) => string;
   current: string;
+  /** Printed on tiers whose window has closed. */
+  passed: string;
 }
 
 export const defaultCancellationLabels: CancellationPolicyLabels = {
@@ -40,6 +42,7 @@ export const defaultCancellationLabels: CancellationPolicyLabels = {
   booked: "Booked",
   youGetBack: (a) => `You get back ${a}`,
   current: "Cancelling now",
+  passed: "Passed",
 };
 
 export interface CancellationPolicyProps extends React.ComponentProps<"div"> {
@@ -111,9 +114,10 @@ export function CancellationPolicy({
               data-refund={r.refund >= 1 ? "full" : r.refund <= 0 ? "none" : "partial"}
               data-state={isCurrent ? "current" : past ? "past" : "upcoming"}
               aria-current={isCurrent ? "step" : undefined}
-              className={cn("relative flex min-w-0 gap-4", h && "flex-1 flex-col gap-3", auto && "@xl:flex-1 @xl:flex-col @xl:gap-3", past && "opacity-55")}
+              className={cn("relative flex min-w-0 gap-4", h && "flex-1 flex-col gap-3", auto && "@xl:flex-1 @xl:flex-col @xl:gap-3")}
             >
-              <div aria-hidden="true" className={cn("relative w-1.5 shrink-0 self-stretch", h && "h-1.5 w-auto", auto && "@xl:h-1.5 @xl:w-auto")}>
+              {/* A passed tier fades its track only: the text stays at full contrast and says "Passed". */}
+              <div aria-hidden="true" className={cn("relative w-1.5 shrink-0 self-stretch", h && "h-1.5 w-auto", auto && "@xl:h-1.5 @xl:w-auto", past && "opacity-40")}>
                 <span
                   className={cn(
                     "absolute inset-0 rounded-full",
@@ -138,7 +142,8 @@ export function CancellationPolicy({
               </div>
               <div className={cn("min-w-0 pb-5", h && "pe-3 pb-0", auto && "@xl:pe-3 @xl:pb-0", i === rows.length - 1 && "pb-0")}>
                 {isCurrent ? <p className="mb-1 inline-flex h-5 items-center rounded-full bg-foreground px-2 text-caption font-semibold text-background">{labels.today}</p> : null}
-                <p className="text-label">{tierLabel(r)}</p>
+                {past ? <p className="mb-1 inline-flex h-5 items-center rounded-full border border-border px-2 text-caption text-muted-foreground">{labels.passed}</p> : null}
+                <p className={cn("text-label", past && "text-muted-foreground line-through decoration-muted-foreground")}>{tierLabel(r)}</p>
                 <p className="text-caption text-muted-foreground tabular-nums">
                   {r.tail ? (r.start ? labels.after(when(r.start)) : labels.checkIn) : labels.until(when(r.until))}
                 </p>

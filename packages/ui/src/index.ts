@@ -1,3 +1,7 @@
+// The root entry must never reach an optional peer (recharts, @tiptap/*, shiki,
+// react-markdown, remark-gfm, @dnd-kit/*). Components that need one are exported
+// from src/charts.ts, src/editor.ts, src/code.ts or src/dnd.ts instead
+// (@kairos-ds/ui/charts, /editor, /code, /dnd). test/entries.test.ts checks this.
 export { cn } from "./lib/cn.ts";
 export { Slot, type SlotProps } from "./lib/slot.tsx";
 export type { ComponentMeta } from "./lib/meta.ts";
@@ -62,3 +66,4 @@ export * from "./areas/emoji.ts";
 export * from "./areas/geo-trust.ts";
 export * from "./areas/forms-admin.ts";
 export * from "./areas/easter-egg.ts";
+export { useObjectUrl, useObjectUrls } from "./lib/object-url.ts";
