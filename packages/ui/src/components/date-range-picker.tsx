@@ -4,6 +4,7 @@ import * as React from "react";
 import type { DateRange, Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
 import { formatDate, formatDateRange, formatUnit } from "../lib/format.ts";
+import { omit } from "../lib/omit.ts";
 import { Calendar } from "./calendar.tsx";
 import { DateField } from "./date-field.tsx";
 import { DatePickerButton, DatePickerPresets, DatePickerTrigger, type DatePreset } from "./date-picker.tsx";
@@ -15,7 +16,6 @@ const DAY = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const sameDay = (a?: Date | null, b?: Date | null) => !!a && !!b && startOfDay(a).getTime() === startOfDay(b).getTime();
 const daysBetween = (a: Date, b: Date) => Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / DAY);
-const resolve = <T,>(v: T | (() => T)): T => (typeof v === "function" ? (v as () => T)() : v);
 
 function useMediaQuery(query: string, fallback: boolean) {
   const subscribe = React.useCallback(
@@ -146,7 +146,8 @@ export function DateRangePicker({
   const reversed = !!range?.from && !!range.to && range.from > range.to;
   const uid = React.useId();
   const field = useFieldControl(props);
-  const { id: _id, "aria-describedby": _d, "aria-invalid": _i, ...rest } = props;
+  // id, description and invalid state are placed from `field`, so they never reach the wrapper raw.
+  const rest = omit(props, ["id", "aria-describedby", "aria-invalid"]);
   const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
   const bounds: Matcher[] = [
     ...(minValue ? [{ before: minValue }] : []),

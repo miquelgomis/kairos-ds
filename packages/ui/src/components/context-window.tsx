@@ -4,6 +4,7 @@ import * as React from "react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { OctagonAlertIcon, TriangleAlertIcon } from "../lib/icons.tsx";
+import { omit } from "../lib/omit.ts";
 import { anchoredMotion, popoverSurface } from "../lib/surface.ts";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -107,10 +108,9 @@ function ContextWindowDetail({
   label: labelProp,
   labels: labelsProp,
   locale: localeProp,
-  variant: _variant,
   className,
   ...props
-}: ContextWindowProps) {
+}: Omit<ContextWindowProps, "variant">) {
   const { locale } = useLocale(localeProp);
   const format = formatProp ?? compactIn(locale);
   const labels = { ...defaultContextWindowLabels, ...labelsProp };
@@ -212,17 +212,14 @@ function ContextWindowDetail({
   );
 }
 
-function ContextWindowCompact({ className, ...props }: ContextWindowProps) {
+function ContextWindowCompact({ className, ...props }: Omit<ContextWindowProps, "variant">) {
   const { segments, max, reserved, compactAt, labels: labelsProp, locale: localeProp } = props;
   const { locale } = useLocale(localeProp);
   const format = props.format ?? compactIn(locale);
   const labels = { ...defaultContextWindowLabels, ...labelsProp };
   const label = props.label ?? labels.title;
   const { used, level, percent } = useLevels({ segments, max, reserved, compactAt });
-  const {
-    onCompact: _a, format: _b, label: _c, compactAt: _d, reserved: _e, segments: _f, max: _g, variant: _h, labels: _i, locale: _j,
-    ...rest
-  } = props;
+  const rest = omit(props, ["onCompact", "format", "label", "compactAt", "reserved", "segments", "max", "labels", "locale"]);
   return (
     <PopoverPrimitive.Root>
       <PopoverPrimitive.Trigger asChild>

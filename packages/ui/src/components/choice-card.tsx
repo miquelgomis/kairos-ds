@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Checkbox as CheckboxPrimitive, RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { omit } from "../lib/omit.ts";
 import { iconHostLg } from "./icon.tsx";
 
 type GroupType = "radio" | "checkbox";
@@ -58,10 +59,10 @@ export function ChoiceCardGroup(props: ChoiceCardGroupProps) {
   const grid = cn("grid gap-3", columnClass[columns], className);
 
   if (props.type === "checkbox") {
-    const { type: _t, value, defaultValue, onValueChange, columns: _c, name: _n, required: _r, ...rest } = props;
+    const { value, defaultValue, onValueChange, ...rest } = omit(props, ["type", "columns", "name", "required"]);
     return <CheckboxGroup value={value} defaultValue={defaultValue} onValueChange={onValueChange} disabled={disabled} className={grid} {...rest}>{children}</CheckboxGroup>;
   }
-  const { type: _t, value, defaultValue, onValueChange, columns: _c, ...rest } = props;
+  const { value, defaultValue, onValueChange, ...rest } = omit(props, ["type", "columns"]);
   return (
     <ChoiceContext.Provider value={{ type: "radio", values: [], toggle: () => {}, disabled }}>
       <RadioGroupPrimitive.Root

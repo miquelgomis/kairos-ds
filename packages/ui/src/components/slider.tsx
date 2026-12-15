@@ -4,6 +4,7 @@ import * as React from "react";
 import { Slider as SliderPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
+import { omit } from "../lib/omit.ts";
 import { useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
@@ -114,7 +115,8 @@ export function Slider({
   const { locale, dir } = useLocale(localeProp);
   const formatValue = formatProp ?? ((n: number) => formatNumber(n, locale, formatOptions));
   const field = useFieldControl(props);
-  const { id: _id, "aria-describedby": _describedBy, "aria-invalid": _invalid, ...rootProps } = props;
+  // id, description and invalid state are placed from `field`, so they never reach the wrapper raw.
+  const rootProps = omit(props, ["id", "aria-describedby", "aria-invalid"]);
   const labelId = useLabelledBy(field.id, !ariaLabel && !ariaLabelledBy);
   const labelledBy = ariaLabelledBy ?? labelId;
 

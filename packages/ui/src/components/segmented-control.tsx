@@ -3,6 +3,7 @@
 import * as React from "react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { omit } from "../lib/omit.ts";
 import { useFieldControl, useLabelledBy } from "./field.tsx";
 
 export interface SegmentedControlProps extends React.ComponentProps<typeof RadioGroupPrimitive.Root> {
@@ -31,7 +32,8 @@ export function SegmentedControl({
   ...props
 }: SegmentedControlProps) {
   const field = useFieldControl(props);
-  const { id: _id, "aria-describedby": _d, "aria-invalid": _i, ...rest } = props;
+  // id, description and invalid state are placed from `field`, so they never reach the wrapper raw.
+  const rest = omit(props, ["id", "aria-describedby", "aria-invalid"]);
   const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const [internal, setInternal] = React.useState(defaultValue);

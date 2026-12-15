@@ -4,6 +4,7 @@ import * as React from "react";
 import { DayPicker, type ChevronProps, type DayButtonProps, type DayPickerProps, type Modifiers } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from "../lib/icons.tsx";
+import { omit } from "../lib/omit.ts";
 import { buttonVariants } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { useHydrated } from "./relative-time.tsx";
@@ -86,7 +87,9 @@ function useIntlCalendar(locale: string, timeZone: string | undefined) {
   }, [locale, timeZone]);
 }
 
-function CalendarChevron({ orientation = "left", className, disabled: _disabled, size: _size, ...props }: ChevronProps) {
+function CalendarChevron(chevronProps: ChevronProps) {
+  // disabled and size describe react-day-picker's button, not the icon.
+  const { orientation = "left", className, ...props } = omit(chevronProps, ["disabled", "size"]);
   const Glyph =
     orientation === "left" ? ChevronLeftIcon : orientation === "right" ? ChevronRightIcon : orientation === "up" ? ChevronUpIcon : ChevronDownIcon;
   return <Glyph data-slot="calendar-chevron" className={cn("size-4 rtl:-scale-x-100", className)} {...props} />;

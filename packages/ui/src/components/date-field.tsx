@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { omit } from "../lib/omit.ts";
 import {
   getDateFieldOrder,
   getFieldName,
@@ -101,7 +102,9 @@ function SegmentedInput({
   const ctx = useLocale(localeProp);
   const cycle = cycleProp ?? ctx.hourCycle;
   const field = useFieldControl(props);
-  const { id: _id, "aria-describedby": _d, "aria-invalid": ariaInvalid, ...rest } = props;
+  const ariaInvalid = props["aria-invalid"];
+  // id, description and invalid state are placed from `field`, so they never reach the wrapper raw.
+  const rest = omit(props, ["id", "aria-describedby", "aria-invalid"]);
   const isInvalid = !!invalid || (field["aria-invalid"] ?? ariaInvalid) === true || (field["aria-invalid"] ?? ariaInvalid) === "true";
   const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
   const order = React.useMemo(() => getDateFieldOrder(ctx.locale, granularity, cycle), [ctx.locale, granularity, cycle]);

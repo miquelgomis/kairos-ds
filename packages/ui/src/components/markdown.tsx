@@ -4,6 +4,7 @@ import * as React from "react";
 import ReactMarkdown, { defaultUrlTransform, type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "../lib/cn.ts";
+import { omit } from "../lib/omit.ts";
 import { CodeBlock } from "./code-block.tsx";
 
 /* -------------------------------------------------------------------------- */
@@ -143,16 +144,19 @@ function textOf(node: React.ReactNode): string {
   return "";
 }
 
+/** react-markdown hands every renderer the hast `node`; it isn't a DOM attribute. */
+const dom = <P extends { node?: unknown }>(props: P) => omit(props, ["node"]);
+
 const baseComponents: Components = {
-  h1: ({ node: _, className, ...p }: El<"h1">) => <h1 className={cn("mt-8 font-display text-heading-2 text-balance text-foreground first:mt-0", className)} {...p} />,
-  h2: ({ node: _, className, ...p }: El<"h2">) => <h2 className={cn("mt-7 font-display text-heading-3 text-balance text-foreground first:mt-0", className)} {...p} />,
-  h3: ({ node: _, className, ...p }: El<"h3">) => <h3 className={cn("mt-6 font-display text-heading-4 text-foreground first:mt-0", className)} {...p} />,
-  h4: ({ node: _, className, ...p }: El<"h4">) => <h4 className={cn("mt-5 text-label text-foreground first:mt-0", className)} {...p} />,
-  h5: ({ node: _, className, ...p }: El<"h5">) => <h5 className={cn("mt-5 text-label text-muted-foreground first:mt-0", className)} {...p} />,
-  h6: ({ node: _, className, ...p }: El<"h6">) => <h6 className={cn("mt-5 text-overline text-muted-foreground first:mt-0", className)} {...p} />,
-  p: ({ node: _, className, ...p }: El<"p">) => <p className={cn("text-pretty", className)} {...p} />,
-  strong: ({ node: _, className, ...p }: El<"strong">) => <strong className={cn("font-semibold text-foreground", className)} {...p} />,
-  a: ({ node: _, className, href, children, ...p }: El<"a">) => {
+  h1: ({ className, ...p }: El<"h1">) => <h1 className={cn("mt-8 font-display text-heading-2 text-balance text-foreground first:mt-0", className)} {...dom(p)} />,
+  h2: ({ className, ...p }: El<"h2">) => <h2 className={cn("mt-7 font-display text-heading-3 text-balance text-foreground first:mt-0", className)} {...dom(p)} />,
+  h3: ({ className, ...p }: El<"h3">) => <h3 className={cn("mt-6 font-display text-heading-4 text-foreground first:mt-0", className)} {...dom(p)} />,
+  h4: ({ className, ...p }: El<"h4">) => <h4 className={cn("mt-5 text-label text-foreground first:mt-0", className)} {...dom(p)} />,
+  h5: ({ className, ...p }: El<"h5">) => <h5 className={cn("mt-5 text-label text-muted-foreground first:mt-0", className)} {...dom(p)} />,
+  h6: ({ className, ...p }: El<"h6">) => <h6 className={cn("mt-5 text-overline text-muted-foreground first:mt-0", className)} {...dom(p)} />,
+  p: ({ className, ...p }: El<"p">) => <p className={cn("text-pretty", className)} {...dom(p)} />,
+  strong: ({ className, ...p }: El<"strong">) => <strong className={cn("font-semibold text-foreground", className)} {...dom(p)} />,
+  a: ({ className, href, children, ...p }: El<"a">) => {
     const external = isExternal(href);
     return (
       <a
@@ -163,21 +167,21 @@ const baseComponents: Components = {
           "rounded-xs font-medium text-foreground underline decoration-primary decoration-2 underline-offset-4 transition-[text-decoration-thickness] motion-hover hover:decoration-[3px] focus-ring",
           className,
         )}
-        {...p}
+        {...dom(p)}
       >
         {children}
         {external ? <span className="sr-only"> (opens in a new tab)</span> : null}
       </a>
     );
   },
-  ul: ({ node: _, className, ...p }: El<"ul">) => (
-    <ul className={cn("grid gap-1.5 pl-5 marker:text-muted-foreground list-disc [&.contains-task-list]:list-none [&.contains-task-list]:pl-0", className)} {...p} />
+  ul: ({ className, ...p }: El<"ul">) => (
+    <ul className={cn("grid gap-1.5 pl-5 marker:text-muted-foreground list-disc [&.contains-task-list]:list-none [&.contains-task-list]:pl-0", className)} {...dom(p)} />
   ),
-  ol: ({ node: _, className, ...p }: El<"ol">) => (
-    <ol className={cn("grid list-decimal gap-1.5 pl-6 marker:font-mono marker:text-code marker:text-muted-foreground", className)} {...p} />
+  ol: ({ className, ...p }: El<"ol">) => (
+    <ol className={cn("grid list-decimal gap-1.5 pl-6 marker:font-mono marker:text-code marker:text-muted-foreground", className)} {...dom(p)} />
   ),
-  li: ({ node: _, className, ...p }: El<"li">) => <li className={cn("pl-1 [&>ul]:mt-1.5 [&>ol]:mt-1.5", className?.includes("task-list-item") && "flex items-start gap-2 pl-0", className)} {...p} />,
-  input: ({ node: _, type, checked }: El<"input">) => {
+  li: ({ className, ...p }: El<"li">) => <li className={cn("pl-1 [&>ul]:mt-1.5 [&>ol]:mt-1.5", className?.includes("task-list-item") && "flex items-start gap-2 pl-0", className)} {...dom(p)} />,
+  input: ({ type, checked }: El<"input">) => {
     if (type !== "checkbox") return null;
     // Task-list boxes are read-only marks; the state is spoken as words.
     return (
@@ -198,12 +202,12 @@ const baseComponents: Components = {
       </span>
     );
   },
-  blockquote: ({ node: _, className, ...p }: El<"blockquote">) => (
-    <blockquote className={cn("border-l-4 border-foreground/15 pl-4 text-muted-foreground", className)} {...p} />
+  blockquote: ({ className, ...p }: El<"blockquote">) => (
+    <blockquote className={cn("border-l-4 border-foreground/15 pl-4 text-muted-foreground", className)} {...dom(p)} />
   ),
-  hr: ({ node: _, className, ...p }: El<"hr">) => <hr className={cn("mx-auto my-4 h-1.5 w-12 rounded-full border-0 bg-foreground/15", className)} {...p} />,
-  code: ({ node: _, className, ...p }: El<"code">) => (
-    <code className={cn("rounded-xs bg-foreground/10 px-1 py-px font-mono text-[0.875em]", className)} {...p} />
+  hr: ({ className, ...p }: El<"hr">) => <hr className={cn("mx-auto my-4 h-1.5 w-12 rounded-full border-0 bg-foreground/15", className)} {...dom(p)} />,
+  code: ({ className, ...p }: El<"code">) => (
+    <code className={cn("rounded-xs bg-foreground/10 px-1 py-px font-mono text-[0.875em]", className)} {...dom(p)} />
   ),
   pre: ({ node, children }: El<"pre">) => {
     const code = React.Children.toArray(children)[0];
@@ -213,25 +217,25 @@ const baseComponents: Components = {
     const meta = first && "data" in first ? (first.data as { meta?: string } | undefined)?.meta : undefined;
     return <CodeBlock className="my-1" code={textOf(props.children)} language={language} {...parseMeta(meta)} />;
   },
-  table: ({ node: _, className, ...p }: El<"table">) => (
+  table: ({ className, ...p }: El<"table">) => (
     <div data-slot="markdown-table" role="region" aria-label="Table" tabIndex={0} className="overflow-x-auto rounded-lg border border-border focus-ring">
-      <table className={cn("w-full border-collapse text-body-sm", className)} {...p} />
+      <table className={cn("w-full border-collapse text-body-sm", className)} {...dom(p)} />
     </div>
   ),
-  thead: ({ node: _, className, ...p }: El<"thead">) => <thead className={cn("bg-raised", className)} {...p} />,
-  th: ({ node: _, className, ...p }: El<"th">) => (
-    <th className={cn("border-b border-border px-3 py-2 text-left text-caption font-semibold text-muted-foreground [&[align=center]]:text-center [&[align=right]]:text-right", className)} {...p} />
+  thead: ({ className, ...p }: El<"thead">) => <thead className={cn("bg-raised", className)} {...dom(p)} />,
+  th: ({ className, ...p }: El<"th">) => (
+    <th className={cn("border-b border-border px-3 py-2 text-left text-caption font-semibold text-muted-foreground [&[align=center]]:text-center [&[align=right]]:text-right", className)} {...dom(p)} />
   ),
-  td: ({ node: _, className, ...p }: El<"td">) => (
-    <td className={cn("border-b border-border px-3 py-2 align-top tabular-nums [tr:last-child>&]:border-b-0 [&[align=center]]:text-center [&[align=right]]:text-right", className)} {...p} />
+  td: ({ className, ...p }: El<"td">) => (
+    <td className={cn("border-b border-border px-3 py-2 align-top tabular-nums [tr:last-child>&]:border-b-0 [&[align=center]]:text-center [&[align=right]]:text-right", className)} {...dom(p)} />
   ),
-  img: ({ node: _, className, alt = "", ...p }: El<"img">) => (
-    <img alt={alt} loading="lazy" className={cn("max-w-full rounded-lg border border-border", className)} {...p} />
+  img: ({ className, alt = "", ...p }: El<"img">) => (
+    <img alt={alt} loading="lazy" className={cn("max-w-full rounded-lg border border-border", className)} {...dom(p)} />
   ),
-  del: ({ node: _, className, ...p }: El<"del">) => <del className={cn("text-muted-foreground", className)} {...p} />,
-  sup: ({ node: _, className, ...p }: El<"sup">) => <sup className={cn("text-[0.7em] tabular-nums [&_a]:no-underline [&_a]:rounded-full [&_a]:bg-foreground/10 [&_a]:px-1", className)} {...p} />,
-  section: ({ node: _, className, ...p }: El<"section">) => (
-    <section className={cn("[&[data-footnotes]]:mt-6 [&[data-footnotes]]:border-t [&[data-footnotes]]:border-border [&[data-footnotes]]:pt-4 [&[data-footnotes]]:text-body-sm [&[data-footnotes]]:text-muted-foreground", className)} {...p} />
+  del: ({ className, ...p }: El<"del">) => <del className={cn("text-muted-foreground", className)} {...dom(p)} />,
+  sup: ({ className, ...p }: El<"sup">) => <sup className={cn("text-[0.7em] tabular-nums [&_a]:no-underline [&_a]:rounded-full [&_a]:bg-foreground/10 [&_a]:px-1", className)} {...dom(p)} />,
+  section: ({ className, ...p }: El<"section">) => (
+    <section className={cn("[&[data-footnotes]]:mt-6 [&[data-footnotes]]:border-t [&[data-footnotes]]:border-border [&[data-footnotes]]:pt-4 [&[data-footnotes]]:text-body-sm [&[data-footnotes]]:text-muted-foreground", className)} {...dom(p)} />
   ),
 };
 
