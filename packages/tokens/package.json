@@ -1,6 +1,6 @@
 {
   "name": "@kairos-ds/tokens",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Kairos design tokens: OKLCH palettes, semantic themes, motion and effects. Outputs Tailwind v4 CSS and W3C DTCG JSON.",
   "license": "MIT",
   "author": {
