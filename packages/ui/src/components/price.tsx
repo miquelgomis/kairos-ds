@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { useLocale } from "./locale-provider.tsx";
+import { useLocale, useProvidedCurrency } from "./locale-provider.tsx";
 
 export interface PriceFormatOptions {
   /** ISO 4217 code. Default "EUR". */
@@ -101,7 +101,8 @@ const sizeClasses = {
  * A price, formatted for the shopper's locale and currency. A reduction is
  * shown as the new price beside the old one struck through; because most
  * screen readers do not announce strikethrough, both carry spoken words:
- * "Now €96.00, was €120.00".
+ * "Now €96.00, was €120.00". Without a currency prop it uses the nearest
+ * LocaleProvider's currency, else EUR.
  */
 export function Price({
   amount,
@@ -112,7 +113,7 @@ export function Price({
   showDiscount = false,
   freeLabel = false,
   size = "md",
-  currency,
+  currency: currencyProp,
   locale,
   currencyDisplay,
   trimZeros,
@@ -122,6 +123,9 @@ export function Price({
 }: PriceProps) {
   const labels = { ...defaultLabels, ...labelsProp };
   const resolvedLocale = useLocale(locale).locale;
+  // The prop, else the nearest LocaleProvider's currency, else formatPrice's EUR.
+  const providedCurrency = useProvidedCurrency();
+  const currency = currencyProp ?? providedCurrency;
   const fmt = (n: number) => (freeLabel && n === 0 ? labels.free : formatPrice(n, { currency, locale: resolvedLocale, currencyDisplay, trimZeros }));
   const onSale = compareAt !== undefined && compareAt > amount;
   const isRange = maxAmount !== undefined && maxAmount > amount;

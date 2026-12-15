@@ -100,7 +100,20 @@ export function LocaleProvider({ children, ...options }: LocaleProviderProps) {
     () => resolveLocale({ locale, currency, timeZone, weekStartsOn, firstWeekContainsDate, hourCycle }),
     [locale, currency, timeZone, weekStartsOn, firstWeekContainsDate, hourCycle],
   );
-  return <LocaleContext value={value}>{children}</LocaleContext>;
+  return (
+    <LocaleContext value={value}>
+      <ProvidedContext value>{children}</ProvidedContext>
+    </LocaleContext>
+  );
+}
+
+const ProvidedContext = React.createContext(false);
+
+/** The nearest LocaleProvider's currency, or undefined without a provider (so a component keeps its own default). */
+export function useProvidedCurrency(): string | undefined {
+  const provided = React.useContext(ProvidedContext);
+  const { currency } = React.useContext(LocaleContext);
+  return provided ? currency : undefined;
 }
 
 /** The nearest LocaleProvider's settings, or en-US defaults. Pass a locale to override just the tag. */

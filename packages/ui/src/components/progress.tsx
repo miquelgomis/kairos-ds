@@ -3,7 +3,9 @@
 import * as React from "react";
 import { Progress as ProgressPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { formatPercent } from "../lib/format.ts";
 import { describeDuration, formatDuration } from "../lib/time.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 export interface ProgressProps extends Omit<React.ComponentProps<typeof ProgressPrimitive.Root>, "children"> {
   /**
@@ -51,7 +53,8 @@ export function Progress({
   const labelId = React.useId();
   const indeterminate = value === null;
   const pct = indeterminate ? 0 : percent(value, max);
-  const printed = valueText ?? (indeterminate ? undefined : `${pct}%`);
+  const { locale } = useLocale();
+  const printed = valueText ?? (indeterminate ? undefined : formatPercent(pct / 100, locale, { maximumFractionDigits: 0 }));
   const showPrinted = (showValue ?? !indeterminate) && printed !== undefined;
   const spoken = [printed, eta !== undefined ? `about ${describeDuration(eta)} left` : undefined].filter(Boolean).join(", ");
   const hasHeader = label != null || showPrinted || eta !== undefined;

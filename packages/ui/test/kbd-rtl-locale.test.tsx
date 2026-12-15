@@ -108,3 +108,33 @@ describe("right-to-left", () => {
     expect(container.querySelector("[data-slot=sidebar-trigger] svg")?.getAttribute("class")).toContain("rtl:-scale-x-100");
   });
 });
+
+describe("LocaleProvider reaches Progress, Price and PricingTable", () => {
+  it("formats the Progress percentage in the locale", async () => {
+    const { Progress, LocaleProvider } = await import("../src/index.ts");
+    render(
+      <LocaleProvider locale="ar-EG">
+        <Progress value={40} label="Upload" />
+      </LocaleProvider>,
+    );
+    expect(document.body.textContent).toContain("٤٠");
+  });
+
+  it("takes the provider's currency when Price has none, and keeps EUR without a provider", async () => {
+    const { Price, LocaleProvider } = await import("../src/index.ts");
+    const { rerender, container } = render(
+      <LocaleProvider locale="en-US">
+        <Price amount={12} />
+      </LocaleProvider>,
+    );
+    expect(container.textContent).toContain("$12");
+    rerender(<Price amount={12} />);
+    expect(container.textContent).toContain("€12");
+    rerender(
+      <LocaleProvider locale="en-US">
+        <Price amount={12} currency="GBP" />
+      </LocaleProvider>,
+    );
+    expect(container.textContent).toContain("£12");
+  });
+});
