@@ -37,6 +37,7 @@ export default defineMeta({
     { name: "FilterBar.total / shown", type: "number", description: "\"Showing 12 of 48\"; changes are announced." },
     { name: "FilterBar.disclosure", type: "ReactNode", description: "How the list is ordered, next to the count." },
     { name: "FilterBar.labels / locale / onReset", type: "Partial<FilterBarLabels> / string / () => void", description: "Copy, number formatting, custom reset." },
+    { name: "labels (every part)", type: "Partial<FilterBarLabels>", description: "Every string, for translation: FilterBar and FilterPanel pass theirs to the parts inside (FilterGroup, FilterOption, FilterPriceRange, ActiveFilters, FilterSheet, FilterBarEmpty); each part also takes its own. Defaults in defaultFilterBarLabels." },
     { name: "useFilterUrlState(facets, { mode, sortKey, defaultSort, navigate })", type: "hook", description: "Value and sort in the query string or hash; follows back/forward; writes with history.replaceState or your router's navigate. Returns { value, setValue, sort, setSort, reset, bind }." },
     { name: "serializeFilters / parseFilters", type: "functions", description: "State to and from a query string; unknown params kept, invalid values dropped." },
     { name: "filterItems / withFacetCounts / filterElements", type: "functions", description: "Filter a data array; count options against the other facets; or hide server-rendered [data-filter-item] rows by data attributes." },

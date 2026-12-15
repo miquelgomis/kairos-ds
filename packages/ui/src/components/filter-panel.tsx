@@ -18,14 +18,92 @@ import { Slider } from "./slider.tsx";
 import { SortSelect, type SortOption } from "./sort-select.tsx";
 import { Tag } from "./tag.tsx";
 
+/**
+ * Every word of the filter parts. FilterBar and FilterPanel pass theirs to the parts inside them
+ * (FilterGroup, FilterOption, FilterPriceRange, ActiveFilters, FilterSheet); each part also takes
+ * its own `labels`.
+ */
+export interface FilterBarLabels {
+  /** "Showing 12 of 48". */
+  showing: (shown: number, total: number, fmt: (n: number) => string) => string;
+  /** Title of the toggles group in the sheet. Default "Show only". */
+  toggles: string;
+  /** "Any" option of selects. */
+  any: string;
+  reset: string;
+  /** Spoken when the result count changes. Default: the showing text. */
+  announce?: (shown: number, total: number, fmt: (n: number) => string) => string;
+  /** Name of the region and of the sheet trigger and title. */
+  filters: string;
+  /** Read after a group's active count: "2 selected". */
+  selected: string;
+  /** Read after an option's count: "12 results". */
+  results: string;
+  showMore: (hidden: number) => string;
+  showFewer: string;
+  price: string;
+  min: string;
+  max: string;
+  activeFilters: string;
+  /** A chip's accessible name; group is the facet name when there is one. */
+  removeFilter: (label: string, group: string | undefined) => string;
+  clearAll: string;
+  /** Read after the sheet trigger's count: "3 active". */
+  active: string;
+  sheetDescription: string;
+  /** The sheet's close button; count is undefined when unknown. */
+  showResults: (count: number | undefined) => string;
+  emptyTitle: string;
+  /** FilterBarEmpty: receives the facet values already joined as a list. */
+  filteredBy: (list: string) => string;
+}
+
+export const defaultFilterBarLabels: FilterBarLabels = {
+  showing: (s, t, f) => (s === t ? `${f(t)} ${t === 1 ? "result" : "results"}` : `Showing ${f(s)} of ${f(t)}`),
+  toggles: "Show only",
+  any: "Any",
+  reset: "Reset filters",
+  filters: "Filters",
+  selected: "selected",
+  results: "results",
+  showMore: (n) => `Show ${n} more`,
+  showFewer: "Show fewer",
+  price: "Price",
+  min: "Min",
+  max: "Max",
+  activeFilters: "Active filters",
+  removeFilter: (label, group) => `Remove filter ${group ? `${group}: ` : ""}${label}`,
+  clearAll: "Clear all",
+  active: "active",
+  sheetDescription: "Narrow the results. Changes apply as you make them.",
+  showResults: (n) => (n !== undefined ? `Show ${n} ${n === 1 ? "result" : "results"}` : "Show results"),
+  emptyTitle: "Nothing matches these filters",
+  filteredBy: (list) => `Filtered by ${list}. Remove one, or start again.`,
+};
+
+const FilterLabelsContext = React.createContext<FilterBarLabels>(defaultFilterBarLabels);
+
+/** The labels in effect: the nearest FilterBar or FilterPanel's, then the part's own. */
+function useFilterLabels(own?: Partial<FilterBarLabels>): FilterBarLabels {
+  const inherited = React.useContext(FilterLabelsContext);
+  return React.useMemo(() => (own ? { ...inherited, ...own } : inherited), [inherited, own]);
+}
+
 export interface FilterPanelProps extends React.ComponentProps<"div"> {
-  /** Accessible name. Default "Filters". */
+  /** Accessible name. Default labels.filters ("Filters"). */
   label?: string;
+  /** Words for the parts inside, for translation. */
+  labels?: Partial<FilterBarLabels>;
 }
 
 /** Faceted filters for a catalogue: groups of options, a price range and the chips of what is active. */
-export function FilterPanel({ label = "Filters", className, ...props }: FilterPanelProps) {
-  return <div data-slot="filter-panel" role="region" aria-label={label} className={cn("grid content-start", className)} {...props} />;
+export function FilterPanel({ label, labels: labelsProp, className, ...props }: FilterPanelProps) {
+  const labels = useFilterLabels(labelsProp);
+  return (
+    <FilterLabelsContext value={labels}>
+      <div data-slot="filter-panel" role="region" aria-label={label ?? labels.filters} className={cn("grid content-start", className)} {...props} />
+    </FilterLabelsContext>
+  );
 }
 
 export interface FilterGroupProps extends Omit<React.ComponentProps<typeof CollapsiblePrimitive.Root>, "title"> {
@@ -34,6 +112,7 @@ export interface FilterGroupProps extends Omit<React.ComponentProps<typeof Colla
   activeCount?: number;
   /** Show this many options, then a "Show n more" button. */
   limit?: number;
+  labels?: Partial<FilterBarLabels>;
 }
 
 /**
@@ -41,7 +120,8 @@ export interface FilterGroupProps extends Omit<React.ComponentProps<typeof Colla
  * group. Long lists fold after `limit` options rather than scrolling inside
  * the panel.
  */
-export function FilterGroup({ title, activeCount = 0, limit, defaultOpen = true, className, children, ...props }: FilterGroupProps) {
+export function FilterGroup({ title, activeCount = 0, limit, defaultOpen = true, labels: labelsProp, className, children, ...props }: FilterGroupProps) {
+  const labels = useFilterLabels(labelsProp);
   const headingId = React.useId();
   const [expanded, setExpanded] = React.useState(false);
   const items = React.Children.toArray(children);
@@ -64,7 +144,7 @@ export function FilterGroup({ title, activeCount = 0, limit, defaultOpen = true,
             {activeCount > 0 ? (
               <span className="grid h-5 min-w-5 place-content-center self-center rounded-full bg-foreground px-1.5 font-sans text-caption font-semibold text-background tabular-nums">
                 {activeCount}
-                <span className="sr-only"> selected</span>
+                <span className="sr-only"> {labels.selected}</span>
               </span>
             ) : null}
           </span>
@@ -81,7 +161,7 @@ export function FilterGroup({ title, activeCount = 0, limit, defaultOpen = true,
               onClick={() => setExpanded((e) => !e)}
               className="focus-ring w-fit rounded-xs text-start text-body-sm text-muted-foreground underline decoration-border underline-offset-4 transition-colors motion-hover hover:text-foreground hover:decoration-foreground"
             >
-              {expanded ? "Show fewer" : `Show ${items.length - limit} more`}
+              {expanded ? labels.showFewer : labels.showMore(items.length - limit)}
             </button>
           ) : null}
         </div>
@@ -98,10 +178,12 @@ export interface FilterOptionProps extends Omit<React.ComponentProps<typeof Chec
   swatch?: string;
   /** An icon before the label, from any source (lucide, inline SVG, a [data-icon] span, an <img>). Decorative. */
   icon?: React.ReactNode;
+  labels?: Partial<FilterBarLabels>;
 }
 
 /** A checkbox with its label and result count. */
-export function FilterOption({ label, count, swatch, icon, disabled, checked, id, className, ...props }: FilterOptionProps) {
+export function FilterOption({ label, count, swatch, icon, disabled, checked, id, labels: labelsProp, className, ...props }: FilterOptionProps) {
+  const labels = useFilterLabels(labelsProp);
   const autoId = React.useId();
   const inputId = id ?? autoId;
   const empty = count === 0 && !checked;
@@ -126,7 +208,7 @@ export function FilterOption({ label, count, swatch, icon, disabled, checked, id
           <span className="ms-auto text-caption text-muted-foreground tabular-nums">
             <span className="sr-only">, </span>
             {count}
-            <span className="sr-only"> results</span>
+            <span className="sr-only"> {labels.results}</span>
           </span>
         ) : null}
       </label>
@@ -144,6 +226,7 @@ export interface FilterPriceRangeProps extends PriceFormatOptions {
   onValueCommit?: (value: [number, number]) => void;
   step?: number;
   className?: string;
+  labels?: Partial<FilterBarLabels>;
 }
 
 /** A price range: a two-thumb slider on a ruler plus two exact inputs that stay in sync. */
@@ -157,8 +240,10 @@ export function FilterPriceRange({
   step = 1,
   currency,
   locale: localeProp,
+  labels: labelsProp,
   className,
 }: FilterPriceRangeProps) {
+  const labels = useFilterLabels(labelsProp);
   const locale = useLocale(localeProp).locale;
   const [internal, setInternal] = React.useState<[number, number]>(defaultValue ?? [min, max]);
   const value = valueProp ?? internal;
@@ -207,12 +292,12 @@ export function FilterPriceRange({
         onValueChange={(v) => set([v[0]!, v[1]!])}
         onValueCommit={(v) => onValueCommit?.([v[0]!, v[1]!])}
         formatValue={fmt}
-        aria-label="Price"
+        aria-label={labels.price}
         className="mt-2"
       />
       <div className="grid grid-cols-2 gap-3">
-        {input(0, "Min")}
-        {input(1, "Max")}
+        {input(0, labels.min)}
+        {input(1, labels.max)}
       </div>
     </div>
   );
@@ -232,6 +317,7 @@ export interface ActiveFiltersProps extends Omit<React.ComponentProps<"div">, "o
   filters: readonly ActiveFilter[];
   onRemove: (id: string) => void;
   onClearAll?: () => void;
+  labels?: Partial<FilterBarLabels>;
 }
 
 /**
@@ -239,7 +325,8 @@ export interface ActiveFiltersProps extends Omit<React.ComponentProps<"div">, "o
  * Clear all. After a chip is removed focus moves to the next chip (or Clear
  * all), so keyboard users keep their place.
  */
-export function ActiveFilters({ filters, onRemove, onClearAll, className, ...props }: ActiveFiltersProps) {
+export function ActiveFilters({ filters, onRemove, onClearAll, labels: labelsProp, className, ...props }: ActiveFiltersProps) {
+  const labels = useFilterLabels(labelsProp);
   const listRef = React.useRef<HTMLUListElement>(null);
   const pendingFocus = React.useRef<number | null>(null);
   React.useLayoutEffect(() => {
@@ -252,13 +339,13 @@ export function ActiveFilters({ filters, onRemove, onClearAll, className, ...pro
   if (filters.length === 0) return null;
   return (
     <div data-slot="active-filters" className={cn("flex flex-wrap items-center gap-2", className)} {...props}>
-      <ul ref={listRef} aria-label="Active filters" className="flex flex-wrap items-center gap-1.5">
+      <ul ref={listRef} aria-label={labels.activeFilters} className="flex flex-wrap items-center gap-1.5">
         {filters.map((f, i) => (
           <li key={f.id}>
             <button
               type="button"
               data-slot="active-filter"
-              aria-label={`Remove filter ${f.group ? `${f.group}: ` : ""}${f.label}`}
+              aria-label={labels.removeFilter(f.label, f.group)}
               onClick={() => {
                 pendingFocus.current = i;
                 onRemove(f.id);
@@ -283,7 +370,7 @@ export function ActiveFilters({ filters, onRemove, onClearAll, className, ...pro
           onClick={onClearAll}
           className="focus-ring rounded-xs px-1 text-body-sm text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground hover:decoration-foreground"
         >
-          Clear all
+          {labels.clearAll}
         </button>
       ) : null}
     </div>
@@ -301,6 +388,7 @@ export interface FilterSheetProps extends Omit<React.ComponentProps<typeof Sheet
   triggerClassName?: string;
   /** Replace the sliders glyph on the trigger with any icon. */
   icon?: React.ReactNode;
+  labels?: Partial<FilterBarLabels>;
 }
 
 /**
@@ -308,38 +396,39 @@ export interface FilterSheetProps extends Omit<React.ComponentProps<typeof Sheet
  * sheet, with the result count on the close button so people know what they
  * will see before they leave the panel.
  */
-export function FilterSheet({ activeCount = 0, resultCount, onClearAll, children, triggerClassName, icon, ...props }: FilterSheetProps) {
+export function FilterSheet({ activeCount = 0, resultCount, onClearAll, children, triggerClassName, icon, labels: labelsProp, ...props }: FilterSheetProps) {
+  const labels = useFilterLabels(labelsProp);
   return (
     <Sheet {...props}>
       <SheetTrigger asChild>
         <Button variant="outline" data-slot="filter-sheet-trigger" className={triggerClassName}>
           {icon ?? <SlidersIcon />}
-          Filters
+          {labels.filters}
           {activeCount > 0 ? (
             <span className="grid h-5 min-w-5 place-content-center rounded-full bg-foreground px-1.5 text-caption font-semibold text-background tabular-nums">
               {activeCount}
-              <span className="sr-only"> active</span>
+              <span className="sr-only"> {labels.active}</span>
             </span>
           ) : null}
         </Button>
       </SheetTrigger>
       <SheetContent side="bottom" data-slot="filter-sheet" className="gap-0">
         <SheetHeader className="pb-2">
-          <SheetTitle>Filters</SheetTitle>
-          <SheetDescription className="sr-only">Narrow the results. Changes apply as you make them.</SheetDescription>
+          <SheetTitle>{labels.filters}</SheetTitle>
+          <SheetDescription className="sr-only">{labels.sheetDescription}</SheetDescription>
         </SheetHeader>
         <SheetBody className="overflow-y-auto py-4">
-          <FilterPanel>{children}</FilterPanel>
+          <FilterPanel labels={labelsProp}>{children}</FilterPanel>
         </SheetBody>
         <SheetFooter className="sticky bottom-0 flex-row border-t border-border bg-popover pt-4 sm:justify-between">
           {onClearAll ? (
             <Button variant="ghost" onClick={onClearAll} disabled={activeCount === 0}>
-              Clear all
+              {labels.clearAll}
             </Button>
           ) : null}
           <SheetClose asChild>
             <Button variant="primary" className="flex-1 sm:flex-none">
-              {resultCount !== undefined ? `Show ${resultCount} ${resultCount === 1 ? "result" : "results"}` : "Show results"}
+              {labels.showResults(resultCount)}
             </Button>
           </SheetClose>
         </SheetFooter>
@@ -546,25 +635,6 @@ export function useFilterUrlState(facets: readonly FilterFacet[], options: Filte
 }
 
 
-export interface FilterBarLabels {
-  /** "Showing 12 of 48". */
-  showing: (shown: number, total: number, fmt: (n: number) => string) => string;
-  /** Title of the toggles group in the sheet. Default "Show only". */
-  toggles: string;
-  /** "Any" option of selects. */
-  any: string;
-  reset: string;
-  /** Spoken when the result count changes. Default: the showing text. */
-  announce?: (shown: number, total: number, fmt: (n: number) => string) => string;
-}
-
-const defaultBarLabels: FilterBarLabels = {
-  showing: (s, t, f) => (s === t ? `${f(t)} ${t === 1 ? "result" : "results"}` : `Showing ${f(s)} of ${f(t)}`),
-  toggles: "Show only",
-  any: "Any",
-  reset: "Reset filters",
-};
-
 export interface FilterBarSort {
   options: readonly SortOption[];
   value?: string;
@@ -595,13 +665,13 @@ export interface FilterBarProps extends Omit<React.ComponentProps<"div">, "defau
 
 const anyValue = "__any";
 
-function optionCount(count: number | undefined) {
+function optionCount(count: number | undefined, results: string) {
   if (count === undefined) return null;
   return (
     <span data-slot="filter-bar-count" className="tabular-nums opacity-70">
       <span className="sr-only">, </span>
       {count}
-      <span className="sr-only"> results</span>
+      <span className="sr-only"> {results}</span>
     </span>
   );
 }
@@ -628,7 +698,7 @@ export function FilterBar({
   className,
   ...props
 }: FilterBarProps) {
-  const labels = { ...defaultBarLabels, ...labelsProp };
+  const labels = useFilterLabels(labelsProp);
   const { locale } = useLocale(localeProp);
   const [internal, setInternal] = React.useState<FilterValues>(defaultValue ?? {});
   const value = valueProp ?? internal;
@@ -687,7 +757,7 @@ export function FilterBar({
       <Tag key={f.key} selected={on} onSelectedChange={(s) => update(f.key, s || undefined)} startIcon={on ? undefined : f.icon} disabled={f.count === 0 && !on}>
         <span className="inline-flex items-center gap-1.5">
           {f.label}
-          {optionCount(f.count)}
+          {optionCount(f.count, labels.results)}
         </span>
       </Tag>
     );
@@ -714,7 +784,7 @@ export function FilterBar({
             >
               <span className="inline-flex items-center gap-1.5">
                 {o.label}
-                {optionCount(o.count)}
+                {optionCount(o.count, labels.results)}
               </span>
             </Tag>
           );
@@ -776,7 +846,8 @@ export function FilterBar({
     ) : null;
 
   return (
-    <div data-slot="filter-bar" role="region" aria-label="Filters" className={cn("@container/filters min-w-0", className)} {...props}>
+    <FilterLabelsContext value={labels}>
+    <div data-slot="filter-bar" role="region" aria-label={labels.filters} className={cn("@container/filters min-w-0", className)} {...props}>
       <div className="grid gap-3">
         {/* wide: every facet inline, grouped by kind */}
         <div data-slot="filter-bar-facets" className="hidden flex-wrap items-center gap-x-4 gap-y-2 @xl/filters:flex">
@@ -831,6 +902,7 @@ export function FilterBar({
         ) : null}
       </div>
     </div>
+    </FilterLabelsContext>
   );
 }
 
@@ -839,18 +911,20 @@ export interface FilterBarEmptyProps extends Omit<React.ComponentProps<"div">, "
   facets: readonly FilterFacet[];
   value: FilterValues;
   onReset: () => void;
-  /** Heading. Default "Nothing matches these filters". */
+  /** Heading. Default labels.emptyTitle ("Nothing matches these filters"). */
   title?: React.ReactNode;
   /** Optional extra step: "Suggest a listing". */
   action?: React.ReactNode;
   locale?: string;
+  labels?: Partial<FilterBarLabels>;
 }
 
 /**
  * The empty result of a filtered list, made on purpose: it says which
  * filters are narrowing it and offers Reset as the one next step.
  */
-export function FilterBarEmpty({ facets, value, onReset, title = "Nothing matches these filters", action, locale: localeProp, className, ...props }: FilterBarEmptyProps) {
+export function FilterBarEmpty({ facets, value, onReset, title, action, locale: localeProp, labels: labelsProp, className, ...props }: FilterBarEmptyProps) {
+  const labels = useFilterLabels(labelsProp);
   const { locale } = useLocale(localeProp);
   const names: string[] = [];
   for (const f of facets) {
@@ -872,16 +946,16 @@ export function FilterBarEmpty({ facets, value, onReset, title = "Nothing matche
         <FilterIconGlyph />
       </span>
       <div className="grid max-w-md gap-1.5">
-        <h3 className="font-display text-heading-3 text-balance">{title}</h3>
+        <h3 className="font-display text-heading-3 text-balance">{title ?? labels.emptyTitle}</h3>
         {names.length ? (
           <p className="text-body-sm text-pretty text-muted-foreground">
-            Filtered by {formatList(names, locale)}. Remove one, or start again.
+            {labels.filteredBy(formatList(names, locale))}
           </p>
         ) : null}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <Button variant="outline" onClick={onReset}>
-          Reset filters
+          {labels.reset}
         </Button>
         {action}
       </div>
