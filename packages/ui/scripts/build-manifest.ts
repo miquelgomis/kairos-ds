@@ -190,8 +190,10 @@ for (const meta of components) {
     type: "registry:ui",
     title: meta.name,
     description: meta.summary,
-    dependencies: [...new Set([...meta.dependencies, ...found.npm])].sort(),
-    registryDependencies: [...new Set([...meta.registryDependencies, ...found.registry])].sort(),
+    // What the file imports, nothing more: a hand-written list in the meta drifts (an Accordion user
+    // doesn't need radix-ui itself; Accordion brings it).
+    dependencies: [...found.npm].sort(),
+    registryDependencies: [...found.registry].sort(),
     files: [{ path, type: "registry:ui", content }],
     meta: { kind: meta.kind, importPath: entryOf.get(meta.slug) ?? "@kairos-ds/ui" },
   });
@@ -210,7 +212,7 @@ for (const meta of components) {
   };
   for (const item of registryItems) {
     const installed = closure(item.name);
-    for (const [, spec] of item.files[0]!.content.matchAll(/from "(@\/[^"]+)"/g)) {
+    for (const [, spec] of item.files[0]!.content.matchAll(/(?:from |import\()"(@\/[^"]+)"/g)) {
       const owner = provider.get(spec!);
       if (!owner) throw new Error(`${item.name}: imports ${spec}, which no registry item installs`);
       if (!installed.has(owner)) throw new Error(`${item.name}: imports ${spec} but does not depend on "${owner}"`);
@@ -219,9 +221,12 @@ for (const meta of components) {
 }
 
 // The manifest declares what the registry installs: one parse of the imports for both.
-const registryDepsOf = new Map(registryItems.map((i) => [i.name, i.registryDependencies]));
+const itemOf = new Map(registryItems.map((i) => [i.name, i]));
 for (const meta of components) {
-  (meta as { registryDependencies: readonly string[] }).registryDependencies = registryDepsOf.get(meta.slug) ?? meta.registryDependencies;
+  const item = itemOf.get(meta.slug);
+  if (!item) continue;
+  (meta as { registryDependencies: readonly string[] }).registryDependencies = item.registryDependencies;
+  (meta as { dependencies: readonly string[] }).dependencies = item.dependencies;
 }
 const manifest = {
   $schema: "https://kairos.miquelgomis.es/schema/manifest.json",

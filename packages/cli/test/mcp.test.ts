@@ -54,6 +54,15 @@ describe("data", () => {
     }
   });
 
+  it("declares only the npm packages each copied file imports", () => {
+    const dir = join(import.meta.dirname, "../../ui/dist/registry");
+    for (const name of readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "index.json")) {
+      const item = JSON.parse(readFileSync(join(dir, name), "utf8")) as { dependencies?: string[]; files?: { content: string }[] };
+      const specs = (item.files ?? []).flatMap((f) => [...f.content.matchAll(/(?:from|import)\s*\(?\s*["']([^"'.@/][^"']*|@[^"'/]+\/[^"']+)["']/g)].map((m) => m[1]!));
+      for (const dep of item.dependencies ?? []) expect(specs.some((s) => s === dep || s.startsWith(`${dep}/`)), `${name}: ${dep}`).toBe(true);
+    }
+  });
+
   it("declares the registry dependencies the registry installs", () => {
     for (const c of components) {
       const item = JSON.parse(readFileSync(join(import.meta.dirname, `../../ui/dist/registry/${c.slug}.json`), "utf8")) as { registryDependencies: string[] };
