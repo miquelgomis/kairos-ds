@@ -195,7 +195,8 @@ function CalendarDemo() {
         selected={days}
         onSelect={setDays}
         disabled={[{ before: today() }, { dayOfWeek: [0, 6] }]}
-        className="rounded-lg border border-border"
+        // on the narrowest phones the cells shrink a little so the month fits the page
+        className="rounded-lg border border-border [--cell-size:min(--spacing(9),calc((100vw-7.5rem)/7))]"
         footer={days?.length ? `${days.length} report ${days.length === 1 ? "run" : "runs"} scheduled` : "No runs scheduled"}
       />
       <p className="text-caption text-muted-foreground">Weekdays only. Past days are disabled.</p>
