@@ -202,6 +202,29 @@ describe("data", () => {
 describe("validate_code", () => {
   const rules = (code: string) => validateCode(code, components, exportsIndex).map((f) => f.rule);
 
+  it("reads imports as code: comments in a list, commented-out imports and imports in strings", () => {
+    expect(validateCode('import {\n  Button, // main action\n  Card, /* surface */\n} from "@kairos-ds/ui";', components, exportsIndex)).toEqual([]);
+    expect(rules('// import { NoSuch } from "@kairos-ds/ui";\nconst doc = `import { NoSuch } from "@kairos-ds/ui"`;\nconst s = \'import { NoSuch } from "@kairos-ds/ui"\';')).toEqual([]);
+    // Each name on its own line.
+    expect(validateCode('import {\n  Button,\n  NoSuch,\n} from "@kairos-ds/ui";', components, exportsIndex).map((f) => f.line)).toEqual([3]);
+  });
+
+  it("checks re-exports, type lists, require and dynamic import", () => {
+    expect(rules('export { NoSuch } from "@kairos-ds/ui";')).toEqual(["unknown-export"]);
+    expect(rules('export type { NoSuchProps, ButtonProps } from "@kairos-ds/ui";')).toEqual(["unknown-export"]);
+    expect(rules('import type { ButtonProps } from "@kairos-ds/ui";')).toEqual([]);
+    expect(rules('const { NoSuch } = require("@kairos-ds/ui");')).toEqual(["unknown-export"]);
+    expect(rules('const K = await import("@kairos-ds/ui");\nK.Button;\nK.NoSuch;')).toEqual(["unknown-export"]);
+  });
+
+  it("takes an expression child as a possible name, and counts only Kairos Buttons as primary", () => {
+    expect(rules('import { Button } from "@kairos-ds/ui";\n<Button size="icon" variant="ghost">{label}</Button>')).toEqual([]);
+    expect(rules('<Button size="icon" variant="ghost">{t("close")}</Button>')).toEqual([]);
+    expect(rules('<Button size="icon" variant="ghost">{icon}</Button>')).toEqual(["icon-button-name"]);
+    expect(rules('import { Button } from "./my-button";\n<Button>A</Button><Button>B</Button>')).toEqual([]);
+    expect(rules('<Button>A</Button><Button>B</Button>')).toEqual(["one-primary"]);
+  });
+
   it("flags names imported from the wrong entry", () => {
     const f = validateCode('import { BarChart, Button } from "@kairos-ds/ui";', components, exportsIndex);
     expect(f).toHaveLength(1);
@@ -213,7 +236,9 @@ describe("validate_code", () => {
 
   it("accepts names several entries export, and types", () => {
     expect(rules('import { ChartTooltipContent } from "@kairos-ds/ui";\nimport { ChartTooltipContent as T } from "@kairos-ds/ui/charts";')).toEqual([]);
-    expect(rules('import { ButtonProps, type ComboboxProps } from "@kairos-ds/ui";\nimport type { Nope } from "@kairos-ds/ui";')).toEqual([]);
+    expect(rules('import { ButtonProps, type ComboboxProps } from "@kairos-ds/ui";')).toEqual([]);
+    // exports.json lists every exported type, so an invented one is caught too.
+    expect(rules('import type { Nope } from "@kairos-ds/ui";')).toEqual(["unknown-export"]);
   });
 
   it("flags invented names", () => {
