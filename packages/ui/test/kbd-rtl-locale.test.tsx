@@ -83,3 +83,28 @@ describe("DataTablePagination", () => {
     expect(screen.getByRole("option", { name: "١٠" })).toBeInTheDocument();
   });
 });
+
+describe("right-to-left", () => {
+  it("puts the sidebar on the inline start with logical sides and mirrors its icon", async () => {
+    const { SidebarProvider, Sidebar, SidebarTrigger, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarMenuAction } = await import("../src/index.ts");
+    const { container } = render(
+      <SidebarProvider>
+        <Sidebar>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton>Home</SidebarMenuButton>
+              <SidebarMenuAction aria-label="More" />
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </Sidebar>
+        <SidebarTrigger />
+      </SidebarProvider>,
+    );
+    const html = container.innerHTML;
+    expect(html).toContain("start-0");
+    expect(html).toContain("border-e");
+    expect(html).not.toMatch(/\b(text-left|right-3|right-1\.5)\b/);
+    expect(screen.getByRole("button", { name: "Home" }).className).toContain("text-start");
+    expect(container.querySelector("[data-slot=sidebar-trigger] svg")?.getAttribute("class")).toContain("rtl:-scale-x-100");
+  });
+});

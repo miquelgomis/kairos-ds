@@ -304,7 +304,7 @@ export function ReviewReplyComposer({
           </Button>
         ) : null}
         <Button type="submit" pending={pending}>
-          <ReplyIcon aria-hidden="true" />
+          <ReplyIcon aria-hidden="true" className="rtl:-scale-x-100" />
           {submitLabel ?? (mode === "edit" ? l.save : l.publish)}
         </Button>
       </div>

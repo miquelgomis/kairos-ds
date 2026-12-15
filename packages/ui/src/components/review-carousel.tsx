@@ -93,7 +93,7 @@ export function ReviewCarousel({
                 className="focus-ring inline-flex items-center gap-1.5 rounded-xs text-label text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-[3px] [&_svg]:size-4"
               >
                 {seeAll.label ?? l.seeAll}
-                <ArrowRightIcon aria-hidden="true" />
+                <ArrowRightIcon aria-hidden="true" className="rtl:-scale-x-100" />
               </a>
             ) : null}
             <CardCarouselNav />

@@ -10,6 +10,7 @@ import { Input } from "./input.tsx";
 import { Separator } from "./separator.tsx";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "./sheet.tsx";
 import { Skeleton } from "./skeleton.tsx";
+import { useLocale } from "./locale-provider.tsx";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip.tsx";
 
 const noopSubscribe = () => () => {};
@@ -185,6 +186,7 @@ export function SidebarProvider({
 }
 
 export interface SidebarProps extends React.ComponentProps<"div"> {
+  /** Reading side: "left" is the inline start, so it moves to the right in a right-to-left layout. */
   side?: "left" | "right";
   /** sidebar: flush with a divider. floating: a detached card. inset: the main area becomes the card. */
   variant?: "sidebar" | "floating" | "inset";
@@ -204,6 +206,9 @@ export function Sidebar({
   ...props
 }: SidebarProps) {
   const { isMobile, state, openMobile, setOpenMobile, sidebarId, labels } = useSidebar();
+  // The sheet is placed physically: mirror the side in right-to-left locales.
+  const { dir } = useLocale();
+  const sheetSide = dir === "rtl" ? (side === "left" ? "right" : "left") : side;
 
   if (collapsible === "none") {
     return (
@@ -225,7 +230,7 @@ export function Sidebar({
           id={sidebarId}
           data-slot="sidebar"
           data-mobile="true"
-          side={side}
+          side={sheetSide}
           showClose={false}
           className="w-(--sidebar-width-mobile) gap-0 bg-sidebar p-0 text-sidebar-foreground"
         >
@@ -263,11 +268,11 @@ export function Sidebar({
         data-slot="sidebar-container"
         className={cn(
           "absolute inset-y-0 flex w-(--sidebar-width) transition-[translate,visibility] motion-layout",
-          side === "left" ? "left-0" : "right-0",
+          side === "left" ? "start-0" : "end-0",
           "group-data-[collapsible=icon]/sidebar:w-full",
           side === "left"
-            ? "group-data-[collapsible=offcanvas]/sidebar:-translate-x-full"
-            : "group-data-[collapsible=offcanvas]/sidebar:translate-x-full",
+            ? "group-data-[collapsible=offcanvas]/sidebar:-translate-x-full rtl:group-data-[collapsible=offcanvas]/sidebar:translate-x-full"
+            : "group-data-[collapsible=offcanvas]/sidebar:translate-x-full rtl:group-data-[collapsible=offcanvas]/sidebar:-translate-x-full",
           "group-data-[collapsible=offcanvas]/sidebar:invisible",
           "group-data-[variant=floating]/sidebar:p-2 group-data-[variant=inset]/sidebar:p-2",
         )}
@@ -278,7 +283,7 @@ export function Sidebar({
           className={cn(
             "relative flex size-full min-w-0 flex-col overflow-hidden bg-sidebar",
             "group-data-[variant=sidebar]/sidebar:border-sidebar-border",
-            side === "left" ? "group-data-[variant=sidebar]/sidebar:border-r" : "group-data-[variant=sidebar]/sidebar:border-l",
+            side === "left" ? "group-data-[variant=sidebar]/sidebar:border-e" : "group-data-[variant=sidebar]/sidebar:border-s",
             "group-data-[variant=floating]/sidebar:rounded-2xl group-data-[variant=floating]/sidebar:border group-data-[variant=floating]/sidebar:border-sidebar-border",
           )}
         >
@@ -307,7 +312,7 @@ export function SidebarTrigger({ className, onClick, ...props }: React.Component
       }}
       {...props}
     >
-      <PanelLeftIcon aria-hidden />
+      <PanelLeftIcon aria-hidden className="rtl:-scale-x-100" />
       <span className="sr-only">{labels.toggle}</span>
     </Button>
   );
@@ -327,8 +332,8 @@ export function SidebarRail({ className, ...props }: React.ComponentProps<"butto
       className={cn(
         "absolute inset-y-0 z-20 hidden w-3 sm:flex",
         "after:absolute after:inset-y-0 after:w-px after:bg-transparent after:transition-colors after:motion-hover hover:after:bg-foreground/30",
-        "group-data-[side=left]/sidebar:right-0 group-data-[side=left]/sidebar:after:right-0",
-        "group-data-[side=right]/sidebar:left-0 group-data-[side=right]/sidebar:after:left-0",
+        "group-data-[side=left]/sidebar:end-0 group-data-[side=left]/sidebar:after:end-0",
+        "group-data-[side=right]/sidebar:start-0 group-data-[side=right]/sidebar:after:start-0",
         "group-data-[side=left]/sidebar:cursor-w-resize group-data-[side=right]/sidebar:cursor-e-resize",
         "group-data-[side=left]/sidebar:group-data-[state=collapsed]/sidebar:cursor-e-resize group-data-[side=right]/sidebar:group-data-[state=collapsed]/sidebar:cursor-w-resize",
         className,
@@ -351,9 +356,9 @@ export function SidebarInset({ as = "main", className, ...props }: SidebarInsetP
       data-slot="sidebar-inset"
       className={cn(
         "relative flex w-full min-w-0 flex-1 flex-col bg-background",
-        "md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl",
+        "md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-2xl",
         "md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:border-border",
-        "md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2",
+        "md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2",
         className,
       )}
       {...props}
@@ -423,7 +428,7 @@ export function SidebarGroupAction({ className, asChild = false, ...props }: Rea
     <Comp
       data-slot="sidebar-group-action"
       className={cn(
-        "absolute top-3.5 right-3 flex aspect-square w-6 items-center justify-center rounded-full p-0 text-sidebar-foreground outline-none",
+        "absolute top-3.5 end-3 flex aspect-square w-6 items-center justify-center rounded-full p-0 text-sidebar-foreground outline-none",
         "pressable hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         "focus-ring [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]:not([class*='size-'])]:size-4",
         "after:absolute after:-inset-2 md:after:hidden group-data-[collapsible=icon]/sidebar:hidden",
@@ -448,12 +453,12 @@ export function SidebarMenuItem({ className, ...props }: React.ComponentProps<"l
 
 export const sidebarMenuButtonVariants = cva(
   [
-    "peer/menu-button relative flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 py-2 text-left text-body-sm outline-none",
+    "peer/menu-button relative flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 py-2 text-start text-body-sm outline-none",
     "transition-[width,height,padding,background-color,color] motion-hover",
     "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
     "active:bg-sidebar-accent disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
-    "group-has-data-[slot=sidebar-menu-action]/menu-item:pr-8",
+    "group-has-data-[slot=sidebar-menu-action]/menu-item:pe-8",
     "data-[state=open]:hover:bg-sidebar-accent",
     // Current page: the pink selected pill (selecting where to go is a human act).
     "data-[active=true]:bg-highlight data-[active=true]:font-semibold data-[active=true]:text-highlight-foreground",
@@ -498,6 +503,7 @@ export function SidebarMenuButton({
 }: SidebarMenuButtonProps) {
   const Comp = asChild ? Slot : "button";
   const { isMobile, state } = useSidebar();
+  const { dir } = useLocale();
   const button = (
     <Comp
       data-slot="sidebar-menu-button"
@@ -513,7 +519,7 @@ export function SidebarMenuButton({
   return (
     <Tooltip>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent side="right" align="center" hidden={state !== "collapsed" || isMobile} {...content} />
+      <TooltipContent side={dir === "rtl" ? "left" : "right"} align="center" hidden={state !== "collapsed" || isMobile} {...content} />
     </Tooltip>
   );
 }
@@ -529,7 +535,7 @@ export function SidebarMenuAction({
     <Comp
       data-slot="sidebar-menu-action"
       className={cn(
-        "absolute top-1.5 right-1.5 flex aspect-square w-6 items-center justify-center rounded-full p-0 text-sidebar-foreground outline-none",
+        "absolute top-1.5 end-1.5 flex aspect-square w-6 items-center justify-center rounded-full p-0 text-sidebar-foreground outline-none",
         "transition-[color,background-color,opacity] motion-hover hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         "focus-ring peer-hover/menu-button:text-sidebar-accent-foreground",
         "after:absolute after:-inset-2 md:after:hidden [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]:not([class*='size-'])]:size-4",
@@ -556,12 +562,12 @@ export function SidebarMenuBadge({ className, tone = "default", ...props }: Side
       data-slot="sidebar-menu-badge"
       data-tone={tone}
       className={cn(
-        "pointer-events-none absolute top-2 right-2 flex h-5 min-w-5 items-center justify-center gap-1 rounded-full px-1.5",
+        "pointer-events-none absolute top-2 end-2 flex h-5 min-w-5 items-center justify-center gap-1 rounded-full px-1.5",
         "text-caption font-semibold text-sidebar-foreground/70 tabular-nums select-none [&_svg:not([class*='size-'])]:size-3",
         "data-[tone=moment]:border data-[tone=moment]:border-moment-border data-[tone=moment]:bg-moment-muted data-[tone=moment]:text-sidebar-foreground",
         "peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[active=true]/menu-button:text-highlight-foreground",
         "peer-data-[size=sm]/menu-button:top-1 peer-data-[size=lg]/menu-button:top-3.5",
-        "group-has-data-[slot=sidebar-menu-action]/menu-item:right-8",
+        "group-has-data-[slot=sidebar-menu-action]/menu-item:end-8",
         "group-data-[collapsible=icon]/sidebar:hidden",
         className,
       )}

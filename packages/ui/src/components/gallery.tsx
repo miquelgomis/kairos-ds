@@ -248,10 +248,10 @@ export function Gallery({
               </div>
               <div className="flex shrink-0 gap-1">
                 <GalleryNav label={t.previous} disabled={!hasPrev} onClick={() => active !== null && go(active - 1)}>
-                  <ChevronLeftIcon className="size-4" />
+                  <ChevronLeftIcon className="size-4 rtl:-scale-x-100" />
                 </GalleryNav>
                 <GalleryNav label={t.next} disabled={!hasNext} onClick={() => active !== null && go(active + 1)}>
-                  <ChevronRightIcon className="size-4" />
+                  <ChevronRightIcon className="size-4 rtl:-scale-x-100" />
                 </GalleryNav>
                 <span aria-hidden="true" className="mx-1 my-2 w-px bg-border" />
                 <DialogClose asChild>
