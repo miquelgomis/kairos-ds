@@ -7,6 +7,8 @@ import { CheckIcon, CloseIcon } from "../lib/icons.tsx";
 import { StatusGlyph } from "../lib/status.tsx";
 import { Button } from "./button.tsx";
 import { DiffView, parseUnifiedDiff, type DiffLine } from "./diff-view.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 export type FileChangeKind = "modified" | "added" | "deleted" | "renamed";
 export type HunkDecision = "accepted" | "rejected";
@@ -51,6 +53,70 @@ export function splitHunks(path: string, diff: string): ChangeHunk[] {
 
 export type ChangeDecisions = Record<string, HunkDecision>;
 
+type Fmt = (n: number) => string;
+
+/** Every string of ChangeReview. Functions that show numbers take `fmt`, which formats a number in the locale. */
+export interface ChangeReviewLabels {
+  title: string;
+  applied: (accepted: number, total: number, files: number, fmt: Fmt) => string;
+  rejectedCount: (rejected: number, fmt: Fmt) => string;
+  fileCount: (files: number, fmt: Fmt) => string;
+  linesChanged: (added: number, removed: number, fmt: Fmt) => string;
+  acceptedCount: (accepted: number, total: number, fmt: Fmt) => string;
+  acceptAll: string;
+  rejectAll: string;
+  changedFiles: string;
+  /** Spoken change kind of a file. */
+  change: Record<FileChangeKind, string>;
+  /** Screen-reader tail of a file button: ", modified, 1 of 3 reviewed". */
+  fileState: (change: string, reviewed: number, hunks: number, fmt: Fmt) => string;
+  renamedTo: string;
+  hunk: (index: number, total: number, header: string, fmt: Fmt) => string;
+  /** Visible name of a hunk without an @@ header. */
+  hunkShort: (index: number, fmt: Fmt) => string;
+  decisionFor: (index: number, fmt: Fmt) => string;
+  accept: string;
+  reject: string;
+  /** Announced after a key press: "{hunk}: accepted". */
+  decided: (hunk: string, decision: HunkDecision | "undecided") => string;
+  applyAll: (total: number, fmt: Fmt) => string;
+  applySome: (accepted: number, total: number, fmt: Fmt) => string;
+  undecidedLeftOut: (undecided: number, fmt: Fmt) => string;
+  /** "Press A or R inside a change to accept or reject it." with the two keys. */
+  keysHint: (acceptKey: React.ReactNode, rejectKey: React.ReactNode) => React.ReactNode;
+}
+
+const fileCount = (n: number, f: Fmt) => `${f(n)} ${n === 1 ? "file" : "files"}`;
+
+export const defaultChangeReviewLabels: ChangeReviewLabels = {
+  title: "Proposed changes",
+  applied: (a, t, n, f) => `Applied ${f(a)} of ${f(t)} changes to ${fileCount(n, f)}`,
+  rejectedCount: (n, f) => `· ${f(n)} rejected`,
+  fileCount,
+  linesChanged: (a, r, f) => ` (${f(a)} lines added, ${f(r)} removed)`,
+  acceptedCount: (a, t, f) => `· ${f(a)} of ${f(t)} accepted`,
+  acceptAll: "Accept all",
+  rejectAll: "Reject all",
+  changedFiles: "Changed files",
+  change: { modified: "modified", added: "added", deleted: "deleted", renamed: "renamed" },
+  fileState: (change, done, total, f) => `, ${change}, ${f(done)} of ${f(total)} reviewed`,
+  renamedTo: "renamed to",
+  hunk: (i, t, header, f) => `Change ${f(i)} of ${f(t)}${header ? `, ${header}` : ""}`,
+  hunkShort: (i, f) => `Change ${f(i)}`,
+  decisionFor: (i, f) => `Decision for change ${f(i)}`,
+  accept: "Accept",
+  reject: "Reject",
+  decided: (hunk, d) => `${hunk}: ${d}`,
+  applyAll: (t, f) => `Apply all ${f(t)} changes`,
+  applySome: (a, t, f) => `Apply ${f(a)} of ${f(t)} changes`,
+  undecidedLeftOut: (n, f) => `${f(n)} undecided ${n === 1 ? "change is" : "changes are"} left out. `,
+  keysHint: (a, r) => (
+    <>
+      Press {a} or {r} inside a change to accept or reject it.
+    </>
+  ),
+};
+
 export interface ChangeReviewProps extends Omit<React.ComponentProps<"section">, "onChange" | "title"> {
   files: readonly ChangeFile[];
   decisions?: ChangeDecisions;
@@ -61,6 +127,8 @@ export interface ChangeReviewProps extends Omit<React.ComponentProps<"section">,
   /** "applied" turns the review into a record. */
   status?: "reviewing" | "applied";
   title?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultChangeReviewLabels. */
+  labels?: Partial<ChangeReviewLabels>;
 }
 
 const changeMark: Record<FileChangeKind, string> = { modified: "M", added: "A", deleted: "D", renamed: "R" };
@@ -76,10 +144,15 @@ export function ChangeReview({
   onDecisionsChange,
   onApply,
   status = "reviewing",
-  title = "Proposed changes",
+  title: titleProp,
+  labels: labelsProp,
   className,
   ...props
 }: ChangeReviewProps) {
+  const t = { ...defaultChangeReviewLabels, ...labelsProp, change: { ...defaultChangeReviewLabels.change, ...labelsProp?.change } };
+  const title = titleProp ?? t.title;
+  const { locale } = useLocale();
+  const fmt: Fmt = (n) => formatNumber(n, locale);
   const id = React.useId();
   const [uncontrolled, setUncontrolled] = React.useState<ChangeDecisions>(defaultDecisions);
   const decisions = decisionsProp ?? uncontrolled;
@@ -116,10 +189,8 @@ export function ChangeReview({
         <h3 id={titleId} className="font-display text-heading-4">{title}</h3>
         <p data-slot="change-review-record" className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground animate-morph">
           <StatusGlyph status="success" label="" />
-          <span className="text-foreground">
-            Applied {accepted.length} of {allHunks.length} changes to {filesTouched} {filesTouched === 1 ? "file" : "files"}
-          </span>
-          {rejected.length ? <span>· {rejected.length} rejected</span> : null}
+          <span className="text-foreground">{t.applied(accepted.length, allHunks.length, filesTouched, fmt)}</span>
+          {rejected.length ? <span>{t.rejectedCount(rejected.length, fmt)}</span> : null}
         </p>
       </section>
     );
@@ -130,21 +201,19 @@ export function ChangeReview({
       <header data-slot="change-review-header" className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h3 id={titleId} className="font-display text-heading-4">{title}</h3>
         <p data-slot="change-review-summary" className="text-caption tabular-nums text-muted-foreground">
-          {files.length} {files.length === 1 ? "file" : "files"} · <span className="font-mono text-success">+{totalAdded}</span>{" "}
-          <span className="font-mono text-destructive">−{totalRemoved}</span>
-          <span className="sr-only">
-            {" "}({totalAdded} lines added, {totalRemoved} removed)
-          </span>{" "}
-          · {accepted.length} of {allHunks.length} accepted
+          {t.fileCount(files.length, fmt)} · <span className="font-mono text-success">+{fmt(totalAdded)}</span>{" "}
+          <span className="font-mono text-destructive">−{fmt(totalRemoved)}</span>
+          <span className="sr-only">{t.linesChanged(totalAdded, totalRemoved, fmt)}</span>{" "}
+          {t.acceptedCount(accepted.length, allHunks.length, fmt)}
         </p>
         <div className="flex gap-1 sm:ml-auto">
-          <Button size="sm" variant="ghost" onClick={() => decide(allHunks.map((h) => h.key), "accepted")}>Accept all</Button>
-          <Button size="sm" variant="ghost" onClick={() => decide(allHunks.map((h) => h.key), "rejected")}>Reject all</Button>
+          <Button size="sm" variant="ghost" onClick={() => decide(allHunks.map((h) => h.key), "accepted")}>{t.acceptAll}</Button>
+          <Button size="sm" variant="ghost" onClick={() => decide(allHunks.map((h) => h.key), "rejected")}>{t.rejectAll}</Button>
         </div>
       </header>
 
       <div className="grid gap-3 md:grid-cols-[minmax(11rem,15rem)_minmax(0,1fr)]">
-        <nav aria-label="Changed files" data-slot="change-review-files">
+        <nav aria-label={t.changedFiles} data-slot="change-review-files">
           <ul className="grid gap-1">
             {parsed.map(({ file, hunks }) => {
               const done = hunks.filter((h) => decisions[h.key]).length;
@@ -174,14 +243,16 @@ export function ChangeReview({
                     <span className="min-w-0 truncate font-mono text-code">
                       <span className={isCurrent ? "text-highlight-foreground" : "text-muted-foreground"}>{dir}</span>
                       {name}
-                      <span className="sr-only">, {file.change ?? "modified"}, {done} of {hunks.length} reviewed</span>
+                      <span className="sr-only">{t.fileState(t.change[file.change ?? "modified"], done, hunks.length, fmt)}</span>
                     </span>
                     <span aria-hidden="true" className="font-mono text-caption tabular-nums">
                       {isCurrent ? (
-                        <span>+{added} −{removed}</span>
+                        <span>
+                          +{fmt(added)} −{fmt(removed)}
+                        </span>
                       ) : (
                         <>
-                          <span className="text-success">+{added}</span> <span className="text-destructive">−{removed}</span>
+                          <span className="text-success">+{fmt(added)}</span> <span className="text-destructive">−{fmt(removed)}</span>
                         </>
                       )}
                     </span>
@@ -217,14 +288,14 @@ export function ChangeReview({
               {current.file.previousPath ? (
                 <>
                   <span className="text-muted-foreground">{current.file.previousPath}</span>
-                  <span aria-label="renamed to">→</span>
+                  <span aria-label={t.renamedTo}>→</span>
                 </>
               ) : null}
               <span className="min-w-0 truncate">{current.file.path}</span>
             </p>
             {current.hunks.map((hunk, i) => {
               const decision = decisions[hunk.key];
-              const hunkLabel = `Change ${i + 1} of ${current.hunks.length}${hunk.header ? `, ${hunk.header}` : ""}`;
+              const hunkLabel = t.hunk(i + 1, current.hunks.length, hunk.header, fmt);
               return (
                 <div
                   key={hunk.key}
@@ -238,7 +309,7 @@ export function ChangeReview({
                       event.preventDefault();
                       const d: HunkDecision = event.key === "a" ? "accepted" : "rejected";
                       decide([hunk.key], decision === d ? undefined : d);
-                      announce(`${hunkLabel}: ${decision === d ? "undecided" : d}`);
+                      announce(t.decided(hunkLabel, decision === d ? "undecided" : d));
                     }
                   }}
                   className={cn(
@@ -247,8 +318,8 @@ export function ChangeReview({
                   )}
                 >
                   <div className="flex flex-wrap items-center gap-2 pl-1">
-                    <span className="min-w-0 truncate font-mono text-caption tabular-nums text-muted-foreground">{hunk.header || `Change ${i + 1}`}</span>
-                    <span className="ml-auto flex gap-1" role="group" aria-label={`Decision for change ${i + 1}`}>
+                    <span className="min-w-0 truncate font-mono text-caption tabular-nums text-muted-foreground">{hunk.header || t.hunkShort(i + 1, fmt)}</span>
+                    <span className="ml-auto flex gap-1" role="group" aria-label={t.decisionFor(i + 1, fmt)}>
                       {(["accepted", "rejected"] as const).map((d) => (
                         <button
                           key={d}
@@ -267,7 +338,7 @@ export function ChangeReview({
                           )}
                         >
                           {d === "accepted" ? <CheckIcon aria-hidden="true" /> : <CloseIcon aria-hidden="true" />}
-                          {d === "accepted" ? "Accept" : "Reject"}
+                          {d === "accepted" ? t.accept : t.reject}
                         </button>
                       ))}
                     </span>
@@ -282,11 +353,14 @@ export function ChangeReview({
 
       <footer data-slot="change-review-footer" className="flex flex-wrap items-center gap-3 pt-1">
         <Button data-slot="change-review-apply" disabled={accepted.length === 0} onClick={() => onApply?.(decisions)}>
-          {accepted.length === allHunks.length ? `Apply all ${allHunks.length} changes` : `Apply ${accepted.length} of ${allHunks.length} changes`}
+          {accepted.length === allHunks.length ? t.applyAll(allHunks.length, fmt) : t.applySome(accepted.length, allHunks.length, fmt)}
         </Button>
         <p className="text-caption text-pretty text-muted-foreground">
-          {undecided > 0 ? `${undecided} undecided ${undecided === 1 ? "change is" : "changes are"} left out. ` : ""}
-          Press <kbd className="rounded-sm border border-input bg-card px-1 font-mono text-[0.6875rem] text-foreground shadow-xs">A</kbd> or <kbd className="rounded-sm border border-input bg-card px-1 font-mono text-[0.6875rem] text-foreground shadow-xs">R</kbd> inside a change to accept or reject it.
+          {undecided > 0 ? t.undecidedLeftOut(undecided, fmt) : ""}
+          {t.keysHint(
+            <kbd className="rounded-sm border border-input bg-card px-1 font-mono text-[0.6875rem] text-foreground shadow-xs">A</kbd>,
+            <kbd className="rounded-sm border border-input bg-card px-1 font-mono text-[0.6875rem] text-foreground shadow-xs">R</kbd>,
+          )}
         </p>
       </footer>
     </section>

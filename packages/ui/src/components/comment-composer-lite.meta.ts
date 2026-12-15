@@ -25,6 +25,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<CommentComposerLiteLabels>", description: "Every string, for translation: label, placeholder and submit (the props of those names still win), cancel, formatting, shortcutHint(shortcut), and the posted/not posted messages. Defaults in defaultCommentComposerLiteLabels." },
     {
       name: "onSubmit",
       type: "({ html, json, markdown, text }) => Promise<void> | void",

@@ -29,10 +29,13 @@ export interface NotificationGroup {
   topics: readonly NotificationTopic[];
 }
 
+/** English names of the default channels; translate them with labels.channels. */
+export const defaultNotificationChannelLabels = { email: "Email", push: "Push", sms: "SMS" } as const;
+
 export const defaultNotificationChannels: readonly MatrixColumn[] = [
-  { id: "email", label: "Email", icon: <MailIcon /> },
-  { id: "push", label: "Push", icon: <BellIcon /> },
-  { id: "sms", label: "SMS", icon: <MessageCircleIcon /> },
+  { id: "email", label: defaultNotificationChannelLabels.email, icon: <MailIcon /> },
+  { id: "push", label: defaultNotificationChannelLabels.push, icon: <BellIcon /> },
+  { id: "sms", label: defaultNotificationChannelLabels.sms, icon: <MessageCircleIcon /> },
 ];
 
 export interface NotificationPreferencesLabels {

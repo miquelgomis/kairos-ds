@@ -25,7 +25,7 @@ export default defineMeta({
       name: "EditorTableMenu",
       slot: "editor-table-menu",
       description:
-        "Row, column and header actions for the table under the caret.",
+        "Row, column and header actions for the table under the caret. Its words come from RichTextEditor labels.table; a labels prop (Partial<EditorTableMenuLabels>) overrides them.",
     },
   ],
   variants: [],

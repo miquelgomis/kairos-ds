@@ -21,6 +21,7 @@ export default defineMeta({
     { name: "blockAuthor", type: "string", description: "Offer \"Also block {name}\"." },
     { name: "onSubmit", type: "({ reason, details, block }) => void | Promise<void>", description: "A rejection keeps the form and shows the message." },
     { name: "nextSteps", type: "ReactNode", description: "What happens after reporting." },
+    { name: "labels", type: "ReportContentDialogLabelsInput", description: "Every string, for translation: default reasons' words, title (with the subject), fields, errors, next steps, buttons and confirmation. Defaults in defaultReportContentDialogLabels." },
   ],
   states: ["data-state-step", "aria-busy"],
   tokens: ["popover", "border", "foreground", "muted-foreground", "primary", "success", "success-foreground", "destructive"],

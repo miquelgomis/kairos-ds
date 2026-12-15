@@ -70,6 +70,11 @@ export default defineMeta({
       "name": "striped",
       "type": "boolean",
       "description": "Alternate row backgrounds."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<KeyValueTableLabels>",
+      "description": "Every string, for translation: copy buttons and their Copied / Could not copy announcements. Defaults in defaultKeyValueTableLabels."
     }
   ],
   "states": [

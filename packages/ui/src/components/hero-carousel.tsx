@@ -2,16 +2,46 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
-import { AutoplayToggle, useAutoplay, type AutoplayState } from "./carousel-autoplay.tsx";
+import { AutoplayToggle, useAutoplay, type AutoplayState, type AutoplayToggleLabels } from "./carousel-autoplay.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 /** Icon hosts size any icon source: svg, a [data-icon] span (icon fonts) or an <img>. */
 const ICON_HOST = "[&_[data-icon]]:pointer-events-none [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4 [&_[data-icon]]:text-[1rem] [&_[data-icon]]:leading-none [&_img]:size-4";
 
 type Transition = "slide" | "fade";
 
+export interface HeroCarouselLabels {
+  /** aria-roledescription of the carousel and of each slide. */
+  carousel: string;
+  slide: string;
+  /** Name of each slide: "2 of 5". */
+  slidePosition: (index: string, total: string) => string;
+  previous: string;
+  next: string;
+  /** Name of the tab list. */
+  choose: string;
+  /** Name of each tab, when `getLabel` is not given: "Slide 2 of 5". */
+  tab: (index: string, total: string) => string;
+  /** Words of the Play/Pause button. */
+  autoplay?: Partial<AutoplayToggleLabels>;
+}
+
+export const defaultHeroCarouselLabels: HeroCarouselLabels = {
+  carousel: "carousel",
+  slide: "slide",
+  slidePosition: (index, total) => `${index} of ${total}`,
+  previous: "Previous slide",
+  next: "Next slide",
+  choose: "Choose slide",
+  tab: (index, total) => `Slide ${index} of ${total}`,
+};
+
 interface HeroCarouselContextValue {
+  labels: HeroCarouselLabels;
+  format: (n: number) => string;
   index: number;
   count: number;
   setCount: (count: number) => void;
@@ -51,6 +81,8 @@ export interface HeroCarouselProps extends Omit<React.ComponentProps<"section">,
   onIndexChange?: (index: number) => void;
   playing?: boolean;
   onPlayingChange?: (playing: boolean) => void;
+  /** Words of the carousel and its parts, for translation; numbers arrive formatted in the locale. Defaults in defaultHeroCarouselLabels. */
+  labels?: Partial<HeroCarouselLabels>;
 }
 
 /**
@@ -70,11 +102,15 @@ export function HeroCarousel({
   onIndexChange,
   playing,
   onPlayingChange,
+  labels: labelsProp,
   className,
   children,
   onKeyDown,
   ...props
 }: HeroCarouselProps) {
+  const { locale } = useLocale();
+  const labels = React.useMemo(() => ({ ...defaultHeroCarouselLabels, ...labelsProp }), [labelsProp]);
+  const format = (n: number) => formatNumber(n, locale);
   const ref = React.useRef<HTMLElement>(null);
   const [internal, setInternal] = React.useState(defaultIndex);
   const index = indexProp ?? internal;
@@ -124,6 +160,8 @@ export function HeroCarousel({
   return (
     <HeroCarouselContext
       value={{
+        labels,
+        format,
         index,
         count,
         setCount,
@@ -143,7 +181,7 @@ export function HeroCarousel({
         data-slot="hero-carousel"
         data-transition={transition}
         data-autoplay={autoplayEnabled ? (autoplay.playing ? "playing" : "paused") : undefined}
-        aria-roledescription="carousel"
+        aria-roledescription={labels.carousel}
         aria-label={label}
         onKeyDown={handleKeyDown}
         className={cn("group/hero relative isolate overflow-hidden rounded-3xl bg-raised text-foreground", className)}
@@ -262,14 +300,14 @@ export type HeroCarouselSlideProps = React.ComponentProps<"div">;
 
 /** One slide. Off-screen slides are inert, so Tab never reaches a hidden link. */
 export function HeroCarouselSlide({ className, ...props }: HeroCarouselSlideProps) {
-  const { index, count, transition } = useHeroCarousel();
+  const { index, count, transition, labels, format } = useHeroCarousel();
   const i = React.use(SlideIndexContext);
   const current = i === index;
   return (
     <div
       role="group"
-      aria-roledescription="slide"
-      aria-label={`${i + 1} of ${count}`}
+      aria-roledescription={labels.slide}
+      aria-label={labels.slidePosition(format(i + 1), format(count))}
       data-slot="hero-carousel-slide"
       data-state={current ? "active" : "inactive"}
       inert={!current}
@@ -330,7 +368,7 @@ export function HeroCarouselContent({ className, ...props }: React.ComponentProp
 
 /** Pass children to replace the chevron with any icon (lucide, inline SVG, a [data-icon] span, an <img>). */
 export function HeroCarouselPrevious({ className, children, ...props }: React.ComponentProps<typeof Button>) {
-  const { prev, index, loop } = useHeroCarousel();
+  const { prev, index, loop, labels } = useHeroCarousel();
   const disabled = !loop && index === 0;
   return (
     <Button
@@ -338,7 +376,7 @@ export function HeroCarouselPrevious({ className, children, ...props }: React.Co
       data-slot="hero-carousel-previous"
       variant="outline"
       size="icon"
-      aria-label="Previous slide"
+      aria-label={labels.previous}
       aria-disabled={disabled || undefined}
       onClick={() => !disabled && prev()}
       className={cn("size-9 rounded-full border-border bg-card shadow-sm hover:bg-raised aria-disabled:opacity-50", ICON_HOST, className)}
@@ -351,7 +389,7 @@ export function HeroCarouselPrevious({ className, children, ...props }: React.Co
 
 /** Pass children to replace the chevron with any icon. */
 export function HeroCarouselNext({ className, children, ...props }: React.ComponentProps<typeof Button>) {
-  const { next, index, count, loop } = useHeroCarousel();
+  const { next, index, count, loop, labels } = useHeroCarousel();
   const disabled = !loop && index === count - 1;
   return (
     <Button
@@ -359,7 +397,7 @@ export function HeroCarouselNext({ className, children, ...props }: React.Compon
       data-slot="hero-carousel-next"
       variant="outline"
       size="icon"
-      aria-label="Next slide"
+      aria-label={labels.next}
       aria-disabled={disabled || undefined}
       onClick={() => !disabled && next()}
       className={cn("size-9 rounded-full border-border bg-card shadow-sm hover:bg-raised aria-disabled:opacity-50", ICON_HOST, className)}
@@ -372,11 +410,12 @@ export function HeroCarouselNext({ className, children, ...props }: React.Compon
 
 /** Pause / Play. Renders nothing when autoplay is off. */
 export function HeroCarouselPlayPause({ className, ...props }: Omit<React.ComponentProps<typeof AutoplayToggle>, "playing" | "onPlayingChange">) {
-  const { autoplay } = useHeroCarousel();
+  const { autoplay, labels } = useHeroCarousel();
   if (!autoplay) return null;
   return (
     <AutoplayToggle
       data-slot="hero-carousel-play-pause"
+      labels={labels.autoplay}
       playing={autoplay.playing}
       onPlayingChange={() => autoplay.toggle()}
       className={cn("size-9 border-border bg-card shadow-sm hover:bg-raised", ICON_HOST, className)}
@@ -394,8 +433,9 @@ export interface HeroCarouselIndicatorsProps extends React.ComponentProps<"div">
  * One segment per slide. The current segment fills with the time left on it,
  * so the rotation is never a surprise. Segments are tabs: arrow keys move.
  */
-export function HeroCarouselIndicators({ getLabel = (i, n) => `Slide ${i + 1} of ${n}`, className, ...props }: HeroCarouselIndicatorsProps) {
-  const { index, count, goTo, autoplay } = useHeroCarousel();
+export function HeroCarouselIndicators({ getLabel: getLabelProp, className, ...props }: HeroCarouselIndicatorsProps) {
+  const { index, count, goTo, autoplay, labels, format } = useHeroCarousel();
+  const getLabel = getLabelProp ?? ((i: number, n: number) => labels.tab(format(i + 1), format(n)));
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   if (count < 2) return null;
 
@@ -415,7 +455,7 @@ export function HeroCarouselIndicators({ getLabel = (i, n) => `Slide ${i + 1} of
   return (
     <div
       role="tablist"
-      aria-label="Choose slide"
+      aria-label={labels.choose}
       data-slot="hero-carousel-indicators"
       onKeyDown={onKeyDown}
       className={cn("flex min-w-0 flex-1 items-center gap-1", className)}

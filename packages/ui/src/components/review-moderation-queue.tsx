@@ -52,9 +52,84 @@ export interface ReviewModerationQueueProps extends Omit<React.ComponentProps<"s
   headingLevel?: 2 | 3;
   /** Keyboard shortcuts on the focused item (A, R, E, X, J/K). Default true. */
   shortcuts?: boolean;
+  /** Every string, for translation. Defaults in defaultReviewModerationQueueLabels. */
+  labels?: ReviewModerationQueueLabelsInput;
 }
 
-const decisionCopy: Record<ModerationDecision, string> = { approve: "Approved", reject: "Rejected", escalate: "Escalated" };
+export interface ReviewModerationQueueLabels {
+  title: string;
+  /** Past tense of each decision: "Approved". */
+  decided: Record<ModerationDecision, string>;
+  /** Announced after a decision: count formatted in the locale, the word from `decided`, the reason if any. */
+  decidedAnnouncement: (count: string, n: number, decided: string, reason?: string) => string;
+  undone: string;
+  rejectBecause: string;
+  /** Shortcut hints next to the keys. */
+  shortcutMove: string;
+  shortcutApprove: string;
+  shortcutReject: string;
+  shortcutEscalate: string;
+  shortcutSelect: string;
+  show: string;
+  filters: Record<ModerationFilter, string>;
+  bulkActions: string;
+  selectAll: string;
+  /** Checkbox name: "Select all 4". */
+  selectAllCount: (count: string) => string;
+  selectedCount: (count: string) => string;
+  approve: string;
+  reject: string;
+  escalate: string;
+  clearSelection: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  reviewBy: (name: string) => string;
+  selectReviewBy: (name: string) => string;
+  reportedTimes: (count: string, n: number) => string;
+  /** After the decision on a decided item: " · review by Ana". */
+  decidedReviewBy: (name: string) => string;
+  undo: string;
+  reports: string;
+  author: string;
+}
+
+export const defaultReviewModerationQueueLabels: ReviewModerationQueueLabels = {
+  title: "Moderation queue",
+  decided: { approve: "Approved", reject: "Rejected", escalate: "Escalated" },
+  decidedAnnouncement: (count, n, decided, reason) =>
+    `${count} ${n === 1 ? "review" : "reviews"} ${decided.toLowerCase()}${reason ? `: ${reason}` : ""}.`,
+  undone: "Decision undone.",
+  rejectBecause: "Reject because",
+  shortcutMove: "move",
+  shortcutApprove: "approve",
+  shortcutReject: "reject",
+  shortcutEscalate: "escalate",
+  shortcutSelect: "select",
+  show: "Show",
+  filters: { pending: "Pending", flagged: "Reported", all: "All" },
+  bulkActions: "Bulk actions",
+  selectAll: "Select all",
+  selectAllCount: (count) => `Select all ${count}`,
+  selectedCount: (count) => `${count} selected`,
+  approve: "Approve",
+  reject: "Reject",
+  escalate: "Escalate",
+  clearSelection: "Clear selection",
+  emptyTitle: "Nothing to check",
+  emptyDescription: "New and reported reviews will appear here.",
+  reviewBy: (name) => `Review by ${name}`,
+  selectReviewBy: (name) => `Select review by ${name}`,
+  reportedTimes: (count, n) => `Reported ${count} ${n === 1 ? "time" : "times"}`,
+  decidedReviewBy: (name) => ` · review by ${name}`,
+  undo: "Undo",
+  reports: "Reports",
+  author: "Author",
+};
+
+export type ReviewModerationQueueLabelsInput = Partial<Omit<ReviewModerationQueueLabels, "decided" | "filters">> & {
+  decided?: Partial<ReviewModerationQueueLabels["decided"]>;
+  filters?: Partial<ReviewModerationQueueLabels["filters"]>;
+};
 
 /**
  * The back-office queue for held and reported reviews: why each one is here,
@@ -69,13 +144,21 @@ export function ReviewModerationQueue({
   filter: filterProp,
   defaultFilter = "pending",
   onFilterChange,
-  title = "Moderation queue",
+  title: titleProp,
   headingLevel = 2,
   shortcuts = true,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewModerationQueueProps) {
   const { locale } = useLocale();
+  const l = {
+    ...defaultReviewModerationQueueLabels,
+    ...labelsProp,
+    decided: { ...defaultReviewModerationQueueLabels.decided, ...labelsProp?.decided },
+    filters: { ...defaultReviewModerationQueueLabels.filters, ...labelsProp?.filters },
+  };
+  const title = titleProp ?? l.title;
   const Heading = `h${headingLevel}` as "h2";
   const headingId = React.useId();
   const [internalFilter, setInternalFilter] = React.useState(defaultFilter);
@@ -110,7 +193,7 @@ export function ReviewModerationQueue({
       await onDecision(ids, decision, reason);
       setDecided((d) => ({ ...d, ...Object.fromEntries(ids.map((id) => [id, { decision, reason }])) }));
       setSelected((s) => s.filter((id) => !ids.includes(id)));
-      announce(`${formatNumber(ids.length, locale)} ${ids.length === 1 ? "review" : "reviews"} ${decisionCopy[decision].toLowerCase()}${reason ? `: ${reason}` : ""}.`);
+      announce(l.decidedAnnouncement(formatNumber(ids.length, locale), ids.length, l.decided[decision], reason));
     } finally {
       setBusy((b) => b.filter((id) => !ids.includes(id)));
     }
@@ -123,7 +206,7 @@ export function ReviewModerationQueue({
       return next;
     });
     onUndo?.(id);
-    announce("Decision undone.");
+    announce(l.undone);
   };
 
   const focusItem = (index: number) => {
@@ -153,7 +236,7 @@ export function ReviewModerationQueue({
     >
       <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
-        <DropdownMenuLabel>Reject because</DropdownMenuLabel>
+        <DropdownMenuLabel>{l.rejectBecause}</DropdownMenuLabel>
         {rejectReasons.map((r) => (
           <DropdownMenuItem key={r} onSelect={() => void decide(ids, "reject", r)}>
             {r}
@@ -174,18 +257,18 @@ export function ReviewModerationQueue({
           </Heading>
           {shortcuts ? (
             <p className="hidden flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground sm:flex">
-              <span><Kbd>J</Kbd> <Kbd>K</Kbd> move</span>
-              <span><Kbd>A</Kbd> approve</span>
-              <span><Kbd>R</Kbd> reject</span>
-              <span><Kbd>E</Kbd> escalate</span>
-              <span><Kbd>X</Kbd> select</span>
+              <span><Kbd>J</Kbd> <Kbd>K</Kbd> {l.shortcutMove}</span>
+              <span><Kbd>A</Kbd> {l.shortcutApprove}</span>
+              <span><Kbd>R</Kbd> {l.shortcutReject}</span>
+              <span><Kbd>E</Kbd> {l.shortcutEscalate}</span>
+              <span><Kbd>X</Kbd> {l.shortcutSelect}</span>
             </p>
           ) : null}
         </div>
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={l.show} className="flex flex-wrap gap-2">
           {(["pending", "flagged", "all"] as const).map((f) => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={reviewChipClass}>
-              {f === "pending" ? "Pending" : f === "flagged" ? "Reported" : "All"}
+              {l.filters[f]}
               <span className="font-mono text-caption tabular-nums opacity-70"><span className="sr-only">, </span>{formatNumber(counts[f], locale)}</span>
             </button>
           ))}
@@ -196,7 +279,7 @@ export function ReviewModerationQueue({
         <div
           data-slot="moderation-bulk-bar"
           role="toolbar"
-          aria-label="Bulk actions"
+          aria-label={l.bulkActions}
           className={cn(
             "flex flex-wrap items-center gap-2 rounded-full border border-border bg-card py-1.5 ps-3 pe-1.5",
             selectedOpen.length > 0 && "sticky top-2 z-10 animate-snap-in shadow-md",
@@ -206,25 +289,25 @@ export function ReviewModerationQueue({
             <Checkbox
               checked={allChecked}
               onCheckedChange={(v) => setSelected(v === true ? open.map((i) => i.review.id) : [])}
-              aria-label={`Select all ${formatNumber(open.length, locale)}`}
+              aria-label={l.selectAllCount(formatNumber(open.length, locale))}
             />
             <span className="tabular-nums">
-              {selectedOpen.length > 0 ? `${formatNumber(selectedOpen.length, locale)} selected` : "Select all"}
+              {selectedOpen.length > 0 ? l.selectedCount(formatNumber(selectedOpen.length, locale)) : l.selectAll}
             </span>
           </label>
           {selectedOpen.length > 0 ? (
             <div className="ms-auto flex flex-wrap items-center gap-1.5">
               <Button size="sm" variant="secondary" onClick={() => void decide(selectedOpen, "approve")}>
-                Approve
+                {l.approve}
               </Button>
               {rejectMenu(
                 selectedOpen,
                 <Button size="sm" variant="outline">
-                  Reject
+                  {l.reject}
                   <ChevronDownIcon aria-hidden="true" />
                 </Button>,
               )}
-              <Button size="icon" variant="ghost" onClick={() => setSelected([])} aria-label="Clear selection" className="size-8">
+              <Button size="icon" variant="ghost" onClick={() => setSelected([])} aria-label={l.clearSelection} className="size-8">
                 <CloseIcon aria-hidden="true" />
               </Button>
             </div>
@@ -235,8 +318,8 @@ export function ReviewModerationQueue({
       {visible.length === 0 ? (
         <div className="grid justify-items-center gap-2 rounded-2xl border-2 border-dashed border-border p-10 text-center">
           <InboxIcon aria-hidden="true" className="size-6 text-muted-foreground" />
-          <p className="font-display text-heading-4">Nothing to check</p>
-          <p className="text-body-sm text-muted-foreground">New and reported reviews will appear here.</p>
+          <p className="font-display text-heading-4">{l.emptyTitle}</p>
+          <p className="text-body-sm text-muted-foreground">{l.emptyDescription}</p>
         </div>
       ) : (
         <ul ref={listRef} role="list" className="grid gap-3">
@@ -251,7 +334,7 @@ export function ReviewModerationQueue({
                   data-slot="moderation-item"
                   data-state={done ? done.decision : selected.includes(id) ? "selected" : "open"}
                   tabIndex={0}
-                  aria-label={`Review by ${item.review.author.name}`}
+                  aria-label={l.reviewBy(item.review.author.name)}
                   aria-keyshortcuts={shortcuts && !done ? "A R E X J K" : undefined}
                   aria-busy={isBusy || undefined}
                   onKeyDown={(e) => onKeyDown(e, id, index)}
@@ -267,7 +350,7 @@ export function ReviewModerationQueue({
                       <Checkbox
                         checked={selected.includes(id)}
                         onCheckedChange={(v) => setSelected((s) => (v === true ? [...s, id] : s.filter((x) => x !== id)))}
-                        aria-label={`Select review by ${item.review.author.name}`}
+                        aria-label={l.selectReviewBy(item.review.author.name)}
                       />
                     ) : null}
                     {item.target ? <span className="min-w-0 truncate text-label">{item.target}</span> : null}
@@ -275,7 +358,7 @@ export function ReviewModerationQueue({
                     {totalReports > 0 ? (
                       <span className="inline-flex h-6 items-center gap-1 rounded-full bg-warning px-2.5 text-caption font-semibold text-warning-foreground [&_svg]:size-3">
                         <FlagIcon aria-hidden="true" />
-                        {`Reported ${formatNumber(totalReports, locale)} ${totalReports === 1 ? "time" : "times"}`}
+                        {l.reportedTimes(formatNumber(totalReports, locale), totalReports)}
                       </span>
                     ) : null}
                     {item.flags?.map((f) => (
@@ -288,14 +371,14 @@ export function ReviewModerationQueue({
                   {done ? (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-body-sm">
-                        <span className="font-semibold">{decisionCopy[done.decision]}</span>
+                        <span className="font-semibold">{l.decided[done.decision]}</span>
                         {done.reason ? <span className="text-muted-foreground">{` · ${done.reason}`}</span> : null}
-                        <span className="text-muted-foreground">{` · review by ${item.review.author.name}`}</span>
+                        <span className="text-muted-foreground">{l.decidedReviewBy(item.review.author.name)}</span>
                       </p>
                       {onUndo ? (
                         <Button size="sm" variant="ghost" onClick={() => undo(id)}>
                           <RestoreIcon aria-hidden="true" />
-                          Undo
+                          {l.undo}
                         </Button>
                       ) : null}
                     </div>
@@ -306,13 +389,13 @@ export function ReviewModerationQueue({
                         <dl className="grid gap-1 rounded-xl bg-raised p-3 text-caption sm:grid-cols-[auto_1fr] sm:gap-x-4">
                           {item.reports?.length ? (
                             <>
-                              <dt className="text-muted-foreground">Reports</dt>
+                              <dt className="text-muted-foreground">{l.reports}</dt>
                               <dd>{item.reports.map((r) => `${r.reason} (${formatNumber(r.count, locale)})`).join(" · ")}</dd>
                             </>
                           ) : null}
                           {item.authorHistory ? (
                             <>
-                              <dt className="text-muted-foreground">Author</dt>
+                              <dt className="text-muted-foreground">{l.author}</dt>
                               <dd>{item.authorHistory}</dd>
                             </>
                           ) : null}
@@ -320,18 +403,18 @@ export function ReviewModerationQueue({
                       ) : null}
                       <div className="flex flex-wrap items-center gap-2">
                         <Button size="sm" variant="secondary" pending={isBusy} onClick={() => void decide([id], "approve")}>
-                          Approve
+                          {l.approve}
                         </Button>
                         {rejectMenu(
                           [id],
                           <Button size="sm" variant="outline" disabled={isBusy}>
-                            Reject
+                            {l.reject}
                             <ChevronDownIcon aria-hidden="true" />
                           </Button>,
                           id,
                         )}
                         <Button size="sm" variant="ghost" disabled={isBusy} onClick={() => void decide([id], "escalate")}>
-                          Escalate
+                          {l.escalate}
                         </Button>
                       </div>
                     </>

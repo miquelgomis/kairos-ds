@@ -28,6 +28,7 @@ export default defineMeta({
     { name: "open / defaultOpen", type: "boolean", description: "Open state." },
     { name: "onOpenChange", type: "(open: boolean) => void", description: "Open state handler." },
     { name: "showClose", type: "boolean", default: "true", description: "On DialogContent: corner close button." },
+    { name: "labels", type: "Partial<DialogLabels>", description: "On DialogContent, every string, for translation: the close button's name. Defaults in defaultDialogLabels." },
   ],
   states: ["data-state=open|closed"],
   tokens: ["popover", "popover-foreground", "background", "border", "muted-foreground", "accent", "ink", "shadow-lg", "radius-3xl", "font-display"],

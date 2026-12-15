@@ -62,9 +62,12 @@ export interface PriceLabels {
   unit: string;
   /** Read before the discount. Default "Save". */
   save: string;
+  /** Read between the unit price and its unit, spaces included. Default " per ". */
+  per: string;
 }
 
-const defaultLabels: PriceLabels = { was: "Was", now: "Now", from: "From", to: "to", free: "Free", unit: "Unit price", save: "Save" };
+export const defaultPriceLabels: PriceLabels = { was: "Was", now: "Now", from: "From", to: "to", free: "Free", unit: "Unit price", save: "Save", per: " per " };
+const defaultLabels = defaultPriceLabels;
 
 export interface PriceProps extends Omit<React.ComponentProps<"span">, "children">, PriceFormatOptions {
   /** The amount to pay. For ranges, the lowest. */
@@ -171,7 +174,7 @@ export function Price({
           <span className="sr-only">{`${labels.unit} `}</span>
           {fmt(unit.amount)}
           <span aria-hidden="true"> / </span>
-          <span className="sr-only"> per </span>
+          <span className="sr-only">{labels.per}</span>
           {unit.per}
         </span>
       ) : null}

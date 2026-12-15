@@ -28,9 +28,18 @@ export function DialogOverlay({ className, ...props }: React.ComponentProps<type
 export interface DialogContentProps extends React.ComponentProps<typeof DialogPrimitive.Content> {
   /** Show the close button in the corner. Default true. */
   showClose?: boolean;
+  /** Every string, for translation. Defaults in defaultDialogLabels. */
+  labels?: Partial<DialogLabels>;
 }
 
-export function DialogContent({ className, children, showClose = true, ...props }: DialogContentProps) {
+export interface DialogLabels {
+  /** Name of the close button in the corner. */
+  close: string;
+}
+
+export const defaultDialogLabels: DialogLabels = { close: "Close" };
+
+export function DialogContent({ className, children, showClose = true, labels, ...props }: DialogContentProps) {
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -57,7 +66,7 @@ export function DialogContent({ className, children, showClose = true, ...props 
             )}
           >
             <CloseIcon className="size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{labels?.close ?? defaultDialogLabels.close}</span>
           </DialogPrimitive.Close>
         ) : null}
       </DialogPrimitive.Content>

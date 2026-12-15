@@ -293,24 +293,35 @@ export interface ReservationCancelDialogProps {
   /** "Free cancellation ends 12 May at 15:00." */
   policyNote?: React.ReactNode;
   onConfirm: () => void | Promise<void>;
-  labels?: { title?: string; description?: string; refund?: string; paid?: string; keep?: string; confirm?: (amount: string) => string };
+  labels?: Partial<ReservationCancelDialogLabels>;
   locale?: string;
 }
+
+export interface ReservationCancelDialogLabels {
+  title: string;
+  description: string;
+  refund: string;
+  paid: string;
+  keep: string;
+  /** The confirm button: the refund formatted as money, and whether there is any. */
+  confirm: (amount: string, refunds: boolean) => string;
+}
+
+export const defaultReservationCancelDialogLabels: ReservationCancelDialogLabels = {
+  title: "Cancel this reservation?",
+  description: "The host is told right away and the dates open to other guests.",
+  refund: "You get back",
+  paid: "You paid",
+  keep: "Keep reservation",
+  confirm: (a, refunds) => (refunds ? `Cancel and refund ${a}` : "Cancel without refund"),
+};
 
 /** Cancel with the refund shown before the decision, not after. */
 export function ReservationCancelDialog({ trigger, total, refund, currency: currencyProp, policyNote, onConfirm, labels, locale }: ReservationCancelDialogProps) {
   const ctx = useLocale(locale);
   const currency = currencyProp ?? ctx.currency;
   const money = (n: number) => formatCurrency(n, currency, ctx.locale);
-  const l = {
-    title: "Cancel this reservation?",
-    description: "The host is told right away and the dates open to other guests.",
-    refund: "You get back",
-    paid: "You paid",
-    keep: "Keep reservation",
-    confirm: (a: string) => (refund > 0 ? `Cancel and refund ${a}` : "Cancel without refund"),
-    ...labels,
-  };
+  const l = { ...defaultReservationCancelDialogLabels, ...labels };
   const [open, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   return (
@@ -349,7 +360,7 @@ export function ReservationCancelDialog({ trigger, total, refund, currency: curr
               }
             }}
           >
-            {l.confirm(money(refund))}
+            {l.confirm(money(refund), refund > 0)}
           </Button>
         </DialogFooter>
       </DialogContent>

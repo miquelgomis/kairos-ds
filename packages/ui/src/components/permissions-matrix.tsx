@@ -3,9 +3,9 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatList } from "../lib/format.ts";
+import { formatList, formatNumber } from "../lib/format.ts";
 import { Button } from "./button.tsx";
-import { CheckboxMatrix, type CheckboxMatrixValue } from "./checkbox-matrix.tsx";
+import { CheckboxMatrix, type CheckboxMatrixLabels, type CheckboxMatrixValue } from "./checkbox-matrix.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface PermissionRole {
@@ -50,7 +50,46 @@ export interface PermissionsMatrixProps extends Omit<React.ComponentProps<"div">
   /** Save the changes. Shown in a review bar with the list of changes. */
   onSave?: (value: CheckboxMatrixValue, changes: readonly PermissionChange[]) => void | Promise<void>;
   onDiscard?: () => void;
+  /** Every string, for translation; matrix goes to the CheckboxMatrix. Defaults in defaultPermissionsMatrixLabels. */
+  labels?: Partial<PermissionsMatrixLabels>;
 }
+
+export interface PermissionsMatrixLabels {
+  caption: string;
+  corner: string;
+  /** A permission named in the review: "Orders: Export". */
+  permission: (group: string, permission: string) => string;
+  locked: (role: string) => string;
+  inherited: (from: string) => string;
+  /** `count` arrives formatted in the locale. */
+  toReview: (n: number, count: string) => string;
+  discard: string;
+  discarded: string;
+  save: string;
+  saved: string;
+  /** One review line; `role` is styled, `permissions` a locale list. */
+  change: (role: React.ReactNode, granted: boolean, permissions: string) => React.ReactNode;
+  /** Passed to the CheckboxMatrix. */
+  matrix?: Partial<CheckboxMatrixLabels>;
+}
+
+export const defaultPermissionsMatrixLabels: PermissionsMatrixLabels = {
+  caption: "Role permissions",
+  corner: "Permission",
+  permission: (group, permission) => `${group}: ${permission}`,
+  locked: (role) => `${role} always has every permission`,
+  inherited: (from) => `Inherited from ${from}`,
+  toReview: (n, count) => (n === 1 ? "1 change to review" : `${count} changes to review`),
+  discard: "Discard",
+  discarded: "Changes discarded.",
+  save: "Save permissions",
+  saved: "Permissions saved.",
+  change: (role, granted, permissions) => (
+    <>
+      {role} {granted ? "gains" : "loses"} {permissions}
+    </>
+  ),
+};
 
 /** Every permission a role gets, including what it inherits. */
 function grantsOf(value: CheckboxMatrixValue, roles: readonly PermissionRole[], roleId: string, seen = new Set<string>()): Set<string> {
@@ -88,10 +127,13 @@ export function PermissionsMatrix({
   savedValue,
   onSave,
   onDiscard,
+  labels: labelsProp,
   className,
   ...props
 }: PermissionsMatrixProps) {
   const { locale } = useLocale();
+  const l = { ...defaultPermissionsMatrixLabels, ...labelsProp };
+  const permissionName = l.permission;
   const [internal, setInternal] = React.useState<CheckboxMatrixValue>(defaultValue);
   const value = valueProp ?? internal;
   const [baseline, setBaseline] = React.useState<CheckboxMatrixValue>(savedValue ?? value);
@@ -103,7 +145,7 @@ export function PermissionsMatrix({
     if (savedValue) setBaseline(savedValue);
   }
 
-  const permissionLabel = React.useMemo(() => new Map(groups.flatMap((g) => g.permissions.map((p) => [p.id, `${g.label}: ${p.label}`] as const))), [groups]);
+  const permissionLabel = new Map(groups.flatMap((g) => g.permissions.map((p) => [p.id, permissionName(g.label, p.label)] as const)));
   const roleLabel = React.useMemo(() => new Map(roles.map((r) => [r.id, r.label] as const)), [roles]);
   const changes = diffPermissions(baseline, value).filter((c) => !roles.find((r) => r.id === c.role)?.locked);
 
@@ -126,8 +168,9 @@ export function PermissionsMatrix({
     <div data-slot="permissions-matrix" data-dirty={changes.length > 0 || undefined} className={cn("grid gap-4", className)} {...props}>
       <div className="overflow-x-auto">
         <CheckboxMatrix
-          caption="Role permissions"
-          cornerLabel="Permission"
+          caption={l.caption}
+          cornerLabel={l.corner}
+          labels={l.matrix}
           columnToggles={false}
           columns={roles.map((r) => ({ id: r.id, label: r.label, description: r.description }))}
           groups={groups.map((g) => ({ id: g.id, label: g.label, description: g.description, rows: g.permissions.map((p) => ({ id: p.id, label: p.label, description: p.description })) }))}
@@ -140,9 +183,9 @@ export function PermissionsMatrix({
           }}
           getCell={(perm, role) => {
             const r = roles.find((x) => x.id === role);
-            if (r?.locked) return { locked: true, reason: `${r.label} always has every permission` };
+            if (r?.locked) return { locked: true, reason: l.locked(r.label) };
             const from = inheritedFrom.get(`${perm}:${role}`);
-            if (from && !(value[perm] ?? []).includes(role)) return { inherited: from, reason: `Inherited from ${from}` };
+            if (from && !(value[perm] ?? []).includes(role)) return { inherited: from, reason: l.inherited(from) };
             return undefined;
           }}
         />
@@ -151,7 +194,7 @@ export function PermissionsMatrix({
         <div data-slot="permissions-matrix-review" className="grid animate-snap-in gap-3 rounded-2xl border border-border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-label" aria-live="polite">
-              {changes.length === 1 ? "1 change to review" : `${changes.length} changes to review`}
+              {l.toReview(changes.length, formatNumber(changes.length, locale))}
             </p>
             <div className="flex gap-2">
               <Button
@@ -162,10 +205,10 @@ export function PermissionsMatrix({
                 onClick={() => {
                   commit(baseline);
                   onDiscard?.();
-                  announce("Changes discarded.");
+                  announce(l.discarded);
                 }}
               >
-                Discard
+                {l.discard}
               </Button>
               <Button
                 type="button"
@@ -176,13 +219,13 @@ export function PermissionsMatrix({
                   try {
                     await onSave(value, changes);
                     setBaseline(value);
-                    announce("Permissions saved.");
+                    announce(l.saved);
                   } finally {
                     setSaving(false);
                   }
                 }}
               >
-                Save permissions
+                {l.save}
               </Button>
             </div>
           </div>
@@ -193,8 +236,7 @@ export function PermissionsMatrix({
                   {granted ? "+" : "−"}
                 </span>
                 <span className="text-pretty">
-                  <strong className="font-semibold">{roleLabel.get(role) ?? role}</strong> {granted ? "gains" : "loses"}{" "}
-                  {formatList(permissions.map((p) => permissionLabel.get(p) ?? p), locale)}
+                  {l.change(<strong className="font-semibold">{roleLabel.get(role) ?? role}</strong>, granted, formatList(permissions.map((p) => permissionLabel.get(p) ?? p), locale))}
                 </span>
               </li>
             ))}

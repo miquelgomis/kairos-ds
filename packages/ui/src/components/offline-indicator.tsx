@@ -34,6 +34,18 @@ const CloudIcon = (p: React.ComponentProps<"svg">) => (
   </svg>
 );
 
+export interface OfflineIndicatorLabels {
+  offline: string;
+  offlineDetail: string;
+  online: string;
+}
+
+export const defaultOfflineIndicatorLabels: OfflineIndicatorLabels = {
+  offline: "You're offline",
+  offlineDetail: "Changes will sync when you reconnect.",
+  online: "Back online",
+};
+
 export interface OfflineIndicatorProps extends React.ComponentProps<"div"> {
   /** Override detection (tests, demos, your own heartbeat). */
   online?: boolean;
@@ -47,6 +59,8 @@ export interface OfflineIndicatorProps extends React.ComponentProps<"div"> {
   onlineDuration?: number;
   /** "fixed" floats at the bottom of the viewport; "inline" sits in the flow (a header slot). Default "fixed". */
   position?: "fixed" | "inline";
+  /** Every string, for translation. The message props still win. Defaults in defaultOfflineIndicatorLabels. */
+  labels?: Partial<OfflineIndicatorLabels>;
 }
 
 /**
@@ -55,14 +69,21 @@ export interface OfflineIndicatorProps extends React.ComponentProps<"div"> {
  */
 export function OfflineIndicator({
   online: onlineProp,
-  offlineMessage = "You're offline",
-  offlineDetail = "Changes will sync when you reconnect.",
-  onlineMessage = "Back online",
+  offlineMessage: offlineMessageProp,
+  offlineDetail: offlineDetailProp,
+  onlineMessage: onlineMessageProp,
   onlineDuration = 3000,
   position = "fixed",
+  labels: labelsProp,
   className,
   ...props
 }: OfflineIndicatorProps) {
+  const t = { ...defaultOfflineIndicatorLabels, ...labelsProp };
+  const offlineMessage = offlineMessageProp ?? t.offline;
+  const offlineDetail = offlineDetailProp ?? t.offlineDetail;
+  const onlineMessage = onlineMessageProp ?? t.online;
+  const fallbackOffline = t.offline;
+  const fallbackOnline = t.online;
   const detected = useOnline();
   const online = onlineProp ?? detected;
   const [state, setState] = React.useState<"online" | "offline" | "restored">(online ? "online" : "offline");
@@ -77,9 +98,9 @@ export function OfflineIndicator({
   React.useEffect(() => {
     if (announced.current === online) return;
     announced.current = online;
-    if (!online) announce(typeof offlineMessage === "string" ? `${offlineMessage}. ${typeof offlineDetail === "string" ? offlineDetail : ""}` : "You're offline");
-    else announce(typeof onlineMessage === "string" ? onlineMessage : "Back online");
-  }, [online, offlineMessage, offlineDetail, onlineMessage]);
+    if (!online) announce(typeof offlineMessage === "string" ? `${offlineMessage}. ${typeof offlineDetail === "string" ? offlineDetail : ""}` : fallbackOffline);
+    else announce(typeof onlineMessage === "string" ? onlineMessage : fallbackOnline);
+  }, [online, offlineMessage, offlineDetail, onlineMessage, fallbackOffline, fallbackOnline]);
 
   React.useEffect(() => {
     if (state !== "restored") return;

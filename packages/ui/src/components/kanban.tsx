@@ -19,8 +19,10 @@ import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { PlusIcon } from "../lib/icons.tsx";
 import { DragHandle } from "./drag-handle.tsx";
+import { useLocale } from "./locale-provider.tsx";
 import {
   DndInstructions,
   SortableOverlay,
@@ -67,9 +69,80 @@ export interface KanbanProps<T extends { id: SortableId }> extends Omit<React.Co
   reorderColumns?: boolean;
   /** Text in an empty column. Default "No cards". */
   emptyText?: React.ReactNode;
-  /** Accessible name of the board. Default "Board". */
+  /** Accessible name of the board. Default labels.board ("Board"). */
   "aria-label"?: string;
+  /** Every spoken string and button name, for translation; numbers arrive formatted in the locale. Defaults in defaultKanbanLabels. */
+  labels?: Partial<KanbanLabels>;
 }
+
+/** Words the Kanban speaks and shows. `card` is the card's label, `column` a column title; numbers formatted. */
+export interface KanbanLabels {
+  /** Spoken once when a grip gets focus. */
+  instructions: string;
+  board: string;
+  /** Text in an empty column, when `emptyText` is not given. */
+  empty: string;
+  pickedUpCard: (card: string, column: string, index: string, total: string) => string;
+  pickedUpColumn: (column: string, index: string, total: string) => string;
+  /** A keyboard step of a column, or of a card in its own column. */
+  columnMoved: (column: string, index: string, total: string) => string;
+  cardMoved: (card: string, index: string, total: string) => string;
+  cardMovedTo: (card: string, column: string, index: string, total: string) => string;
+  edgeColumn: (column: string, edge: "first" | "last") => string;
+  cardDropped: (card: string, column: string, index: string, total: string) => string;
+  columnDropped: (column: string, index: string, total: string) => string;
+  cardCancelled: (card: string, column: string) => string;
+  columnCancelled: (column: string, index: string) => string;
+  /** Added after a move or drop into a column over its limit (start it with a space). */
+  overLimit: (column: string, count: string, limit: string) => string;
+  /** Pointer drags: `name` from cardName / columnName, `where` from cardPlace / columnPlace (undefined outside the board). */
+  columnName: (column: string) => string;
+  cardPlace: (column: string, index: string, total: string) => string;
+  columnPlace: (index: string, total: string) => string;
+  dragStart: (name: string, where: string) => string;
+  dragOver: (name: string, where?: string) => string;
+  dragEnd: (name: string, where?: string) => string;
+  dragCancel: (name: string) => string;
+  /** After the count badge, for screen readers: " cards, limit 5, over the limit". */
+  count: (limit: string | undefined, over: boolean) => string;
+  moveColumn: (column: string) => string;
+  moveCard: (card: string) => string;
+  addCard: string;
+  /** After "Add card", for screen readers: " to Doing". */
+  addCardTo: (column: string) => string;
+}
+
+export const defaultKanbanLabels: KanbanLabels = {
+  instructions: sortableInstructions,
+  board: "Board",
+  empty: "No cards",
+  pickedUpCard: (card, column, i, n) =>
+    `Picked up ${card}, in ${column}, position ${i} of ${n}. Up and Down move it within the column, Left and Right to another column. Space drops it, Escape cancels.`,
+  pickedUpColumn: (column, i, n) => `Picked up column ${column}, position ${i} of ${n}. Left and Right move it. Space drops it, Escape cancels.`,
+  columnMoved: (column, i, n) => `Column ${column}, position ${i} of ${n}.`,
+  cardMoved: (card, i, n) => `${card}, position ${i} of ${n}.`,
+  cardMovedTo: (card, column, i, n) => `${card} moved to ${column}, position ${i} of ${n}.`,
+  edgeColumn: (column, edge) => `${column} is the ${edge} column.`,
+  cardDropped: (card, column, i, n) => `${card} dropped in ${column}, position ${i} of ${n}.`,
+  columnDropped: (column, i, n) => `Column ${column} dropped at position ${i} of ${n}.`,
+  cardCancelled: (card, column) => `Move cancelled. ${card} is back in ${column}.`,
+  columnCancelled: (column, i) => `Move cancelled. Column ${column} is back at position ${i}.`,
+  overLimit: (column, count, limit) => ` ${column} is over its limit: ${count} of ${limit}.`,
+  columnName: (column) => `column ${column}`,
+  cardPlace: (column, i, n) => `${column}, position ${i} of ${n}`,
+  columnPlace: (i, n) => `position ${i} of ${n}`,
+  dragStart: (name, where) => `Picked up ${name}, in ${where}.`,
+  dragOver: (name, where) => (where !== undefined ? `${name} is in ${where}.` : `${name} is outside the board.`),
+  dragEnd: (name, where) => (where !== undefined ? `${name} dropped in ${where}.` : `${name} dropped. Nothing moved.`),
+  dragCancel: (name) => `Move cancelled. ${name} is back where it was.`,
+  count: (limit, over) => (limit !== undefined ? ` cards, limit ${limit}${over ? ", over the limit" : ""}` : " cards"),
+  moveColumn: (column) => `Move column ${column}`,
+  moveCard: (card) => `Move ${card}`,
+  addCard: "Add card",
+  addCardTo: (column) => ` to ${column}`,
+};
+
+const KanbanLabelsContext = React.createContext<{ labels: KanbanLabels; locale: string }>({ labels: defaultKanbanLabels, locale: "en" });
 
 const col = (id: SortableId) => `column:${id}`;
 const card = (id: SortableId) => `card:${id}`;
@@ -91,11 +164,18 @@ export function Kanban<T extends { id: SortableId }>({
   onAddCard,
   renderColumnActions,
   reorderColumns = true,
-  emptyText = "No cards",
+  emptyText: emptyTextProp,
   className,
-  "aria-label": ariaLabel = "Board",
+  "aria-label": ariaLabelProp,
+  labels: labelsProp,
   ...props
 }: KanbanProps<T>) {
+  const { locale } = useLocale();
+  const labels = React.useMemo(() => ({ ...defaultKanbanLabels, ...labelsProp }), [labelsProp]);
+  const words = React.useMemo(() => ({ labels, locale }), [labels, locale]);
+  const n = (value: number) => formatNumber(value, locale);
+  const emptyText = emptyTextProp ?? labels.empty;
+  const ariaLabel = ariaLabelProp ?? labels.board;
   const [draft, setDraft] = React.useState<KanbanColumnData<T>[] | null>(null);
   const [active, setActive] = React.useState<{ type: "card" | "column"; id: SortableId } | null>(null);
   const [lifted, setLifted] = React.useState<Lift>(null);
@@ -124,7 +204,7 @@ export function Kanban<T extends { id: SortableId }>({
     return hit ? getCardLabel(hit.column.items[hit.index]!) : String(id);
   };
   const columnTitle = (id: SortableId, cols = board) => cols.find((c) => c.id === id)?.title ?? String(id);
-  const limitNote = (c: KanbanColumnData<T>) => (c.limit !== undefined && c.items.length > c.limit ? ` ${c.title} is over its limit: ${c.items.length} of ${c.limit}.` : "");
+  const limitNote = (c: KanbanColumnData<T>) => (c.limit !== undefined && c.items.length > c.limit ? labels.overLimit(c.title, n(c.items.length), n(c.limit)) : "");
 
   const moveCard = (cols: KanbanColumnData<T>[], id: SortableId, toColumn: SortableId, toIndex: number) => {
     const from = locate(cols, id);
@@ -180,11 +260,9 @@ export function Kanban<T extends { id: SortableId }>({
       setDraft(columns);
       if (type === "card") {
         const c = columns.find((x) => x.id === from.column)!;
-        announce(
-          `Picked up ${cardLabel(id, columns)}, in ${c.title}, position ${from.index + 1} of ${c.items.length}. Up and Down move it within the column, Left and Right to another column. Space drops it, Escape cancels.`,
-        );
+        announce(labels.pickedUpCard(cardLabel(id, columns), c.title, n(from.index + 1), n(c.items.length)));
       } else {
-        announce(`Picked up column ${columnTitle(id, columns)}, position ${from.index + 1} of ${columns.length}. Left and Right move it. Space drops it, Escape cancels.`);
+        announce(labels.pickedUpColumn(columnTitle(id, columns), n(from.index + 1), n(columns.length)));
       }
       return;
     }
@@ -210,7 +288,7 @@ export function Kanban<T extends { id: SortableId }>({
       const clamped = Math.max(0, Math.min(board.length - 1, to));
       if (clamped === index) return;
       setDraft(arrayMove(board, index, clamped));
-      announce(`Column ${columnTitle(id)}, position ${clamped + 1} of ${board.length}.`);
+      announce(labels.columnMoved(columnTitle(id), n(clamped + 1), n(board.length)));
       return;
     }
     const hit = locate(board, id);
@@ -226,7 +304,7 @@ export function Kanban<T extends { id: SortableId }>({
     if (!next) return;
     event.preventDefault();
     if (next.column < 0 || next.column >= board.length) {
-      announce(`${hit.column.title} is the ${next.column < 0 ? "first" : "last"} column.`);
+      announce(labels.edgeColumn(hit.column.title, next.column < 0 ? "first" : "last"));
       return;
     }
     const target = board[next.column]!;
@@ -238,8 +316,8 @@ export function Kanban<T extends { id: SortableId }>({
     const landed = cols.find((c) => c.id === target.id)!;
     announce(
       target.id === hit.column.id
-        ? `${cardLabel(id, cols)}, position ${index + 1} of ${landed.items.length}.`
-        : `${cardLabel(id, cols)} moved to ${landed.title}, position ${index + 1} of ${landed.items.length}.${limitNote(landed)}`,
+        ? labels.cardMoved(cardLabel(id, cols), n(index + 1), n(landed.items.length))
+        : labels.cardMovedTo(cardLabel(id, cols), landed.title, n(index + 1), n(landed.items.length)) + limitNote(landed),
     );
   };
 
@@ -253,9 +331,9 @@ export function Kanban<T extends { id: SortableId }>({
     setDraft(null);
     if (lift.type === "card") {
       const c = cols.find((x) => x.id === to.column)!;
-      announce(`${cardLabel(lift.id, cols)} dropped in ${c.title}, position ${to.index + 1} of ${c.items.length}.${limitNote(c)}`);
+      announce(labels.cardDropped(cardLabel(lift.id, cols), c.title, n(to.index + 1), n(c.items.length)) + limitNote(c));
     } else {
-      announce(`Column ${columnTitle(lift.id, cols)} dropped at position ${to.index + 1} of ${cols.length}.`);
+      announce(labels.columnDropped(columnTitle(lift.id, cols), n(to.index + 1), n(cols.length)));
     }
   };
 
@@ -267,8 +345,8 @@ export function Kanban<T extends { id: SortableId }>({
     setDraft(null);
     announce(
       lift.type === "card"
-        ? `Move cancelled. ${cardLabel(lift.id, columns)} is back in ${columnTitle(lift.from.column, columns)}.`
-        : `Move cancelled. Column ${columnTitle(lift.id, columns)} is back at position ${lift.from.index + 1}.`,
+        ? labels.cardCancelled(cardLabel(lift.id, columns), columnTitle(lift.from.column, columns))
+        : labels.columnCancelled(columnTitle(lift.id, columns), n(lift.from.index + 1)),
     );
   };
 
@@ -369,19 +447,19 @@ export function Kanban<T extends { id: SortableId }>({
 
   const describe = (key: UniqueIdentifier) => {
     const column = columnOf(board, key);
-    if (isColumnKey(key)) return { name: `column ${column?.title ?? ""}`, where: `position ${board.indexOf(column!) + 1} of ${board.length}` };
+    if (isColumnKey(key)) return { name: labels.columnName(column?.title ?? ""), where: labels.columnPlace(n(board.indexOf(column!) + 1), n(board.length)) };
     const id = String(key).slice(5);
     const hit = column?.items.findIndex((i) => String(i.id) === id) ?? -1;
     return {
       name: column ? getCardLabel(column.items[hit]!) : id,
-      where: column ? `${column.title}, position ${hit + 1} of ${column.items.length}` : "",
+      where: column ? labels.cardPlace(column.title, n(hit + 1), n(column.items.length)) : "",
     };
   };
   const announcements: Announcements = {
-    onDragStart: ({ active: a }) => `Picked up ${describe(a.id).name}, in ${describe(a.id).where}.`,
-    onDragOver: ({ active: a, over }) => (over ? `${describe(a.id).name} is in ${describe(a.id).where}.` : `${describe(a.id).name} is outside the board.`),
-    onDragEnd: ({ active: a, over }) => (over ? `${describe(a.id).name} dropped in ${describe(a.id).where}.` : `${describe(a.id).name} dropped. Nothing moved.`),
-    onDragCancel: ({ active: a }) => `Move cancelled. ${describe(a.id).name} is back where it was.`,
+    onDragStart: ({ active: a }) => labels.dragStart(describe(a.id).name, describe(a.id).where),
+    onDragOver: ({ active: a, over }) => labels.dragOver(describe(a.id).name, over ? describe(a.id).where : undefined),
+    onDragEnd: ({ active: a, over }) => labels.dragEnd(describe(a.id).name, over ? describe(a.id).where : undefined),
+    onDragCancel: ({ active: a }) => labels.dragCancel(describe(a.id).name),
   };
 
   const overlay = (() => {
@@ -415,56 +493,58 @@ export function Kanban<T extends { id: SortableId }>({
   // A stable id from React keeps dnd-kit's aria-describedby the same on server and client (no hydration mismatch).
   const dndId = React.useId();
   return (
-    <DndContext
-      id={dndId}
-      sensors={sensors}
-      collisionDetection={collisionDetection}
-      onDragStart={onDragStart}
-      onDragOver={onDragOver}
-      onDragEnd={onDragEnd}
-      onDragCancel={onDragCancel}
-      accessibility={{ announcements, screenReaderInstructions: { draggable: sortableInstructions } }}
-    >
-      <DndInstructions id={`${dndId}-instructions`} instructions={sortableInstructions}>
-      <div
-        ref={boardRef}
-        role="region"
-        aria-label={ariaLabel}
-        data-slot="kanban"
-        data-state={active ? "dragging" : lifted ? "lifted" : "idle"}
-        className={cn(
-          "relative flex max-w-full min-w-0 items-start gap-3 overflow-x-auto overscroll-x-contain pb-3",
-          "snap-x snap-mandatory scroll-px-4 md:snap-none",
-          className,
-        )}
-        {...props}
+    <KanbanLabelsContext value={words}>
+      <DndContext
+        id={dndId}
+        sensors={sensors}
+        collisionDetection={collisionDetection}
+        onDragStart={onDragStart}
+        onDragOver={onDragOver}
+        onDragEnd={onDragEnd}
+        onDragCancel={onDragCancel}
+        accessibility={{ announcements, screenReaderInstructions: { draggable: labels.instructions } }}
       >
-        <SortableContext items={board.map((c) => col(c.id))} strategy={horizontalListSortingStrategy} disabled={!reorderColumns}>
-          {board.map((column) => (
-            <KanbanColumnView
-              key={String(column.id)}
-              column={column}
-              reorderable={reorderColumns}
-              lifted={lifted?.type === "column" && lifted.id === column.id}
-              liftedCard={lifted?.type === "card" ? lifted.id : null}
-              emptyText={emptyText}
-              renderCard={renderCard}
-              getCardLabel={getCardLabel}
-              renderColumnActions={renderColumnActions}
-              onAddCard={onAddCard}
-              registerHandle={(key, el) => (el ? handles.current.set(key, el) : handles.current.delete(key))}
-              registerNode={(key, el) => (el ? nodes.current.set(key, el) : nodes.current.delete(key))}
-              onKeyDown={keyDown}
-              onBlur={blur}
-            />
-          ))}
-        </SortableContext>
-      </div>
-      <SortableOverlay activeId={active ? (active.type === "card" ? card(active.id) : col(active.id)) : null} modifiers={[restrictToWindowEdges]}>
-        {overlay}
-      </SortableOverlay>
-      </DndInstructions>
-    </DndContext>
+        <DndInstructions id={`${dndId}-instructions`} instructions={labels.instructions}>
+        <div
+          ref={boardRef}
+          role="region"
+          aria-label={ariaLabel}
+          data-slot="kanban"
+          data-state={active ? "dragging" : lifted ? "lifted" : "idle"}
+          className={cn(
+            "relative flex max-w-full min-w-0 items-start gap-3 overflow-x-auto overscroll-x-contain pb-3",
+            "snap-x snap-mandatory scroll-px-4 md:snap-none",
+            className,
+          )}
+          {...props}
+        >
+          <SortableContext items={board.map((c) => col(c.id))} strategy={horizontalListSortingStrategy} disabled={!reorderColumns}>
+            {board.map((column) => (
+              <KanbanColumnView
+                key={String(column.id)}
+                column={column}
+                reorderable={reorderColumns}
+                lifted={lifted?.type === "column" && lifted.id === column.id}
+                liftedCard={lifted?.type === "card" ? lifted.id : null}
+                emptyText={emptyText}
+                renderCard={renderCard}
+                getCardLabel={getCardLabel}
+                renderColumnActions={renderColumnActions}
+                onAddCard={onAddCard}
+                registerHandle={(key, el) => (el ? handles.current.set(key, el) : handles.current.delete(key))}
+                registerNode={(key, el) => (el ? nodes.current.set(key, el) : nodes.current.delete(key))}
+                onKeyDown={keyDown}
+                onBlur={blur}
+              />
+            ))}
+          </SortableContext>
+        </div>
+        <SortableOverlay activeId={active ? (active.type === "card" ? card(active.id) : col(active.id)) : null} modifiers={[restrictToWindowEdges]}>
+          {overlay}
+        </SortableOverlay>
+        </DndInstructions>
+      </DndContext>
+    </KanbanLabelsContext>
   );
 }
 
@@ -505,6 +585,7 @@ function ColumnHeader<T extends { id: SortableId }>({
   titleId?: string;
 }) {
   const over = column.limit !== undefined && column.items.length > column.limit;
+  const { labels, locale } = React.useContext(KanbanLabelsContext);
   return (
     <header data-slot="kanban-column-header" className="flex items-center gap-1.5 px-3 pt-3 pb-1">
       {handle}
@@ -520,11 +601,9 @@ function ColumnHeader<T extends { id: SortableId }>({
           over && "bg-warning text-warning-foreground",
         )}
       >
-        {column.items.length}
-        {column.limit !== undefined && <span className="font-medium opacity-70">/{column.limit}</span>}
-        <span className="sr-only">
-          {column.limit !== undefined ? ` cards, limit ${column.limit}${over ? ", over the limit" : ""}` : " cards"}
-        </span>
+        {formatNumber(column.items.length, locale)}
+        {column.limit !== undefined && <span className="font-medium opacity-70">/{formatNumber(column.limit, locale)}</span>}
+        <span className="sr-only">{labels.count(column.limit !== undefined ? formatNumber(column.limit, locale) : undefined, over)}</span>
       </span>
       {actions}
     </header>
@@ -547,6 +626,7 @@ function KanbanColumnView<T extends { id: SortableId }>({
   onBlur,
 }: ColumnViewProps<T>) {
   const titleId = React.useId();
+  const { labels } = React.useContext(KanbanLabelsContext);
   const sortable = useSortable({ id: col(column.id), data: { type: "column", id: column.id }, disabled: { draggable: !reorderable, droppable: false } });
   const attributes = useDndAttributes(sortable.attributes);
   const key = col(column.id);
@@ -575,7 +655,7 @@ function KanbanColumnView<T extends { id: SortableId }>({
               }}
               size="sm"
               orientation="horizontal"
-              label={`Move column ${column.title}`}
+              label={labels.moveColumn(column.title)}
               {...attributes}
               {...sortable.listeners}
               aria-pressed={lifted}
@@ -621,7 +701,8 @@ function KanbanColumnView<T extends { id: SortableId }>({
           className="m-2 mt-0 flex h-9 items-center gap-1.5 rounded-full px-3 text-label text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground pointer-coarse:h-11"
         >
           <PlusIcon className="size-3.5" />
-          Add card<span className="sr-only"> to {column.title}</span>
+          {labels.addCard}
+          <span className="sr-only">{labels.addCardTo(column.title)}</span>
         </button>
       )}
     </section>
@@ -652,6 +733,7 @@ function KanbanCardView<T extends { id: SortableId }>({
   onBlur: ColumnViewProps<T>["onBlur"];
 }) {
   const key = card(item.id);
+  const { labels } = React.useContext(KanbanLabelsContext);
   const sortable = useSortable({ id: key, data: { type: "card", id: item.id } });
   const attributes = useDndAttributes(sortable.attributes);
   return (
@@ -675,7 +757,7 @@ function KanbanCardView<T extends { id: SortableId }>({
         }}
         size="sm"
         className="-ms-1 mt-0.5"
-        label={`Move ${label}`}
+        label={labels.moveCard(label)}
         {...attributes}
         aria-pressed={lifted}
         data-state={lifted ? "lifted" : "idle"}

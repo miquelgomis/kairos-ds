@@ -19,6 +19,7 @@ export default defineMeta({
   props: [
     { name: "status", type: "\"sending\" | \"sent\" | \"failed\"", description: "Delivery of a sent message; sending is drawn lighter and marked busy." },
     { name: "onRetry / reason (MessageFailed)", type: "() => void / ReactNode", description: "Retry control and what went wrong." },
+    { name: "labels (MessageFailed)", type: "Partial<MessageFailedLabels>", description: "Every string, for translation: notSent (default of reason) and retry. Defaults in defaultMessageFailedLabels." },
   ],
   states: ["data-from", "data-status=sending|sent|failed"],
   tokens: ["muted", "muted-foreground", "foreground", "destructive", "border", "ring", "ai", "text-caption"],

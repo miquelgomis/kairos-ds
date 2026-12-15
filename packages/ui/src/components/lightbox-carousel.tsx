@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { formatNumber, formatPercent } from "../lib/format.ts";
 import { Slot } from "../lib/slot.tsx";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, ZoomInIcon, ZoomOutIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
-import { Carousel, CarouselContent, CarouselItem, useCarousel, type CarouselApi } from "./carousel.tsx";
+import { Carousel, CarouselContent, CarouselItem, useCarousel, type CarouselApi, type CarouselLabels } from "./carousel.tsx";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "./dialog.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 export interface LightboxImage {
   src: string;
@@ -27,10 +29,40 @@ interface LightboxContextValue {
 
 const LightboxContext = React.createContext<LightboxContextValue | null>(null);
 
+export interface LightboxCarouselLabels {
+  /** Name of the viewer, when `label` is not given. */
+  label: string;
+  /** Read when the viewer opens. */
+  description: string;
+  zoomOut: string;
+  zoom: string;
+  zoomIn: string;
+  close: string;
+  /** Spoken by the counter: "1 of 12" (numbers formatted in the locale). */
+  position: (index: string, total: string) => string;
+  /** Spoken as the image changes: "Oak floor, 2 of 12. ". */
+  caption: (alt: string, index: string, total: string) => string;
+  /** Previous / Next and slide words of the inner carousel. */
+  carousel?: Partial<CarouselLabels>;
+}
+
+export const defaultLightboxCarouselLabels: LightboxCarouselLabels = {
+  label: "Image viewer",
+  description: "Use the arrow keys to move between images, plus and minus to zoom, Escape to close.",
+  zoomOut: "Zoom out",
+  zoom: "Zoom",
+  zoomIn: "Zoom in",
+  close: "Close",
+  position: (index, total) => `${index} of ${total}`,
+  caption: (alt, index, total) => `${alt}, ${index} of ${total}. `,
+};
+
 export interface LightboxCarouselProps {
   images: readonly LightboxImage[];
-  /** Name of the viewer, e.g. "Photos of the flat". Default "Image viewer". */
+  /** Name of the viewer, e.g. "Photos of the flat". Default labels.label ("Image viewer"). */
   label?: string;
+  /** Every string, for translation; numbers arrive formatted in the locale. Defaults in defaultLightboxCarouselLabels. */
+  labels?: Partial<LightboxCarouselLabels>;
   /** Open image (controlled); null when closed. */
   activeIndex?: number | null;
   defaultActiveIndex?: number | null;
@@ -53,7 +85,8 @@ const ZOOM_STEPS = [1, 1.5, 2, 3, 4, 6, 8];
  */
 export function LightboxCarousel({
   images,
-  label = "Image viewer",
+  label: labelProp,
+  labels: labelsProp,
   activeIndex: activeProp,
   defaultActiveIndex = null,
   onActiveIndexChange,
@@ -61,6 +94,9 @@ export function LightboxCarousel({
   maxZoom = 4,
   children,
 }: LightboxCarouselProps) {
+  const { locale } = useLocale();
+  const labels = { ...defaultLightboxCarouselLabels, ...labelsProp };
+  const label = labelProp ?? labels.label;
   const [internal, setInternal] = React.useState<number | null>(defaultActiveIndex);
   const active = activeProp === undefined ? internal : activeProp;
   const triggers = React.useRef(new Map<number, HTMLElement>());
@@ -190,34 +226,33 @@ export function LightboxCarousel({
           className="m-0 flex h-dvh max-h-none w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 bg-background p-0 sm:m-0"
         >
           <DialogTitle className="sr-only">{label}</DialogTitle>
-          <DialogDescription className="sr-only">
-            Use the arrow keys to move between images, plus and minus to zoom, Escape to close.
-          </DialogDescription>
+          <DialogDescription className="sr-only">{labels.description}</DialogDescription>
           <Carousel
             label={label}
+            labels={labels.carousel}
             setApi={setApi}
             opts={opts}
             className="flex min-h-0 flex-1 flex-col"
           >
             <div data-slot="lightbox-carousel-toolbar" className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 sm:px-4">
-              <LightboxCounter />
+              <LightboxCounter position={labels.position} />
               <div className="ms-auto flex items-center gap-1">
-                <Button variant="ghost" size="icon" aria-label="Zoom out" aria-disabled={zoom <= 1 || undefined} onClick={() => zoom > 1 && zoomOut()} className="aria-disabled:opacity-50">
+                <Button variant="ghost" size="icon" aria-label={labels.zoomOut} aria-disabled={zoom <= 1 || undefined} onClick={() => zoom > 1 && zoomOut()} className="aria-disabled:opacity-50">
                   <ZoomOutIcon />
                 </Button>
                 <output
                   data-slot="lightbox-carousel-zoom"
-                  aria-label="Zoom"
+                  aria-label={labels.zoom}
                   className="min-w-12 text-center text-caption font-semibold tabular-nums text-muted-foreground"
                 >
-                  {Math.round(zoom * 100)}%
+                  {formatPercent(Math.round(zoom * 100) / 100, locale, { maximumFractionDigits: 0 })}
                 </output>
-                <Button variant="ghost" size="icon" aria-label="Zoom in" aria-disabled={zoom >= maxZoom || undefined} onClick={() => zoom < maxZoom && zoomIn()} className="aria-disabled:opacity-50">
+                <Button variant="ghost" size="icon" aria-label={labels.zoomIn} aria-disabled={zoom >= maxZoom || undefined} onClick={() => zoom < maxZoom && zoomIn()} className="aria-disabled:opacity-50">
                   <ZoomInIcon />
                 </Button>
                 <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
                 <DialogClose asChild>
-                  <Button variant="ghost" size="icon" aria-label="Close">
+                  <Button variant="ghost" size="icon" aria-label={labels.close}>
                     <CloseIcon />
                   </Button>
                 </DialogClose>
@@ -242,7 +277,7 @@ export function LightboxCarousel({
               <LightboxArrow side="previous" />
               <LightboxArrow side="next" />
             </div>
-            <LightboxCaption images={images} />
+            <LightboxCaption images={images} caption={labels.caption} />
           </Carousel>
         </DialogContent>
       </Dialog>
@@ -250,20 +285,22 @@ export function LightboxCarousel({
   );
 }
 
-function LightboxCounter() {
-  const { selected, count } = useCarousel();
+function LightboxCounter({ position }: { position: LightboxCarouselLabels["position"] }) {
+  const { selected, count, format } = useCarousel();
+  const { locale } = useLocale();
+  const padded = (n: number) => formatNumber(n, locale, { minimumIntegerDigits: 2 });
   return (
     <span data-slot="lightbox-carousel-counter" className="ps-1 text-label tabular-nums text-muted-foreground">
-      <span className="text-foreground">{String(selected + 1).padStart(2, "0")}</span>
-      <span aria-hidden="true"> / </span>
-      <span className="sr-only"> of </span>
-      {String(count).padStart(2, "0")}
+      <span className="sr-only">{position(format(selected + 1), format(count))}</span>
+      <span aria-hidden="true">
+        <span className="text-foreground">{padded(selected + 1)}</span> / {padded(count)}
+      </span>
     </span>
   );
 }
 
-function LightboxCaption({ images }: { images: readonly LightboxImage[] }) {
-  const { selected, count } = useCarousel();
+function LightboxCaption({ images, caption }: { images: readonly LightboxImage[]; caption: LightboxCarouselLabels["caption"] }) {
+  const { selected, count, format } = useCarousel();
   const image = images[selected];
   return (
     <div
@@ -273,9 +310,7 @@ function LightboxCaption({ images }: { images: readonly LightboxImage[] }) {
       className="flex min-h-14 shrink-0 items-center justify-center border-t border-border px-4 py-3 text-center text-body-sm text-muted-foreground"
     >
       <p className="max-w-prose text-pretty">
-        <span className="sr-only">
-          {image?.alt}, {selected + 1} of {count}.{" "}
-        </span>
+        <span className="sr-only">{caption(image?.alt ?? "", format(selected + 1), format(count))}</span>
         {image?.caption}
       </p>
     </div>
@@ -283,14 +318,14 @@ function LightboxCaption({ images }: { images: readonly LightboxImage[] }) {
 }
 
 function LightboxArrow({ side }: { side: "previous" | "next" }) {
-  const { scrollPrev, scrollNext, canScrollPrev, canScrollNext } = useCarousel();
+  const { scrollPrev, scrollNext, canScrollPrev, canScrollNext, labels } = useCarousel();
   const can = side === "previous" ? canScrollPrev : canScrollNext;
   return (
     <Button
       variant="outline"
       size="icon"
       data-slot={`lightbox-carousel-${side}`}
-      aria-label={side === "previous" ? "Previous slide" : "Next slide"}
+      aria-label={side === "previous" ? labels.previous : labels.next}
       aria-disabled={!can || undefined}
       onClick={() => can && (side === "previous" ? scrollPrev() : scrollNext())}
       className={cn(

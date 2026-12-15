@@ -63,9 +63,11 @@ export interface SearchAutocompleteMessages {
   /** Accessible name of the suggestions list. */
   listLabel: string;
   clear: string;
+  /** Announced after Clear recent searches. */
+  recentCleared: string;
 }
 
-const defaultMessages: SearchAutocompleteMessages = {
+export const defaultSearchAutocompleteMessages: SearchAutocompleteMessages = {
   recent: "Recent searches",
   clearRecent: "Clear recent searches",
   loading: "Searching…",
@@ -80,6 +82,7 @@ const defaultMessages: SearchAutocompleteMessages = {
   results: (count, formatted) => (count === 1 ? "1 suggestion" : `${formatted} suggestions`),
   listLabel: "Suggestions",
   clear: "Clear search",
+  recentCleared: "Recent searches cleared",
 };
 
 export interface SearchAutocompleteProps
@@ -281,7 +284,7 @@ export function SearchAutocomplete({
   onBlur,
   ...props
 }: SearchAutocompleteProps) {
-  const messages = { ...defaultMessages, ...messagesProp };
+  const messages = { ...defaultSearchAutocompleteMessages, ...messagesProp };
   const { locale } = useLocale();
   const baseId = React.useId();
   // Inside a Field the input takes the Field's id, so its FieldLabel targets it.
@@ -427,7 +430,7 @@ export function SearchAutocomplete({
         setRecent([]);
         writeRecent(recentKey, []);
         setActive(-1);
-        announce("Recent searches cleared");
+        announce(messages.recentCleared);
         return;
       case "retry":
         setRetry((n) => n + 1);

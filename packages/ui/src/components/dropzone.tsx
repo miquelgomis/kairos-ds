@@ -3,7 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatBytes, formatList } from "../lib/format.ts";
+import { formatBytes, formatList, formatNumber } from "../lib/format.ts";
 import { CheckIcon, CloseIcon, UploadIcon } from "../lib/icons.tsx";
 import type { FileRejection } from "./file-upload.tsx";
 import { useFieldControl } from "./field.tsx";
@@ -91,28 +91,58 @@ export function describeType(type: string): string {
   return label || "File";
 }
 
+/** Sentences of checkFiles rejections. Sizes and counts come formatted in the locale. */
+export interface FileCheckMessages {
+  /** The accept string in words; default describeAcceptedTypes. */
+  acceptedTypes: (accept: string | undefined, locale: string) => string;
+  type: (name: string, types: string) => string;
+  tooLarge: (name: string, size: string, limit: string) => string;
+  empty: (name: string) => string;
+  tooSmall: (name: string, size: string, min: string) => string;
+  /** max and already are raw numbers for plurals; maxText and alreadyText are formatted. already is 0 when nothing counts. */
+  count: (name: string, max: number, maxText: string, already: number, alreadyText: string) => string;
+}
+
+export const defaultFileCheckMessages: FileCheckMessages = {
+  acceptedTypes: describeAcceptedTypes,
+  type: (name, types) => `${name} is not a type this accepts. Use ${types}.`,
+  tooLarge: (name, size, limit) => `${name} is ${size}. The limit is ${limit}.`,
+  empty: (name) => `${name} is empty.`,
+  tooSmall: (name, size, min) => `${name} is ${size}. The minimum is ${min}.`,
+  count: (name, max, maxText, already, alreadyText) =>
+    `${name} was not added: ${max === 1 ? "one file" : `up to ${maxText} files`}${already ? `, ${alreadyText} already added` : ""}.`,
+};
+
 export interface FileCheckResult {
   accepted: File[];
   rejected: FileRejection[];
 }
 
-/** Splits files into accepted and rejected, each rejection with a reason and a sentence that says what to do. */
-export function checkFiles(files: readonly File[], options: FileRules = {}, locale = "en"): FileCheckResult {
+/** Splits files into accepted and rejected, each rejection with a reason and a sentence that says what to do. Pass messages to translate the sentences. */
+export function checkFiles(
+  files: readonly File[],
+  options: FileRules = {},
+  locale = "en",
+  messages?: Partial<FileCheckMessages>,
+): FileCheckResult {
   const { accept, maxSize, minSize = 1, maxFiles, count = 0, multiple = true } = options;
+  const m = { ...defaultFileCheckMessages, ...messages };
   const size = (n: number) => formatBytes(n, locale);
+  const num = (n: number) => formatNumber(n, locale);
   const limit = Math.max(0, (multiple ? (maxFiles ?? Infinity) : 1) - (multiple ? count : 0));
   const accepted: File[] = [];
   const rejected: FileRejection[] = [];
   for (const file of files) {
     if (matchesAccept(file, accept) === false) {
-      rejected.push({ file, reason: "type", message: `${file.name} is not a type this accepts. Use ${describeAcceptedTypes(accept, locale)}.` });
+      rejected.push({ file, reason: "type", message: m.type(file.name, m.acceptedTypes(accept, locale)) });
     } else if (maxSize !== undefined && file.size > maxSize) {
-      rejected.push({ file, reason: "size", message: `${file.name} is ${size(file.size)}. The limit is ${size(maxSize)}.` });
+      rejected.push({ file, reason: "size", message: m.tooLarge(file.name, size(file.size), size(maxSize)) });
     } else if (file.size < minSize) {
-      rejected.push({ file, reason: "size", message: minSize <= 1 ? `${file.name} is empty.` : `${file.name} is ${size(file.size)}. The minimum is ${size(minSize)}.` });
+      rejected.push({ file, reason: "size", message: minSize <= 1 ? m.empty(file.name) : m.tooSmall(file.name, size(file.size), size(minSize)) });
     } else if (accepted.length >= limit) {
       const max = multiple ? (maxFiles ?? 0) : 1;
-      rejected.push({ file, reason: "count", message: `${file.name} was not added: ${max === 1 ? "one file" : `up to ${max} files`}${count && multiple ? `, ${count} already added` : ""}.` });
+      const already = multiple ? count : 0;
+      rejected.push({ file, reason: "count", message: m.count(file.name, max, num(max), already, num(already)) });
     } else {
       accepted.push(file);
     }
@@ -254,6 +284,69 @@ export interface DropzoneRenderState {
   preview: DragPreviewItem[] | null;
 }
 
+export type FileAddMethod = "dropped" | "pasted" | "chosen";
+
+export interface DropzoneLabels {
+  /** Sentences of refused files (see checkFiles). */
+  fileCheck?: Partial<FileCheckMessages>;
+  /** The accept string in words, in the hint and the drag preview. */
+  acceptedTypes: (accept: string | undefined, locale: string) => string;
+  /** A dragged item's type in words: "PNG image". */
+  typeName: (mime: string) => string;
+  /** Counts come formatted (nText) and raw (n) for plurals. */
+  added: (nText: string, n: number, how: FileAddMethod) => string;
+  notAdded: (nText: string, n: number, firstReason: string) => string;
+  sizeLimit: (size: string) => string;
+  maxFiles: (nText: string, n: number) => string;
+  oneFile: string;
+  releaseToAdd: (nText: string, n: number) => string;
+  partial: (acceptedText: string, totalText: string) => string;
+  rejectAll: (n: number) => string;
+  /** Main line; browse is the styled "browse" word. */
+  title: (options: { directory: boolean; multiple: boolean; browse: React.ReactNode }) => React.ReactNode;
+  browse: string;
+  paste: string;
+  invalid: string;
+  /** Drag preview: a group of n of the same type. */
+  groupCount: (nText: string) => string;
+  /** Drag preview: types is null without an accept string. */
+  notAccepted: (types: string | null) => string;
+  overLimit: (maxText: string) => string;
+  checkedOnDrop: string;
+  /** DropzoneRejections. */
+  rejectedTitle: (nText: string, n: number) => string;
+  dismiss: string;
+  reasons: Record<FileRejection["reason"], string>;
+}
+
+export const defaultDropzoneLabels: DropzoneLabels = {
+  acceptedTypes: describeAcceptedTypes,
+  typeName: describeType,
+  added: (nText, n, how) => `${nText} ${n === 1 ? "file" : "files"} ${how}.`,
+  notAdded: (nText, _n, first) => `${nText} not added. ${first}`,
+  sizeLimit: (size) => `up to ${size}`,
+  maxFiles: (nText) => `${nText} files max`,
+  oneFile: "one file",
+  releaseToAdd: (nText, n) => `Release to add ${n === 1 ? "this file" : `${nText} files`}`,
+  partial: (a, total) => `${a} of ${total} can be added`,
+  rejectAll: (n) => (n === 1 ? "This file can't be added" : "These files can't be added"),
+  title: ({ directory, multiple, browse }) => (
+    <>
+      Drop {directory ? "a folder" : multiple ? "files" : "a file"} here or {browse}
+    </>
+  ),
+  browse: "browse",
+  paste: "or paste from the clipboard",
+  invalid: "Invalid.",
+  groupCount: (nText) => `${nText} × `,
+  notAccepted: (types) => `· not ${types ?? "accepted"}`,
+  overLimit: (maxText) => `· over the ${maxText}-file limit`,
+  checkedOnDrop: "· checked on drop",
+  rejectedTitle: (nText, n) => (n === 1 ? "1 file was not added" : `${nText} files were not added`),
+  dismiss: "Dismiss",
+  reasons: { type: "Type", size: "Size", count: "Limit" },
+};
+
 export interface DropzoneProps extends Omit<React.ComponentProps<"div">, "onDrop" | "children" | "title"> {
   accept?: string;
   maxSize?: number;
@@ -284,6 +377,8 @@ export interface DropzoneProps extends Omit<React.ComponentProps<"div">, "onDrop
   /** Name for the native input, for plain form posts. */
   name?: string;
   size?: "sm" | "md" | "lg";
+  /** Every string, for translation; title and hint still win. Defaults in defaultDropzoneLabels. */
+  labels?: Partial<DropzoneLabels>;
 }
 
 /**
@@ -311,6 +406,7 @@ export function Dropzone({
   children,
   name,
   size = "md",
+  labels: labelsProp,
   className,
   id,
   "aria-describedby": describedBy,
@@ -318,6 +414,13 @@ export function Dropzone({
   ...props
 }: DropzoneProps) {
   const { locale } = useLocale();
+  const t = { ...defaultDropzoneLabels, ...labelsProp };
+  const num = (n: number) => formatNumber(n, locale);
+  // Read in the add callback without making it change every render.
+  const wording = React.useRef(t);
+  React.useLayoutEffect(() => {
+    wording.current = t;
+  });
   const inputRef = React.useRef<HTMLInputElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const [rejections, setRejections] = React.useState<FileRejection[]>([]);
@@ -327,16 +430,18 @@ export function Dropzone({
   const fileRules = useStableRules({ accept, maxSize, minSize, maxFiles, count, multiple });
 
   const add = React.useCallback(
-    (files: File[], how: "dropped" | "pasted" | "chosen") => {
+    (files: File[], how: FileAddMethod) => {
       if (disabled || files.length === 0) return;
-      const { accepted, rejected } = checkFiles(files, fileRules, locale);
+      const w = wording.current;
+      const { accepted, rejected } = checkFiles(files, fileRules, locale, { acceptedTypes: w.acceptedTypes, ...w.fileCheck });
       if (accepted.length) onFilesAccepted?.(accepted);
       if (rejected.length) onFilesRejected?.(rejected);
       setRejections(rejected);
+      const n = (v: number) => formatNumber(v, locale);
       announce(
         [
-          accepted.length ? `${accepted.length} ${accepted.length === 1 ? "file" : "files"} ${how}.` : "",
-          rejected.length ? `${rejected.length} not added. ${rejected[0]!.message}` : "",
+          accepted.length ? w.added(n(accepted.length), accepted.length, how) : "",
+          rejected.length ? w.notAdded(n(rejected.length), rejected.length, rejected[0]!.message) : "",
         ]
           .filter(Boolean)
           .join(" "),
@@ -363,10 +468,10 @@ export function Dropzone({
   }, [paste, disabled, add]);
 
   const limits = [
-    accept && describeAcceptedTypes(accept, locale),
-    maxSize !== undefined && `up to ${formatBytes(maxSize, locale)}`,
-    multiple && maxFiles !== undefined && `${maxFiles} files max`,
-    !multiple && "one file",
+    accept && t.acceptedTypes(accept, locale),
+    maxSize !== undefined && t.sizeLimit(formatBytes(maxSize, locale)),
+    multiple && maxFiles !== undefined && t.maxFiles(num(maxFiles), maxFiles),
+    !multiple && t.oneFile,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -376,13 +481,11 @@ export function Dropzone({
   const accepted = preview.filter((p) => p.status !== "reject").length;
   const headline =
     drop.state === "accept"
-      ? `Release to add ${preview.length === 1 ? "this file" : `${preview.length} files`}`
+      ? t.releaseToAdd(num(preview.length), preview.length)
       : drop.state === "partial"
-        ? `${accepted} of ${preview.length} can be added`
+        ? t.partial(num(accepted), num(preview.length))
         : drop.state === "reject"
-          ? preview.length === 1
-            ? "This file can't be added"
-            : "These files can't be added"
+          ? t.rejectAll(preview.length)
           : null;
 
   return (
@@ -458,25 +561,28 @@ export function Dropzone({
               {icon ?? <UploadIcon />}
             </span>
             <span className="text-body-sm font-semibold text-foreground text-balance" aria-live="off">
-              {headline ?? title ?? (
-                <>
-                  Drop {directory ? "a folder" : multiple ? "files" : "a file"} here or{" "}
-                  <span className="underline decoration-primary decoration-2 underline-offset-4 group-hover/dropzone:decoration-[3px]">browse</span>
-                </>
-              )}
+              {headline ??
+                title ??
+                t.title({
+                  directory,
+                  multiple,
+                  browse: (
+                    <span className="underline decoration-primary decoration-2 underline-offset-4 group-hover/dropzone:decoration-[3px]">{t.browse}</span>
+                  ),
+                })}
             </span>
             {over ? (
-              <DragPreviewList preview={preview} accept={accept} maxFiles={multiple ? maxFiles : 1} />
+              <DragPreviewList preview={preview} accept={accept} maxFiles={multiple ? maxFiles : 1} labels={t} />
             ) : (
               (hint ?? limits) && <span className="text-caption text-pretty text-muted-foreground">{hint ?? limits}</span>
             )}
-            {!over && paste && !disabled && <span className="text-caption text-muted-foreground max-sm:hidden">or paste from the clipboard</span>}
+            {!over && paste && !disabled && <span className="text-caption text-muted-foreground max-sm:hidden">{t.paste}</span>}
           </>
         )}
       </button>
-      {isInvalid ? <span id={invalidId} hidden>Invalid.</span> : null}
+      {isInvalid ? <span id={invalidId} hidden>{t.invalid}</span> : null}
       {showRejections && rejections.length > 0 && (
-        <DropzoneRejections rejections={rejections} onDismiss={() => {
+        <DropzoneRejections rejections={rejections} labels={t} onDismiss={() => {
           setRejections([]);
           triggerRef.current?.focus();
         }} />
@@ -485,7 +591,7 @@ export function Dropzone({
   );
 }
 
-function DragPreviewList({ preview, accept, maxFiles }: { preview: DragPreviewItem[]; accept?: string; maxFiles?: number }) {
+function DragPreviewList({ preview, accept, maxFiles, labels: t }: { preview: DragPreviewItem[]; accept?: string; maxFiles?: number; labels: DropzoneLabels }) {
   const { locale } = useLocale();
   // Group identical rows: "3 × PNG image".
   const groups = new Map<string, { item: DragPreviewItem; n: number }>();
@@ -507,14 +613,16 @@ function DragPreviewList({ preview, accept, maxFiles }: { preview: DragPreviewIt
           )}
         >
           {item.status === "reject" ? <CloseIcon className="size-3" /> : <CheckIcon className="size-3" />}
-          {n > 1 && `${n} × `}
-          {describeType(item.type)}
+          {n > 1 && t.groupCount(formatNumber(n, locale))}
+          {t.typeName(item.type)}
           {item.status === "reject" && (
             <span className="text-muted-foreground">
-              {item.reason === "type" ? `· not ${accept ? describeAcceptedTypes(accept, locale) : "accepted"}` : `· over the ${maxFiles}-file limit`}
+              {item.reason === "type"
+                ? t.notAccepted(accept ? t.acceptedTypes(accept, locale) : null)
+                : t.overLimit(maxFiles === undefined ? "undefined" : formatNumber(maxFiles, locale))}
             </span>
           )}
-          {item.status === "unknown" && <span className="text-muted-foreground">· checked on drop</span>}
+          {item.status === "unknown" && <span className="text-muted-foreground">{t.checkedOnDrop}</span>}
         </li>
       ))}
     </ul>
@@ -524,10 +632,14 @@ function DragPreviewList({ preview, accept, maxFiles }: { preview: DragPreviewIt
 export interface DropzoneRejectionsProps extends React.ComponentProps<"div"> {
   rejections: FileRejection[];
   onDismiss?: () => void;
+  /** Uses rejectedTitle, dismiss and reasons. Defaults in defaultDropzoneLabels. */
+  labels?: Partial<DropzoneLabels>;
 }
 
 /** Refused files by name, each with its reason. Use it on its own with checkFiles. */
-export function DropzoneRejections({ rejections, onDismiss, className, ...props }: DropzoneRejectionsProps) {
+export function DropzoneRejections({ rejections, onDismiss, labels, className, ...props }: DropzoneRejectionsProps) {
+  const { locale } = useLocale();
+  const t = { ...defaultDropzoneLabels, ...labels };
   return (
     <div
       data-slot="dropzone-rejections"
@@ -536,7 +648,7 @@ export function DropzoneRejections({ rejections, onDismiss, className, ...props 
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-label text-foreground">
-          {rejections.length === 1 ? "1 file was not added" : `${rejections.length} files were not added`}
+          {t.rejectedTitle(formatNumber(rejections.length, locale), rejections.length)}
         </p>
         {onDismiss && (
           <button
@@ -544,14 +656,15 @@ export function DropzoneRejections({ rejections, onDismiss, className, ...props 
             onClick={onDismiss}
             className="h-7 rounded-full px-3 text-caption font-semibold text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground pointer-coarse:h-9"
           >
-            Dismiss
+            {t.dismiss}
           </button>
         )}
       </div>
       <ul className="grid gap-1">
         {rejections.map((r, i) => (
           <li key={`${r.file.name}-${i}`} data-reason={r.reason} className="flex gap-2 text-caption">
-            <span className="shrink-0 rounded-full bg-destructive px-2 text-caption font-semibold text-destructive-foreground">{r.reason === "type" ? "Type" : r.reason === "size" ? "Size" : "Limit"}</span>
+            <span className="shrink-0 rounded-full bg-destructive px-2 text-caption font-semibold text-destructive-foreground">{t.reasons[r.reason]}</span>
+
             <span className="min-w-0 text-muted-foreground">{r.message}</span>
           </li>
         ))}

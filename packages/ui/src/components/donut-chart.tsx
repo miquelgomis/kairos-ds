@@ -12,9 +12,37 @@ import {
   seriesFill,
   useChartFormatter,
   useChartReducedMotion,
+  defaultChartLabels,
   type ChartBaseProps,
+  type ChartLabels,
   type ChartTone,
 } from "../lib/chart-core.tsx";
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** The chart frame's words plus the donut's own: its generated summary, point text and table. */
+export interface DonutChartLabels extends ChartLabels {
+  /** Kind at the start of the summary; ChartLabels.kind replaces all three. */
+  kinds: Record<"donut" | "pie" | "half", string>;
+  /** "Donut chart, sales, total 1,200. A 800 (66.7%), B 400 (33.3%)." Parts come worded by `part`, largest first. */
+  summary: (kind: string, label: string | undefined, total: string, parts: string[]) => string;
+  part: (label: string, value: string, share: string) => string;
+  /** Read by keyboard before ChartLabels.position. */
+  point: (label: string, value: string, share: string, total: string) => string;
+  columns: [part: string, amount: string, share: string];
+  /** Name of the folded part; the otherLabel prop wins. */
+  other: string;
+}
+
+export const defaultDonutChartLabels: DonutChartLabels = {
+  ...defaultChartLabels,
+  kinds: { donut: "Donut chart", pie: "Pie chart", half: "Half donut chart" },
+  summary: (kind, label, total, parts) => `${kind}, ${label ? `${lowerFirst(label)}, ` : ""}total ${total}. ${parts.join(", ")}.`,
+  part: (label, value, share) => `${label} ${value} (${share})`,
+  point: (label, value, share, total) => `${label}: ${value}, ${share} of ${total}.`,
+  columns: ["Part", "Amount", "Share"],
+  other: "Other",
+};
 
 export interface DonutChartProps<T extends object> extends Omit<ChartBaseProps<T>, "legend"> {
   /** The field that names each part: a category, a model, a channel. */
@@ -35,6 +63,8 @@ export interface DonutChartProps<T extends object> extends Omit<ChartBaseProps<T
   centerValue?: React.ReactNode;
   /** Legend beside the plot (default when there is room), below it, or hidden. Shows each value and share. */
   legend?: boolean | "side" | "bottom";
+  /** Every string, including the generated summary, for translation. */
+  labels?: Partial<DonutChartLabels>;
 }
 
 interface Part {
@@ -73,8 +103,9 @@ export function DonutChart<T extends object>({
   variant = "donut",
   series,
   maxParts = 6,
-  otherLabel = "Other",
-  centerLabel = "Total",
+  otherLabel: otherLabelProp,
+  centerLabel: centerLabelProp,
+  labels: labelsProp,
   centerValue,
   legend = "side",
   label,
@@ -93,6 +124,9 @@ export function DonutChart<T extends object>({
 }: DonutChartProps<T>) {
   void initialDimension;
   const { locale } = useLocale();
+  const l = { ...defaultDonutChartLabels, ...labelsProp };
+  const otherLabel = otherLabelProp ?? l.other;
+  const centerLabel = centerLabelProp ?? l.total;
   const fmt = useChartFormatter(valueFormatter, format);
   const reduced = useChartReducedMotion();
   const id = React.useId().replace(/:/g, "");
@@ -147,10 +181,12 @@ export function DonutChart<T extends object>({
 
   const summary =
     ariaLabel ??
-    `${variant === "pie" ? "Pie chart" : half ? "Half donut chart" : "Donut chart"}, ${label ? label.charAt(0).toLowerCase() + label.slice(1) + ", " : ""}total ${fmt(total)}. ${[...parts]
-      .sort((a, b) => b.value - a.value)
-      .map((p) => `${p.label} ${fmt(p.value)} (${share(p.value)})`)
-      .join(", ")}.`;
+    l.summary(
+      l.kind ?? l.kinds[variant],
+      label,
+      fmt(total),
+      [...parts].sort((a, b) => b.value - a.value).map((p) => l.part(p.label, fmt(p.value), share(p.value))),
+    );
 
   const activePart = active != null ? arcs[active] : undefined;
   const tooltipNode = activePart ? (
@@ -179,7 +215,7 @@ export function DonutChart<T extends object>({
       data-variant={variant}
       summary={summary}
       tableCaption={label ?? summary}
-      table={{ columns: ["Part", "Amount", "Share"], rows: parts.map((p) => [p.label, fmt(p.value), share(p.value)]) }}
+      table={{ columns: [...l.columns], rows: parts.map((p) => [p.label, fmt(p.value), share(p.value)]) }}
       height="auto"
       legend={legendNode}
       legendPosition={legend === "bottom" ? "bottom" : "side"}
@@ -189,9 +225,10 @@ export function DonutChart<T extends object>({
       points={tooltip ? parts.length : 0}
       activeIndex={active}
       onActiveIndexChange={setActive}
-      describePoint={(i) => `${arcs[i]!.label}: ${fmt(arcs[i]!.value)}, ${share(arcs[i]!.value)} of ${fmt(total)}. ${i + 1} of ${arcs.length}.`}
+      describePoint={(i) => `${l.point(arcs[i]!.label, fmt(arcs[i]!.value), share(arcs[i]!.value), fmt(total))} ${l.position(i + 1, arcs.length)}`}
       keyboardTooltip={variant === "pie" ? tooltipNode : null}
       pointerTooltip={variant === "pie"}
+      labels={labelsProp}
       {...props}
     >
       <div className="relative mx-auto w-full" style={{ maxWidth: half ? height * 1.8 : height }}>

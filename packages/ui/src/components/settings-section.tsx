@@ -41,16 +41,35 @@ export interface SettingsCardProps extends Omit<React.ComponentProps<"form">, "o
   onSave?: () => void | Promise<void>;
   /** Put the values back. */
   onDiscard?: () => void;
+  /** Wins over labels.save. */
   saveLabel?: string;
   /** Helper text in the footer when nothing changed: "Used on your public profile". */
   hint?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultSettingsCardLabels. */
+  labels?: Partial<SettingsCardLabels>;
 }
+
+export interface SettingsCardLabels {
+  unsaved: string;
+  discard: string;
+  saving: string;
+  save: string;
+}
+
+export const defaultSettingsCardLabels: SettingsCardLabels = {
+  unsaved: "Unsaved changes",
+  discard: "Discard",
+  saving: "Saving…",
+  save: "Save",
+};
 
 /**
  * The panel inside a section. With onSave it is a form with its own Save:
  * the footer says "Unsaved changes" when dirty, and Enter submits.
  */
-export function SettingsCard({ dirty = false, saving = false, onSave, onDiscard, saveLabel = "Save", hint, className, children, ...props }: SettingsCardProps) {
+export function SettingsCard({ dirty = false, saving = false, onSave, onDiscard, saveLabel: saveLabelProp, hint, labels: labelsProp, className, children, ...props }: SettingsCardProps) {
+  const l = { ...defaultSettingsCardLabels, ...labelsProp };
+  const saveLabel = saveLabelProp ?? l.save;
   const body = <div data-slot="settings-card-content" className="grid gap-5 p-4 sm:p-5">{children}</div>;
   const surface = "overflow-hidden rounded-2xl border border-border bg-card";
   if (!onSave) {
@@ -82,7 +101,7 @@ export function SettingsCard({ dirty = false, saving = false, onSave, onDiscard,
           {dirty ? (
             <span className="inline-flex items-center gap-2 text-foreground">
               <span aria-hidden="true" className="size-2 animate-snap-in rounded-full bg-primary" />
-              Unsaved changes
+              {l.unsaved}
             </span>
           ) : (
             hint
@@ -91,11 +110,11 @@ export function SettingsCard({ dirty = false, saving = false, onSave, onDiscard,
         <div className="flex gap-2">
           {dirty && onDiscard ? (
             <Button type="button" variant="ghost" size="sm" onClick={onDiscard} disabled={saving}>
-              Discard
+              {l.discard}
             </Button>
           ) : null}
           <Button type="submit" size="sm" disabled={!dirty} pending={saving}>
-            {saving ? "Saving…" : saveLabel}
+            {saving ? l.saving : saveLabel}
           </Button>
         </div>
       </div>
@@ -109,17 +128,37 @@ export interface UnsavedChangesBarProps extends React.ComponentProps<"div"> {
   saving?: boolean;
   onSave?: () => void;
   onDiscard?: () => void;
+  /** Wins over labels.message. */
   message?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultUnsavedChangesBarLabels. */
+  labels?: Partial<UnsavedChangesBarLabels>;
 }
 
+export interface UnsavedChangesBarLabels {
+  message: string;
+  /** Name of the region. */
+  region: string;
+  discard: string;
+  save: string;
+}
+
+export const defaultUnsavedChangesBarLabels: UnsavedChangesBarLabels = {
+  message: "You have unsaved changes",
+  region: "Unsaved changes",
+  discard: "Discard",
+  save: "Save changes",
+};
+
 /** A page-level bar pinned to the bottom while any section has unsaved changes. */
-export function UnsavedChangesBar({ open, saving, onSave, onDiscard, message = "You have unsaved changes", className, ...props }: UnsavedChangesBarProps) {
+export function UnsavedChangesBar({ open, saving, onSave, onDiscard, message: messageProp, labels: labelsProp, className, ...props }: UnsavedChangesBarProps) {
+  const l = { ...defaultUnsavedChangesBarLabels, ...labelsProp };
+  const message = messageProp ?? l.message;
   if (!open) return null;
   return (
     <div
       data-slot="unsaved-changes-bar"
       role="region"
-      aria-label="Unsaved changes"
+      aria-label={l.region}
       className={cn(
         "sticky bottom-4 z-40 mx-auto flex w-full max-w-xl animate-snap-in flex-wrap items-center justify-between gap-3 rounded-full border border-border bg-popover py-2 ps-5 pe-2 text-popover-foreground shadow-lg",
         className,
@@ -130,12 +169,12 @@ export function UnsavedChangesBar({ open, saving, onSave, onDiscard, message = "
       <div className="flex gap-2">
         {onDiscard ? (
           <Button type="button" variant="ghost" size="sm" onClick={onDiscard} disabled={saving}>
-            Discard
+            {l.discard}
           </Button>
         ) : null}
         {onSave ? (
           <Button type="button" size="sm" onClick={onSave} pending={saving}>
-            Save changes
+            {l.save}
           </Button>
         ) : null}
       </div>

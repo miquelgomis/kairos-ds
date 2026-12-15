@@ -18,6 +18,7 @@ export default defineMeta({
     { name: "dateFormat", type: "\"date\" | \"month\"", default: "date", description: "\"2 Nov 2026\" or \"November 2026\"." },
     { name: "footer / corner", type: "ReactNode", description: "Votes and report under the review; a checkbox or menu in the corner." },
     { name: "renderReviewText", type: "(body) => ReactNode", description: "Helper: splits string bodies into paragraphs." },
+    { name: "labels", type: "ReviewListLabelsInput", description: "Words of the card and its parts, for translation (Verified purchase, Review by, Read more\u2026). Defaults in defaultReviewListLabels; inside a ReviewList its labels apply." },
   ],
   states: ["data-variant", "data-status"],
   tokens: ["card", "card-foreground", "border", "foreground", "muted-foreground", "raised"],

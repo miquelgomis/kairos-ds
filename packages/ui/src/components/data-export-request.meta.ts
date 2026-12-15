@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<DataExportRequestLabels>", description: "Every string, for translation: titles per state, archive and estimate lines, download and request buttons, history badges, announcement. Sizes and dates arrive in the locale; estimate wins over labels.estimate. Defaults in defaultDataExportRequestLabels." },
     {
       "name": "current",
       "type": "DataExport | null",

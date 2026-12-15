@@ -41,6 +41,7 @@ export default defineMeta({
     { name: "icon", type: "React.ReactNode", description: "Your own glyph instead of the star, from any icon source." },
     { name: "getValueText", type: "(value, max) => string", description: "Spoken value." },
     { name: "name", type: "string", description: "Hidden input for native forms." },
+    { name: "messages", type: "Partial<RatingMessages>", description: "Every built-in string, for translation (labels holds the value words): valueText, scoreText, withWord, no-value text, pick hints, required. Numbers arrive in the locale. Defaults in defaultRatingMessages." },
   ],
   states: ["data-state (idle | previewing)", "data-fill", "data-variant", "data-invalid"],
   tokens: ["foreground", "background", "primary", "primary-foreground", "highlight", "input", "accent", "destructive", "muted-foreground", "ring"],

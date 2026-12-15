@@ -27,6 +27,7 @@ export default defineMeta({
     { name: "loop", type: "boolean", default: "true", description: "Wrap around." },
     { name: "maxZoom", type: "number", default: "4", description: "Largest zoom." },
     { name: "index", type: "number", description: "LightboxCarouselTrigger: image it opens." },
+    { name: "labels", type: "Partial<LightboxCarouselLabels>", description: "Every string, for translation: viewer name and instructions, zoom and close buttons, counter and caption announcements, and the inner carousel's words (carousel); numbers arrive formatted in the locale. Defaults in defaultLightboxCarouselLabels." },
   ],
   states: ["data-state=open|closed (dialog)", "data-zoomed (stage)", "data-state=active|inactive (slide)"],
   tokens: ["background", "border", "foreground", "muted-foreground", "ring"],

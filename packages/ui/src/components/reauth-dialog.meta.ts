@@ -21,6 +21,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<ReauthDialogLabels>", description: "Every string, for translation: title, the ask per method (functions of action), fields, errors, method switches, buttons, announcement. otpDestination wins over labels.otpDestination. Defaults in defaultReauthDialogLabels." },
     {
       "name": "action",
       "type": "string",

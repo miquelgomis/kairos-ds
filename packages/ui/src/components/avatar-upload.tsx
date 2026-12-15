@@ -5,7 +5,9 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { ImageIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
-import { checkFiles, useFileDrop, type FileRejection } from "./dropzone.tsx";
+import { checkFiles, useFileDrop, type FileCheckMessages, type FileRejection } from "./dropzone.tsx";
+import { formatPercent } from "../lib/format.ts";
+
 import { useObjectUrl } from "../lib/object-url.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { Slider } from "./slider.tsx";
@@ -34,6 +36,52 @@ export async function cropImage(
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
+export interface AvatarUploadLabels {
+  /** Accessible name of the picture. The label prop wins. */
+  picture: string;
+  /** The picture's name when there is none. */
+  none: (label: string) => string;
+  loaded: string;
+  cancelled: string;
+  updated: string;
+  removed: string;
+  replace: string;
+  upload: string;
+  remove: string;
+  dropReject: string;
+  dropAccept: string;
+  dropHint: string;
+  cropArea: string;
+  framing: string;
+  framingHint: string;
+  zoom: string;
+  cancel: string;
+  apply: string;
+  /** Sentences of refused files (see checkFiles). */
+  fileCheck?: Partial<FileCheckMessages>;
+}
+
+export const defaultAvatarUploadLabels: AvatarUploadLabels = {
+  picture: "Profile picture",
+  none: (label) => `${label}: none`,
+  loaded: "Image loaded. Move and zoom it to frame your picture, then apply.",
+  cancelled: "Cancelled. The picture did not change.",
+  updated: "Picture updated.",
+  removed: "Picture removed.",
+  replace: "Replace",
+  upload: "Upload picture",
+  remove: "Remove",
+  dropReject: "This file can't be used",
+  dropAccept: "Release to use this image",
+  dropHint: "Drop or paste an image too",
+  cropArea: "crop area",
+  framing: "Picture framing",
+  framingHint: "Drag or use the arrow keys to move. Zoom with the slider or + and −.",
+  zoom: "Zoom",
+  cancel: "Cancel",
+  apply: "Apply",
+};
+
 export interface AvatarUploadProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {
   /** The current picture's URL. */
   src?: string;
@@ -54,6 +102,8 @@ export interface AvatarUploadProps extends Omit<React.ComponentProps<"div">, "on
   /** Accessible name of the picture. Default "Profile picture". */
   label?: string;
   disabled?: boolean;
+  /** Every string, for translation. label still wins over labels.picture. Defaults in defaultAvatarUploadLabels. */
+  labels?: Partial<AvatarUploadLabels>;
 }
 
 const MAX_ZOOM = 4;
@@ -74,12 +124,15 @@ export function AvatarUpload({
   accept = "image/png,image/jpeg,image/webp,image/gif,image/avif",
   maxSize,
   onFilesRejected,
-  label = "Profile picture",
+  label: labelProp,
   disabled = false,
+  labels: labelsProp,
   className,
   ...props
 }: AvatarUploadProps) {
   const { locale } = useLocale();
+  const t = { ...defaultAvatarUploadLabels, ...labelsProp };
+  const label = labelProp ?? t.picture;
   const inputRef = React.useRef<HTMLInputElement>(null);
   const chooseRef = React.useRef<HTMLButtonElement>(null);
   const [file, setFile] = React.useState<File | null>(null);
@@ -99,7 +152,7 @@ export function AvatarUpload({
 
   const pick = (files: File[]) => {
     if (disabled || files.length === 0) return;
-    const { accepted, rejected } = checkFiles(files.slice(0, 1), { accept, maxSize, multiple: false }, locale);
+    const { accepted, rejected } = checkFiles(files.slice(0, 1), { accept, maxSize, multiple: false }, locale, t.fileCheck);
     if (rejected.length) {
       setError(rejected[0]!.message);
       onFilesRejected?.(rejected);
@@ -108,7 +161,7 @@ export function AvatarUpload({
     }
     setError(null);
     setFile(accepted[0]!);
-    announce("Image loaded. Move and zoom it to frame your picture, then apply.");
+    announce(t.loaded);
   };
 
   const drop = useFileDrop({ accept, maxSize, multiple: false, disabled, onDropFiles: pick });
@@ -148,9 +201,10 @@ export function AvatarUpload({
           shape={shape}
           outputSize={outputSize}
           outputType={outputType}
+          labels={t}
           onCancel={() => {
             setFile(null);
-            announce("Cancelled. The picture did not change.");
+            announce(t.cancelled);
             requestAnimationFrame(() => chooseRef.current?.focus());
           }}
           onApply={(blob) => {
@@ -158,7 +212,7 @@ export function AvatarUpload({
             setResult(blob);
             setRemoved(false);
             onChange(blob);
-            announce("Picture updated.");
+            announce(t.updated);
             requestAnimationFrame(() => chooseRef.current?.focus());
           }}
         />
@@ -167,7 +221,7 @@ export function AvatarUpload({
           <span
             data-slot="avatar-upload-preview"
             role="img"
-            aria-label={shown ? label : `${label}: none`}
+            aria-label={shown ? label : t.none(label)}
             className={cn(
               "grid shrink-0 place-content-center overflow-hidden bg-raised text-foreground [&_svg]:shrink-0 [&_[data-icon]]:shrink-0",
               radius,
@@ -181,7 +235,7 @@ export function AvatarUpload({
           <div className="grid gap-1.5">
             <div className="flex flex-wrap gap-2">
               <Button ref={chooseRef} type="button" size="sm" variant="secondary" disabled={disabled} onClick={() => inputRef.current?.click()}>
-                {shown ? "Replace" : "Upload picture"}
+                {shown ? t.replace : t.upload}
               </Button>
               {shown && (
                 <Button
@@ -193,16 +247,16 @@ export function AvatarUpload({
                     setResult(null);
                     setRemoved(true);
                     onChange(null);
-                    announce("Picture removed.");
+                    announce(t.removed);
                     chooseRef.current?.focus();
                   }}
                 >
-                  Remove
+                  {t.remove}
                 </Button>
               )}
             </div>
             <p className="text-caption text-muted-foreground">
-              {drop.state === "reject" ? "This file can't be used" : drop.state !== "idle" ? "Release to use this image" : "Drop or paste an image too"}
+              {drop.state === "reject" ? t.dropReject : drop.state !== "idle" ? t.dropAccept : t.dropHint}
             </p>
           </div>
         </div>
@@ -223,9 +277,11 @@ interface CropperProps {
   outputType: string;
   onCancel: () => void;
   onApply: (blob: Blob) => void;
+  labels: AvatarUploadLabels;
 }
 
-function AvatarCropper({ file, shape, outputSize, outputType, onCancel, onApply }: CropperProps) {
+function AvatarCropper({ file, shape, outputSize, outputType, onCancel, onApply, labels: t }: CropperProps) {
+  const { locale } = useLocale();
   const url = useObjectUrl(file);
   const imgRef = React.useRef<HTMLImageElement>(null);
   const viewRef = React.useRef<HTMLDivElement>(null);
@@ -283,8 +339,8 @@ function AvatarCropper({ file, shape, outputSize, outputType, onCancel, onApply 
         ref={viewRef}
         tabIndex={0}
         role="group"
-        aria-roledescription="crop area"
-        aria-label="Picture framing"
+        aria-roledescription={t.cropArea}
+        aria-label={t.framing}
         aria-describedby={hintId}
         data-slot="avatar-upload-crop"
         onKeyDown={(event) => {
@@ -349,23 +405,23 @@ function AvatarCropper({ file, shape, outputSize, outputType, onCancel, onApply 
         />
       </div>
       <p id={hintId} className="text-caption text-muted-foreground">
-        Drag or use the arrow keys to move. Zoom with the slider or + and −.
+        {t.framingHint}
       </p>
       <Slider
-        aria-label="Zoom"
+        aria-label={t.zoom}
         min={1}
         max={MAX_ZOOM}
         step={0.01}
         value={[zoom]}
         onValueChange={([z]) => setZoomClamped(z ?? 1)}
-        formatValue={(z) => `${Math.round(z * 100)}%`}
+        formatValue={(z) => formatPercent(z, locale, { maximumFractionDigits: 0 })}
       />
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
+          {t.cancel}
         </Button>
         <Button type="button" size="sm" pending={busy} disabled={!natural} onClick={() => void apply()}>
-          Apply
+          {t.apply}
         </Button>
       </div>
     </div>

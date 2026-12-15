@@ -7,14 +7,64 @@ import { CheckIcon, ChevronRightIcon, CopyIcon, DownloadIcon, ExternalLinkIcon }
 import { Slot } from "../lib/slot.tsx";
 import { StatusGlyph } from "../lib/status.tsx";
 import { Elapsed } from "./elapsed.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 export type ArtifactStatus = "generating" | "ready" | "failed";
+
+/** Every string of Artifact and its parts. Part props like `label` still win. */
+export interface ArtifactLabels {
+  /** Announced when generation ends; the title is read from ArtifactTitle. */
+  ready: (title: string) => string;
+  failed: (title: string) => string;
+  /** Used in announcements when there is no title. */
+  artifact: string;
+  generating: string;
+  failedStatus: string;
+  version: string;
+  previousVersion: string;
+  nextVersion: string;
+  /** "v2 of 3": the version part comes styled. `fmt` formats a number in the locale. */
+  versionOf: (version: React.ReactNode, count: number, fmt: (n: number) => string) => React.ReactNode;
+  /** "v2". */
+  versionShort: (version: number, fmt: (n: number) => string) => string;
+  copy: string;
+  copied: string;
+  copyFailed: string;
+  download: (filename: string) => string;
+  openInNewTab: string;
+}
+
+export const defaultArtifactLabels: ArtifactLabels = {
+  ready: (title) => `${title} is ready`,
+  failed: (title) => `${title} failed`,
+  artifact: "Artifact",
+  generating: "Generating",
+  failedStatus: "Failed",
+  version: "Version",
+  previousVersion: "Previous version",
+  nextVersion: "Next version",
+  versionOf: (version, count, f) => (
+    <>
+      {version} of {f(count)}
+    </>
+  ),
+  versionShort: (v, f) => `v${f(v)}`,
+  copy: "Copy",
+  copied: "Copied",
+  copyFailed: "Could not copy",
+  download: (filename) => `Download ${filename}`,
+  openInNewTab: "Open in new tab",
+};
 
 interface ArtifactContextValue {
   status: ArtifactStatus;
   startedAt?: Date | number;
   titleId: string;
+  labels: ArtifactLabels;
 }
+
+const useArtifactLabels = () => React.useContext(ArtifactContext)?.labels ?? defaultArtifactLabels;
 
 const ArtifactContext = React.createContext<ArtifactContextValue | null>(null);
 
@@ -28,25 +78,31 @@ export interface ArtifactProps extends React.ComponentProps<"section"> {
   status?: ArtifactStatus;
   /** When generation started; the header shows how long it has taken. */
   startedAt?: Date | number;
+  /** Every string of the parts, for translation. Defaults in defaultArtifactLabels. */
+  labels?: Partial<ArtifactLabels>;
 }
 
 /**
  * Something the agent made: a document, a file, a preview. It has a name,
  * versions and the actions a person takes on a finished thing.
  */
-export function Artifact({ status = "ready", startedAt, className, ...props }: ArtifactProps) {
+export function Artifact({ status = "ready", startedAt, labels: labelsProp, className, ...props }: ArtifactProps) {
+  const labels = React.useMemo(() => ({ ...defaultArtifactLabels, ...labelsProp }), [labelsProp]);
+  const wording = React.useRef(labels);
+  wording.current = labels;
   const id = React.useId();
   const titleId = `${id}-title`;
   const ref = React.useRef<HTMLElement>(null);
   const previous = React.useRef(status);
   React.useEffect(() => {
     if (previous.current === "generating" && status !== "generating") {
-      const title = ref.current?.querySelector(`[id="${titleId}"]`)?.textContent ?? "Artifact";
-      announce(status === "ready" ? `${title} is ready` : `${title} failed`);
+      const t = wording.current;
+      const title = ref.current?.querySelector(`[id="${titleId}"]`)?.textContent ?? t.artifact;
+      announce(status === "ready" ? t.ready(title) : t.failed(title));
     }
     previous.current = status;
   }, [status, titleId]);
-  const value = React.useMemo(() => ({ status, startedAt, titleId }), [status, startedAt, titleId]);
+  const value = React.useMemo(() => ({ status, startedAt, titleId, labels }), [status, startedAt, titleId, labels]);
   return (
     <ArtifactContext value={value}>
       <section
@@ -106,19 +162,19 @@ export function ArtifactIcon({ className, ...props }: React.ComponentProps<"span
 
 /** Kind, size, language: one quiet line. Shows generation time or failure while not ready. */
 export function ArtifactMeta({ className, children, ...props }: React.ComponentProps<"p">) {
-  const { status, startedAt } = useArtifact("ArtifactMeta");
+  const { status, startedAt, labels } = useArtifact("ArtifactMeta");
   return (
     <p data-slot="artifact-meta" className={cn("flex items-center gap-2 text-caption tabular-nums text-muted-foreground", className)} {...props}>
       {status === "generating" ? (
         <>
           <StatusGlyph status="running" label="" />
-          <span className="font-medium text-ai">Generating</span>
+          <span className="font-medium text-ai">{labels.generating}</span>
           {startedAt !== undefined ? <Elapsed since={startedAt} /> : null}
         </>
       ) : status === "failed" ? (
         <>
           <StatusGlyph status="error" label="" />
-          <span className="font-medium text-destructive">Failed</span>
+          <span className="font-medium text-destructive">{labels.failedStatus}</span>
         </>
       ) : (
         children
@@ -137,18 +193,21 @@ export interface ArtifactVersionsProps extends Omit<React.ComponentProps<"div">,
 
 /** Step between versions the agent produced: ‹ v2 of 3 ›. */
 export function ArtifactVersions({ count, value, onValueChange, className, ...props }: ArtifactVersionsProps) {
+  const t = useArtifactLabels();
+  const { locale } = useLocale();
+  const fmt = (n: number) => formatNumber(n, locale);
   if (count < 2) return null;
   const btn =
     "inline-grid size-8 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50";
   return (
-    <div data-slot="artifact-versions" role="group" aria-label="Version" className={cn("flex items-center text-caption tabular-nums", className)} {...props}>
-      <button type="button" aria-label="Previous version" disabled={value <= 1} onClick={() => onValueChange(value - 1)} className={btn}>
+    <div data-slot="artifact-versions" role="group" aria-label={t.version} className={cn("flex items-center text-caption tabular-nums", className)} {...props}>
+      <button type="button" aria-label={t.previousVersion} disabled={value <= 1} onClick={() => onValueChange(value - 1)} className={btn}>
         <ChevronRightIcon aria-hidden="true" className="size-3.5 rotate-180 rtl:rotate-0" />
       </button>
       <span className="px-1 text-muted-foreground">
-        <span className="font-semibold text-foreground">v{value}</span> of {count}
+        {t.versionOf(<span className="font-semibold text-foreground">{t.versionShort(value, fmt)}</span>, count, fmt)}
       </span>
-      <button type="button" aria-label="Next version" disabled={value >= count} onClick={() => onValueChange(value + 1)} className={btn}>
+      <button type="button" aria-label={t.nextVersion} disabled={value >= count} onClick={() => onValueChange(value + 1)} className={btn}>
         <ChevronRightIcon aria-hidden="true" className="size-3.5 rtl:rotate-180" />
       </button>
     </div>
@@ -196,7 +255,9 @@ export interface ArtifactCopyProps extends Omit<ArtifactActionProps, "label" | "
   label?: string;
 }
 
-export function ArtifactCopy({ value, label = "Copy", onClick, ...props }: ArtifactCopyProps) {
+export function ArtifactCopy({ value, label: labelProp, onClick, ...props }: ArtifactCopyProps) {
+  const t = useArtifactLabels();
+  const label = labelProp ?? t.copy;
   const [copied, setCopied] = React.useState(false);
   React.useEffect(() => {
     if (!copied) return;
@@ -206,16 +267,16 @@ export function ArtifactCopy({ value, label = "Copy", onClick, ...props }: Artif
   return (
     <ArtifactAction
       data-slot="artifact-copy"
-      label={copied ? "Copied" : label}
+      label={copied ? t.copied : label}
       onClick={async (event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
         try {
           await navigator.clipboard.writeText(typeof value === "function" ? value() : value);
           setCopied(true);
-          announce("Copied");
+          announce(t.copied);
         } catch {
-          announce("Could not copy");
+          announce(t.copyFailed);
         }
       }}
       {...props}
@@ -237,10 +298,11 @@ export interface ArtifactDownloadProps extends Omit<ArtifactActionProps, "label"
 }
 
 export function ArtifactDownload({ filename, data, href, type = "text/plain", label, onClick, ...props }: ArtifactDownloadProps) {
+  const t = useArtifactLabels();
   return (
     <ArtifactAction
       data-slot="artifact-download"
-      label={label ?? `Download ${filename}`}
+      label={label ?? t.download(filename)}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
@@ -269,9 +331,10 @@ export interface ArtifactOpenProps extends Omit<React.ComponentProps<"a">, "chil
 }
 
 /** Opens the artifact in a new tab. */
-export function ArtifactOpen({ href, label = "Open in new tab", ...props }: ArtifactOpenProps) {
+export function ArtifactOpen({ href, label, ...props }: ArtifactOpenProps) {
+  const t = useArtifactLabels();
   return (
-    <ArtifactAction label={label} asChild>
+    <ArtifactAction label={label ?? t.openInNewTab} asChild>
       <a data-slot="artifact-open" href={href} target="_blank" rel="noreferrer" {...props}>
         <ExternalLinkIcon />
       </a>

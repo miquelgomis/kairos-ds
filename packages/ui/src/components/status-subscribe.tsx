@@ -12,6 +12,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "./field.tsx";
 import { Input } from "./input.tsx";
 import { InputOTP, InputOTPGroup, InputOTPSlot, REGEXP_ONLY_DIGITS } from "./input-otp.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 export type SubscribeChannel = "email" | "sms" | "webhook" | "slack" | "feed";
 
@@ -53,9 +55,122 @@ export interface StatusSubscribeProps extends Omit<React.ComponentProps<"div">, 
   defaultChannel?: SubscribeChannel;
   /** Leading icon per channel tab. Any source. */
   icons?: Partial<Record<SubscribeChannel, React.ReactNode>>;
+  /** Every string, for translation. Defaults in defaultStatusSubscribeLabels. */
+  labels?: Partial<StatusSubscribeLabels>;
 }
 
-const channelLabel: Record<SubscribeChannel, string> = { email: "Email", sms: "SMS", webhook: "Webhook", slack: "Slack", feed: "RSS / Atom" };
+export interface StatusSubscribeLabels extends Record<SubscribeChannel, string> {
+  /** Name of the channel tabs. */
+  subscribeBy: string;
+  slackIntro: string;
+  connectSlack: string;
+  connectTeams: string;
+  feedIntro: string;
+  rss: string;
+  rssUrl: string;
+  atom: string;
+  atomUrl: string;
+  manage: string;
+  /** Default of smsNote. */
+  smsNote: string;
+  invalidEmail: string;
+  invalidPhone: string;
+  phoneCountryCode: string;
+  useHttps: string;
+  invalidUrl: string;
+  invalidFallback: string;
+  codeSent: (address: string) => string;
+  subscribed: string;
+  subscribeFailed: string;
+  /** The third argument formats a number in the locale. */
+  enterAllDigits: (digits: number, fmt: (n: number) => string) => string;
+  codeMismatch: string;
+  codeMismatchShort: string;
+  doneTitle: string;
+  /** "Updates go to {address} for 2 components." `components` is 0 for every component. */
+  doneTo: (address: React.ReactNode, components: number, fmt: (n: number) => string) => React.ReactNode;
+  codeLabel: string;
+  /** "Sent to {address}. It expires in 10 minutes." */
+  codeSentTo: (address: React.ReactNode) => React.ReactNode;
+  confirm: string;
+  resend: string;
+  codeResent: string;
+  changeNumber: string;
+  changeAddress: string;
+  emailHint: string;
+  smsHint: string;
+  webhookHint: string;
+  emailField: string;
+  phoneField: string;
+  endpointField: string;
+  emailPlaceholder: string;
+  phonePlaceholder: string;
+  endpointPlaceholder: string;
+  fallbackEmail: string;
+  fallbackHint: string;
+  subscribe: string;
+  components: string;
+  componentsHint: string;
+}
+
+export const defaultStatusSubscribeLabels: StatusSubscribeLabels = {
+  email: "Email",
+  sms: "SMS",
+  webhook: "Webhook",
+  slack: "Slack",
+  feed: "RSS / Atom",
+  subscribeBy: "Subscribe by",
+  slackIntro: "Get incident and maintenance updates in a channel. You choose the channel when you connect.",
+  connectSlack: "Connect Slack",
+  connectTeams: "Connect Microsoft Teams",
+  feedIntro: "Paste a link into your feed reader. Updates arrive as they are posted.",
+  rss: "RSS",
+  rssUrl: "RSS feed URL",
+  atom: "Atom",
+  atomUrl: "Atom feed URL",
+  manage: "Manage or cancel a subscription",
+  smsNote: "Standard message rates may apply.",
+  invalidEmail: "Enter an email address like name@example.com.",
+  invalidPhone: "Enter a phone number with its country code, like +34 600 000 000.",
+  phoneCountryCode: "Start with the country code, like +34.",
+  useHttps: "Use an https:// address.",
+  invalidUrl: "Enter a full URL, like https://example.com/hooks/status.",
+  invalidFallback: "The fallback email does not look right.",
+  codeSent: (address) => `We sent a code to ${address}.`,
+  subscribed: "Subscribed.",
+  subscribeFailed: "Could not subscribe. Try again.",
+  enterAllDigits: (n, f) => `Enter all ${f(n)} digits.`,
+  codeMismatch: "That code did not match. Check the latest message and try again.",
+  codeMismatchShort: "That code did not match.",
+  doneTitle: "You are subscribed",
+  doneTo: (address, n, f) => (
+    <>
+      Updates go to {address}
+      {n ? ` for ${n === 1 ? "1 component" : `${f(n)} components`}.` : " for every component."}
+    </>
+  ),
+  codeLabel: "Enter the code we sent",
+  codeSentTo: (address) => <>Sent to {address}. It expires in 10 minutes.</>,
+  confirm: "Confirm",
+  resend: "Send a new code",
+  codeResent: "We sent a new code.",
+  changeNumber: "Change number",
+  changeAddress: "Change address",
+  emailHint: "Get an email when an incident is posted, updated or resolved, and before maintenance.",
+  smsHint: "Get a text message when an incident is posted or resolved.",
+  webhookHint: "We POST a JSON payload to your endpoint for every update.",
+  emailField: "Email",
+  phoneField: "Phone number",
+  endpointField: "Endpoint URL",
+  emailPlaceholder: "ops@yourcompany.com",
+  phonePlaceholder: "+34 600 000 000",
+  endpointPlaceholder: "https://example.com/hooks/status",
+  fallbackEmail: "Fallback email",
+  fallbackHint: "We write here if deliveries keep failing.",
+  subscribe: "Subscribe",
+  components: "Components",
+  componentsHint: "Leave all unchecked to hear about everything.",
+};
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -74,23 +189,26 @@ export function StatusSubscribe({
   feeds = {},
   slackHref,
   teamsHref,
-  smsNote = "Standard message rates may apply.",
+  smsNote: smsNoteProp,
   manageHref,
   defaultChannel,
   icons,
+  labels: labelsProp,
   className,
   ...props
 }: StatusSubscribeProps) {
+  const labels = { ...defaultStatusSubscribeLabels, ...labelsProp };
+  const smsNote = smsNoteProp ?? labels.smsNote;
   return (
     // grid-cols-1 is minmax(0, 1fr): the channel row scrolls inside a narrow parent instead of widening it.
     <div data-slot="status-subscribe" className={cn("grid grid-cols-1 gap-4", className)} {...props}>
       <Tabs defaultValue={defaultChannel ?? channels[0]} className="min-w-0">
         <div className="-mx-1 overflow-x-auto px-1">
-          <TabsList aria-label="Subscribe by">
+          <TabsList aria-label={labels.subscribeBy}>
             {channels.map((c) => (
               <TabsTrigger key={c} value={c} data-channel={c}>
                 {icons?.[c] ? <span aria-hidden="true" className="flex [&_svg]:size-4 [&_[data-icon]]:size-4">{icons[c]}</span> : null}
-                {channelLabel[c]}
+                {labels[c]}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -106,23 +224,24 @@ export function StatusSubscribe({
                 onResend={onResend}
                 codeLength={codeLength}
                 smsNote={smsNote}
+                labels={labels}
               />
             ) : null}
             {c === "slack" ? (
               <div className="grid gap-3">
-                <p className="text-body-sm text-pretty text-muted-foreground">Get incident and maintenance updates in a channel. You choose the channel when you connect.</p>
+                <p className="text-body-sm text-pretty text-muted-foreground">{labels.slackIntro}</p>
                 <div className="flex flex-wrap gap-2">
                   {slackHref ? (
                     <Button asChild variant="secondary">
                       <a href={slackHref}>
-                        Connect Slack <ExternalLinkIcon />
+                        {labels.connectSlack} <ExternalLinkIcon />
                       </a>
                     </Button>
                   ) : null}
                   {teamsHref ? (
                     <Button asChild variant="secondary">
                       <a href={teamsHref}>
-                        Connect Microsoft Teams <ExternalLinkIcon />
+                        {labels.connectTeams} <ExternalLinkIcon />
                       </a>
                     </Button>
                   ) : null}
@@ -131,17 +250,17 @@ export function StatusSubscribe({
             ) : null}
             {c === "feed" ? (
               <div className="grid gap-3">
-                <p className="text-body-sm text-pretty text-muted-foreground">Paste a link into your feed reader. Updates arrive as they are posted.</p>
+                <p className="text-body-sm text-pretty text-muted-foreground">{labels.feedIntro}</p>
                 {feeds.rss ? (
                   <Field>
-                    <FieldLabel>RSS</FieldLabel>
-                    <CopyField value={feeds.rss} label="RSS feed URL" />
+                    <FieldLabel>{labels.rss}</FieldLabel>
+                    <CopyField value={feeds.rss} label={labels.rssUrl} />
                   </Field>
                 ) : null}
                 {feeds.atom ? (
                   <Field>
-                    <FieldLabel>Atom</FieldLabel>
-                    <CopyField value={feeds.atom} label="Atom feed URL" />
+                    <FieldLabel>{labels.atom}</FieldLabel>
+                    <CopyField value={feeds.atom} label={labels.atomUrl} />
                   </Field>
                 ) : null}
               </div>
@@ -151,7 +270,7 @@ export function StatusSubscribe({
       </Tabs>
       {manageHref ? (
         <a href={manageHref} data-slot="status-subscribe-manage" className="w-fit rounded-xs text-caption text-muted-foreground underline decoration-border decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary focus-ring">
-          Manage or cancel a subscription
+          {labels.manage}
         </a>
       ) : null}
     </div>
@@ -166,6 +285,7 @@ function AddressForm({
   onResend,
   codeLength,
   smsNote,
+  labels,
 }: {
   channel: "email" | "sms" | "webhook";
   components: readonly StatusListItem[];
@@ -174,7 +294,10 @@ function AddressForm({
   onResend?: StatusSubscribeProps["onResend"];
   codeLength: number;
   smsNote: React.ReactNode;
+  labels: StatusSubscribeLabels;
 }) {
+  const { locale } = useLocale();
+  const fmt = (n: number) => formatNumber(n, locale);
   const [step, setStep] = React.useState<"form" | "verify" | "done">("form");
   const [address, setAddress] = React.useState("");
   const [fallback, setFallback] = React.useState("");
@@ -187,17 +310,17 @@ function AddressForm({
 
   const validate = (): string | null => {
     const a = address.trim();
-    if (channel === "email" && !EMAIL.test(a)) return "Enter an email address like name@example.com.";
-    if (channel === "sms" && a.replace(/[^\d]/g, "").length < 7) return "Enter a phone number with its country code, like +34 600 000 000.";
-    if (channel === "sms" && !a.startsWith("+")) return "Start with the country code, like +34.";
+    if (channel === "email" && !EMAIL.test(a)) return labels.invalidEmail;
+    if (channel === "sms" && a.replace(/[^\d]/g, "").length < 7) return labels.invalidPhone;
+    if (channel === "sms" && !a.startsWith("+")) return labels.phoneCountryCode;
     if (channel === "webhook") {
       try {
         const url = new URL(a);
-        if (url.protocol !== "https:") return "Use an https:// address.";
+        if (url.protocol !== "https:") return labels.useHttps;
       } catch {
-        return "Enter a full URL, like https://example.com/hooks/status.";
+        return labels.invalidUrl;
       }
-      if (fallback.trim() && !EMAIL.test(fallback.trim())) return "The fallback email does not look right.";
+      if (fallback.trim() && !EMAIL.test(fallback.trim())) return labels.invalidFallback;
     }
     return null;
   };
@@ -212,9 +335,9 @@ function AddressForm({
       const result = await onSubscribe?.(request);
       const verify = result && typeof result === "object" && "verify" in result ? result.verify : channel !== "webhook";
       setStep(verify ? "verify" : "done");
-      announce(verify ? `We sent a code to ${request.address}.` : "Subscribed.");
+      announce(verify ? labels.codeSent(request.address) : labels.subscribed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not subscribe. Try again.");
+      setError(err instanceof Error ? err.message : labels.subscribeFailed);
     } finally {
       setPending(false);
     }
@@ -222,21 +345,21 @@ function AddressForm({
 
   const verify = async (value = code) => {
     if (value.length < codeLength) {
-      setError(`Enter all ${codeLength} digits.`);
+      setError(labels.enterAllDigits(codeLength, fmt));
       return;
     }
     setPending(true);
     try {
       const ok = await onVerify?.({ ...request, code: value });
       if (ok === false) {
-        setError("That code did not match. Check the latest message and try again.");
+        setError(labels.codeMismatch);
         return;
       }
       setError(null);
       setStep("done");
-      announce("Subscribed.");
+      announce(labels.subscribed);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That code did not match.");
+      setError(err instanceof Error ? err.message : labels.codeMismatchShort);
     } finally {
       setPending(false);
     }
@@ -247,10 +370,9 @@ function AddressForm({
       <div data-slot="status-subscribe-done" className="flex items-start gap-3 rounded-xl border border-border bg-background p-4 animate-snap-in">
         <CircleCheckIcon className="mt-0.5 size-5 shrink-0 text-success" />
         <div className="grid gap-1">
-          <p className="text-label">You are subscribed</p>
+          <p className="text-label">{labels.doneTitle}</p>
           <p className="text-body-sm text-muted-foreground">
-            Updates go to <span className="font-mono text-code text-foreground break-all">{request.address}</span>
-            {selected.length ? ` for ${selected.length === 1 ? "1 component" : `${selected.length} components`}.` : " for every component."}
+            {labels.doneTo(<span className="font-mono text-code text-foreground break-all">{request.address}</span>, selected.length, fmt)}
           </p>
         </div>
       </div>
@@ -268,10 +390,8 @@ function AddressForm({
         }}
       >
         <Field invalid={!!error}>
-          <FieldLabel>Enter the code we sent</FieldLabel>
-          <FieldDescription>
-            Sent to <span className="font-mono text-foreground break-all">{request.address}</span>. It expires in 10 minutes.
-          </FieldDescription>
+          <FieldLabel>{labels.codeLabel}</FieldLabel>
+          <FieldDescription>{labels.codeSentTo(<span className="font-mono text-foreground break-all">{request.address}</span>)}</FieldDescription>
           <InputOTP
             maxLength={codeLength}
             pattern={REGEXP_ONLY_DIGITS}
@@ -292,11 +412,11 @@ function AddressForm({
         </Field>
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" pending={pending}>
-            Confirm
+            {labels.confirm}
           </Button>
           {onResend ? (
-            <Button type="button" variant="ghost" onClick={() => void Promise.resolve(onResend(request)).then(() => announce("We sent a new code."))}>
-              Send a new code
+            <Button type="button" variant="ghost" onClick={() => void Promise.resolve(onResend(request)).then(() => announce(labels.codeResent))}>
+              {labels.resend}
             </Button>
           ) : null}
           <Button
@@ -309,7 +429,7 @@ function AddressForm({
             }}
           >
             <ArrowLeftIcon className="rtl:rotate-180" />
-            Change {channel === "sms" ? "number" : "address"}
+            {channel === "sms" ? labels.changeNumber : labels.changeAddress}
           </Button>
         </div>
       </form>
@@ -319,19 +439,15 @@ function AddressForm({
   return (
     <form data-slot="status-subscribe-form" className="grid gap-3" onSubmit={submit} noValidate aria-describedby={`${formId}-hint`}>
       <p id={`${formId}-hint`} className="text-body-sm text-pretty text-muted-foreground">
-        {channel === "email"
-          ? "Get an email when an incident is posted, updated or resolved, and before maintenance."
-          : channel === "sms"
-            ? "Get a text message when an incident is posted or resolved."
-            : "We POST a JSON payload to your endpoint for every update."}
+        {channel === "email" ? labels.emailHint : channel === "sms" ? labels.smsHint : labels.webhookHint}
       </p>
       <Field invalid={!!error}>
-        <FieldLabel>{channel === "email" ? "Email" : channel === "sms" ? "Phone number" : "Endpoint URL"}</FieldLabel>
+        <FieldLabel>{channel === "email" ? labels.emailField : channel === "sms" ? labels.phoneField : labels.endpointField}</FieldLabel>
         <Input
           type={channel === "email" ? "email" : channel === "sms" ? "tel" : "url"}
           inputMode={channel === "sms" ? "tel" : undefined}
           autoComplete={channel === "email" ? "email" : channel === "sms" ? "tel" : "url"}
-          placeholder={channel === "email" ? "ops@yourcompany.com" : channel === "sms" ? "+34 600 000 000" : "https://example.com/hooks/status"}
+          placeholder={channel === "email" ? labels.emailPlaceholder : channel === "sms" ? labels.phonePlaceholder : labels.endpointPlaceholder}
           value={address}
           onChange={(e) => {
             setAddress(e.target.value);
@@ -344,21 +460,31 @@ function AddressForm({
       </Field>
       {channel === "webhook" ? (
         <Field>
-          <FieldLabel>Fallback email</FieldLabel>
-          <Input type="email" autoComplete="email" placeholder="ops@yourcompany.com" value={fallback} onChange={(e) => setFallback(e.target.value)} />
-          <FieldDescription>We write here if deliveries keep failing.</FieldDescription>
+          <FieldLabel>{labels.fallbackEmail}</FieldLabel>
+          <Input type="email" autoComplete="email" placeholder={labels.emailPlaceholder} value={fallback} onChange={(e) => setFallback(e.target.value)} />
+          <FieldDescription>{labels.fallbackHint}</FieldDescription>
         </Field>
       ) : null}
-      {components.length ? <ComponentPicker items={components} value={selected} onChange={setSelected} /> : null}
+      {components.length ? <ComponentPicker items={components} value={selected} onChange={setSelected} labels={labels} /> : null}
       <Button type="submit" pending={pending} className="w-fit">
-        Subscribe
+        {labels.subscribe}
       </Button>
     </form>
   );
 }
 
 /** A checkbox tree: every component, or groups and components one by one. Groups go indeterminate when partly chosen. */
-function ComponentPicker({ items, value, onChange }: { items: readonly StatusListItem[]; value: string[]; onChange: (ids: string[]) => void }) {
+function ComponentPicker({
+  items,
+  value,
+  onChange,
+  labels,
+}: {
+  items: readonly StatusListItem[];
+  value: string[];
+  onChange: (ids: string[]) => void;
+  labels: StatusSubscribeLabels;
+}) {
   const all = items.flatMap((i) => (isStatusGroup(i) ? i.components.map((c) => c.id) : [i.id]));
   const set = new Set(value);
   const state = (ids: string[]): boolean | "indeterminate" => {
@@ -384,8 +510,8 @@ function ComponentPicker({ items, value, onChange }: { items: readonly StatusLis
   );
   return (
     <fieldset data-slot="status-subscribe-components" className="grid gap-1">
-      <legend className="mb-1 text-label">Components</legend>
-      <p className="text-caption text-muted-foreground">Leave all unchecked to hear about everything.</p>
+      <legend className="mb-1 text-label">{labels.components}</legend>
+      <p className="text-caption text-muted-foreground">{labels.componentsHint}</p>
       <ul className="max-h-56 overflow-y-auto rounded-lg border border-border bg-background px-3 py-2">
         {items.map((item) =>
           isStatusGroup(item) ? (

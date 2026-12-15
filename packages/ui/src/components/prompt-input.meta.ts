@@ -23,6 +23,7 @@ export default defineMeta({
   ],
   variants: [{ name: "status", values: ["idle", "streaming"], default: "idle" }],
   props: [
+    { name: "labels", type: "Partial<PromptInputLabels>", description: "Every string of the composer and its parts, for translation: placeholder, prompt name, attach/send/stop, the drop sheet, rejection and blocked messages (counts with fmt for locale digits), describeAccept(accept), the alt-text popover and screenshotName(time, ext). Defaults in defaultPromptInputLabels." },
     { name: "onSend", type: "(message: { text, attachments }) => void | false", description: "Every send as a message object; return false to keep text and files." },
     { name: "onSubmit", type: "(prompt: string, message?: { text, attachments }) => void | false", description: "The trimmed prompt; the message object follows when files are attached. Kept for compatibility." },
     { name: "onStop", type: "() => void", description: "Interrupts the agent." },

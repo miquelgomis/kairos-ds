@@ -24,6 +24,8 @@ import {
 } from "./editor-toolbar.tsx";
 import {
   commandAllowed,
+  getEditorLabels,
+  type EditorTableMenuLabels,
   useEditorFromProps,
   useEditorSelector,
   useRichTextEditorContext,
@@ -160,11 +162,15 @@ export function EditorBubbleMenu({
 /** Row, column and header actions for the table under the caret. */
 export function EditorTableMenu({
   editor: editorProp,
+  labels: labelsProp,
 }: {
   editor?: Editor | null;
+  /** Its words; default the RichTextEditor `labels.table` of this editor. */
+  labels?: Partial<EditorTableMenuLabels>;
 }) {
   const editor = useEditorFromProps(editorProp);
   if (!editor) return null;
+  const t = { ...getEditorLabels(editor).table, ...labelsProp };
   const run = (
     fn: (c: ReturnType<Editor["chain"]>) => ReturnType<Editor["chain"]>
   ) => fn(editor.chain().focus()).run();
@@ -178,43 +184,43 @@ export function EditorTableMenu({
           onMouseDown={(event) => event.preventDefault()}
         >
           <TableIcon aria-hidden strokeWidth={1.75} />
-          <span>Table</span>
+          <span>{t.table}</span>
         </ToolbarPrimitive.Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-52">
         <DropdownMenuItem onSelect={() => run((c) => c.addRowBefore())}>
-          Add row above
+          {t.addRowAbove}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run((c) => c.addRowAfter())}>
-          Add row below
+          {t.addRowBelow}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run((c) => c.addColumnBefore())}>
-          Add column left
+          {t.addColumnLeft}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run((c) => c.addColumnAfter())}>
-          Add column right
+          {t.addColumnRight}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run((c) => c.toggleHeaderRow())}>
-          Toggle header row
+          {t.toggleHeaderRow}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => run((c) => c.deleteRow())}
         >
-          Delete row
+          {t.deleteRow}
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => run((c) => c.deleteColumn())}
         >
-          Delete column
+          {t.deleteColumn}
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => run((c) => c.deleteTable())}
         >
-          Delete table
+          {t.deleteTable}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

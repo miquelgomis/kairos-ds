@@ -50,6 +50,7 @@ export default defineMeta({
     { name: "ReviewHelpful.yes / no / vote / onVoteChange / label", type: "number / \"yes\" | \"no\" | null", description: "One vote per person; again to retract." },
     { name: "ReviewDate.date / format / locale", type: "Date / \"date\" | \"month\" / string", description: "Formatted through LocaleProvider." },
     { name: "reviewChipClass / reviewIconHost", type: "string", description: "Shared class strings for review chips and icon sizing." },
+    { name: "labels", type: "ReviewListLabelsInput", description: "Every string of the parts, for translation: Read more, Anonymous, Verified purchase, Posted on, photo names, translation toggle, statuses, Report, Helpful. On ReviewList it reaches every part inside; each part also takes its own. Defaults in defaultReviewListLabels." },
   ],
   states: ["aria-pressed (votes)", "aria-expanded (read more)", "data-status", "data-state (review-body, review-translated)"],
   tokens: ["foreground", "muted-foreground", "border", "input", "success", "warning", "destructive", "highlight", "highlight-foreground", "accent", "raised", "ink", "ink-foreground", "primary"],

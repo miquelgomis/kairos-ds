@@ -149,7 +149,7 @@ export function SystemStatusBanner({
       data-slot="system-status-banner"
       data-status={status}
       variant={bannerVariant[status]}
-      label="System status"
+      label={labels.systemStatus}
       icon={
         // On the filled warning and danger banners the glyph sits on a card chip, so its own fill stays visible.
         <span data-slot="system-status-banner-glyph" aria-hidden="true" className="grid size-6 shrink-0 place-content-center rounded-full bg-card text-card-foreground">

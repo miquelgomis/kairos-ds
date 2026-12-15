@@ -11,6 +11,7 @@ export default defineMeta({
   parts: [{ name: "TypingIndicator", slot: "typing-indicator", description: "The line." }],
   variants: [{ name: "variant", values: ["text", "bubble"], default: "text", description: "Plain line, or shaped like an incoming message." }],
   props: [
+    { name: "labels", type: "Partial<TypingIndicatorLabels>", description: "Every string, for translation: activity (default of the activity prop) and line(name, activity). Defaults in defaultTypingIndicatorLabels." },
     { name: "name", type: "string", default: "\"Kairos\"", description: "Who is busy." },
     { name: "activity", type: "string", default: "\"writing\"", description: "What they are doing." },
     { name: "startedAt", type: "Date | number", description: "Shows elapsed time after 3 s." },

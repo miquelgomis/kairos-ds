@@ -74,7 +74,141 @@ export interface PublishPanelProps
   /** Post title, used in the summary. */
   postTitle?: string;
   locale?: string;
+  /** Every string, for translation. Visibility words go under their value: `{ visibility: { paid: { label } } }`. */
+  labels?: PublishPanelLabelsInput;
 }
+
+export interface PublishPanelLabels {
+  visibility: Record<PublishVisibility, { label: string; description: string; reach: string }>;
+  updateHeading: string;
+  readyHeading: string;
+  when: string;
+  rightNow: string;
+  schedule: string;
+  dateTime: string;
+  pastTime: string;
+  whoCanRead: string;
+  sendByEmail: string;
+  sendByEmailHint: string;
+  emailRecipients: string;
+  chooseRecipients: string;
+  address: string;
+  addressMissing: string;
+  preview: string;
+  cancel: string;
+  continue: string;
+  reviewUpdate: string;
+  reviewSchedule: string;
+  reviewPublish: string;
+  /** The "when" of the summary: "now". */
+  whenNow: string;
+  /** The "when" of the summary with the formatted date: "on Monday, 5 May 2026 at 10:00". */
+  whenOn: (date: string) => string;
+  /** Summary line of an update; `address` is the styled address. */
+  summaryUpdate: (title: string | undefined, address: React.ReactNode) => React.ReactNode;
+  /** Summary line of a publish; `when` comes from whenNow or whenOn. */
+  summaryGoesLive: (title: string | undefined, when: string, address: React.ReactNode) => React.ReactNode;
+  /** `reach` is the visibility's reach word. */
+  readableBy: (reach: string) => string;
+  /** `count` is the styled, formatted number; `n` the raw one. */
+  emailedTo: (count: React.ReactNode, n: number, segment: string) => React.ReactNode;
+  notEmailed: string;
+  back: string;
+  scheduling: string;
+  publishing: string;
+  update: string;
+  publishAndSend: string;
+  publish: string;
+  announceUpdated: string;
+  announceScheduled: string;
+  announcePublished: string;
+  announceFailed: string;
+  /** Shown when onPublish rejects without an Error. */
+  failed: string;
+  updated: string;
+  scheduled: string;
+  published: string;
+  doneGoesLive: (when: string) => string;
+  doneLive: string;
+  /** `count` arrives formatted in the locale. */
+  doneEmail: (count: string, n: number) => string;
+  linkCopied: string;
+  copied: string;
+  copyLink: string;
+  close: string;
+}
+
+export type PublishPanelLabelsInput = Partial<Omit<PublishPanelLabels, "visibility">> & {
+  visibility?: Partial<Record<PublishVisibility, Partial<PublishPanelLabels["visibility"][PublishVisibility]>>>;
+};
+
+export const defaultPublishPanelLabels: PublishPanelLabels = {
+  visibility: {
+    public: { label: "Everyone", description: "Anyone on the web can read it.", reach: "everyone" },
+    members: { label: "Members", description: "Free and paid members who are signed in.", reach: "signed-in members" },
+    paid: { label: "Paid members", description: "Only subscribers on a paid plan.", reach: "paid members" },
+  },
+  updateHeading: "Update post",
+  readyHeading: "Ready to publish?",
+  when: "When",
+  rightNow: "Right now",
+  schedule: "Schedule",
+  dateTime: "Date and time",
+  pastTime: "Pick a time in the future.",
+  whoCanRead: "Who can read it",
+  sendByEmail: "Send by email",
+  sendByEmailHint: "Emails cannot be unsent.",
+  emailRecipients: "Email recipients",
+  chooseRecipients: "Choose recipients",
+  address: "Address",
+  addressMissing: "Give the post an address.",
+  preview: "Preview",
+  cancel: "Cancel",
+  continue: "Continue",
+  reviewUpdate: "Update the live post?",
+  reviewSchedule: "Schedule this post?",
+  reviewPublish: "Publish this post?",
+  whenNow: "now",
+  whenOn: (date) => `on ${date}`,
+  summaryUpdate: (title, address) => (
+    <>
+      {title ? <>“{title}” </> : "It "}will change on the live site at {address}.
+    </>
+  ),
+  summaryGoesLive: (title, when, address) => (
+    <>
+      {title ? <>“{title}” </> : "It "}goes live {when} at {address}.
+    </>
+  ),
+  readableBy: (reach) => `Readable by ${reach}.`,
+  emailedTo: (count, n, segment) => (
+    <>
+      Emailed to {count} {n === 1 ? "subscriber" : "subscribers"} ({segment}). This cannot be undone.
+    </>
+  ),
+  notEmailed: "Not sent by email.",
+  back: "Back",
+  scheduling: "Scheduling…",
+  publishing: "Publishing…",
+  update: "Update",
+  publishAndSend: "Publish and send",
+  publish: "Publish",
+  announceUpdated: "Post updated",
+  announceScheduled: "Post scheduled",
+  announcePublished: "Post published",
+  announceFailed: "Publishing failed",
+  failed: "Something went wrong. Nothing was published.",
+  updated: "Updated",
+  scheduled: "Scheduled",
+  published: "Published",
+  doneGoesLive: (when) => `It goes live ${when}.`,
+  doneLive: "It is live.",
+  doneEmail: (count) => `The email is on its way to ${count} subscribers.`,
+  linkCopied: "Link copied",
+  copied: "Copied",
+  copyLink: "Copy link",
+  close: "Close",
+};
 
 /** Lowercase, ASCII, hyphenated: "Qué es un café?" → "que-es-un-cafe". */
 export function slugify(text: string): string {
@@ -87,28 +221,10 @@ export function slugify(text: string): string {
     .slice(0, 80);
 }
 
-const visibilityCopy: Record<
-  PublishVisibility,
-  { label: string; description: string; icon: React.ReactNode; reach: string }
-> = {
-  public: {
-    label: "Everyone",
-    description: "Anyone on the web can read it.",
-    icon: <Globe aria-hidden strokeWidth={1.75} />,
-    reach: "everyone",
-  },
-  members: {
-    label: "Members",
-    description: "Free and paid members who are signed in.",
-    icon: <Users aria-hidden strokeWidth={1.75} />,
-    reach: "signed-in members",
-  },
-  paid: {
-    label: "Paid members",
-    description: "Only subscribers on a paid plan.",
-    icon: <Lock aria-hidden strokeWidth={1.75} />,
-    reach: "paid members",
-  },
+const visibilityIcons: Record<PublishVisibility, React.ReactNode> = {
+  public: <Globe aria-hidden strokeWidth={1.75} />,
+  members: <Users aria-hidden strokeWidth={1.75} />,
+  paid: <Lock aria-hidden strokeWidth={1.75} />,
 };
 
 const host = (site: string) =>
@@ -143,10 +259,21 @@ export function PublishPanel({
   status = "draft",
   postTitle,
   locale: localeProp,
+  labels: labelsProp,
   className,
   ...props
 }: PublishPanelProps) {
   const { locale } = useLocale(localeProp);
+  const d = defaultPublishPanelLabels;
+  const l: PublishPanelLabels = {
+    ...d,
+    ...labelsProp,
+    visibility: {
+      public: { ...d.visibility.public, ...labelsProp?.visibility?.public },
+      members: { ...d.visibility.members, ...labelsProp?.visibility?.members },
+      paid: { ...d.visibility.paid, ...labelsProp?.visibility?.paid },
+    },
+  };
   const timeZone = useHydrationSafeTimeZone();
   const [internal, setInternal] = React.useState<PublishSettings>(() => ({
     when: "now",
@@ -190,22 +317,22 @@ export function PublishPanel({
   const address = `${host(siteUrl)}${value.slug}`;
   const whenText =
     value.when === "now"
-      ? "now"
+      ? l.whenNow
       : value.scheduledAt
-      ? `on ${formatDateTime(value.scheduledAt, locale, {
+      ? l.whenOn(formatDateTime(value.scheduledAt, locale, {
           dateStyle: "full",
           timeStyle: "short",
           timeZone,
-        })}`
+        }))
       : "";
 
   const action = isUpdate
-    ? "Update"
+    ? l.update
     : value.when === "schedule"
-    ? "Schedule"
+    ? l.schedule
     : emailing
-    ? "Publish and send"
-    : "Publish";
+    ? l.publishAndSend
+    : l.publish;
 
   const confirm = async () => {
     setPending(true);
@@ -215,18 +342,18 @@ export function PublishPanel({
       setStep("done");
       announce(
         isUpdate
-          ? "Post updated"
+          ? l.announceUpdated
           : value.when === "schedule"
-          ? "Post scheduled"
-          : "Post published"
+          ? l.announceScheduled
+          : l.announcePublished
       );
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Something went wrong. Nothing was published."
+          : l.failed
       );
-      announce("Publishing failed", "assertive");
+      announce(l.announceFailed, "assertive");
     } finally {
       setPending(false);
     }
@@ -249,12 +376,12 @@ export function PublishPanel({
             tabIndex={-1}
             className="font-display text-heading-3 outline-none"
           >
-            {isUpdate ? "Update post" : "Ready to publish?"}
+            {isUpdate ? l.updateHeading : l.readyHeading}
           </h2>
 
           {!isUpdate ? (
             <Field>
-              <FieldLabel>When</FieldLabel>
+              <FieldLabel>{l.when}</FieldLabel>
               <SegmentedControl
                 value={value.when}
                 onValueChange={(v) =>
@@ -264,41 +391,41 @@ export function PublishPanel({
               >
                 <SegmentedControlItem value="now">
                   <Send aria-hidden strokeWidth={1.75} />
-                  Right now
+                  {l.rightNow}
                 </SegmentedControlItem>
                 <SegmentedControlItem value="schedule">
                   <CalendarClock aria-hidden strokeWidth={1.75} />
-                  Schedule
+                  {l.schedule}
                 </SegmentedControlItem>
               </SegmentedControl>
             </Field>
           ) : null}
           {value.when === "schedule" && !isUpdate ? (
             <Field invalid={scheduleInPast}>
-              <FieldLabel>Date and time</FieldLabel>
+              <FieldLabel>{l.dateTime}</FieldLabel>
               <DateTimePicker
-                aria-label="Date and time"
+                aria-label={l.dateTime}
                 value={value.scheduledAt}
                 // Today is known after hydration: the server render reads no clock (Next.js cannot prerender one that does).
                 minValue={now === null ? undefined : new Date(new Date(now).setHours(0, 0, 0, 0))}
                 onValueChange={(d) => set({ scheduledAt: d })}
               />
               <FieldError>
-                {scheduleInPast ? "Pick a time in the future." : null}
+                {scheduleInPast ? l.pastTime : null}
               </FieldError>
             </Field>
           ) : null}
 
           <Field>
-            <FieldLabel id={`${titleId}-vis`}>Who can read it</FieldLabel>
+            <FieldLabel id={`${titleId}-vis`}>{l.whoCanRead}</FieldLabel>
             <RadioGroup
               aria-labelledby={`${titleId}-vis`}
               value={value.visibility}
               onValueChange={(v) => set({ visibility: v as PublishVisibility })}
               className="gap-2"
             >
-              {(Object.keys(visibilityCopy) as PublishVisibility[]).map((v) => {
-                const c = visibilityCopy[v];
+              {(Object.keys(visibilityIcons) as PublishVisibility[]).map((v) => {
+                const c = l.visibility[v];
                 return (
                   <label
                     key={v}
@@ -310,7 +437,7 @@ export function PublishPanel({
                     <RadioGroupItem value={v} className="mt-0.5" />
                     <span className="grid min-w-0 flex-1 gap-0.5">
                       <span className="flex items-center gap-2 text-label [&_svg]:size-4 [&_svg]:text-muted-foreground">
-                        {c.icon}
+                        {visibilityIcons[v]}
                         {c.label}
                       </span>
                       <span className="text-body-sm text-muted-foreground">
@@ -332,15 +459,15 @@ export function PublishPanel({
                   className="size-4 shrink-0 text-muted-foreground"
                 />
                 <span className="grid flex-1 gap-0.5">
-                  <span className="text-label">Send by email</span>
+                  <span className="text-label">{l.sendByEmail}</span>
                   <span className="text-body-sm text-muted-foreground">
-                    Emails cannot be unsent.
+                    {l.sendByEmailHint}
                   </span>
                 </span>
                 <Switch
                   checked={value.email}
                   onCheckedChange={(email) => set({ email })}
-                  aria-label="Send by email"
+                  aria-label={l.sendByEmail}
                 />
               </label>
               {value.email ? (
@@ -349,10 +476,10 @@ export function PublishPanel({
                   onValueChange={(s) => set({ segment: s })}
                 >
                   <SelectTrigger
-                    aria-label="Email recipients"
+                    aria-label={l.emailRecipients}
                     className="w-full"
                   >
-                    <SelectValue placeholder="Choose recipients" />
+                    <SelectValue placeholder={l.chooseRecipients} />
                   </SelectTrigger>
                   <SelectContent>
                     {segments.map((s) => (
@@ -375,7 +502,7 @@ export function PublishPanel({
           ) : null}
 
           <Field invalid={slugMissing}>
-            <FieldLabel>Address</FieldLabel>
+            <FieldLabel>{l.address}</FieldLabel>
             <div className="flex min-w-0 items-center rounded-lg border border-input bg-card shadow-xs has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
               <span
                 className="max-w-[45%] shrink-0 truncate ps-3 text-body-sm text-muted-foreground"
@@ -396,7 +523,7 @@ export function PublishPanel({
               />
             </div>
             <FieldError>
-              {slugMissing ? "Give the post an address." : null}
+              {slugMissing ? l.addressMissing : null}
             </FieldError>
           </Field>
 
@@ -405,14 +532,14 @@ export function PublishPanel({
               <Button asChild variant="ghost" size="sm" className="-ms-2">
                 <a href={previewUrl} target="_blank" rel="noopener noreferrer">
                   <Eye aria-hidden strokeWidth={1.75} />
-                  Preview
+                  {l.preview}
                 </a>
               </Button>
             ) : null}
             <span className="flex-1" />
             {onCancel ? (
               <Button type="button" variant="ghost" onClick={onCancel}>
-                Cancel
+                {l.cancel}
               </Button>
             ) : null}
             <Button
@@ -420,7 +547,7 @@ export function PublishPanel({
               disabled={scheduleMissing || scheduleInPast || slugMissing}
               onClick={() => setStep("review")}
             >
-              Continue
+              {l.continue}
             </Button>
           </div>
         </>
@@ -433,10 +560,10 @@ export function PublishPanel({
             className="font-display text-heading-3 outline-none"
           >
             {isUpdate
-              ? "Update the live post?"
+              ? l.reviewUpdate
               : value.when === "schedule"
-              ? "Schedule this post?"
-              : "Publish this post?"}
+              ? l.reviewSchedule
+              : l.reviewPublish}
           </h2>
           <ul
             data-slot="publish-panel-summary"
@@ -454,15 +581,16 @@ export function PublishPanel({
                 )}
               </span>
               <span>
-                {postTitle ? <>“{postTitle}” </> : "It "}
-                {isUpdate
-                  ? "will change on the live site "
-                  : `goes live ${whenText} `}
-                at{" "}
-                <span className="font-mono text-body-sm break-all">
-                  {address}
-                </span>
-                .
+                {(() => {
+                  const styled = (
+                    <span className="font-mono text-body-sm break-all">
+                      {address}
+                    </span>
+                  );
+                  return isUpdate
+                    ? l.summaryUpdate(postTitle, styled)
+                    : l.summaryGoesLive(postTitle, whenText, styled);
+                })()}
               </span>
             </li>
             <li className="flex gap-3">
@@ -470,9 +598,9 @@ export function PublishPanel({
                 aria-hidden="true"
                 className="mt-0.5 [&_svg]:size-4 [&_svg]:text-muted-foreground"
               >
-                {visibilityCopy[value.visibility].icon}
+                {visibilityIcons[value.visibility]}
               </span>
-              <span>Readable by {visibilityCopy[value.visibility].reach}.</span>
+              <span>{l.readableBy(l.visibility[value.visibility].reach)}</span>
             </li>
             {segments?.length && !isUpdate ? (
               <li className="flex gap-3">
@@ -483,18 +611,15 @@ export function PublishPanel({
                   <Mail strokeWidth={1.75} />
                 </span>
                 <span>
-                  {emailing && segment ? (
-                    <>
-                      Emailed to{" "}
-                      <strong className="font-semibold tabular-nums">
-                        {formatNumber(segment.count, locale)}
-                      </strong>{" "}
-                      {segment.count === 1 ? "subscriber" : "subscribers"} (
-                      {segment.label}). This cannot be undone.
-                    </>
-                  ) : (
-                    "Not sent by email."
-                  )}
+                  {emailing && segment
+                    ? l.emailedTo(
+                        <strong className="font-semibold tabular-nums">
+                          {formatNumber(segment.count, locale)}
+                        </strong>,
+                        segment.count,
+                        segment.label
+                      )
+                    : l.notEmailed}
                 </span>
               </li>
             ) : null}
@@ -515,7 +640,7 @@ export function PublishPanel({
               onClick={() => setStep("settings")}
               className="-ms-2"
             >
-              Back
+              {l.back}
             </Button>
             <span className="flex-1" />
             <Button
@@ -525,8 +650,8 @@ export function PublishPanel({
             >
               {pending
                 ? value.when === "schedule"
-                  ? "Scheduling…"
-                  : "Publishing…"
+                  ? l.scheduling
+                  : l.publishing
                 : action}
             </Button>
           </div>
@@ -547,20 +672,17 @@ export function PublishPanel({
               className="font-display text-heading-3 outline-none"
             >
               {isUpdate
-                ? "Updated"
+                ? l.updated
                 : value.when === "schedule"
-                ? "Scheduled"
-                : "Published"}
+                ? l.scheduled
+                : l.published}
             </h2>
             <p className="text-body text-pretty text-muted-foreground">
               {value.when === "schedule" && !isUpdate
-                ? `It goes live ${whenText}.`
-                : "It is live."}
+                ? l.doneGoesLive(whenText)
+                : l.doneLive}
               {emailing && segment && value.when === "now"
-                ? ` The email is on its way to ${formatNumber(
-                    segment.count,
-                    locale
-                  )} subscribers.`
+                ? ` ${l.doneEmail(formatNumber(segment.count, locale), segment.count)}`
                 : ""}
             </p>
           </div>
@@ -575,7 +697,7 @@ export function PublishPanel({
               onClick={() => {
                 void navigator.clipboard?.writeText(`https://${address}`);
                 setCopied(true);
-                announce("Link copied");
+                announce(l.linkCopied);
               }}
             >
               {copied ? (
@@ -583,13 +705,13 @@ export function PublishPanel({
               ) : (
                 <Copy aria-hidden strokeWidth={1.75} />
               )}
-              {copied ? "Copied" : "Copy link"}
+              {copied ? l.copied : l.copyLink}
             </Button>
           </div>
           {onCancel ? (
             <div className="flex justify-end">
               <Button type="button" variant="outline" onClick={onCancel}>
-                Close
+                {l.close}
               </Button>
             </div>
           ) : null}

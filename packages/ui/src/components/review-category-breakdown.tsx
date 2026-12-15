@@ -27,7 +27,20 @@ export interface ReviewCategoryBreakdownProps extends React.ComponentProps<"div"
   /** Name of the list. Default "Ratings by category". */
   label?: string;
   locale?: string;
+  /** Every string, for translation (label wins). Defaults in defaultReviewCategoryBreakdownLabels. */
+  labels?: Partial<ReviewCategoryBreakdownLabels>;
 }
+
+export interface ReviewCategoryBreakdownLabels {
+  label: string;
+  /** Spoken after each score: the top of the scale formatted in the locale. */
+  outOf: (scale: string) => string;
+}
+
+export const defaultReviewCategoryBreakdownLabels: ReviewCategoryBreakdownLabels = {
+  label: "Ratings by category",
+  outOf: (scale) => ` out of ${scale}`,
+};
 
 /**
  * Averages per category (cleanliness 4.9, location 4.7…) as labelled bars or
@@ -38,12 +51,16 @@ export function ReviewCategoryBreakdown({
   scale = 5,
   layout = "bars",
   columns,
-  label = "Ratings by category",
+  label: labelProp,
   locale: localeProp,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewCategoryBreakdownProps) {
   const { locale } = useLocale(localeProp);
+  const l = { ...defaultReviewCategoryBreakdownLabels, ...labelsProp };
+  const label = labelProp ?? l.label;
+  const outOf = l.outOf(formatNumber(scale, locale));
   const fmt = (n: number) => formatNumber(n, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const cols = columns ?? (layout === "tiles" ? 3 : 2);
 
@@ -65,7 +82,7 @@ export function ReviewCategoryBreakdown({
                 <span className="text-label text-foreground">{c.label}</span>
                 <span className="font-display text-heading-4 tabular-nums">
                   {fmt(c.value)}
-                  <span className="sr-only"> out of {scale}</span>
+                  <span className="sr-only">{outOf}</span>
                 </span>
               </div>
               {c.icon ? (
@@ -97,7 +114,7 @@ export function ReviewCategoryBreakdown({
                 </span>
                 <span className="font-mono text-label text-foreground tabular-nums">
                   {fmt(c.value)}
-                  <span className="sr-only"> out of {scale}</span>
+                  <span className="sr-only">{outOf}</span>
                 </span>
               </div>
               <span aria-hidden="true" data-slot="review-category-track" className="relative h-1.5 overflow-hidden rounded-full bg-foreground/15">

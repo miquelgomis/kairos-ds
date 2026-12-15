@@ -29,7 +29,27 @@ export interface ReviewWallProps extends Omit<React.ComponentProps<"section">, "
   cardVariant?: "card" | "quote";
   /** Lines before "Read more". Default 8: walls favour whole reviews. */
   clamp?: number;
+  /** Every string, for translation; counts arrive formatted in the locale. Defaults in defaultReviewWallLabels. */
+  labels?: Partial<ReviewWallLabels>;
 }
+
+export interface ReviewWallLabels {
+  /** Name of the wall when there is no title. */
+  label: string;
+  source: string;
+  all: string;
+  showMore: string;
+  /** Announced after Show more. */
+  shown: (count: string, n: number) => string;
+}
+
+export const defaultReviewWallLabels: ReviewWallLabels = {
+  label: "Reviews",
+  source: "Source",
+  all: "All",
+  showMore: "Show more reviews",
+  shown: (count) => `${count} more reviews shown.`,
+};
 
 /**
  * A masonry wall of reviews ("wall of love") with a source filter and
@@ -47,10 +67,12 @@ export function ReviewWall({
   loading = false,
   cardVariant = "card",
   clamp = 8,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewWallProps) {
   const { locale } = useLocale();
+  const l = { ...defaultReviewWallLabels, ...labelsProp };
   const Heading = `h${headingLevel}` as "h2";
   const headingId = React.useId();
   const sources = React.useMemo(() => [...new Set(reviews.map((r) => r.source).filter(Boolean) as string[])], [reviews]);
@@ -75,12 +97,12 @@ export function ReviewWall({
       firstNew.current = shown.length;
       const next = Math.min(filtered.length, shown.length + (pageSize || filtered.length));
       setVisible(next);
-      announce(`${formatNumber(next - shown.length, locale)} more reviews shown.`);
+      announce(l.shown(formatNumber(next - shown.length, locale), next - shown.length));
     } else onLoadMore?.();
   };
 
   return (
-    <section data-slot="review-wall" aria-labelledby={title ? headingId : undefined} aria-label={title ? undefined : "Reviews"} className={cn("grid min-w-0 gap-6", className)} {...props}>
+    <section data-slot="review-wall" aria-labelledby={title ? headingId : undefined} aria-label={title ? undefined : l.label} className={cn("grid min-w-0 gap-6", className)} {...props}>
       {title || (sourceFilter && sources.length > 1) ? (
         <div className="flex flex-wrap items-end justify-between gap-4">
           {title ? (
@@ -89,7 +111,7 @@ export function ReviewWall({
             </Heading>
           ) : null}
           {sourceFilter && sources.length > 1 ? (
-            <div role="group" aria-label="Source" className="flex flex-wrap gap-2">
+            <div role="group" aria-label={l.source} className="flex flex-wrap gap-2">
               {[null, ...sources].map((s) => (
                 <button
                   key={s ?? "all"}
@@ -101,7 +123,7 @@ export function ReviewWall({
                   }}
                   className={reviewChipClass}
                 >
-                  {s ?? "All"}
+                  {s ?? l.all}
                   <span className="font-mono text-caption tabular-nums opacity-70"><span className="sr-only">, </span>
                     {formatNumber(s ? reviews.filter((r) => r.source === s).length : reviews.length, locale)}
                   </span>
@@ -125,7 +147,7 @@ export function ReviewWall({
       {moreLocal || (hasMore && onLoadMore) ? (
         <div className="flex justify-center">
           <Button variant="outline" onClick={showMore} pending={loading}>
-            Show more reviews
+            {l.showMore}
           </Button>
         </div>
       ) : null}

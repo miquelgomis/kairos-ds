@@ -26,6 +26,7 @@ export default defineMeta({
     { name: "index / defaultIndex / onIndexChange", type: "number", description: "Controlled or uncontrolled story." },
     { name: "onComplete", type: "() => void", description: "The last story played out or Next was pressed on it." },
     { name: "playing / defaultPlaying / onPlayingChange", type: "boolean", description: "Controlled or uncontrolled playing." },
+    { name: "labels", type: "Partial<StoryViewerLabels>", description: "Every string, for translation, read by the parts: carousel and slide role descriptions, previous, next, position(current, total) with numbers in the locale. The play/pause button's words come from AutoplayToggle. Defaults in defaultStoryViewerLabels." },
   ],
   states: ["data-state=playing|paused", "data-state=active|past|future (segment)", "data-state=active|inactive (item)"],
   tokens: ["raised", "card", "foreground", "background", "ring", "radius-3xl"],

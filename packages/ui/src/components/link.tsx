@@ -44,10 +44,19 @@ export interface LinkProps extends React.ComponentProps<"a">, VariantProps<typeo
    * asChild, pass `external` explicitly and the arrow is not added.
    */
   asChild?: boolean;
+  /** Every string, for translation. Defaults in defaultLinkLabels. */
+  labels?: Partial<LinkLabels>;
 }
 
+export interface LinkLabels {
+  /** Spoken after the text when the link opens a new tab. */
+  opensInNewTab: string;
+}
+
+export const defaultLinkLabels: LinkLabels = { opensInNewTab: ", opens in a new tab" };
+
 /** A link styled for running text, standalone use or metadata. Works with next/link through asChild. */
-export function Link({ variant, underline, external, showExternalIcon = true, asChild = false, href, target, rel, className, children, ...props }: LinkProps) {
+export function Link({ variant, underline, external, showExternalIcon = true, asChild = false, href, target, rel, labels, className, children, ...props }: LinkProps) {
   const isExternal = external ?? isAbsolute(href);
   const linkProps = {
     "data-slot": "link",
@@ -67,7 +76,7 @@ export function Link({ variant, underline, external, showExternalIcon = true, as
       {isExternal && showExternalIcon ? (
         <ExternalLinkIcon data-slot="link-external-icon" className="ml-0.5 inline-block size-[0.85em] -translate-y-px align-baseline opacity-70" />
       ) : null}
-      {opensNewTab ? <span className="sr-only">, opens in a new tab</span> : null}
+      {opensNewTab ? <span className="sr-only">{labels?.opensInNewTab ?? defaultLinkLabels.opensInNewTab}</span> : null}
     </a>
   );
 }

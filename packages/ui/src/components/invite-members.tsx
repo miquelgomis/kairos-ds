@@ -9,7 +9,7 @@ import { Alert, AlertDescription } from "./alert.tsx";
 import { Button } from "./button.tsx";
 import { Field, FieldDescription, FieldLabel } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { RoleSelect, type RoleOption } from "./role-select.tsx";
+import { RoleSelect, type RoleOption, type RoleSelectLabels } from "./role-select.tsx";
 import { isEmail } from "./sign-in-form.tsx";
 import { TagInput } from "./tag-input.tsx";
 import { Textarea } from "./textarea.tsx";
@@ -35,7 +35,54 @@ export interface InviteMembersProps extends Omit<React.ComponentProps<"form">, "
   withMessage?: boolean;
   /** Most addresses per batch. Default 50. */
   max?: number;
+  /** Every string, for translation; roleSelect goes to the role picker. Defaults in defaultInviteMembersLabels. */
+  labels?: Partial<InviteMembersLabels>;
 }
+
+export interface InviteMembersLabels {
+  addOne: string;
+  /** Announced after sending; `count` arrives formatted in the locale. */
+  sent: (emails: readonly string[], count: string) => string;
+  emails: string;
+  notEmail: (address: string) => string;
+  alreadyIn: (address: string) => string;
+  emailsPlaceholder: string;
+  emailsHint: string;
+  role: string;
+  note: string;
+  optional: string;
+  notePlaceholder: string;
+  /** `addresses` and `domains` arrive as locale lists ("a and b", "x or y"). */
+  outside: (addresses: string, count: number, domains: string) => string;
+  /** Counts arrive formatted in the locale; `n` values are raw. */
+  overSeats: (invites: string, seats: string, extra: string) => string;
+  seatsAfter: (left: string, seats: string) => string;
+  people: (n: number, count: string) => string;
+  send: string;
+  sendMany: (count: string) => string;
+  /** Passed to the role picker. */
+  roleSelect?: Partial<RoleSelectLabels>;
+}
+
+export const defaultInviteMembersLabels: InviteMembersLabels = {
+  addOne: "Add at least one email address.",
+  sent: (emails, count) => (emails.length === 1 ? `Invite sent to ${emails[0]}.` : `${count} invites sent.`),
+  emails: "Email addresses",
+  notEmail: (address) => `${address} isn't an email address.`,
+  alreadyIn: (address) => `${address} is already in the team.`,
+  emailsPlaceholder: "ines@acme.com, theo@acme.com",
+  emailsHint: "Paste a list or press Enter after each address.",
+  role: "Role",
+  note: "Personal note",
+  optional: "(optional)",
+  notePlaceholder: "Joining us for the spring launch.",
+  outside: (addresses, count, domains) => `${addresses} ${count === 1 ? "is" : "are"} outside ${domains}. Check before you send.`,
+  overSeats: (invites, seats, extra) => `${invites} invites, ${seats} seats left. Add seats or remove ${extra}.`,
+  seatsAfter: (left, seats) => `${left} of ${seats} seats left after this.`,
+  people: (n, count) => `${count} ${n === 1 ? "person" : "people"}`,
+  send: "Send invite",
+  sendMany: (count) => `Send ${count} invites`,
+};
 
 /**
  * Invite several people at once: paste or type addresses (validated as
@@ -51,10 +98,12 @@ export function InviteMembers({
   existing = [],
   withMessage = true,
   max = 50,
+  labels: labelsProp,
   className,
   ...props
 }: InviteMembersProps) {
   const { locale } = useLocale();
+  const l = { ...defaultInviteMembersLabels, ...labelsProp };
   const [emails, setEmails] = React.useState<string[]>([]);
   const [role, setRole] = React.useState(defaultRole ?? roles.find((r) => !r.disabled)?.value ?? "");
   const [message, setMessage] = React.useState("");
@@ -75,7 +124,7 @@ export function InviteMembers({
       onSubmit={async (event) => {
         event.preventDefault();
         if (!emails.length || pending) {
-          if (!emails.length) announce("Add at least one email address.", "assertive");
+          if (!emails.length) announce(l.addOne, "assertive");
           return;
         }
         setPending(true);
@@ -86,7 +135,7 @@ export function InviteMembers({
             setError(result);
             announce(result, "assertive");
           } else {
-            announce(emails.length === 1 ? `Invite sent to ${emails[0]}.` : `${emails.length} invites sent.`);
+            announce(l.sent(emails, formatNumber(emails.length, locale)));
             setEmails([]);
             setMessage("");
           }
@@ -104,7 +153,7 @@ export function InviteMembers({
       ) : null}
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-start">
         <Field>
-          <FieldLabel>Email addresses</FieldLabel>
+          <FieldLabel>{l.emails}</FieldLabel>
           <TagInput
             variant="sans"
             value={emails}
@@ -112,29 +161,29 @@ export function InviteMembers({
             delimiters={["Enter", ",", " ", ";"]}
             maxTags={max}
             transform={(t) => t.replace(/^<|>$/g, "").toLowerCase()}
-            validate={(tag) => (!isEmail(tag) ? `${tag} isn't an email address.` : known.has(tag) ? `${tag} is already in the team.` : null)}
-            placeholder={emails.length ? "" : "ines@acme.com, theo@acme.com"}
+            validate={(tag) => (!isEmail(tag) ? l.notEmail(tag) : known.has(tag) ? l.alreadyIn(tag) : null)}
+            placeholder={emails.length ? "" : l.emailsPlaceholder}
             inputMode="email"
             autoComplete="off"
           />
-          <FieldDescription>Paste a list or press Enter after each address.</FieldDescription>
+          <FieldDescription>{l.emailsHint}</FieldDescription>
         </Field>
         <Field>
           {/* Radix's hidden native select carries disabled <option>s, which Field's has-disabled dimming would match. */}
-          <FieldLabel>Role</FieldLabel>
-          <RoleSelect roles={roles} value={role} onValueChange={setRole} />
+          <FieldLabel>{l.role}</FieldLabel>
+          <RoleSelect roles={roles} value={role} onValueChange={setRole} labels={l.roleSelect} />
         </Field>
       </div>
       {withMessage ? (
         <Field>
-          <FieldLabel>Personal note <span className="font-normal text-muted-foreground">(optional)</span></FieldLabel>
-          <Textarea rows={2} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Joining us for the spring launch." />
+          <FieldLabel>{l.note} <span className="font-normal text-muted-foreground">{l.optional}</span></FieldLabel>
+          <Textarea rows={2} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={l.notePlaceholder} />
         </Field>
       ) : null}
       {outside.length ? (
         <Alert variant="warning" data-slot="invite-members-outside">
           <AlertDescription>
-            {formatList(outside, locale)} {outside.length === 1 ? "is" : "are"} outside {formatList(allowedDomains ?? [], locale, { type: "disjunction" })}. Check before you send.
+            {l.outside(formatList(outside, locale), outside.length, formatList(allowedDomains ?? [], locale, { type: "disjunction" }))}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -142,15 +191,15 @@ export function InviteMembers({
         <p className={cn("text-body-sm text-muted-foreground", overSeats && "text-destructive")} aria-live="polite">
           {seatsLeft !== undefined
             ? overSeats
-              ? `${formatNumber(emails.length, locale)} invites, ${formatNumber(seatsLeft, locale)} seats left. Add seats or remove ${formatNumber(emails.length - seatsLeft, locale)}.`
-              : `${formatNumber(seatsLeft - emails.length, locale)} of ${formatNumber(seatsLeft, locale)} seats left after this.`
+              ? l.overSeats(formatNumber(emails.length, locale), formatNumber(seatsLeft, locale), formatNumber(emails.length - seatsLeft, locale))
+              : l.seatsAfter(formatNumber(seatsLeft - emails.length, locale), formatNumber(seatsLeft, locale))
             : emails.length
-              ? `${formatNumber(emails.length, locale)} ${emails.length === 1 ? "person" : "people"}`
+              ? l.people(emails.length, formatNumber(emails.length, locale))
               : null}
         </p>
         <Button type="submit" pending={pending} disabled={!emails.length || overSeats || !role}>
           <UserPlusIcon />
-          {emails.length > 1 ? `Send ${formatNumber(emails.length, locale)} invites` : "Send invite"}
+          {emails.length > 1 ? l.sendMany(formatNumber(emails.length, locale)) : l.send}
         </Button>
       </div>
     </form>

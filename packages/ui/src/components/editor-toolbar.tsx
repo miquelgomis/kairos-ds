@@ -527,7 +527,7 @@ export function EditorToolbar({
               className={cn(toolbarItemClasses, "w-auto gap-1.5 px-2")}
             >
               <span className="size-4" />
-              <span className="max-sm:hidden">Heading 2</span>
+              <span className="max-sm:hidden">{labels.longestBlockType}</span>
               <span className="size-3.5" />
             </span>
           ) : null}

@@ -39,7 +39,27 @@ export interface ReviewSummaryProps<V extends number | string = number> extends 
   noun?: { one: string; other: string };
   /** Default: the nearest LocaleProvider. */
   locale?: string;
+  /** Every string, for translation (noun wins). Defaults in defaultReviewSummaryLabels. */
+  labels?: Partial<ReviewSummaryLabels>;
 }
+
+export interface ReviewSummaryLabels {
+  /** Word for the count. */
+  noun: { one: string; other: string };
+  /** The score as read aloud: "4.8 out of 5" (numbers formatted in the locale). */
+  score: (score: string, scale: string) => string;
+  /** Row names for star distributions: "5 stars". */
+  stars: (star: string, n: number) => string;
+  /** Name of the bars. */
+  distribution: string;
+}
+
+export const defaultReviewSummaryLabels: ReviewSummaryLabels = {
+  noun: { one: "review", other: "reviews" },
+  score: (score, scale) => `${score} out of ${scale}`,
+  stars: (star, n) => `${star} ${n === 1 ? "star" : "stars"}`,
+  distribution: "Rating distribution",
+};
 
 /**
  * The score, the stars, how many people gave it and how the votes spread.
@@ -56,19 +76,22 @@ export function ReviewSummary<V extends number | string = number>({
   onSelect,
   selected,
   layout = "split",
-  noun = { one: "review", other: "reviews" },
+  noun: nounProp,
   locale: localeProp,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewSummaryProps<V>) {
   const { locale } = useLocale(localeProp);
+  const l = { ...defaultReviewSummaryLabels, ...labelsProp };
+  const noun = nounProp ?? l.noun;
   const plural = new Intl.PluralRules(locale).select(count) === "one" ? noun.one : noun.other;
   const figure = formatNumber(average, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const rows: readonly ReviewSummaryBucket<V>[] =
     // without buckets the values are star numbers, so V is number
     bucketsProp ??
     (distribution
-      ? [5, 4, 3, 2, 1].map((star) => ({ value: star as V, label: `${star} ${star === 1 ? "star" : "stars"}`, count: distribution[star] ?? 0 }))
+      ? [5, 4, 3, 2, 1].map((star) => ({ value: star as V, label: l.stars(formatNumber(star, locale), star), count: distribution[star] ?? 0 }))
       : []);
   const total = rows.reduce((sum, r) => sum + r.count, 0) || count;
   const isSelected = (v: V) => (Array.isArray(selected) ? (selected as readonly V[]).includes(v) : selected === v);
@@ -78,11 +101,11 @@ export function ReviewSummary<V extends number | string = number>({
     <div data-slot="review-summary-score" className={cn("grid content-start gap-1.5", layout === "compact" && "flex flex-wrap items-center gap-x-3 gap-y-1")}>
       <div className="flex items-center gap-3">
         {scale === 10 ? (
-          <Rating variant="numeric" readOnly value={average} max={10} size={layout === "compact" ? "md" : "xl"} getValueText={(v) => `${formatNumber(v, locale, { maximumFractionDigits: 1 })} out of 10`} />
+          <Rating variant="numeric" readOnly value={average} max={10} size={layout === "compact" ? "md" : "xl"} getValueText={(v) => l.score(formatNumber(v, locale, { maximumFractionDigits: 1 }), formatNumber(10, locale))} />
         ) : (
           <p className={cn("font-display font-bold tabular-nums", layout === "compact" ? "text-heading-3" : "text-figure")}>
-            {figure}
-            <span className="sr-only"> out of 5</span>
+            <span aria-hidden="true">{figure}</span>
+            <span className="sr-only">{l.score(figure, formatNumber(5, locale))}</span>
           </p>
         )}
         {badge}
@@ -104,7 +127,7 @@ export function ReviewSummary<V extends number | string = number>({
     >
       {score}
       {rows.length && layout !== "compact" ? (
-        <ul aria-label="Rating distribution" className="grid content-start gap-1">
+        <ul aria-label={l.distribution} className="grid content-start gap-1">
           {rows.map((row) => {
             const pct = total > 0 ? (row.count / total) * 100 : 0;
             const pressed = isSelected(row.value);

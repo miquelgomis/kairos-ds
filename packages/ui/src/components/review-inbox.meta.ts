@@ -20,6 +20,7 @@ export default defineMeta({
     { name: "filter / defaultFilter / onFilterChange", type: "\"unanswered\" | \"low\" | \"all\"", default: "unanswered", description: "Which reviews show." },
     { name: "lowThreshold / now", type: "number / Date", default: "3", description: "What counts as low; stable \"waiting\" on the server." },
     { name: "getReplyStats / formatReplyTime", type: "helpers", description: "Reply rate and median reply time from ReviewData." },
+    { name: "labels", type: "Partial<ReviewInboxLabels>", description: "Every string, for translation: title, reply stats, filters, empty state, waiting tag, Reply; reply reaches the replies and the composer. Defaults in defaultReviewInboxLabels." },
   ],
   states: ["data-state (items)", "aria-pressed (filters)"],
   tokens: ["card", "border", "foreground", "muted-foreground", "warning", "warning-foreground", "highlight", "highlight-foreground"],

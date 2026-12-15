@@ -103,6 +103,11 @@ export default defineMeta({
       "type": "boolean",
       "default": "true",
       "description": "Sticks while scrolling."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<BookingWidgetLabels>",
+      "description": "Every string, for translation: night(s), dates, guests, errors, price lines, Was. Defaults in defaultBookingWidgetLabels."
     }
   ],
   "states": [

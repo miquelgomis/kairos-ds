@@ -28,6 +28,7 @@ export default defineMeta({
     { name: "ChartCardDelta upIsGood", type: "boolean", default: "true", description: "false for cost, churn, latency." },
     { name: "ChartCardDelta period", type: "string", description: "The comparison: \"vs last month\"." },
     { name: "ChartCardDelta format", type: "(abs: number) => string", description: "Print the magnitude yourself." },
+    { name: "ChartCardDelta.labels", type: "Partial<ChartCardDeltaLabels>", description: "The direction read before the change (up, down, flat), for translation. Defaults in defaultChartCardDeltaLabels." },
   ],
   states: ["data-direction=up|down|flat", "data-trend=good|bad|neutral (delta)"],
   tokens: ["card", "border", "foreground", "muted-foreground", "success", "destructive"],

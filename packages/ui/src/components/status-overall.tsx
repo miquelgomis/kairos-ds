@@ -142,7 +142,7 @@ export function StatusOverall({
                 type="button"
                 data-slot="status-overall-refresh"
                 onClick={() => void refresh()}
-                aria-label="Refresh"
+                aria-label={labels.refresh}
                 aria-busy={busy || undefined}
                 className="ms-1 grid size-7 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring disabled:opacity-50"
                 disabled={busy}

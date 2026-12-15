@@ -73,6 +73,7 @@ export default defineMeta({
       type: "(text, max) => string",
       description: "Word-boundary truncation with an ellipsis.",
     },
+    { name: "labels", type: "Partial<SeoPreviewLabels>", description: "Every string, for translation: untitled, empty snippet and image notes, tab names, meter names, and meter (SeoLengthMeterLabels: status words, length(label), valueText(count, message)). SeoLengthMeter, SeoSearchResult and SeoSocialCard take labels too. Defaults in defaultSeoPreviewLabels and defaultSeoLengthMeterLabels." },
   ],
   states: ["data-status (meter)"],
   tokens: [

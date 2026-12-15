@@ -57,6 +57,7 @@ export default defineMeta({
       type: "PostSettingsSection[]",
       description: "Which sections, in what order, and which start open.",
     },
+    { name: "labels", type: "Partial<PostSettingsPanelLabels>", description: "Every string, for translation: section headings, field labels, placeholders and hints, plus nested cover, tagPicker, categoryPicker and seo labels passed to the parts. Defaults in defaultPostSettingsPanelLabels." },
   ],
   states: ["data-section", "aria-invalid (canonical URL)"],
   tokens: [

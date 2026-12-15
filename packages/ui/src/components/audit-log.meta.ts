@@ -29,6 +29,7 @@ export default defineMeta({
     { name: "filterable", type: "boolean", default: "true", description: "Show filters." },
     { name: "formatTime", type: "(d: Date) => string", description: "Time formatter; defaults to locale hh:mm:ss." },
     { name: "newestFirst", type: "boolean", default: "true", description: "Sort order." },
+    { name: "labels", type: "Partial<AuditLogLabels>", description: "Every string, for translation: title (the title prop wins), count, filters, column headers, actor and outcome names. Defaults in defaultAuditLogLabels." },
   ],
   states: ["audit-log-entry: data-actor=human|agent|system, data-outcome=done|allowed|denied|failed|reverted"],
   tokens: ["border", "card", "foreground", "muted-foreground", "ai", "success", "destructive", "highlight", "highlight-foreground", "input", "ring", "font-display", "font-mono", "text-heading-4", "text-caption"],

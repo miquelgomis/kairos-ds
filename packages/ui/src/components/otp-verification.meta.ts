@@ -46,6 +46,7 @@ export default defineMeta({
     }
   ],
   props: [
+    { name: "labels", type: "Partial<OtpVerificationLabels>", description: "Every string, for translation: where the code went, lockout, tries left, resend countdown, verify and another-method buttons, announcements. Numbers and times arrive in the locale; label wins over labels.label. Defaults in defaultOtpVerificationLabels." },
     {
       "name": "destination",
       "type": "string",

@@ -61,11 +61,13 @@ import {
 } from "./mention-picker.tsx";
 import {
   ImageBlockExtension,
+  type EditorImageBlockLabels,
   type ImageUploadHandler,
 } from "./editor-image-block.tsx";
 import {
   EmbedExtension,
   parseEmbedUrl,
+  type EmbedBlockLabels,
   type EmbedResolver,
 } from "./embed-block.tsx";
 import { WordCount, type WordCountLabels } from "./word-count.tsx";
@@ -211,6 +213,32 @@ export interface EditorCommand {
   run: (editor: Editor) => void;
 }
 
+/** English names and slash-menu descriptions of the built-in commands; RichTextEditor `labels.commands` translates them. */
+export const defaultEditorCommandLabels: Record<EditorCommandId, { label: string; description?: string }> = {
+  paragraph: { label: "Text", description: "Plain paragraph" },
+  heading1: { label: "Heading 1", description: "Page title size" },
+  heading2: { label: "Heading 2", description: "Section heading" },
+  heading3: { label: "Heading 3", description: "Subsection heading" },
+  heading4: { label: "Heading 4", description: "Small group heading" },
+  bold: { label: "Bold" },
+  italic: { label: "Italic" },
+  underline: { label: "Underline" },
+  strike: { label: "Strikethrough" },
+  code: { label: "Inline code" },
+  link: { label: "Link", description: "Add a web address" },
+  bulletList: { label: "Bulleted list", description: "A simple list" },
+  orderedList: { label: "Numbered list", description: "Steps in order" },
+  taskList: { label: "Checklist", description: "Tasks with checkboxes" },
+  blockquote: { label: "Quote", description: "Set a passage apart" },
+  codeBlock: { label: "Code block", description: "Monospaced, keeps spacing" },
+  horizontalRule: { label: "Divider", description: "A break between sections" },
+  image: { label: "Image", description: "Upload or link a picture" },
+  embed: { label: "Embed", description: "YouTube, Vimeo, X or any link" },
+  table: { label: "Table", description: "Rows and columns" },
+  undo: { label: "Undo" },
+  redo: { label: "Redo" },
+};
+
 const ico = (
   Icon: React.ComponentType<{ "aria-hidden"?: boolean; strokeWidth?: number }>
 ) => <Icon aria-hidden strokeWidth={1.75} />;
@@ -220,15 +248,8 @@ const headingCommand = (
   icon: React.ReactNode
 ): EditorCommand => ({
   id: `heading${level}`,
-  label: `Heading ${level}`,
-  description:
-    level === 1
-      ? "Page title size"
-      : level === 2
-      ? "Section heading"
-      : level === 3
-      ? "Subsection heading"
-      : "Small group heading",
+  label: defaultEditorCommandLabels[`heading${level}`].label,
+  description: defaultEditorCommandLabels[`heading${level}`].description,
   icon,
   shortcut: ["Mod", "Alt", String(level)],
   markdown: `${"#".repeat(level)} `,
@@ -241,8 +262,8 @@ const headingCommand = (
 export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   paragraph: {
     id: "paragraph",
-    label: "Text",
-    description: "Plain paragraph",
+    label: defaultEditorCommandLabels.paragraph.label,
+    description: defaultEditorCommandLabels.paragraph.description,
     icon: ico(Pilcrow),
     shortcut: ["Mod", "Alt", "0"],
     keywords: ["paragraph", "body", "normal"],
@@ -255,7 +276,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   heading4: headingCommand(4, ico(Heading4)),
   bold: {
     id: "bold",
-    label: "Bold",
+    label: defaultEditorCommandLabels.bold.label,
     icon: ico(Bold),
     shortcut: ["Mod", "B"],
     markdown: "**text**",
@@ -265,7 +286,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   italic: {
     id: "italic",
-    label: "Italic",
+    label: defaultEditorCommandLabels.italic.label,
     icon: ico(Italic),
     shortcut: ["Mod", "I"],
     markdown: "_text_",
@@ -275,7 +296,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   underline: {
     id: "underline",
-    label: "Underline",
+    label: defaultEditorCommandLabels.underline.label,
     icon: ico(Underline),
     shortcut: ["Mod", "U"],
     isActive: (e) => e.isActive("underline"),
@@ -284,7 +305,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   strike: {
     id: "strike",
-    label: "Strikethrough",
+    label: defaultEditorCommandLabels.strike.label,
     icon: ico(Strikethrough),
     shortcut: ["Mod", "Shift", "S"],
     markdown: "~~text~~",
@@ -294,7 +315,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   code: {
     id: "code",
-    label: "Inline code",
+    label: defaultEditorCommandLabels.code.label,
     icon: ico(Code),
     shortcut: ["Mod", "E"],
     markdown: "`code`",
@@ -304,8 +325,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   link: {
     id: "link",
-    label: "Link",
-    description: "Add a web address",
+    label: defaultEditorCommandLabels.link.label,
+    description: defaultEditorCommandLabels.link.description,
     icon: ico(LinkIcon),
     shortcut: ["Mod", "K"],
     keywords: ["url", "href", "anchor"],
@@ -332,8 +353,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   bulletList: {
     id: "bulletList",
-    label: "Bulleted list",
-    description: "A simple list",
+    label: defaultEditorCommandLabels.bulletList.label,
+    description: defaultEditorCommandLabels.bulletList.description,
     icon: ico(List),
     shortcut: ["Mod", "Shift", "8"],
     markdown: "- ",
@@ -343,8 +364,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   orderedList: {
     id: "orderedList",
-    label: "Numbered list",
-    description: "Steps in order",
+    label: defaultEditorCommandLabels.orderedList.label,
+    description: defaultEditorCommandLabels.orderedList.description,
     icon: ico(ListOrdered),
     shortcut: ["Mod", "Shift", "7"],
     markdown: "1. ",
@@ -354,8 +375,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   taskList: {
     id: "taskList",
-    label: "Checklist",
-    description: "Tasks with checkboxes",
+    label: defaultEditorCommandLabels.taskList.label,
+    description: defaultEditorCommandLabels.taskList.description,
     icon: ico(ListTodo),
     shortcut: ["Mod", "Shift", "9"],
     markdown: "[ ] ",
@@ -365,8 +386,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   blockquote: {
     id: "blockquote",
-    label: "Quote",
-    description: "Set a passage apart",
+    label: defaultEditorCommandLabels.blockquote.label,
+    description: defaultEditorCommandLabels.blockquote.description,
     icon: ico(TextQuote),
     shortcut: ["Mod", "Shift", "B"],
     markdown: "> ",
@@ -376,8 +397,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   codeBlock: {
     id: "codeBlock",
-    label: "Code block",
-    description: "Monospaced, keeps spacing",
+    label: defaultEditorCommandLabels.codeBlock.label,
+    description: defaultEditorCommandLabels.codeBlock.description,
     icon: ico(SquareCode),
     shortcut: ["Mod", "Alt", "C"],
     markdown: "```",
@@ -387,8 +408,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   horizontalRule: {
     id: "horizontalRule",
-    label: "Divider",
-    description: "A break between sections",
+    label: defaultEditorCommandLabels.horizontalRule.label,
+    description: defaultEditorCommandLabels.horizontalRule.description,
     icon: ico(Minus),
     markdown: "---",
     keywords: ["hr", "separator", "line", "break"],
@@ -396,8 +417,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   image: {
     id: "image",
-    label: "Image",
-    description: "Upload or link a picture",
+    label: defaultEditorCommandLabels.image.label,
+    description: defaultEditorCommandLabels.image.description,
     icon: ico(ImagePlus),
     keywords: ["picture", "photo", "upload", "media"],
     run: (e) => {
@@ -412,8 +433,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   embed: {
     id: "embed",
-    label: "Embed",
-    description: "YouTube, Vimeo, X or any link",
+    label: defaultEditorCommandLabels.embed.label,
+    description: defaultEditorCommandLabels.embed.description,
     icon: ico(Clapperboard),
     keywords: ["video", "youtube", "vimeo", "tweet", "x", "bookmark", "oembed"],
     run: (e) =>
@@ -425,8 +446,8 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   table: {
     id: "table",
-    label: "Table",
-    description: "Rows and columns",
+    label: defaultEditorCommandLabels.table.label,
+    description: defaultEditorCommandLabels.table.description,
     icon: ico(TableIcon),
     keywords: ["grid", "rows", "columns"],
     isActive: (e) => e.isActive("table"),
@@ -440,7 +461,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   undo: {
     id: "undo",
-    label: "Undo",
+    label: defaultEditorCommandLabels.undo.label,
     icon: ico(Undo2),
     shortcut: ["Mod", "Z"],
     isDisabled: (e) => !e.can().undo(),
@@ -448,7 +469,7 @@ export const editorCommands: Record<EditorCommandId, EditorCommand> = {
   },
   redo: {
     id: "redo",
-    label: "Redo",
+    label: defaultEditorCommandLabels.redo.label,
     icon: ico(Redo2),
     shortcut: ["Mod", "Shift", "Z"],
     isDisabled: (e) => !e.can().redo(),
@@ -496,10 +517,31 @@ export interface RichTextEditorLabels {
   commands: Partial<Record<EditorCommandId, { label?: string; description?: string }>>;
   /** Passed to the footer's WordCount. */
   wordCount: Partial<WordCountLabels>;
+  /** Hidden text that sizes the block type button: the longest block name. */
+  longestBlockType: string;
+  /** EditorTableMenu, in the bubble menu inside a table. */
+  table: EditorTableMenuLabels;
+  /** The image block node view (ImageBlockExtension's own `labels` option wins). */
+  imageBlock: Partial<EditorImageBlockLabels>;
+  /** The embed block node view (EmbedExtension's own `labels` option wins). */
+  embedBlock: Partial<EmbedBlockLabels>;
+}
+
+export interface EditorTableMenuLabels {
+  table: string;
+  addRowAbove: string;
+  addRowBelow: string;
+  addColumnLeft: string;
+  addColumnRight: string;
+  toggleHeaderRow: string;
+  deleteRow: string;
+  deleteColumn: string;
+  deleteTable: string;
 }
 
 /** Labels as props take them: any subset, groups included. */
-export type RichTextEditorLabelsInput = Partial<Omit<RichTextEditorLabels, "toolbarGroups" | "slashGroups">> & {
+export type RichTextEditorLabelsInput = Partial<Omit<RichTextEditorLabels, "toolbarGroups" | "slashGroups" | "table">> & {
+  table?: Partial<EditorTableMenuLabels>;
   toolbarGroups?: Partial<Record<EditorToolbarGroupId, string>>;
   slashGroups?: Partial<Record<SlashCommandGroupId, string>>;
 };
@@ -521,6 +563,20 @@ export const defaultRichTextEditorLabels: RichTextEditorLabels = {
   blocksFound: (count) => (count ? `${count} block${count === 1 ? "" : "s"}` : "No blocks match"),
   commands: {},
   wordCount: {},
+  longestBlockType: "Heading 2",
+  table: {
+    table: "Table",
+    addRowAbove: "Add row above",
+    addRowBelow: "Add row below",
+    addColumnLeft: "Add column left",
+    addColumnRight: "Add column right",
+    toggleHeaderRow: "Toggle header row",
+    deleteRow: "Delete row",
+    deleteColumn: "Delete column",
+    deleteTable: "Delete table",
+  },
+  imageBlock: {},
+  embedBlock: {},
 };
 
 /** Defaults with `labels` over them, groups merged key by key. */
@@ -534,6 +590,9 @@ export function resolveRichTextEditorLabels(labels?: RichTextEditorLabelsInput):
     slashGroups: { ...d.slashGroups, ...labels.slashGroups },
     commands: { ...d.commands, ...labels.commands },
     wordCount: { ...d.wordCount, ...labels.wordCount },
+    table: { ...d.table, ...labels.table },
+    imageBlock: { ...d.imageBlock, ...labels.imageBlock },
+    embedBlock: { ...d.embedBlock, ...labels.embedBlock },
   };
 }
 

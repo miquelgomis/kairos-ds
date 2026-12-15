@@ -27,6 +27,7 @@ import { Input } from "./input.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 import { Textarea } from "./textarea.tsx";
 import {
+  getEditorLabels,
   queueUpload,
   sanitizeUrl,
   takeQueuedUpload,
@@ -45,6 +46,74 @@ export type ImageUploadHandler = (
 
 export type ImageBlockSize = "small" | "medium" | "large";
 export type ImageBlockAlign = "left" | "center" | "right";
+
+export interface EditorImageBlockLabels {
+  upload: string;
+  imageAddress: string;
+  /** Link placeholder when there is also an upload button. */
+  pasteLinkAlt: string;
+  pasteLink: string;
+  add: string;
+  cancel: string;
+  noImage: string;
+  uploading: string;
+  retry: string;
+  toolbar: string;
+  /** The letter on each size button. */
+  sizeShort: Record<ImageBlockSize, string>;
+  /** Screen-reader text after the size letter. */
+  sizeSuffix: string;
+  align: (align: ImageBlockAlign) => string;
+  replace: string;
+  remove: string;
+  addAlt: string;
+  decorative: string;
+  altText: string;
+  markedDecorative: string;
+  altSaved: string;
+  altPlaceholder: string;
+  altHint: string;
+  decorativeOption: string;
+  save: string;
+  caption: string;
+  captionPlaceholder: string;
+  /** Announcements and the fallback error of the imageBlock node. */
+  uploaded: string;
+  uploadFailed: string;
+  uploadError: string;
+}
+
+export const defaultEditorImageBlockLabels: EditorImageBlockLabels = {
+  upload: "Upload image",
+  imageAddress: "Image address",
+  pasteLinkAlt: "or paste an image link",
+  pasteLink: "Paste an image link",
+  add: "Add",
+  cancel: "Cancel",
+  noImage: "No image",
+  uploading: "Uploading image",
+  retry: "Retry",
+  toolbar: "Image",
+  sizeShort: { small: "S", medium: "M", large: "L" },
+  sizeSuffix: " size",
+  align: (a) => `Align ${a}`,
+  replace: "Replace image",
+  remove: "Remove image",
+  addAlt: "Add alt text",
+  decorative: "Decorative",
+  altText: "Alt text",
+  markedDecorative: "Marked as decorative",
+  altSaved: "Alt text saved",
+  altPlaceholder: "A red bicycle leaning on a blue door",
+  altHint: "Describe what the image shows for people who cannot see it.",
+  decorativeOption: "Decorative, screen readers skip it",
+  save: "Save",
+  caption: "Caption",
+  captionPlaceholder: "Add a caption",
+  uploaded: "Image uploaded",
+  uploadFailed: "Image upload failed",
+  uploadError: "Upload failed",
+};
 
 export interface ImageBlockAttrs {
   src: string | null;
@@ -73,6 +142,8 @@ export interface EditorImageBlockProps
   editable?: boolean;
   /** Draws the selected ring (the editor's node selection). */
   selected?: boolean;
+  /** Every string, for translation. Defaults in defaultEditorImageBlockLabels. */
+  labels?: Partial<EditorImageBlockLabels>;
 }
 
 const sizeClass: Record<ImageBlockSize, string> = {
@@ -102,9 +173,11 @@ export function EditorImageBlock({
   onRetry,
   editable = true,
   selected = false,
+  labels: labelsProp,
   className,
   ...props
 }: EditorImageBlockProps) {
+  const t = { ...defaultEditorImageBlockLabels, ...labelsProp };
   const [urlDraft, setUrlDraft] = React.useState("");
   const [altOpen, setAltOpen] = React.useState(false);
   const [altDraft, setAltDraft] = React.useState(attrs.alt);
@@ -143,7 +216,7 @@ export function EditorImageBlock({
                 variant="secondary"
                 onClick={onPickFile}
               >
-                Upload image
+                {t.upload}
               </Button>
             ) : null}
             <form
@@ -155,16 +228,14 @@ export function EditorImageBlock({
               }}
             >
               <Input
-                aria-label="Image address"
-                placeholder={
-                  onPickFile ? "or paste an image link" : "Paste an image link"
-                }
+                aria-label={t.imageAddress}
+                placeholder={onPickFile ? t.pasteLinkAlt : t.pasteLink}
                 value={urlDraft}
                 onChange={(event) => setUrlDraft(event.target.value)}
                 className="h-8"
               />
               <Button type="submit" size="sm" variant="outline">
-                Add
+                {t.add}
               </Button>
             </form>
             {onRemove ? (
@@ -174,13 +245,13 @@ export function EditorImageBlock({
                 variant="ghost"
                 onClick={onRemove}
               >
-                Cancel
+                {t.cancel}
               </Button>
             ) : null}
           </>
         ) : (
           <figcaption className="text-body-sm text-muted-foreground">
-            No image
+            {t.noImage}
           </figcaption>
         )}
       </figure>
@@ -217,7 +288,7 @@ export function EditorImageBlock({
           <div
             data-slot="editor-image-block-progress"
             role="progressbar"
-            aria-label="Uploading image"
+            aria-label={t.uploading}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(progress * 100)}
@@ -243,7 +314,7 @@ export function EditorImageBlock({
                 variant="secondary"
                 onClick={onRetry}
               >
-                Retry
+                {t.retry}
               </Button>
             ) : null}
           </div>
@@ -252,7 +323,7 @@ export function EditorImageBlock({
           <div
             data-slot="editor-image-block-toolbar"
             role="toolbar"
-            aria-label="Image"
+            aria-label={t.toolbar}
             contentEditable={false}
             className={cn(
               popoverSurface,
@@ -269,8 +340,8 @@ export function EditorImageBlock({
                 className="h-7 rounded-md px-2 text-caption font-semibold text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground aria-pressed:bg-foreground/10 aria-pressed:text-foreground"
                 onClick={() => onChange?.({ size: s })}
               >
-                {s === "small" ? "S" : s === "medium" ? "M" : "L"}
-                <span className="sr-only"> size</span>
+                {t.sizeShort[s]}
+                <span className="sr-only">{t.sizeSuffix}</span>
               </button>
             ))}
             {attrs.size !== "large" ? (
@@ -289,7 +360,7 @@ export function EditorImageBlock({
                   <button
                     key={a}
                     type="button"
-                    aria-label={`Align ${a}`}
+                    aria-label={t.align(a)}
                     aria-pressed={attrs.align === a}
                     className="grid size-7 place-items-center rounded-md text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground aria-pressed:bg-foreground/10 aria-pressed:text-foreground [&_svg]:size-4"
                     onClick={() => onChange?.({ align: a })}
@@ -303,7 +374,7 @@ export function EditorImageBlock({
             {onPickFile ? (
               <button
                 type="button"
-                aria-label="Replace image"
+                aria-label={t.replace}
                 className="grid size-7 place-items-center rounded-md text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground [&_svg]:size-4"
                 onClick={onPickFile}
               >
@@ -313,7 +384,7 @@ export function EditorImageBlock({
             {onRemove ? (
               <button
                 type="button"
-                aria-label="Remove image"
+                aria-label={t.remove}
                 className="grid size-7 place-items-center rounded-md text-muted-foreground pressable focus-ring hover:bg-destructive/10 hover:text-destructive [&_svg]:size-4"
                 onClick={onRemove}
               >
@@ -350,10 +421,10 @@ export function EditorImageBlock({
                   <TriangleAlert aria-hidden strokeWidth={2} />
                 ) : null}
                 {missingAlt
-                  ? "Add alt text"
+                  ? t.addAlt
                   : attrs.decorative
-                  ? "Decorative"
-                  : "Alt text"}
+                  ? t.decorative
+                  : t.altText}
               </button>
             </PopoverTrigger>
             <PopoverContent
@@ -369,14 +440,12 @@ export function EditorImageBlock({
                     decorative: decorativeDraft,
                   });
                   setAltOpen(false);
-                  announce(
-                    decorativeDraft ? "Marked as decorative" : "Alt text saved"
-                  );
+                  announce(decorativeDraft ? t.markedDecorative : t.altSaved);
                 }}
               >
                 <div className="grid gap-1.5">
                   <label htmlFor={altId} className="text-label">
-                    Alt text
+                    {t.altText}
                   </label>
                   <Textarea
                     id={altId}
@@ -385,7 +454,7 @@ export function EditorImageBlock({
                     rows={3}
                     disabled={decorativeDraft}
                     value={altDraft}
-                    placeholder="A red bicycle leaning on a blue door"
+                    placeholder={t.altPlaceholder}
                     onChange={(event) => setAltDraft(event.target.value)}
                     className="min-h-20"
                   />
@@ -393,7 +462,7 @@ export function EditorImageBlock({
                     id={`${altId}-hint`}
                     className="text-caption text-muted-foreground"
                   >
-                    Describe what the image shows for people who cannot see it.
+                    {t.altHint}
                   </span>
                 </div>
                 <label className="flex items-center gap-2 text-body-sm">
@@ -401,7 +470,7 @@ export function EditorImageBlock({
                     checked={decorativeDraft}
                     onCheckedChange={(v) => setDecorativeDraft(v === true)}
                   />
-                  Decorative, screen readers skip it
+                  {t.decorativeOption}
                 </label>
                 <div className="flex justify-end gap-2">
                   <Button
@@ -410,14 +479,14 @@ export function EditorImageBlock({
                     variant="ghost"
                     onClick={() => setAltOpen(false)}
                   >
-                    Cancel
+                    {t.cancel}
                   </Button>
                   <Button
                     type="submit"
                     size="sm"
                     disabled={!decorativeDraft && !altDraft.trim()}
                   >
-                    Save
+                    {t.save}
                   </Button>
                 </div>
               </form>
@@ -428,8 +497,8 @@ export function EditorImageBlock({
       {editable ? (
         <input
           data-slot="editor-image-block-caption"
-          aria-label="Caption"
-          placeholder="Add a caption"
+          aria-label={t.caption}
+          placeholder={t.captionPlaceholder}
           value={attrs.caption}
           onChange={(event) => onChange?.({ caption: event.target.value })}
           className="w-full rounded-xs bg-transparent text-center text-caption text-muted-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -456,7 +525,9 @@ function ImageBlockView({
   extension,
 }: ReactNodeViewProps) {
   const attrs = node.attrs as ImageBlockAttrs & { uploadId: string | null };
-  const upload = (extension.options as ImageBlockOptions).upload;
+  const { upload, labels: own } = extension.options as ImageBlockOptions;
+  const labels = { ...getEditorLabels(editor).imageBlock, ...own };
+  const t = { ...defaultEditorImageBlockLabels, ...labels };
   const fileRef = React.useRef<File | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [preview, setPreview] = React.useState<string | null>(null);
@@ -466,9 +537,9 @@ function ImageBlockView({
 
   // An upload starts per uploadId (and per retry); the node's other props are read live, so a
   // re-render of the node view doesn't restart it.
-  const live = React.useRef({ upload, updateAttributes, alt: attrs.alt });
+  const live = React.useRef({ upload, updateAttributes, alt: attrs.alt, t });
   React.useLayoutEffect(() => {
-    live.current = { upload, updateAttributes, alt: attrs.alt };
+    live.current = { upload, updateAttributes, alt: attrs.alt, t };
   });
   const uploadId = attrs.uploadId;
   React.useEffect(() => {
@@ -498,13 +569,13 @@ function ImageBlockView({
           uploadId: null,
           ...(r.alt && !live.current.alt ? { alt: r.alt } : {}),
         });
-        announce("Image uploaded");
+        announce(live.current.t.uploaded);
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
         setProgress(null);
-        setError(reason instanceof Error ? reason.message : "Upload failed");
-        announce("Image upload failed", "assertive");
+        setError(reason instanceof Error ? reason.message : live.current.t.uploadError);
+        announce(live.current.t.uploadFailed, "assertive");
       });
     return () => {
       controller.abort();
@@ -525,6 +596,7 @@ function ImageBlockView({
         onChange={(next) => updateAttributes(next)}
         onRemove={deleteNode}
         onPickFile={upload ? () => inputRef.current?.click() : undefined}
+        labels={labels}
       />
       {upload ? (
         <input
@@ -551,6 +623,8 @@ export interface ImageBlockOptions {
   /** Upload handler. Without it, images are added by URL and pasted files are ignored. */
   upload: ImageUploadHandler | null;
   HTMLAttributes: Record<string, unknown>;
+  /** Strings of the block, for translation. Defaults in defaultEditorImageBlockLabels. */
+  labels?: Partial<EditorImageBlockLabels>;
 }
 
 /**
@@ -566,7 +640,8 @@ export const ImageBlockExtension = TiptapNode.create<ImageBlockOptions>({
   selectable: true,
 
   addOptions() {
-    return { upload: null, HTMLAttributes: {} };
+    return { upload: null, HTMLAttributes: {}, labels: undefined };
+
   },
 
   addAttributes() {

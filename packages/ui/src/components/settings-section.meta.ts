@@ -55,6 +55,7 @@ export default defineMeta({
     }
   ],
   props: [
+    { name: "labels", type: "Partial<SettingsCardLabels>", description: "On SettingsCard, every string, for translation: Unsaved changes, Discard, Saving\u2026, Save (saveLabel wins). UnsavedChangesBar takes Partial<UnsavedChangesBarLabels> (message, region name, Discard, Save changes; message wins). Defaults in defaultSettingsCardLabels and defaultUnsavedChangesBarLabels." },
     {
       "name": "title / description",
       "type": "ReactNode",

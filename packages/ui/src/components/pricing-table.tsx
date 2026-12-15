@@ -14,9 +14,51 @@ interface PricingContextValue {
   setPeriod: (period: BillingPeriod) => void;
   currency: string;
   locale: string | undefined;
+  labels: PricingTableLabels;
 }
 
+export interface PricingTableLabels {
+  monthly: string;
+  yearly: string;
+  billingPeriod: string;
+  recommended: string;
+  /** After a price. */
+  perMonth: string;
+  /** Under a yearly price: the yearly total, formatted in the currency and locale. */
+  billedYearly: (amount: string) => string;
+  freeForever: string;
+  billedMonthly: string;
+  /** After a feature that is not included, for screen readers. */
+  notIncludedFeature: string;
+  /** Comparison cells, for screen readers. */
+  included: string;
+  notIncluded: string;
+  compare: string;
+  planToCompare: string;
+}
+
+export const defaultPricingTableLabels: PricingTableLabels = {
+  monthly: "Monthly",
+  yearly: "Yearly",
+  billingPeriod: "Billing period",
+  recommended: "Recommended",
+  perMonth: "/ month",
+  billedYearly: (amount) => `Billed yearly at ${amount}`,
+  freeForever: "Free forever",
+  billedMonthly: "Billed monthly",
+  notIncludedFeature: " (not included)",
+  included: "Included",
+  notIncluded: "Not included",
+  compare: "Compare plans",
+  planToCompare: "Plan to compare",
+};
+
 const PricingContext = React.createContext<PricingContextValue | null>(null);
+
+/** The words of the nearest PricingTable, or the defaults outside one. */
+function usePricingLabels() {
+  return React.use(PricingContext)?.labels ?? defaultPricingTableLabels;
+}
 
 export function usePricing() {
   const context = React.use(PricingContext);
@@ -44,6 +86,8 @@ export interface PricingTableProps extends React.ComponentProps<"section"> {
   /** BCP 47 locale for number formatting. Defaults to the LocaleProvider's. */
   locale?: string;
   contained?: boolean;
+  /** Every string of the parts inside, for translation. Defaults in defaultPricingTableLabels. */
+  labels?: Partial<PricingTableLabels>;
 }
 
 /** Plans side by side, a billing-period switch, and an optional comparison table. */
@@ -54,10 +98,12 @@ export function PricingTable({
   currency = "EUR",
   locale,
   contained = true,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: PricingTableProps) {
+  const labels = React.useMemo(() => ({ ...defaultPricingTableLabels, ...labelsProp }), [labelsProp]);
   const { locale: contextLocale } = useLocale();
   const resolvedLocale = locale ?? contextLocale;
   const [uncontrolled, setUncontrolled] = React.useState<BillingPeriod>(defaultPeriod);
@@ -70,8 +116,8 @@ export function PricingTable({
     [periodProp, onPeriodChange],
   );
   const context = React.useMemo(
-    () => ({ period, setPeriod, currency, locale: resolvedLocale }),
-    [period, setPeriod, currency, resolvedLocale],
+    () => ({ period, setPeriod, currency, locale: resolvedLocale, labels }),
+    [period, setPeriod, currency, resolvedLocale, labels],
   );
   return (
     <PricingContext value={context}>
@@ -114,14 +160,15 @@ export interface PricingPeriodToggleProps extends Omit<React.ComponentProps<type
 
 /** A two-option segmented switch. A radio group: arrow keys move between periods. */
 export function PricingPeriodToggle({
-  monthlyLabel = "Monthly",
-  yearlyLabel = "Yearly",
+  monthlyLabel,
+  yearlyLabel,
   savings,
   className,
-  "aria-label": ariaLabel = "Billing period",
+  "aria-label": ariaLabelProp,
   ...props
 }: PricingPeriodToggleProps) {
-  const { period, setPeriod } = usePricing();
+  const { period, setPeriod, labels } = usePricing();
+  const ariaLabel = ariaLabelProp ?? labels.billingPeriod;
   const item = cn(
     "pressable focus-ring relative inline-flex h-9 items-center gap-2 rounded-full px-4 text-label text-muted-foreground",
     "hover:text-foreground data-[state=checked]:bg-foreground data-[state=checked]:text-background",
@@ -137,10 +184,10 @@ export function PricingPeriodToggle({
       {...props}
     >
       <RadioGroupPrimitive.Item value="monthly" className={item}>
-        {monthlyLabel}
+        {monthlyLabel ?? labels.monthly}
       </RadioGroupPrimitive.Item>
       <RadioGroupPrimitive.Item value="yearly" className={item}>
-        {yearlyLabel}
+        {yearlyLabel ?? labels.yearly}
         {savings ? (
           <span data-slot="pricing-savings" className="rounded-full bg-highlight px-2 py-0.5 text-caption font-semibold text-highlight-foreground tabular-nums">
             {savings}
@@ -171,7 +218,8 @@ export interface PricingPlanProps extends React.ComponentProps<"li"> {
   highlightLabel?: React.ReactNode;
 }
 
-export function PricingPlan({ highlighted = false, highlightLabel = "Recommended", className, children, ...props }: PricingPlanProps) {
+export function PricingPlan({ highlighted = false, highlightLabel, className, children, ...props }: PricingPlanProps) {
+  const labels = usePricingLabels();
   const labelId = React.useId();
   return (
     <li
@@ -191,7 +239,7 @@ export function PricingPlan({ highlighted = false, highlightLabel = "Recommended
           data-slot="pricing-plan-badge"
           className="absolute -top-3.5 right-5 rotate-2 rounded-full bg-highlight px-3 py-1 text-caption font-semibold text-highlight-foreground shadow-xs"
         >
-          {highlightLabel}
+          {highlightLabel ?? labels.recommended}
         </span>
       ) : null}
       {children}
@@ -228,8 +276,8 @@ export interface PricingPriceProps extends React.ComponentProps<"div"> {
  * The price for the selected period. Yearly prices are shown per month, with
  * the yearly total beneath, so plans compare like for like.
  */
-export function PricingPrice({ monthly, yearly, unit = "/ month", custom, note, className, ...props }: PricingPriceProps) {
-  const { period, currency, locale } = usePricing();
+export function PricingPrice({ monthly, yearly, unit, custom, note, className, ...props }: PricingPriceProps) {
+  const { period, currency, locale, labels } = usePricing();
   const yearlyBilling = period === "yearly" && yearly !== undefined;
   const perMonth = yearlyBilling ? yearly / 12 : monthly;
   return (
@@ -238,7 +286,7 @@ export function PricingPrice({ monthly, yearly, unit = "/ month", custom, note, 
         <span className="font-display text-figure tracking-[-0.04em] tabular-nums @3xl/pricing:text-[3rem]">
           {custom ?? formatMoney(perMonth, currency, locale)}
         </span>
-        {custom ? null : <span className="text-body-sm text-muted-foreground">{unit}</span>}
+        {custom ? null : <span className="text-body-sm text-muted-foreground">{unit ?? labels.perMonth}</span>}
       </p>
       <p className="min-h-[1lh] text-caption text-muted-foreground">
         {note !== undefined
@@ -246,10 +294,10 @@ export function PricingPrice({ monthly, yearly, unit = "/ month", custom, note, 
           : custom
           ? null
           : yearlyBilling
-            ? `Billed yearly at ${formatMoney(yearly, currency, locale)}`
+            ? labels.billedYearly(formatMoney(yearly, currency, locale))
             : monthly === 0
-              ? "Free forever"
-              : "Billed monthly"}
+              ? labels.freeForever
+              : labels.billedMonthly}
       </p>
     </div>
   );
@@ -276,6 +324,7 @@ export interface PricingPlanFeatureProps extends React.ComponentProps<"li"> {
 }
 
 export function PricingPlanFeature({ included = true, className, children, ...props }: PricingPlanFeatureProps) {
+  const labels = usePricingLabels();
   return (
     <li
       data-slot="pricing-plan-feature"
@@ -294,7 +343,7 @@ export function PricingPlanFeature({ included = true, className, children, ...pr
       )}
       <span>
         {children}
-        {included ? null : <span className="sr-only"> (not included)</span>}
+        {included ? null : <span className="sr-only">{labels.notIncludedFeature}</span>}
       </span>
     </li>
   );
@@ -324,11 +373,12 @@ export interface PricingComparisonProps extends Omit<React.ComponentProps<"div">
 }
 
 function ComparisonCell({ value }: { value: PricingComparisonValue }) {
+  const labels = usePricingLabels();
   if (value === true) {
     return (
       <>
         <CheckIcon className="mx-auto size-4 text-foreground" />
-        <span className="sr-only">Included</span>
+        <span className="sr-only">{labels.included}</span>
       </>
     );
   }
@@ -336,7 +386,7 @@ function ComparisonCell({ value }: { value: PricingComparisonValue }) {
     return (
       <>
         <MinusIcon className="mx-auto size-4 text-muted-foreground" />
-        <span className="sr-only">Not included</span>
+        <span className="sr-only">{labels.notIncluded}</span>
       </>
     );
   }
@@ -352,21 +402,23 @@ export function PricingComparison({
   plans,
   sections,
   highlight,
-  caption = "Compare plans",
+  caption: captionProp,
   showCaption = false,
   className,
   ...props
 }: PricingComparisonProps) {
+  const labels = usePricingLabels();
+  const caption = captionProp ?? labels.compare;
   const [mobilePlan, setMobilePlan] = React.useState(String(highlight ?? 0));
   const planIndex = Number(mobilePlan);
-  const name = typeof caption === "string" ? caption : "Compare plans";
+  const name = typeof caption === "string" ? caption : labels.compare;
   return (
     <div data-slot="pricing-comparison" className={cn("@container/compare min-w-0 [--pricing-surface:var(--background)]", className)} {...props}>
     {/* phone widths: one plan at a time */}
     <div data-slot="pricing-comparison-stacked" className="grid gap-4 @xl/compare:hidden">
       <p className={cn("font-display text-heading-3", !showCaption && "sr-only")}>{caption}</p>
       <RadioGroupPrimitive.Root
-        aria-label="Plan to compare"
+        aria-label={labels.planToCompare}
         orientation="horizontal"
         value={mobilePlan}
         onValueChange={setMobilePlan}

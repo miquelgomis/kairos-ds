@@ -59,7 +59,16 @@ export interface SheetContentProps extends React.ComponentProps<typeof DialogPri
   showClose?: boolean;
   /** Bottom sheets only: a drag handle that closes the sheet when pulled down. Default true. */
   swipeToClose?: boolean;
+  /** Every string, for translation. Defaults in defaultSheetLabels. */
+  labels?: Partial<SheetLabels>;
 }
+
+export interface SheetLabels {
+  /** Name of the close button in the corner. */
+  close: string;
+}
+
+export const defaultSheetLabels: SheetLabels = { close: "Close" };
 
 /*
  * Motion: the shared enter/exit keyframes translate by `--kairos-enter-y`
@@ -83,6 +92,7 @@ export function SheetContent({
   side = "right",
   showClose = true,
   swipeToClose = true,
+  labels,
   style,
   ...props
 }: SheetContentProps) {
@@ -156,7 +166,7 @@ export function SheetContent({
             )}
           >
             <CloseIcon aria-hidden className="size-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{labels?.close ?? defaultSheetLabels.close}</span>
           </DialogPrimitive.Close>
         ) : null}
       </DialogPrimitive.Content>

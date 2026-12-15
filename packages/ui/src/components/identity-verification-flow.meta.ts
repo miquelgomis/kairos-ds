@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "IdentityVerificationFlowLabelsInput", description: "Every string, for translation: document names and hints, step titles and counter, result views, review, buttons, announcements; capture goes to each photo step (DocumentCapture takes Partial<DocumentCaptureLabels>, tips included). Defaults in defaultIdentityVerificationFlowLabels and defaultDocumentCaptureLabels." },
     {
       "name": "countries",
       "type": "string[]",

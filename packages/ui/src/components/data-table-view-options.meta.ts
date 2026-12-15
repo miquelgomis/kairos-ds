@@ -40,6 +40,11 @@ export default defineMeta({
       "name": "groupable",
       "type": "boolean",
       "description": "Show the Group by select."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<DataTableViewOptionsLabels>",
+      "description": "Every string, for translation: columns, grouping, density names, export. The table's labels apply too. Defaults in defaultDataTableViewOptionsLabels."
     }
   ],
   "states": [

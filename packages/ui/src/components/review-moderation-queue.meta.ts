@@ -21,6 +21,7 @@ export default defineMeta({
     { name: "rejectReasons", type: "string[]", default: "defaultRejectReasons", description: "Reasons in the Reject menu." },
     { name: "filter / defaultFilter / onFilterChange", type: "\"pending\" | \"flagged\" | \"all\"", default: "pending", description: "Which items show." },
     { name: "shortcuts", type: "boolean", default: "true", description: "A, R, E, X, J/K on the focused item." },
+    { name: "labels", type: "ReviewModerationQueueLabelsInput", description: "Every string, for translation: title, filters, bulk bar, shortcut hints, decisions and announcements; counts arrive formatted in the locale. Defaults in defaultReviewModerationQueueLabels." },
   ],
   states: ["data-state (items)", "aria-pressed (filters)", "aria-busy (items)"],
   tokens: ["card", "border", "foreground", "muted-foreground", "warning", "warning-foreground", "raised", "highlight", "highlight-foreground", "ring"],

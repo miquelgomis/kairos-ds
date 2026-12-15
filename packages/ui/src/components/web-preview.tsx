@@ -5,11 +5,33 @@ import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { ExternalLinkIcon, ReloadIcon } from "../lib/icons.tsx";
 import { Elapsed } from "./elapsed.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
+
 
 export type WebPreviewDevice = "desktop" | "tablet" | "mobile";
 
 const deviceWidth: Record<WebPreviewDevice, number | undefined> = { desktop: undefined, tablet: 768, mobile: 390 };
-const deviceLabel: Record<WebPreviewDevice, string> = { desktop: "Desktop", tablet: "Tablet", mobile: "Mobile" };
+export interface WebPreviewLabels {
+  reload: string;
+  address: string;
+  loading: string;
+  width: string;
+  devices: Record<WebPreviewDevice, string>;
+  /** A device button's name; width is in pixels, formatted in the locale, or undefined for full width. */
+  device: (name: string, width?: string) => string;
+  openInNewTab: string;
+}
+
+export const defaultWebPreviewLabels: WebPreviewLabels = {
+  reload: "Reload",
+  address: "Address",
+  loading: "Loading",
+  width: "Width",
+  devices: { desktop: "Desktop", tablet: "Tablet", mobile: "Mobile" },
+  device: (name, width) => `${name}${width ? `, ${width} pixels` : ""}`,
+  openInNewTab: "Open in new tab",
+};
 
 function DeviceGlyph({ device }: { device: WebPreviewDevice }) {
   return (
@@ -37,6 +59,8 @@ export interface WebPreviewProps extends Omit<React.ComponentProps<"section">, "
   sandbox?: string;
   /** Called when the frame finishes loading. */
   onLoad?: () => void;
+  /** Every string, for translation. Defaults in defaultWebPreviewLabels. */
+  labels?: Partial<WebPreviewLabels>;
 }
 
 const noopSubscribe = () => () => {};
@@ -70,9 +94,12 @@ export function WebPreview({
   height = 480,
   sandbox = "allow-scripts allow-forms allow-popups",
   onLoad,
+  labels,
   className,
   ...props
 }: WebPreviewProps) {
+  const t = { ...defaultWebPreviewLabels, ...labels };
+  const { locale } = useLocale();
   const [uncontrolled, setUncontrolled] = React.useState(defaultDevice);
   const device = deviceProp ?? uncontrolled;
   const [draft, setDraft] = React.useState(src);
@@ -108,7 +135,7 @@ export function WebPreview({
         <button
           type="button"
           data-slot="web-preview-reload"
-          aria-label="Reload"
+          aria-label={t.reload}
           onClick={() => {
             setReloads((r) => r + 1);
             setLoadingFrom(Date.now());
@@ -130,7 +157,7 @@ export function WebPreview({
             }
           }}
         >
-          <label htmlFor={urlId} className="sr-only">Address</label>
+          <label htmlFor={urlId} className="sr-only">{t.address}</label>
           <input
             id={urlId}
             value={draft}
@@ -147,7 +174,7 @@ export function WebPreview({
           />
           {loadingSince !== null ? (
             <span className="pointer-events-none absolute right-3 flex items-center gap-1.5 text-caption text-ai">
-              <span aria-hidden="true">Loading</span>
+              <span aria-hidden="true">{t.loading}</span>
               <Elapsed since={loadingSince} aria-hidden="true" />
             </span>
           ) : null}
@@ -155,7 +182,7 @@ export function WebPreview({
         <ToggleGroupPrimitive.Root
           type="single"
           data-slot="web-preview-devices"
-          aria-label="Width"
+          aria-label={t.width}
           value={device}
           onValueChange={(value) => {
             if (!value) return;
@@ -168,8 +195,8 @@ export function WebPreview({
             <ToggleGroupPrimitive.Item
               key={d}
               value={d}
-              aria-label={`${deviceLabel[d]}${deviceWidth[d] ? `, ${deviceWidth[d]} pixels` : ""}`}
-              title={deviceLabel[d]}
+              aria-label={t.device(t.devices[d], deviceWidth[d] ? formatNumber(deviceWidth[d], locale) : undefined)}
+              title={t.devices[d]}
               className={cn(
                 "inline-grid h-8 w-9 place-content-center rounded-full text-muted-foreground pressable",
                 "hover:text-foreground focus-ring",
@@ -185,8 +212,8 @@ export function WebPreview({
           href={src}
           target="_blank"
           rel="noreferrer"
-          aria-label="Open in new tab"
-          title="Open in new tab"
+          aria-label={t.openInNewTab}
+          title={t.openInNewTab}
           data-slot="web-preview-open"
           className="inline-grid size-9 shrink-0 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring"
         >

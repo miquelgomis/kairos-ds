@@ -46,6 +46,11 @@ export default defineMeta({
       "name": "(none)",
       "type": "—",
       "description": "Reads and writes the DataTable context."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<DataTableFilterBuilderLabels>",
+      "description": "Every string, for translation: operators, joins, buttons, chips. Taken by the panel, the button and the chips; the table's labels apply too. Defaults in defaultDataTableFilterBuilderLabels."
     }
   ],
   "states": [

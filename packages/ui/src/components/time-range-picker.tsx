@@ -40,7 +40,22 @@ export interface TimeRangePickerProps extends Omit<React.ComponentProps<"div">, 
   name?: string;
   disabled?: boolean;
   size?: "sm" | "md" | "lg";
+  /** Every string, for translation: field names and the overnight note. startLabel and endLabel win. Defaults in defaultTimeRangePickerLabels. */
+  labels?: Partial<TimeRangePickerLabels>;
 }
+
+export interface TimeRangePickerLabels {
+  start: string;
+  end: string;
+  /** Read after the duration when the end is the next day (keep the leading separator). */
+  nextDay: string;
+}
+
+export const defaultTimeRangePickerLabels: TimeRangePickerLabels = {
+  start: "Start time",
+  end: "End time",
+  nextDay: ", ends the next day",
+};
 
 /**
  * A start and end time of day, typed in locale-aware segments, with the
@@ -54,14 +69,18 @@ export function TimeRangePicker({
   locale,
   hourCycle,
   showDuration = true,
-  startLabel = "Start time",
-  endLabel = "End time",
+  startLabel: startLabelProp,
+  endLabel: endLabelProp,
+  labels,
   name,
   disabled,
   size = "md",
   className,
   ...props
 }: TimeRangePickerProps) {
+  const t: TimeRangePickerLabels = { ...defaultTimeRangePickerLabels, ...labels };
+  const startLabel = startLabelProp ?? t.start;
+  const endLabel = endLabelProp ?? t.end;
   const ctx = useLocale(locale);
   const [internal, setInternal] = React.useState<TimeRange>(defaultValue);
   const range = value ?? internal;
@@ -135,7 +154,7 @@ export function TimeRangePicker({
         <span data-slot="time-range-picker-duration" className="font-mono text-caption whitespace-nowrap text-muted-foreground tabular-nums">
           {formatTimeSpan(span, ctx.locale)}
           {overnight && allowOvernight && <span className="ms-1 text-foreground">+1</span>}
-          <span className="sr-only">{overnight && allowOvernight ? ", ends the next day" : ""}</span>
+          <span className="sr-only">{overnight && allowOvernight ? t.nextDay : ""}</span>
         </span>
       )}
       {name && (

@@ -9,10 +9,55 @@ import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { Button } from "./button.tsx";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { ReviewBody, reviewChipClass } from "./review-list.tsx";
+import { ReviewBody, reviewChipClass, type ReviewListLabelsInput } from "./review-list.tsx";
 import { Textarea } from "./textarea.tsx";
 
 const DAY = 86_400_000;
+
+export interface ReviewReplyLabels {
+  /** Heading of a reply, when `title` is not given. */
+  responseFrom: (author: string) => string;
+  sameDay: string;
+  /** After the date: "3 days later" (duration already worded in the locale). */
+  later: (duration: string) => string;
+  /** Read more / Show less of the reply text. */
+  body?: ReviewListLabelsInput;
+  label: string;
+  guidance: string;
+  templates: string;
+  replyingAs: (name: string) => string;
+  /** After the counter, for screen readers. */
+  characters: string;
+  tooMany: (count: string) => string;
+  tooLong: (max: string) => string;
+  empty: string;
+  cancel: string;
+  publish: string;
+  save: string;
+  published: string;
+  updated: string;
+  failed: string;
+}
+
+export const defaultReviewReplyLabels: ReviewReplyLabels = {
+  responseFrom: (author) => `Response from ${author}`,
+  sameDay: "Same day",
+  later: (duration) => `${duration} later`,
+  label: "Your public reply",
+  guidance: "Everyone can read this. Thank them, answer the point they raised, and keep booking details and names out.",
+  templates: "Start from a saved reply",
+  replyingAs: (name) => `Replying as ${name}`,
+  characters: " characters",
+  tooMany: (count) => `, ${count} characters too many`,
+  tooLong: (max) => `Keep it under ${max} characters.`,
+  empty: "Write a reply before publishing.",
+  cancel: "Cancel",
+  publish: "Publish reply",
+  save: "Save reply",
+  published: "Reply published.",
+  updated: "Reply updated.",
+  failed: "The reply was not published. Try again.",
+};
 
 export interface ReviewReplyProps extends Omit<React.ComponentProps<"div">, "children" | "title"> {
   /** Who replied: the business, the host, the author. */
@@ -33,6 +78,8 @@ export interface ReviewReplyProps extends Omit<React.ComponentProps<"div">, "chi
   /** Heading text. Default "Response from {author}". */
   title?: React.ReactNode;
   locale?: string;
+  /** Every string, for translation. Defaults in defaultReviewReplyLabels. */
+  labels?: Partial<ReviewReplyLabels>;
 }
 
 /** The owner's or host's public reply under a review: who, their role, when, and what they said. */
@@ -47,12 +94,14 @@ export function ReviewReply({
   actions,
   title,
   locale: localeProp,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewReplyProps) {
   const { locale } = useLocale(localeProp);
+  const l = { ...defaultReviewReplyLabels, ...labelsProp };
   const days = reviewDate ? Math.max(0, Math.round((date.valueOf() - reviewDate.valueOf()) / DAY)) : undefined;
-  const later = days === undefined ? null : days === 0 ? "Same day" : `${formatUnit(days, "day", locale, { display: "long" })} later`;
+  const later = days === undefined ? null : days === 0 ? l.sameDay : l.later(formatUnit(days, "day", locale, { display: "long" }));
   return (
     <div data-slot="review-reply" className={cn("grid gap-2.5 rounded-xl bg-raised p-4", className)} {...props}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -66,7 +115,7 @@ export function ReviewReply({
         )}
         <div className="grid min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label text-foreground">
-            <span className="min-w-0">{title ?? `Response from ${author}`}</span>
+            <span className="min-w-0">{title ?? l.responseFrom(author)}</span>
             {role ? (
               <span data-slot="review-reply-role" className="inline-flex h-5 items-center rounded-full border border-border px-2 text-caption font-semibold text-muted-foreground">
                 {role}
@@ -80,7 +129,9 @@ export function ReviewReply({
         </div>
         {actions ? <div className="flex items-center gap-1">{actions}</div> : null}
       </div>
-      <ReviewBody clamp={clamp || undefined}>{children}</ReviewBody>
+      <ReviewBody clamp={clamp || undefined} labels={l.body}>
+        {children}
+      </ReviewBody>
     </div>
   );
 }
@@ -114,6 +165,8 @@ export interface ReviewReplyComposerProps extends Omit<React.ComponentProps<"for
   pending?: boolean;
   /** "new" (default) or "edit": changes the button copy. */
   mode?: "new" | "edit";
+  /** Every string, for translation. Defaults in defaultReviewReplyLabels. */
+  labels?: Partial<ReviewReplyLabels>;
 }
 
 /**
@@ -130,16 +183,20 @@ export function ReviewReplyComposer({
   minLength = 1,
   templates,
   replyingAs,
-  guidance = "Everyone can read this. Thank them, answer the point they raised, and keep booking details and names out.",
-  label = "Your public reply",
+  guidance: guidanceProp,
+  label: labelProp,
   submitLabel,
   pending: pendingProp = false,
   mode = "new",
   autoFocus,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewReplyComposerProps) {
   const { locale } = useLocale();
+  const l = { ...defaultReviewReplyLabels, ...labelsProp };
+  const guidance = guidanceProp ?? l.guidance;
+  const label = labelProp ?? l.label;
   const [internal, setInternal] = React.useState(defaultValue);
   const value = valueProp ?? internal;
   const [busy, setBusy] = React.useState(false);
@@ -170,9 +227,9 @@ export function ReviewReplyComposer({
       setBusy(true);
       try {
         await result;
-        announce(mode === "edit" ? "Reply updated." : "Reply published.");
+        announce(mode === "edit" ? l.updated : l.published);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "The reply was not published. Try again.");
+        setError(err instanceof Error ? err.message : l.failed);
       } finally {
         setBusy(false);
       }
@@ -191,7 +248,7 @@ export function ReviewReplyComposer({
     >
       {templates?.length ? (
         <div className="grid gap-1.5">
-          <p className="text-caption text-muted-foreground">Start from a saved reply</p>
+          <p className="text-caption text-muted-foreground">{l.templates}</p>
           <div className="flex flex-wrap gap-2">
             {templates.map((t) => (
               <button
@@ -211,7 +268,7 @@ export function ReviewReplyComposer({
       ) : null}
       <Field invalid={touched && (tooShort || over)}>
         <FieldLabel>{label}</FieldLabel>
-        {replyingAs ? <p className="-mt-1 text-caption text-muted-foreground">Replying as {replyingAs}</p> : null}
+        {replyingAs ? <p className="-mt-1 text-caption text-muted-foreground">{l.replyingAs(replyingAs)}</p> : null}
         <Textarea
           ref={textRef}
           autoFocus={autoFocus}
@@ -230,10 +287,10 @@ export function ReviewReplyComposer({
           </FieldDescription>
           <span id={counterId} className={cn("shrink-0 font-mono text-caption tabular-nums", over ? "font-semibold text-destructive" : "text-muted-foreground")}>
             {formatNumber(value.length, locale)}/{formatNumber(maxLength, locale)}
-            <span className="sr-only">{over ? `, ${formatNumber(-remaining, locale)} characters too many` : " characters"}</span>
+            <span className="sr-only">{over ? l.tooMany(formatNumber(-remaining, locale)) : l.characters}</span>
           </span>
         </div>
-        <FieldError>{over ? `Keep it under ${formatNumber(maxLength, locale)} characters.` : tooShort ? "Write a reply before publishing." : null}</FieldError>
+        <FieldError>{over ? l.tooLong(formatNumber(maxLength, locale)) : tooShort ? l.empty : null}</FieldError>
       </Field>
       {error ? (
         <p role="alert" className="text-body-sm font-medium text-destructive">
@@ -243,12 +300,12 @@ export function ReviewReplyComposer({
       <div className="flex flex-wrap items-center justify-end gap-2">
         {onCancel ? (
           <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
-            Cancel
+            {l.cancel}
           </Button>
         ) : null}
         <Button type="submit" pending={pending}>
           <ReplyIcon aria-hidden="true" />
-          {submitLabel ?? (mode === "edit" ? "Save reply" : "Publish reply")}
+          {submitLabel ?? (mode === "edit" ? l.save : l.publish)}
         </Button>
       </div>
     </form>

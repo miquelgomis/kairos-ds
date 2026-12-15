@@ -52,6 +52,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "TwoFactorSetupLabelsInput", description: "Every string, for translation: step titles and counter, the built-in method words (applied to defaultTwoFactorMethods), copy, buttons, announcements; recoveryCodes and otp go to those parts. RecoveryCodes takes Partial<RecoveryCodesLabels> and TwoFactorManage Partial<TwoFactorManageLabels>. Numbers and dates arrive in the locale. Defaults in defaultTwoFactorSetupLabels, defaultRecoveryCodesLabels, defaultTwoFactorManageLabels." },
     {
       "name": "secret",
       "type": "string",

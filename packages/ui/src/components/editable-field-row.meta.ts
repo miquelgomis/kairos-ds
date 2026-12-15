@@ -87,7 +87,8 @@ export default defineMeta({
       "name": "EditableFieldGroup.openId",
       "type": "string | null",
       "description": "Control the open row."
-    }
+    },
+    { name: "labels", type: "Partial<EditableFieldRowLabels>", description: "Every string, for translation: Edit, Add, Cancel, Save, Unsaved, the empty value and the saved announcement. emptyText and saveLabel win. Defaults in defaultEditableFieldRowLabels." },
   ],
   states: [
     "data-state=\"reading|editing\"",

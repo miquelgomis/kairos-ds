@@ -21,6 +21,7 @@ export default defineMeta({
     { name: "dismissible", type: "boolean", default: "false", description: "Show a dismiss button." },
     { name: "open / defaultOpen / onOpenChange", type: "boolean", description: "Controlled or uncontrolled visibility; persist dismissal yourself." },
     { name: "icon", type: "ReactNode | null", description: "Replace or remove the icon." },
+    { name: "labels", type: "Partial<BannerLabels>", description: "Every string, for translation: region name and Dismiss (label wins). Defaults in defaultBannerLabels." },
   ],
   states: ["data-variant", "data-state=open"],
   tokens: ["raised", "foreground", "muted-foreground", "border", "info", "warning", "warning-foreground", "destructive", "destructive-foreground", "highlight", "highlight-foreground", "ring"],

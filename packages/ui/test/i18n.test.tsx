@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it } from "vitest";
 import { describeChart } from "../src/lib/chart-core.tsx";
+import { budgetFile, scanComponents } from "./english-scan.ts";
 import { Cart, CartItemRemoved, CartSubtotal } from "../src/components/cart.tsx";
 import { CheckoutSteps } from "../src/components/checkout-steps.tsx";
 import { ContextWindow } from "../src/components/context-window.tsx";
@@ -249,22 +250,10 @@ describe("locale guard", () => {
 });
 
 describe("labels guard", () => {
-  // Components that still have an English aria-label literal and no labels
-  // prop. Translate one and remove it from this list; never add to it: a new
-  // component with built-in words takes labels (see LocaleProvider's docs).
-  const known = new Set(
-    `account-switcher artifact audit-log avatar-upload banner carousel change-review color-picker combobox comment-composer-lite
-    comparison-table handoff tag-input cookie-consent cover-image-picker csv-import currency-input data-table-bulk-actions data-table-column-header
-    data-table-filter-builder data-table-toolbar data-table-view-options date-picker date-range-picker date-time-picker
-    editor-bubble-menu editor-image-block editor-toolbar email-preview embed-block hero-carousel image-upload interrupt
-    keyboard-shortcuts lightbox-carousel link-editor markdown members-list message-attachments org-switcher pagination
-    passkey-manager plan-review post-settings-panel pricing-table product-gallery profile-completeness prompt-input publish-panel
-    review-filters review-highlights review-inbox review-moderation-queue review-summary review-wall revision-history
-    run-timeline seo-preview settings-nav settings-section slash-command-menu status-subscribe story-viewer time-picker toast
-    transfer-list two-factor-setup video web-preview`
-      .split(/\s+/)
-      .filter(Boolean),
-  );
+  // Every component with an English aria-label literal takes a labels prop.
+  // Never add exceptions here: a new component with built-in words takes labels
+  // (see LocaleProvider's docs).
+  const known = new Set<string>();
 
   it("no new component hard-codes an English aria-label without a labels prop", () => {
     const fresh: string[] = [];
@@ -277,5 +266,22 @@ describe("labels guard", () => {
       if (!known.has(name)) fresh.push(name);
     }
     expect(fresh).toEqual([]);
+  });
+});
+
+describe("English strings ratchet", () => {
+  // english-strings.json is the number of English strings each component still writes itself
+  // (JSX text, aria-label, title, placeholder, announce()…, see english-scan.ts). It may only go
+  // down: translate a component, then run `node test/english-scan.ts --write`. A component
+  // missing from the file must hard-code none: take its words from a `labels` prop.
+  const budget = JSON.parse(readFileSync(budgetFile, "utf8")) as Record<string, number>;
+
+  it("no component hard-codes more English than its budget", () => {
+    const over: string[] = [];
+    for (const [name, strings] of scanComponents()) {
+      const allowed = budget[name] ?? 0;
+      if (strings.length > allowed) over.push(`${name}: ${strings.length} > ${allowed} (${strings.slice(0, 3).map((x) => JSON.stringify(x)).join(", ")}…)`);
+    }
+    expect(over).toEqual([]);
   });
 });

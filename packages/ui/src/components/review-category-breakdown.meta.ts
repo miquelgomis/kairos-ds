@@ -21,6 +21,7 @@ export default defineMeta({
     { name: "categories", type: "{ label, value, icon?, description? }[]", description: "Icons from any source." },
     { name: "scale", type: "number", default: "5", description: "Top of the scale (5, 10, 100)." },
     { name: "label", type: "string", default: "Ratings by category", description: "Name of the list." },
+    { name: "labels", type: "Partial<ReviewCategoryBreakdownLabels>", description: "Every string, for translation: the list name and the spoken out of n (label wins). Defaults in defaultReviewCategoryBreakdownLabels." },
   ],
   states: ["data-layout"],
   tokens: ["foreground", "muted-foreground", "border", "card"],

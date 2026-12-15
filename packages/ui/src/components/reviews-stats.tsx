@@ -44,7 +44,39 @@ export interface ReviewsStatsProps extends Omit<React.ComponentProps<"section">,
   headingLevel?: 2 | 3;
   /** Size used before the charts are measured (server render, tests). */
   chartInitialDimension?: { width: number; height: number };
+  /** Every string, for translation. Defaults in defaultReviewsStatsLabels. */
+  labels?: Partial<ReviewsStatsLabels>;
 }
+
+export interface ReviewsStatsLabels {
+  title: string;
+  /** Read with each delta, when `periodLabel` is not given. */
+  period: string;
+  average: string;
+  reviews: string;
+  replyRate: string;
+  medianReplyTime: string;
+  /** Change of the reply rate in percentage points (number formatted in the locale). */
+  points: (n: string) => string;
+  reviewsReceived: string;
+  averageChart: string;
+  reviewsChart: string;
+  goal: string;
+}
+
+export const defaultReviewsStatsLabels: ReviewsStatsLabels = {
+  title: "Reviews",
+  period: "vs previous period",
+  average: "Average rating",
+  reviews: "Reviews",
+  replyRate: "Reply rate",
+  medianReplyTime: "Median reply time",
+  points: (n) => `${n} pts`,
+  reviewsReceived: "Reviews received",
+  averageChart: "Average rating by period",
+  reviewsChart: "Reviews received by period",
+  goal: "Goal",
+};
 
 /**
  * The reviews dashboard header: average rating, reviews received, reply rate
@@ -57,15 +89,19 @@ export function ReviewsStats({
   replyRate,
   medianReplyHours,
   scale = 5,
-  periodLabel = "vs previous period",
+  periodLabel: periodLabelProp,
   history,
-  title = "Reviews",
+  title: titleProp,
   headingLevel = 2,
   chartInitialDimension,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewsStatsProps) {
   const { locale } = useLocale();
+  const l = { ...defaultReviewsStatsLabels, ...labelsProp };
+  const periodLabel = periodLabelProp ?? l.period;
+  const title = titleProp ?? l.title;
   const Heading = `h${headingLevel}` as "h2";
   const headingId = React.useId();
   const one = (n: number) => formatNumber(n, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -93,14 +129,14 @@ export function ReviewsStats({
   const tiles = [
     tile(
       "average",
-      "Average rating",
+      l.average,
       average,
       `${one(average.value)}`,
       average.previous !== undefined ? { value: average.value - average.previous, format: (n) => one(n) } : null,
     ),
     tile(
       "count",
-      "Reviews",
+      l.reviews,
       count,
       formatNumber(count.value, locale),
       count.previous ? { value: (count.value - count.previous) / count.previous, format: (n) => formatPercent(n, locale, { maximumFractionDigits: 0 }) } : null,
@@ -108,18 +144,18 @@ export function ReviewsStats({
     replyRate
       ? tile(
           "reply-rate",
-          "Reply rate",
+          l.replyRate,
           replyRate,
           formatPercent(replyRate.value, locale, { maximumFractionDigits: 0 }),
           replyRate.previous !== undefined
-            ? { value: replyRate.value - replyRate.previous, format: (n) => `${formatNumber(Math.round(n * 100), locale)} pts` }
+            ? { value: replyRate.value - replyRate.previous, format: (n) => l.points(formatNumber(Math.round(n * 100), locale)) }
             : null,
         )
       : null,
     medianReplyHours
       ? tile(
           "reply-time",
-          "Median reply time",
+          l.medianReplyTime,
           medianReplyHours,
           formatReplyTime(medianReplyHours.value, locale),
           medianReplyHours.previous !== undefined
@@ -138,26 +174,26 @@ export function ReviewsStats({
       {history && history.length > 1 ? (
         <div className="grid gap-3 lg:grid-cols-2">
           <div className="grid min-w-0 gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-5">
-            <p aria-hidden="true" className="text-label">Average rating</p>
+            <p aria-hidden="true" className="text-label">{l.average}</p>
             <LineChart
               data={history as ReviewsStatsPeriod[]}
               index="period"
-              series={{ average: { label: "Average rating" } }}
-              label="Average rating by period"
+              series={{ average: { label: l.average } }}
+              label={l.averageChart}
               valueFormatter={one}
               height={200}
               dots
-              referenceLines={[{ value: scale === 10 ? 8 : 4, label: "Goal" }]}
+              referenceLines={[{ value: scale === 10 ? 8 : 4, label: l.goal }]}
               initialDimension={chartInitialDimension}
             />
           </div>
           <div className="grid min-w-0 gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-5">
-            <p aria-hidden="true" className="text-label">Reviews received</p>
+            <p aria-hidden="true" className="text-label">{l.reviewsReceived}</p>
             <BarChart
               data={history as ReviewsStatsPeriod[]}
               index="period"
-              series={{ reviews: { label: "Reviews received" } }}
-              label="Reviews received by period"
+              series={{ reviews: { label: l.reviewsReceived } }}
+              label={l.reviewsChart}
               height={200}
               initialDimension={chartInitialDimension}
             />

@@ -8,6 +8,24 @@ import { StatusGlyph, statusLabel, type ActivityStatus } from "../lib/status.tsx
 import { formatDuration } from "../lib/time.ts";
 import { Elapsed } from "./elapsed.tsx";
 
+export interface ToolCallLabels {
+  input: string;
+  output: string;
+  error: string;
+  /** Spoken status after the row. Default statusLabel. */
+  status: Record<ActivityStatus, string>;
+  /** Finished run time. Default formatDuration. */
+  duration: (ms: number) => string;
+}
+
+export const defaultToolCallLabels: ToolCallLabels = {
+  input: "Input",
+  output: "Output",
+  error: "Error",
+  status: statusLabel,
+  duration: formatDuration,
+};
+
 export interface ToolCallProps extends Omit<React.ComponentProps<typeof CollapsiblePrimitive.Root>, "children"> {
   /** Tool name as the agent called it, e.g. "read_file". */
   name: string;
@@ -21,10 +39,13 @@ export interface ToolCallProps extends Omit<React.ComponentProps<typeof Collapsi
   input?: React.ReactNode;
   /** Result or error, shown when expanded. */
   output?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultToolCallLabels. */
+  labels?: Partial<Omit<ToolCallLabels, "status">> & { status?: Partial<ToolCallLabels["status"]> };
 }
 
 /** One line per tool call; expands to show input and output. */
-export function ToolCall({ name, target, status, startedAt, duration, input, output, className, ...props }: ToolCallProps) {
+export function ToolCall({ name, target, status, startedAt, duration, input, output, labels: labelsProp, className, ...props }: ToolCallProps) {
+  const t = { ...defaultToolCallLabels, ...labelsProp, status: { ...defaultToolCallLabels.status, ...labelsProp?.status } };
   const expandable = input != null || output != null;
   const row = (
     <>
@@ -40,12 +61,12 @@ export function ToolCall({ name, target, status, startedAt, duration, input, out
       ) : null}{" "}
       <span className="ml-auto flex shrink-0 items-center gap-2 font-mono text-caption text-muted-foreground tabular-nums">
         {status === "running" && startedAt !== undefined ? <Elapsed since={startedAt} /> : null}
-        {status !== "running" && duration !== undefined ? <span>{formatDuration(duration)}</span> : null}
+        {status !== "running" && duration !== undefined ? <span>{t.duration(duration)}</span> : null}
         {expandable ? (
           <ChevronRightIcon className="size-3.5 transition-[rotate] motion-release group-data-[state=open]/tool:rotate-90 rtl:rotate-180" />
         ) : null}
       </span>
-      <span className="sr-only">, {statusLabel[status]}</span>
+      <span className="sr-only">, {t.status[status]}</span>
     </>
   );
   const rowClasses = cn(
@@ -79,13 +100,13 @@ export function ToolCall({ name, target, status, startedAt, duration, input, out
         >
           {input != null ? (
             <div>
-              <div className="text-caption font-semibold text-muted-foreground">Input</div>
+              <div className="text-caption font-semibold text-muted-foreground">{t.input}</div>
               <div className="mt-1.5 overflow-x-auto rounded-lg bg-ink px-3 py-2.5 font-mono text-code whitespace-pre-wrap text-ink-foreground">{input}</div>
             </div>
           ) : null}
           {output != null ? (
             <div>
-              <div className="text-caption font-semibold text-muted-foreground">{status === "error" ? "Error" : "Output"}</div>
+              <div className="text-caption font-semibold text-muted-foreground">{status === "error" ? t.error : t.output}</div>
               <div className={cn("mt-1.5 max-h-64 overflow-auto rounded-lg bg-ink px-3 py-2.5 font-mono text-code whitespace-pre-wrap text-ink-foreground", status === "error" && "text-destructive bg-destructive/10")}>{output}</div>
             </div>
           ) : null}

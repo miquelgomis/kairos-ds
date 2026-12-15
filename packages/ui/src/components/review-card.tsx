@@ -16,7 +16,10 @@ import {
   ReviewStatus,
   ReviewTitle,
   ReviewTranslated,
+  ReviewLabelsProvider,
   ReviewVerified,
+  useReviewLabels,
+  type ReviewListLabelsInput,
   type ReviewStatusValue,
 } from "./review-list.tsx";
 import { ReviewReply } from "./review-reply.tsx";
@@ -83,6 +86,8 @@ export interface ReviewCardProps extends Omit<React.ComponentProps<"article">, "
   footer?: React.ReactNode;
   /** Something in the top corner: a select checkbox, a menu. */
   corner?: React.ReactNode;
+  /** Words of the card and its parts, for translation. Defaults in defaultReviewListLabels; inside a ReviewList its labels apply. */
+  labels?: ReviewListLabelsInput;
 }
 
 /**
@@ -100,72 +105,76 @@ export function ReviewCard({
   dateFormat = "date",
   footer,
   corner,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewCardProps) {
+  const labels = useReviewLabels(labelsProp);
   const Heading = `h${headingLevel}` as "h3";
   const lines = clamp ?? (variant === "quote" ? 6 : variant === "card" ? 5 : 0);
   const text = renderReviewText(review.body);
-  const verifiedText = review.verified === true ? "Verified purchase" : review.verified || null;
+  const verifiedText = review.verified === true ? labels.verified : review.verified || null;
   return (
-    <article
-      data-slot="review-card"
-      data-variant={variant}
-      data-status={review.status}
-      lang={review.lang}
-      className={cn(
-        "relative grid min-w-0 content-start gap-3",
-        variant !== "plain" && "rounded-2xl border border-border bg-card p-5 text-card-foreground",
-        variant === "quote" && "gap-4 sm:p-6",
-        review.status === "hidden" || review.status === "rejected" ? "opacity-70" : null,
-        className,
-      )}
-      {...props}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <ReviewProfile
-          name={review.author.name}
-          src={review.author.avatar}
-          subtitle={review.author.subtitle}
-          anonymous={review.author.anonymous}
-          size={variant === "plain" ? "lg" : "md"}
-        />
-        {corner ?? (variant === "quote" ? <QuoteIcon aria-hidden="true" className="size-6 shrink-0 text-muted-foreground" /> : null)}
-      </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
-        <ReviewRating value={review.rating} scale={review.scale} />
-        <ReviewDate date={review.date} format={dateFormat} />
-        {verifiedText ? <ReviewVerified>{verifiedText}</ReviewVerified> : null}
-        {showStatus && review.status ? <ReviewStatus status={review.status} className="ms-auto" /> : null}
-      </div>
-      {review.context ? <ReviewContext>{review.context}</ReviewContext> : null}
-      {review.title ? (
-        <ReviewTitle asChild className={variant === "quote" ? "text-heading-3" : undefined}>
-          <Heading>{review.title}</Heading>
-        </ReviewTitle>
-      ) : (
-        <Heading className="sr-only">{`Review by ${review.author.anonymous ? "Anonymous" : review.author.name}`}</Heading>
-      )}
-      {review.translation ? (
-        <ReviewTranslated from={review.translation.from} original={<ReviewBody clamp={lines || undefined}>{renderReviewText(review.translation.original)}</ReviewBody>} originalLang={review.translation.originalLang} provider={review.translation.provider}>
+    <ReviewLabelsProvider labels={labels}>
+      <article
+        data-slot="review-card"
+        data-variant={variant}
+        data-status={review.status}
+        lang={review.lang}
+        className={cn(
+          "relative grid min-w-0 content-start gap-3",
+          variant !== "plain" && "rounded-2xl border border-border bg-card p-5 text-card-foreground",
+          variant === "quote" && "gap-4 sm:p-6",
+          review.status === "hidden" || review.status === "rejected" ? "opacity-70" : null,
+          className,
+        )}
+        {...props}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <ReviewProfile
+            name={review.author.name}
+            src={review.author.avatar}
+            subtitle={review.author.subtitle}
+            anonymous={review.author.anonymous}
+            size={variant === "plain" ? "lg" : "md"}
+          />
+          {corner ?? (variant === "quote" ? <QuoteIcon aria-hidden="true" className="size-6 shrink-0 text-muted-foreground" /> : null)}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted-foreground">
+          <ReviewRating value={review.rating} scale={review.scale} />
+          <ReviewDate date={review.date} format={dateFormat} />
+          {verifiedText ? <ReviewVerified>{verifiedText}</ReviewVerified> : null}
+          {showStatus && review.status ? <ReviewStatus status={review.status} className="ms-auto" /> : null}
+        </div>
+        {review.context ? <ReviewContext>{review.context}</ReviewContext> : null}
+        {review.title ? (
+          <ReviewTitle asChild className={variant === "quote" ? "text-heading-3" : undefined}>
+            <Heading>{review.title}</Heading>
+          </ReviewTitle>
+        ) : (
+          <Heading className="sr-only">{labels.reviewBy(review.author.anonymous ? labels.anonymous : review.author.name)}</Heading>
+        )}
+        {review.translation ? (
+          <ReviewTranslated from={review.translation.from} original={<ReviewBody clamp={lines || undefined}>{renderReviewText(review.translation.original)}</ReviewBody>} originalLang={review.translation.originalLang} provider={review.translation.provider}>
+            <ReviewBody clamp={lines || undefined} className={variant === "quote" ? "text-body-lg" : undefined}>{text}</ReviewBody>
+          </ReviewTranslated>
+        ) : (
           <ReviewBody clamp={lines || undefined} className={variant === "quote" ? "text-body-lg" : undefined}>{text}</ReviewBody>
-        </ReviewTranslated>
-      ) : (
-        <ReviewBody clamp={lines || undefined} className={variant === "quote" ? "text-body-lg" : undefined}>{text}</ReviewBody>
-      )}
-      {review.categories?.length ? <ReviewCategoryScores scores={review.categories} scale={review.scale} /> : null}
-      {review.photos?.length ? <ReviewPhotos photos={review.photos} /> : null}
-      {review.source ? (
-        <p className="text-caption text-muted-foreground">
-          <ReviewSource source={review.source} href={review.sourceUrl} icon={review.sourceIcon} />
-        </p>
-      ) : null}
-      {showReply && review.reply ? (
-        <ReviewReply author={review.reply.author} role={review.reply.role} avatar={review.reply.avatar} date={review.reply.date} reviewDate={review.date}>
-          {renderReviewText(review.reply.body)}
-        </ReviewReply>
-      ) : null}
-      {footer}
-    </article>
+        )}
+        {review.categories?.length ? <ReviewCategoryScores scores={review.categories} scale={review.scale} /> : null}
+        {review.photos?.length ? <ReviewPhotos photos={review.photos} /> : null}
+        {review.source ? (
+          <p className="text-caption text-muted-foreground">
+            <ReviewSource source={review.source} href={review.sourceUrl} icon={review.sourceIcon} />
+          </p>
+        ) : null}
+        {showReply && review.reply ? (
+          <ReviewReply author={review.reply.author} role={review.reply.role} avatar={review.reply.avatar} date={review.reply.date} reviewDate={review.date}>
+            {renderReviewText(review.reply.body)}
+          </ReviewReply>
+        ) : null}
+        {footer}
+      </article>
+    </ReviewLabelsProvider>
   );
 }

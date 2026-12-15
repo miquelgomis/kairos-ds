@@ -16,6 +16,7 @@ export default defineMeta({
     { name: "aggregate", type: "{ rating, count, source?, sourceIcon?, scale?, label? }", description: "RatingBadge in the header." },
     { name: "seeAll", type: "{ href, label? }", description: "Link to every review." },
     { name: "perView / clamp / loop", type: "CardsPerView / number / boolean", default: "{ base: 1, sm: 2, lg: 3 } / 5 / false", description: "Layout." },
+    { name: "labels", type: "Partial<ReviewCarouselLabels>", description: "Every string, for translation: title, carousel name, See all reviews, and the carousel's own words (carousel). Defaults in defaultReviewCarouselLabels." },
   ],
   states: ["data-state in-view | out-of-view (items)"],
   tokens: ["card", "border", "foreground", "muted-foreground", "primary"],

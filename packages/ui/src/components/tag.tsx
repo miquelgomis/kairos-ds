@@ -3,8 +3,10 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { CheckIcon, CloseIcon } from "../lib/icons.tsx";
 import { iconHostSm, iconHostXs } from "./icon.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 export const tagVariants = cva(
   [
@@ -161,10 +163,23 @@ export interface TagGroupProps extends React.ComponentProps<"div"> {
   max?: number;
   /** Label of the overflow button. Default "+{count}". */
   moreLabel?: (count: number) => string;
+  /** Every string, for translation. Defaults in defaultTagGroupLabels. */
+  labels?: Partial<TagGroupLabels>;
 }
 
+export interface TagGroupLabels {
+  /** Name of the overflow button: the count formatted in the locale. */
+  showMore: (count: string, n: number) => string;
+}
+
+export const defaultTagGroupLabels: TagGroupLabels = {
+  showMore: (count) => `Show ${count} more`,
+};
+
 /** A wrapping row of tags with an optional "+N more" overflow. */
-export function TagGroup({ label, max, moreLabel, className, children, ...props }: TagGroupProps) {
+export function TagGroup({ label, max, moreLabel, labels, className, children, ...props }: TagGroupProps) {
+  const { locale } = useLocale();
+  const showMore = labels?.showMore ?? defaultTagGroupLabels.showMore;
   const [expanded, setExpanded] = React.useState(false);
   const items = React.Children.toArray(children);
   const hidden = max !== undefined && !expanded ? Math.max(0, items.length - max) : 0;
@@ -177,10 +192,10 @@ export function TagGroup({ label, max, moreLabel, className, children, ...props 
           type="button"
           data-slot="tag-group-more"
           onClick={() => setExpanded(true)}
-          aria-label={`Show ${hidden} more`}
+          aria-label={showMore(formatNumber(hidden, locale), hidden)}
           className="inline-flex h-8 items-center rounded-full border border-dashed border-input px-3 text-body-sm font-medium text-muted-foreground pressable focus-ring hover:border-foreground hover:text-foreground"
         >
-          {moreLabel ? moreLabel(hidden) : `+${hidden}`}
+          {moreLabel ? moreLabel(hidden) : `+${formatNumber(hidden, locale)}`}
         </button>
       ) : null}
     </div>

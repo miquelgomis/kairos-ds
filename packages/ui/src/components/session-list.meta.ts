@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<SessionListLabels>", description: "Every string, for translation: badges, activity (lastActive(when)), browserOn(browser, os), sign-out buttons, the confirm dialog (confirmTitle(others, fmt)) and announcements. Defaults in defaultSessionListLabels." },
     {
       "name": "sessions",
       "type": "AccountSession[]",

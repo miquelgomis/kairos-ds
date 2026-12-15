@@ -36,6 +36,7 @@ export default defineMeta({
     { name: "errorsFilename", type: "string", default: "rows-with-problems.csv", description: "Download of rows with problems, with a Problems column." },
     { name: "defaultCsv / defaultFileName", type: "string", description: "Start from CSV text (pasted data) at the matching step." },
     { name: "onStepChange / onDone", type: "(step) => void / () => void", description: "Follow the step; Done on the result." },
+    { name: "labels", type: "Partial<CsvImportLabels>", description: "Every string, for translation: steps, headings, buttons, counts, announcements and the checks' messages (also taken by validateCsvValue, validateCsvRows and csvErrorReport). title and noun props win. Defaults in defaultCsvImportLabels." },
     { name: "parseCsv(text, options)", type: "CsvParseResult", description: "The RFC 4180 reader (lib/csv): quotes, escaped quotes, line breaks in quotes, BOM, , ; tab | sniffed." },
     { name: "toCsv(rows, options)", type: "string", description: "Writer; escapes formulas (= + - @) by default." },
     { name: "autoMapColumns / validateCsvRows / validateCsvValue / csvErrorReport / csvTemplate", type: "functions", description: "Each step's logic on its own, for server-side checks or your own flow." },

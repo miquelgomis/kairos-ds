@@ -17,6 +17,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<MessageBranchLabels>", description: "Every string of the picker, for translation: label (default of the label prop), group(label), previous(label), next(label) and position(label, i, n, fmt). Defaults in defaultMessageBranchLabels." },
     { name: "index / defaultIndex / onIndexChange", type: "number", default: "0", description: "Zero-based branch shown." },
     { name: "label", type: "string", default: "\"Response\"", description: "What a branch is called in labels and announcements." },
   ],

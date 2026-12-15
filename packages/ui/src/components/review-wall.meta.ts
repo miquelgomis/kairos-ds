@@ -16,6 +16,7 @@ export default defineMeta({
     { name: "onLoadMore / hasMore / loading", type: "() => void / boolean / boolean", description: "Server paging." },
     { name: "sourceFilter", type: "boolean", default: "true", description: "Chips when there are two or more sources." },
     { name: "cardVariant / clamp", type: "\"card\" | \"quote\" / number", default: "card / 8", description: "Card style." },
+    { name: "labels", type: "Partial<ReviewWallLabels>", description: "Every string, for translation: wall name, source chips, Show more and its announcement; counts arrive formatted in the locale. Defaults in defaultReviewWallLabels." },
   ],
   states: ["aria-pressed (source chips)"],
   tokens: ["card", "border", "foreground", "highlight", "highlight-foreground", "input"],

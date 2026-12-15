@@ -27,6 +27,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<ConnectedAccountsLabels>", description: "Every string, for translation: status lines, the last-sign-in guard, buttons and their names, announcements. Dates arrive in the locale. Defaults in defaultConnectedAccountsLabels." },
     {
       "name": "accounts",
       "type": "ConnectedAccount[]",

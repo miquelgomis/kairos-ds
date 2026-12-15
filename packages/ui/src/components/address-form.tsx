@@ -69,7 +69,49 @@ export interface AddressFormProps extends Omit<React.ComponentProps<"fieldset">,
   formats?: Record<string, AddressFormat>;
   /** Fields to leave out. Default none. Phone and company are optional fields. */
   hide?: readonly ("company" | "line2" | "phone")[];
+  /**
+   * Every string, for translation: field labels, hints, placeholders. Country
+   * names, postal and region labels come from `formats`. Defaults in defaultAddressFormLabels.
+   */
+  labels?: Partial<AddressFormLabels>;
 }
+
+export interface AddressFormLabels {
+  /** The legend prop wins. */
+  legend: string;
+  optional: string;
+  country: string;
+  fullName: string;
+  company: string;
+  address: string;
+  addressPlaceholder: string;
+  line2: string;
+  city: string;
+  /** City label for Japanese addresses. */
+  cityJapan: string;
+  /** `region` is the format's region label ("State"). */
+  selectRegion: (region: string) => string;
+  postalExample: (example: string) => string;
+  phone: string;
+  phoneHint: string;
+}
+
+export const defaultAddressFormLabels: AddressFormLabels = {
+  legend: "Shipping address",
+  optional: "(optional)",
+  country: "Country or region",
+  fullName: "Full name",
+  company: "Company",
+  address: "Address",
+  addressPlaceholder: "Street and number",
+  line2: "Apartment, suite, floor",
+  city: "City",
+  cityJapan: "City, ward or town",
+  selectRegion: (region) => `Select ${region.toLowerCase()}`,
+  postalExample: (example) => `e.g. ${example}`,
+  phone: "Phone",
+  phoneHint: "Only for delivery questions.",
+};
 
 /**
  * A shipping or billing address that follows the country: the labels change
@@ -78,7 +120,7 @@ export interface AddressFormProps extends Omit<React.ComponentProps<"fieldset">,
  * managers fill from. Built from Field, Input and Select.
  */
 export function AddressForm({
-  legend = "Shipping address",
+  legend: legendProp,
   section = "shipping",
   namePrefix,
   value: valueProp,
@@ -88,9 +130,12 @@ export function AddressForm({
   countries,
   formats: formatsProp,
   hide = [],
+  labels,
   className,
   ...props
 }: AddressFormProps) {
+  const t: AddressFormLabels = { ...defaultAddressFormLabels, ...labels };
+  const legend = legendProp === undefined ? t.legend : legendProp;
   const formats = { ...addressFormats, ...formatsProp };
   const [internal, setInternal] = React.useState<AddressValue>(defaultValue);
   const value = valueProp ?? internal;
@@ -121,15 +166,15 @@ export function AddressForm({
       <FieldError>{errors[field]}</FieldError>
     </Field>
   );
-  const optional = <span className="font-normal text-muted-foreground">(optional)</span>;
+  const optional = <span className="font-normal text-muted-foreground">{t.optional}</span>;
 
   const postal = text("postalCode", format.postalLabel, "postal-code", {
     required: true,
     pattern: format.postalPattern,
     autoCapitalize: "characters",
     inputMode: format.postalExample && /^[\d-]+$/.test(format.postalExample) ? "numeric" : undefined,
-  }, format.postalExample ? `e.g. ${format.postalExample}` : undefined);
-  const city = text("city", country === "JP" ? "City, ward or town" : "City", "address-level2", { required: true });
+  }, format.postalExample ? t.postalExample(format.postalExample) : undefined);
+  const city = text("city", country === "JP" ? t.cityJapan : t.city, "address-level2", { required: true });
 
   let region: React.ReactNode = null;
   if (format.regionLabel) {
@@ -138,7 +183,7 @@ export function AddressForm({
         <FieldLabel>{format.regionLabel}</FieldLabel>
         <Select name={nameOf("region")} autoComplete={ac("address-level1")} required value={value.region || undefined} onValueChange={(v) => set("region", v)}>
           <SelectTrigger>
-            <SelectValue placeholder={`Select ${format.regionLabel.toLowerCase()}`} />
+            <SelectValue placeholder={t.selectRegion(format.regionLabel)} />
           </SelectTrigger>
           <SelectContent className="max-h-72">
             {format.regions.map((r) => (
@@ -159,7 +204,7 @@ export function AddressForm({
     <fieldset data-slot="address-form" data-country={country} className={cn("grid min-w-0 gap-4", className)} {...props}>
       {legend ? <legend className="mb-1 font-display text-heading-4">{legend}</legend> : null}
       <Field invalid={Boolean(errors.country)} data-field="country">
-        <FieldLabel>Country or region</FieldLabel>
+        <FieldLabel>{t.country}</FieldLabel>
         <Select name={nameOf("country")} autoComplete={ac("country")} value={country} onValueChange={(v) => set("country", v)}>
           <SelectTrigger>
             <SelectValue />
@@ -174,10 +219,10 @@ export function AddressForm({
         </Select>
         <FieldError>{errors.country}</FieldError>
       </Field>
-      {text("name", "Full name", "name", { required: true, autoCapitalize: "words" })}
-      {hide.includes("company") ? null : text("company", <>Company {optional}</>, "organization")}
-      {text("line1", "Address", "address-line1", { required: true, placeholder: "Street and number" })}
-      {hide.includes("line2") ? null : text("line2", <>Apartment, suite, floor {optional}</>, "address-line2")}
+      {text("name", t.fullName, "name", { required: true, autoCapitalize: "words" })}
+      {hide.includes("company") ? null : text("company", <>{t.company} {optional}</>, "organization")}
+      {text("line1", t.address, "address-line1", { required: true, placeholder: t.addressPlaceholder })}
+      {hide.includes("line2") ? null : text("line2", <>{t.line2} {optional}</>, "address-line2")}
       <div className="grid gap-4 sm:grid-cols-2">
         {format.postalFirst ? (
           <>
@@ -194,7 +239,7 @@ export function AddressForm({
       {region}
       {hide.includes("phone")
         ? null
-        : text("phone", <>Phone {optional}</>, "tel", { type: "tel", inputMode: "tel" }, "Only for delivery questions.")}
+        : text("phone", <>{t.phone} {optional}</>, "tel", { type: "tel", inputMode: "tel" }, t.phoneHint)}
     </fieldset>
   );
 }

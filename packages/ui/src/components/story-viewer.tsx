@@ -2,6 +2,9 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
+
 import { AutoplayToggle, useAutoplay, type AutoplayState } from "./carousel-autoplay.tsx";
 
 interface StoryViewerContextValue {
@@ -15,7 +18,25 @@ interface StoryViewerContextValue {
   label: string;
   /** The last story has played out. */
   done: boolean;
+  labels: StoryViewerLabels;
 }
+
+export interface StoryViewerLabels {
+  carousel: string;
+  slide: string;
+  previous: string;
+  next: string;
+  /** A story's name; numbers are formatted in the locale. */
+  position: (current: string, total: string) => string;
+}
+
+export const defaultStoryViewerLabels: StoryViewerLabels = {
+  carousel: "carousel",
+  slide: "slide",
+  previous: "Previous story",
+  next: "Next story",
+  position: (current, total) => `${current} of ${total}`,
+};
 
 const StoryViewerContext = React.createContext<StoryViewerContextValue | null>(null);
 const StoryIndexContext = React.createContext(0);
@@ -41,6 +62,8 @@ export interface StoryViewerProps extends Omit<React.ComponentProps<"section">, 
   playing?: boolean;
   defaultPlaying?: boolean;
   onPlayingChange?: (playing: boolean) => void;
+  /** Every string, for translation; the parts read it. Defaults in defaultStoryViewerLabels. */
+  labels?: Partial<StoryViewerLabels>;
 }
 
 /**
@@ -60,11 +83,13 @@ export function StoryViewer({
   playing,
   defaultPlaying = true,
   onPlayingChange,
+  labels: labelsProp,
   className,
   children,
   onKeyDown,
   ...props
 }: StoryViewerProps) {
+  const labels = { ...defaultStoryViewerLabels, ...labelsProp };
   const ref = React.useRef<HTMLElement>(null);
   const [internal, setInternal] = React.useState(defaultIndex);
   const index = indexProp ?? internal;
@@ -129,12 +154,12 @@ export function StoryViewer({
   };
 
   return (
-    <StoryViewerContext value={{ index, count, setCount, goTo, prev, next, autoplay, label, done }}>
+    <StoryViewerContext value={{ index, count, setCount, goTo, prev, next, autoplay, label, done, labels }}>
       <section
         ref={ref}
         data-slot="story-viewer"
         data-state={autoplay.running ? "playing" : "paused"}
-        aria-roledescription="carousel"
+        aria-roledescription={labels.carousel}
         aria-label={label}
         onKeyDown={handleKeyDown}
         className={cn(
@@ -248,7 +273,7 @@ function usePressAndHold(setHeld: (held: boolean) => void) {
  * same moves a thumb does. Press and hold either zone to pause.
  */
 export function StoryViewerContent({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { index, setCount, prev, next, autoplay } = useStoryViewer();
+  const { index, setCount, prev, next, autoplay, labels } = useStoryViewer();
   const items = React.Children.toArray(children).filter(React.isValidElement);
   React.useLayoutEffect(() => setCount(items.length), [items.length, setCount]);
 
@@ -272,7 +297,7 @@ export function StoryViewerContent({ className, children, ...props }: React.Comp
       <button
         type="button"
         data-slot="story-viewer-previous"
-        aria-label="Previous story"
+        aria-label={labels.previous}
         aria-disabled={index === 0 || undefined}
         className={cn(zone, "start-0 w-1/3")}
         {...pressHandlers(prev)}
@@ -280,7 +305,7 @@ export function StoryViewerContent({ className, children, ...props }: React.Comp
       <button
         type="button"
         data-slot="story-viewer-next"
-        aria-label="Next story"
+        aria-label={labels.next}
         className={cn(zone, "end-0 w-2/3")}
         {...pressHandlers(next)}
       />
@@ -290,14 +315,15 @@ export function StoryViewerContent({ className, children, ...props }: React.Comp
 
 /** One story. Only the current one is rendered visible; the others are inert. */
 export function StoryViewerItem({ className, ...props }: React.ComponentProps<"div">) {
-  const { index, count } = useStoryViewer();
+  const { index, count, labels } = useStoryViewer();
+  const { locale } = useLocale();
   const i = React.use(StoryIndexContext);
   const current = i === index;
   return (
     <div
       role="group"
-      aria-roledescription="slide"
-      aria-label={`${i + 1} of ${count}`}
+      aria-roledescription={labels.slide}
+      aria-label={labels.position(formatNumber(i + 1, locale), formatNumber(count, locale))}
       data-slot="story-viewer-item"
       data-state={current ? "active" : "inactive"}
       inert={!current}

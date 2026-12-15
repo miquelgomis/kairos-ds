@@ -23,6 +23,7 @@ export default defineMeta({
     { name: "searchable", type: "boolean", default: "true", description: "Search field in each pane." },
     { name: "filter", type: "(item, query) => boolean", description: "Custom match." },
     { name: "renderItem", type: "(item) => ReactNode", description: "Row content." },
+    { name: "labels", type: "Partial<TransferListLabels>", description: "Every string, for translation: titles (sourceTitle and targetTitle win), move buttons, counts, search, empty states, announcements and drag instructions. Defaults in defaultTransferListLabels." },
   ],
   states: ["data-state=idle|dragging", "aria-selected on options", "data-over on the listbox under a drag"],
   tokens: ["card", "border", "accent", "foreground", "background", "raised", "rule"],

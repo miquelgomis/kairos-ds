@@ -26,6 +26,7 @@ export default defineMeta({
     { name: "subject / from / preheader", type: "ReactNode", description: "The envelope line above the preview." },
     { name: "check", type: "boolean", default: "true", description: "Run checkEmail and show the result with the size." },
     { name: "frameTitle", type: "string", default: "\"Email preview\"", description: "Accessible title of the frame." },
+    { name: "labels", type: "Partial<EmailPreviewLabels>", description: "Every string, for translation: tabs, width and scheme controls, frame title, check summary issues(nText, n), size(size, limit) in the locale, severity prefixes. checkEmail's issue messages come from lib/email-check in English. frameTitle still wins. Defaults in defaultEmailPreviewLabels." },
   ],
   states: ["data-width (desktop | mobile)", "data-scheme (light | dark | forced)", "data-status on the check (ok | warning | error)"],
   tokens: ["card", "border", "foreground", "muted-foreground", "destructive", "ink", "ink-foreground", "background"],

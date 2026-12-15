@@ -3,9 +3,9 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatBytes } from "../lib/format.ts";
+import { formatBytes, formatNumber } from "../lib/format.ts";
 import { ImageIcon, PlusIcon, StarIcon, TrashIcon } from "../lib/icons.tsx";
-import { checkFiles, useFileDrop, type FileRejection, DropzoneRejections } from "./dropzone.tsx";
+import { checkFiles, useFileDrop, type DropzoneLabels, type FileRejection, DropzoneRejections } from "./dropzone.tsx";
 import { useObjectUrl, useObjectUrls } from "../lib/object-url.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { SortableGrid, SortableGridHandle, SortableGridItem, SortableGridItemActions } from "./sortable-grid.tsx";
@@ -29,6 +29,59 @@ export interface ImageUploadItem {
   error?: string;
 }
 
+/** Numbers come formatted in the locale (…Text) and raw (n) for plurals. */
+export interface ImageUploadLabels {
+  /** The first image's role. coverLabel wins. */
+  cover: string;
+  added: (nText: string, n: number, firstIsCover: boolean) => string;
+  notAdded: (nText: string, n: number, firstReason: string) => string;
+  /** Name of an image without alt text or file name. */
+  fallbackName: (positionText: string) => string;
+  removed: (name: string, newCover: string | null) => string;
+  nowCover: (name: string) => string;
+  list: string;
+  reorder: (name: string, positionText: string, isCover: boolean, cover: string) => string;
+  makeCover: (name: string, cover: string) => string;
+  remove: (name: string) => string;
+  uploading: (name: string) => string;
+  uploadFailed: string;
+  addFirst: string;
+  addMore: string;
+  addHint: string;
+  count: (countText: string, maxText: string) => string;
+  sizeLimit: (size: string) => string;
+  orderHint: (cover: string) => string;
+  missingAlt: (nText: string, n: number) => string;
+  altLabel: (positionText: string, fileName?: string) => string;
+  altPlaceholder: string;
+  /** Sentences of refused files and the rejection list. */
+  dropzone?: Partial<DropzoneLabels>;
+}
+
+export const defaultImageUploadLabels: ImageUploadLabels = {
+  cover: "Cover",
+  added: (nText, n, first) => `${nText} ${n === 1 ? "image" : "images"} added.${first ? " The first is the cover." : ""}`,
+  notAdded: (nText, _n, first) => `${nText} not added. ${first}`,
+  fallbackName: (p) => `Image ${p}`,
+  removed: (name, newCover) => `${name} removed.${newCover ? ` ${newCover} is now the cover.` : ""}`,
+  nowCover: (name) => `${name} is now the cover.`,
+  list: "Images",
+  reorder: (name, p, isCover, cover) => `Reorder ${name}, position ${p}${isCover ? `, ${cover.toLowerCase()}` : ""}`,
+  makeCover: (name, cover) => `Make ${name} the ${cover.toLowerCase()}`,
+  remove: (name) => `Remove ${name}`,
+  uploading: (name) => `Uploading ${name}`,
+  uploadFailed: "Upload failed",
+  addFirst: "Add images",
+  addMore: "Add more",
+  addHint: "or drop, or paste",
+  count: (c, m) => `${c}/${m} images`,
+  sizeLimit: (size) => `up to ${size} each`,
+  orderHint: (cover) => `first is the ${cover.toLowerCase()} · drag to reorder`,
+  missingAlt: (nText) => `${nText} without alt text`,
+  altLabel: (p, fileName) => `Alt text for image ${p}${fileName ? `, ${fileName}` : ""}`,
+  altPlaceholder: "Describe the image",
+};
+
 export interface ImageUploadProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {
   value: ImageUploadItem[];
   onChange: (items: ImageUploadItem[]) => void;
@@ -49,6 +102,8 @@ export interface ImageUploadProps extends Omit<React.ComponentProps<"div">, "onC
   /** Makes ids for new images. Default: crypto.randomUUID or a counter. */
   createId?: () => string;
   disabled?: boolean;
+  /** Every string, for translation. Defaults in defaultImageUploadLabels. */
+  labels?: Partial<ImageUploadLabels>;
 }
 
 let counter = 0;
@@ -69,13 +124,17 @@ export function ImageUpload({
   altText = true,
   ratio = 1,
   minItemWidth = "8.5rem",
-  coverLabel = "Cover",
+  coverLabel: coverLabelProp,
   createId = defaultId,
   disabled = false,
+  labels: labelsProp,
   className,
   ...props
 }: ImageUploadProps) {
   const { locale } = useLocale();
+  const t = { ...defaultImageUploadLabels, ...labelsProp };
+  const coverLabel = coverLabelProp ?? t.cover;
+  const num = (n: number) => formatNumber(n, locale);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const addRef = React.useRef<HTMLButtonElement>(null);
   const [rejections, setRejections] = React.useState<FileRejection[]>([]);
@@ -84,14 +143,17 @@ export function ImageUpload({
 
   const add = (files: File[]) => {
     if (disabled || files.length === 0) return;
-    const { accepted, rejected } = checkFiles(files, { accept, maxSize, maxFiles, count: value.length }, locale);
+    const { accepted, rejected } = checkFiles(files, { accept, maxSize, maxFiles, count: value.length }, locale, {
+      ...(t.dropzone?.acceptedTypes ? { acceptedTypes: t.dropzone.acceptedTypes } : {}),
+      ...t.dropzone?.fileCheck,
+    });
     if (accepted.length) onChange([...value, ...accepted.map((file) => ({ id: createId(), file, alt: "", status: "idle" as const }))]);
     setRejections(rejected);
     if (rejected.length) onFilesRejected?.(rejected);
     announce(
       [
-        accepted.length ? `${accepted.length} ${accepted.length === 1 ? "image" : "images"} added.${value.length === 0 ? " The first is the cover." : ""}` : "",
-        rejected.length ? `${rejected.length} not added. ${rejected[0]!.message}` : "",
+        accepted.length ? t.added(num(accepted.length), accepted.length, value.length === 0) : "",
+        rejected.length ? t.notAdded(num(rejected.length), rejected.length, rejected[0]!.message) : "",
       ]
         .filter(Boolean)
         .join(" "),
@@ -100,14 +162,14 @@ export function ImageUpload({
 
   const drop = useFileDrop({ accept, maxSize, maxFiles, count: value.length, disabled, onDropFiles: add });
 
-  const label = (item: ImageUploadItem, index: number) => item.alt.trim() || item.file?.name || `Image ${index + 1}`;
+  const label = (item: ImageUploadItem, index: number) => item.alt.trim() || item.file?.name || t.fallbackName(num(index + 1));
 
   const remove = (id: string) => {
     const index = value.findIndex((i) => i.id === id);
     const item = value[index]!;
     const next = value.filter((i) => i.id !== id);
     onChange(next);
-    announce(`${label(item, index)} removed.${index === 0 && next[0] ? ` ${label(next[0], 0)} is now the cover.` : ""}`);
+    announce(t.removed(label(item, index), index === 0 && next[0] ? label(next[0], 0) : null));
     // Focus the neighbour's remove button, else the add tile.
     requestAnimationFrame(() => {
       const neighbour = next[Math.min(index, next.length - 1)];
@@ -121,7 +183,7 @@ export function ImageUpload({
     if (index <= 0) return;
     const next = [value[index]!, ...value.slice(0, index), ...value.slice(index + 1)];
     onChange(next);
-    announce(`${label(value[index]!, index)} is now the cover.`);
+    announce(t.nowCover(label(value[index]!, index)));
   };
 
   const missingAlt = altText ? value.filter((i) => !i.alt.trim()).length : 0;
@@ -156,11 +218,11 @@ export function ImageUpload({
         }}
       />
       <SortableGrid
-        aria-label="Images"
+        aria-label={t.list}
         items={value}
         onReorder={(next, detail) => {
           onChange(next);
-          if (detail.phase === "drop" && detail.to === 0 && detail.from !== 0) announce(`${label(next[0]!, 0)} is now the cover.`);
+          if (detail.phase === "drop" && detail.to === 0 && detail.from !== 0) announce(t.nowCover(label(next[0]!, 0)));
         }}
         minItemWidth={minItemWidth}
         disabled={disabled}
@@ -188,7 +250,7 @@ export function ImageUpload({
                 )}
                 style={{ aspectRatio: String(ratio) }}
               >
-                <SortableGridHandle label={`Reorder ${name}, position ${index + 1}${index === 0 ? `, ${coverLabel.toLowerCase()}` : ""}`}>
+                <SortableGridHandle label={t.reorder(name, num(index + 1), index === 0, coverLabel)}>
                   {src ? (
                     <img src={src} alt="" draggable={false} className="pointer-events-none size-full object-cover" />
                   ) : (
@@ -205,18 +267,18 @@ export function ImageUpload({
                 )}
                 <SortableGridItemActions className="opacity-0 transition-opacity motion-hover group-hover/tile:opacity-100 group-focus-within/tile:opacity-100 pointer-coarse:opacity-100">
                   {index > 0 && (
-                    <TileButton label={`Make ${name} the ${coverLabel.toLowerCase()}`} onClick={() => makeCover(item.id)} disabled={disabled}>
+                    <TileButton label={t.makeCover(name, coverLabel)} onClick={() => makeCover(item.id)} disabled={disabled}>
                       <StarIcon />
                     </TileButton>
                   )}
-                  <TileButton label={`Remove ${name}`} data-image-remove={item.id} onClick={() => remove(item.id)} disabled={disabled}>
+                  <TileButton label={t.remove(name)} data-image-remove={item.id} onClick={() => remove(item.id)} disabled={disabled}>
                     <TrashIcon />
                   </TileButton>
                 </SortableGridItemActions>
                 {item.status === "uploading" && (
                   <span
                     role="progressbar"
-                    aria-label={`Uploading ${name}`}
+                    aria-label={t.uploading(name)}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round((item.progress ?? 0) * 100)}
@@ -227,15 +289,15 @@ export function ImageUpload({
                 )}
                 {item.status === "error" && (
                   <span className="absolute inset-x-2 bottom-2 z-[1] truncate rounded-full bg-destructive px-2 py-0.5 text-caption font-medium text-destructive-foreground">
-                    {item.error ?? "Upload failed"}
+                    {item.error ?? t.uploadFailed}
                   </span>
                 )}
               </div>
               {altText && (
                 <AltField
                   value={item.alt}
-                  index={index}
-                  fileName={item.file?.name}
+                  label={t.altLabel(num(index + 1), item.file?.name)}
+                  placeholder={t.altPlaceholder}
                   disabled={disabled}
                   onChange={(alt) => onChange(value.map((i) => (i.id === item.id ? { ...i, alt } : i)))}
                 />
@@ -261,21 +323,19 @@ export function ImageUpload({
               <span aria-hidden="true" className="mb-1 grid size-9 place-content-center rounded-full bg-raised text-foreground">
                 <PlusIcon className="size-4" />
               </span>
-              <span className="text-label text-foreground">{value.length === 0 ? "Add images" : "Add more"}</span>
-              <span className="text-caption">or drop, or paste</span>
+              <span className="text-label text-foreground">{value.length === 0 ? t.addFirst : t.addMore}</span>
+              <span className="text-caption">{t.addHint}</span>
             </button>
           </li>
         )}
       </SortableGrid>
       <p data-slot="image-upload-summary" className="flex flex-wrap gap-x-3 gap-y-1 text-caption text-muted-foreground tabular-nums">
-        <span>
-          {value.length}/{maxFiles} images
-        </span>
-        {maxSize !== undefined && <span>up to {formatBytes(maxSize, locale)} each</span>}
-        {value.length > 1 && <span>first is the {coverLabel.toLowerCase()} · drag to reorder</span>}
-        {missingAlt > 0 && <span className="font-semibold text-foreground">{missingAlt} without alt text</span>}
+        <span>{t.count(num(value.length), num(maxFiles))}</span>
+        {maxSize !== undefined && <span>{t.sizeLimit(formatBytes(maxSize, locale))}</span>}
+        {value.length > 1 && <span>{t.orderHint(coverLabel)}</span>}
+        {missingAlt > 0 && <span className="font-semibold text-foreground">{t.missingAlt(num(missingAlt), missingAlt)}</span>}
       </p>
-      {rejections.length > 0 && <DropzoneRejections rejections={rejections} onDismiss={() => setRejections([])} />}
+      {rejections.length > 0 && <DropzoneRejections rejections={rejections} labels={t.dropzone} onDismiss={() => setRejections([])} />}
     </div>
   );
 }
@@ -296,19 +356,19 @@ function TileButton({ label, className, ...props }: React.ComponentProps<"button
   );
 }
 
-function AltField({ value, index, fileName, disabled, onChange }: { value: string; index: number; fileName?: string; disabled?: boolean; onChange: (v: string) => void }) {
+function AltField({ value, label, placeholder, disabled, onChange }: { value: string; label: string; placeholder: string; disabled?: boolean; onChange: (v: string) => void }) {
   const id = React.useId();
   return (
     <div data-slot="image-upload-alt" className="mt-1.5 grid">
       <label htmlFor={id} className="sr-only">
-        Alt text for image {index + 1}
-        {fileName ? `, ${fileName}` : ""}
+        {label}
       </label>
       <input
         id={id}
         value={value}
         disabled={disabled}
-        placeholder="Describe the image"
+        placeholder={placeholder}
+
         onChange={(e) => onChange(e.target.value)}
         className={cn(
           "h-8 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-caption text-foreground transition-[border-color] motion-hover",

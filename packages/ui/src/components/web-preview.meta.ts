@@ -33,6 +33,7 @@ export default defineMeta({
     { name: "height", type: "number", default: "480", description: "Frame height in px." },
     { name: "sandbox", type: "string", default: "\"allow-scripts allow-forms allow-popups\"", description: "iframe sandbox tokens." },
     { name: "onLoad", type: "() => void", description: "Frame finished loading." },
+    { name: "labels", type: "Partial<WebPreviewLabels>", description: "Every string, for translation: reload, address, loading, width, device names, device(name, width) with pixels in the locale, open in new tab. Defaults in defaultWebPreviewLabels." },
   ],
   states: ["data-device=desktop|tablet|mobile", "data-state=loading|ready"],
   tokens: ["card", "card-foreground", "border", "input", "background", "foreground", "muted-foreground", "ai", "accent", "ring", "font-mono", "text-code", "text-caption"],

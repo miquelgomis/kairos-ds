@@ -19,6 +19,7 @@ export default defineMeta({
     { name: "selected / onSelectedChange", type: "string[]", description: "Chips become filter toggles." },
     { name: "noun", type: "string", description: "\"guests\": counts read \"mentioned by 42 guests\"." },
     { name: "max", type: "number", default: "8", description: "Chips before Show all." },
+    { name: "labels", type: "Partial<ReviewHighlightsLabels>", description: "Every string, for translation: title, summary credit and AI disclaimer, topic list name, spoken counts and sentiment, Show all / fewer; counts arrive formatted in the locale. Defaults in defaultReviewHighlightsLabels." },
   ],
   states: ["aria-pressed (chips)", "aria-expanded (show all)", "data-sentiment", "data-by"],
   tokens: ["highlight", "highlight-foreground", "input", "raised", "ai", "ai-muted", "ai-border", "muted-foreground", "primary"],

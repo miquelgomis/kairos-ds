@@ -29,8 +29,8 @@ export interface SaveStatusProps
   onRetry?: () => void;
   /** Shown on "conflict": a Review button (open revision history or a diff). */
   onResolve?: () => void;
-  /** Override any message. */
-  labels?: Partial<Record<SaveStatusValue, string>>;
+  /** Every string, for translation: the message per status, Retry and Review. Defaults in defaultSaveStatusLabels. */
+  labels?: Partial<SaveStatusLabels>;
   /** Icon before the text, per status. Any source. */
   icons?: Partial<Record<SaveStatusValue, React.ReactNode>>;
   /** Speak changes to screen readers. Default true; "saving" is never spoken. */
@@ -38,13 +38,20 @@ export interface SaveStatusProps
   locale?: string;
 }
 
-const defaults: Record<SaveStatusValue, string> = {
+export interface SaveStatusLabels extends Record<SaveStatusValue, string> {
+  retry: string;
+  review: string;
+}
+
+export const defaultSaveStatusLabels: SaveStatusLabels = {
   saved: "Saved",
   saving: "Saving…",
   unsaved: "Unsaved changes",
   offline: "Offline, saved on this device",
   error: "Couldn’t save",
   conflict: "Edited somewhere else",
+  retry: "Retry",
+  review: "Review",
 };
 
 const ico = (
@@ -67,7 +74,8 @@ export function SaveStatus({
   className,
   ...props
 }: SaveStatusProps) {
-  const text = labels?.[status] ?? defaults[status];
+  const l = { ...defaultSaveStatusLabels, ...labels };
+  const text = l[status];
   const previous = React.useRef(status);
   React.useEffect(() => {
     if (!announceChanges || previous.current === status) return;
@@ -145,7 +153,7 @@ export function SaveStatus({
           className="h-7 px-2.5 text-caption text-foreground"
           onClick={onRetry}
         >
-          Retry
+          {l.retry}
         </Button>
       ) : null}
       {status === "conflict" && onResolve ? (
@@ -156,7 +164,7 @@ export function SaveStatus({
           className="h-7 px-2.5 text-caption text-foreground"
           onClick={onResolve}
         >
-          Review
+          {l.review}
         </Button>
       ) : null}
     </div>

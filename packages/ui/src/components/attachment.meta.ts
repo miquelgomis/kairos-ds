@@ -31,6 +31,7 @@ export default defineMeta({
     { name: "actions", type: "ReactNode", description: "Extra controls before remove, e.g. the composer's alt-text editor." },
     { name: "formatBytes(n)", type: "function", description: "Byte formatter used for sizes." },
     { name: "icon", type: "ReactNode", description: "Replaces the file-type tile for non-image files. Any icon source: SVG, an icon font span with data-icon, or <img>." },
+    { name: "labels", type: "Partial<AttachmentLabels>", description: "Every string, for translation: status meta (uploadingPercent with a locale percentage), size(bytes), retry, remove, progress name, announcements. Attachments takes labels.list. Defaults in defaultAttachmentLabels." },
   ],
   states: ["data-status=uploading|ready|error", "data-variant"],
   tokens: ["card", "card-foreground", "border", "foreground", "muted-foreground", "destructive", "ai", "accent", "accent-foreground", "ring", "text-caption", "text-label"],

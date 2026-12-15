@@ -30,6 +30,7 @@ export default defineMeta({
     }
   ],
   props: [
+    { name: "labels", type: "Partial<SsoDomainPromptLabels>", description: "Every string, for translation: fields, placeholders, validation, redirect state, buttons, announcements. Defaults in defaultSsoDomainPromptLabels." },
     {
       "name": "onSubmit",
       "type": "(value) => SsoDetection | string | void | Promise",

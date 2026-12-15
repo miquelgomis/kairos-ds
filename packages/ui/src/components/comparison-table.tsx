@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { CheckIcon, InfoIcon, MinusIcon } from "../lib/icons.tsx";
+import { useLocale } from "./locale-provider.tsx";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip.tsx";
 
 /** true = included, false = not included, string/number/node = a value. */
@@ -51,21 +53,45 @@ export interface ComparisonTableProps extends React.ComponentProps<"div"> {
   compactBelow?: number;
   /** Items visible side by side in compact mode. Default 1. */
   compactColumns?: 1 | 2;
+  /** Every string, for translation. Defaults in defaultComparisonTableLabels. */
+  labels?: Partial<ComparisonTableLabels>;
 }
 
-function renderValue(value: ComparisonValue) {
+export interface ComparisonTableLabels {
+  /** Cells, for screen readers. */
+  included: string;
+  notIncluded: string;
+  /** Compact picker captions: one slot, or numbered slots (number formatted in the locale). */
+  showing: string;
+  compare: (slot: string) => string;
+  /** After the highlighted item in the picker. */
+  recommended: string;
+  /** Name of a feature's hint button. */
+  moreAbout: string;
+}
+
+export const defaultComparisonTableLabels: ComparisonTableLabels = {
+  included: "Included",
+  notIncluded: "Not included",
+  showing: "Showing",
+  compare: (slot) => `Compare ${slot}`,
+  recommended: " (recommended)",
+  moreAbout: "More about this feature",
+};
+
+function renderValue(value: ComparisonValue, labels: ComparisonTableLabels) {
   if (value === true)
     return (
       <>
         <CheckIcon aria-hidden="true" className="size-4 text-foreground" />
-        <span className="sr-only">Included</span>
+        <span className="sr-only">{labels.included}</span>
       </>
     );
   if (value === false || value == null || value === "")
     return (
       <>
         <MinusIcon aria-hidden="true" className="size-4 text-muted-foreground/60" />
-        <span className="sr-only">Not included</span>
+        <span className="sr-only">{labels.notIncluded}</span>
       </>
     );
   return value;
@@ -101,9 +127,12 @@ export function ComparisonTable({
   featureWidth = "14rem",
   compactBelow = 640,
   compactColumns = 1,
+  labels: labelsProp,
   className,
   ...props
 }: ComparisonTableProps) {
+  const { locale } = useLocale();
+  const labels = { ...defaultComparisonTableLabels, ...labelsProp };
   const rootRef = React.useRef<HTMLDivElement>(null);
   const width = useContainerWidth(rootRef);
   const compact = width > 0 && width < compactBelow && items.length > compactColumns;
@@ -132,7 +161,7 @@ export function ComparisonTable({
         <div data-slot="comparison-table-picker" className="flex gap-2">
           {Array.from({ length: compactColumns }, (_, slot) => (
             <label key={slot} className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="text-caption text-muted-foreground">{compactColumns > 1 ? `Compare ${slot + 1}` : "Showing"}</span>
+              <span className="text-caption text-muted-foreground">{compactColumns > 1 ? labels.compare(formatNumber(slot + 1, locale)) : labels.showing}</span>
               <select
                 id={`${pickerId}-${slot}`}
                 value={visible[slot]?.id ?? ""}
@@ -146,7 +175,7 @@ export function ComparisonTable({
                 {items.map((item) => (
                   <option key={item.id} value={item.id}>
                     {typeof item.name === "string" ? item.name : item.id}
-                    {item.id === highlight ? " (recommended)" : ""}
+                    {item.id === highlight ? labels.recommended : ""}
                   </option>
                 ))}
               </select>
@@ -213,7 +242,7 @@ export function ComparisonTable({
                           <TooltipTrigger asChild>
                             <button
                               type="button"
-                              aria-label="More about this feature"
+                              aria-label={labels.moreAbout}
                               className="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors motion-hover hover:bg-accent hover:text-foreground pressable focus-ring pointer-coarse:size-11"
                             >
                               <InfoIcon aria-hidden="true" className="size-3.5" />
@@ -228,7 +257,7 @@ export function ComparisonTable({
                     const value = feature.values[item.id];
                     return (
                       <td key={item.id} className={cn("border-b border-border p-3 align-middle tabular-nums transition-colors motion-hover group-hover/row:bg-raised [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0", colClass(item.id))}>
-                        <span className="inline-flex items-center gap-1.5">{renderValue(value)}</span>
+                        <span className="inline-flex items-center gap-1.5">{renderValue(value, labels)}</span>
                       </td>
                     );
                   })}

@@ -40,7 +40,34 @@ export interface ReviewRequestProps extends Omit<React.ComponentProps<"section">
   /** "card" (default) or "inline": a slim row for order pages and dashboards. */
   variant?: "card" | "inline";
   headingLevel?: 2 | 3 | 4;
+  /** Every string, for translation; props such as question win. Defaults in defaultReviewRequestLabels. */
+  labels?: Partial<ReviewRequestLabels>;
 }
+
+export interface ReviewRequestLabels {
+  question: string;
+  ratingWords: readonly string[];
+  write: string;
+  lastDay: string;
+  /** Days left (formatted in the locale). */
+  daysLeft: (count: string, n: number) => string;
+  doubleBlind: string;
+  opensInNewTab: string;
+  remindLater: string;
+  dismiss: string;
+}
+
+export const defaultReviewRequestLabels: ReviewRequestLabels = {
+  question: "How was it?",
+  ratingWords: ["Terrible", "Poor", "Okay", "Good", "Excellent"],
+  write: "Write a review",
+  lastDay: "Last day to write a review",
+  daysLeft: (count, n) => `${count} ${n === 1 ? "day" : "days"} left to write a review`,
+  doubleBlind: "Reviews publish when you both write one, or when the window closes. Neither side sees the other first.",
+  opensInNewTab: "(opens in a new tab)",
+  remindLater: "Remind me later",
+  dismiss: "Dismiss",
+};
 
 /**
  * The ask after a stay, an order or a visit: what it was, one tap on the
@@ -48,12 +75,12 @@ export interface ReviewRequestProps extends Omit<React.ComponentProps<"section">
  */
 export function ReviewRequest({
   item,
-  question = "How was it?",
+  question: questionProp,
   onRate,
   rating,
-  ratingLabels = ["Terrible", "Poor", "Okay", "Good", "Excellent"],
+  ratingLabels: ratingLabelsProp,
   onWrite,
-  writeLabel = "Write a review",
+  writeLabel: writeLabelProp,
   deadline,
   now,
   doubleBlind = false,
@@ -63,10 +90,15 @@ export function ReviewRequest({
   onDismiss,
   variant = "card",
   headingLevel = 3,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewRequestProps) {
   const { locale } = useLocale();
+  const l = { ...defaultReviewRequestLabels, ...labelsProp };
+  const question = questionProp ?? l.question;
+  const ratingLabels = ratingLabelsProp ?? l.ratingWords;
+  const writeLabel = writeLabelProp ?? l.write;
   const Heading = `h${headingLevel}` as "h3";
   const headingId = React.useId();
   // The device clock is read after hydration, so server and client agree.
@@ -115,10 +147,10 @@ export function ReviewRequest({
             {daysLeft !== null ? (
               <p className="inline-flex items-center gap-1.5 [&_svg]:size-3.5">
                 <ClockIcon aria-hidden="true" />
-                {daysLeft === 0 ? "Last day to write a review" : `${formatNumber(daysLeft, locale)} ${daysLeft === 1 ? "day" : "days"} left to write a review`}
+                {daysLeft === 0 ? l.lastDay : l.daysLeft(formatNumber(daysLeft, locale), daysLeft)}
               </p>
             ) : null}
-            {doubleBlind ? <p className="text-pretty">Reviews publish when you both write one, or when the window closes. Neither side sees the other first.</p> : null}
+            {doubleBlind ? <p className="text-pretty">{l.doubleBlind}</p> : null}
             {note ? <div className="text-pretty">{note}</div> : null}
           </div>
         ) : null}
@@ -131,13 +163,13 @@ export function ReviewRequest({
               <a href={external.href} target="_blank" rel="noreferrer">
                 {external.label}
                 <ExternalLinkIcon aria-hidden="true" />
-                <span className="sr-only">(opens in a new tab)</span>
+                <span className="sr-only">{l.opensInNewTab}</span>
               </a>
             </Button>
           ) : null}
           {onRemindLater ? (
             <Button variant="ghost" onClick={onRemindLater}>
-              Remind me later
+              {l.remindLater}
             </Button>
           ) : null}
         </div>
@@ -145,7 +177,7 @@ export function ReviewRequest({
       {onDismiss ? (
         <button
           type="button"
-          aria-label="Dismiss"
+          aria-label={l.dismiss}
           onClick={onDismiss}
           className={cn(
             "pressable focus-ring absolute end-3 top-3 grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-accent-foreground [&_svg]:size-4",

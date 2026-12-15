@@ -20,7 +20,7 @@ export interface QuantityInputProps
   disabled?: boolean;
   /** Default "md". "sm" fits cart lines. */
   size?: "sm" | "md";
-  /** Accessible name of the number. Default "Quantity". Inside a Field, the FieldLabel names it. */
+  /** Accessible name of the number. Default labels.quantity ("Quantity"). Inside a Field, the FieldLabel names it. */
   label?: string;
   /**
    * In a cart, decreasing below the minimum means "remove". When set, the
@@ -38,7 +38,26 @@ export interface QuantityInputProps
   incrementIcon?: React.ReactNode;
   /** Replace the bin shown when the minus button removes the line. */
   removeIcon?: React.ReactNode;
+  /** Every string, for translation: the number's name and the buttons'. label wins. Defaults in defaultQuantityInputLabels. */
+  labels?: Partial<QuantityInputLabels>;
 }
+
+export interface QuantityInputLabels {
+  quantity: string;
+  /** Name of the number; `item` is itemName, when given. */
+  quantityOf: (label: string, item?: string) => string;
+  decrease: (item?: string) => string;
+  increase: (item?: string) => string;
+  remove: (item?: string) => string;
+}
+
+export const defaultQuantityInputLabels: QuantityInputLabels = {
+  quantity: "Quantity",
+  quantityOf: (label, item) => `${label}${item ? ` of ${item}` : ""}`,
+  decrease: (item) => `Decrease quantity${item ? ` of ${item}` : ""}`,
+  increase: (item) => `Increase quantity${item ? ` of ${item}` : ""}`,
+  remove: (item) => `Remove${item ? ` ${item}` : ""}`,
+};
 
 const sizes = {
   sm: { root: "h-8", button: "w-8", input: "w-9" },
@@ -59,7 +78,7 @@ export function QuantityInput({
   step = 1,
   disabled = false,
   size = "md",
-  label = "Quantity",
+  label: labelProp,
   onRemove,
   itemName,
   name,
@@ -67,9 +86,12 @@ export function QuantityInput({
   decrementIcon,
   incrementIcon,
   removeIcon,
+  labels,
   className,
   ...props
 }: QuantityInputProps) {
+  const t: QuantityInputLabels = { ...defaultQuantityInputLabels, ...labels };
+  const label = labelProp ?? t.quantity;
   const field = useFieldControl({ id });
   const [internal, setInternal] = React.useState(defaultValue ?? min);
   const value = valueProp ?? internal;
@@ -88,7 +110,6 @@ export function QuantityInput({
   const atMin = value <= min;
   const atMax = max !== undefined && value >= max;
   const removes = atMin && onRemove !== undefined;
-  const of = itemName ? ` of ${itemName}` : "";
   const s = sizes[size];
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -145,7 +166,7 @@ export function QuantityInput({
         data-slot="quantity-input-decrement"
         tabIndex={-1}
         disabled={disabled || (atMin && !removes)}
-        aria-label={removes ? `Remove${itemName ? ` ${itemName}` : ""}` : `Decrease quantity${of}`}
+        aria-label={removes ? t.remove(itemName) : t.decrease(itemName)}
         onClick={() => {
           if (removes) onRemove?.();
           else commit(value - step);
@@ -164,7 +185,7 @@ export function QuantityInput({
         role="spinbutton"
         name={name}
         disabled={disabled}
-        aria-label={field.id ? undefined : `${label}${of}`}
+        aria-label={field.id ? undefined : t.quantityOf(label, itemName)}
         aria-valuenow={value}
         aria-valuemin={min}
         aria-valuemax={max}
@@ -185,7 +206,7 @@ export function QuantityInput({
         data-slot="quantity-input-increment"
         tabIndex={-1}
         disabled={disabled || atMax}
-        aria-label={`Increase quantity${of}`}
+        aria-label={t.increase(itemName)}
         onClick={() => {
           commit(value + step);
         }}

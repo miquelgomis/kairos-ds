@@ -33,15 +33,45 @@ export interface ReauthDialogProps {
   onConfirm?: (value: ReauthValue) => AuthResult | Promise<AuthResult>;
   /** Fills a hidden username field so password managers offer the right entry. */
   email?: string;
-  /** Where the code went, for the otp method: "your authenticator app", "•• 812". */
+  /** Where the code went, for the otp method: "your authenticator app", "•• 812". Wins over labels.otpDestination. */
   otpDestination?: string;
   className?: string;
+  /** Every string, for translation. Defaults in defaultReauthDialogLabels. */
+  labels?: Partial<Omit<ReauthDialogLabels, "switchTo">> & { switchTo?: Partial<ReauthDialogLabels["switchTo"]> };
 }
 
-const methodLabels: Record<ReauthMethod, string> = {
-  password: "Use your password",
-  otp: "Use a code instead",
-  passkey: "Use a passkey",
+export interface ReauthDialogLabels {
+  /** Links that switch method. */
+  switchTo: Record<ReauthMethod, string>;
+  title: string;
+  /** The ask per method; `action` is the prop ("change your payout account"), `destination` where the code went. */
+  password: (action: string) => React.ReactNode;
+  otp: (action: string, destination: string) => React.ReactNode;
+  passkey: (action: string) => React.ReactNode;
+  otpDestination: string;
+  passwordField: string;
+  codeField: string;
+  enterPassword: string;
+  enterCode: string;
+  confirmed: string;
+  usePasskey: string;
+  confirm: string;
+}
+
+export const defaultReauthDialogLabels: ReauthDialogLabels = {
+  switchTo: { password: "Use your password", otp: "Use a code instead", passkey: "Use a passkey" },
+  title: "Confirm it's you",
+  password: (action) => `To ${action}, enter your password.`,
+  otp: (action, destination) => `To ${action}, enter the code from ${destination}.`,
+  passkey: (action) => `To ${action}, use the passkey on this device.`,
+  otpDestination: "your authenticator app",
+  passwordField: "Password",
+  codeField: "Verification code",
+  enterPassword: "Enter your password.",
+  enterCode: "Enter the 6-digit code.",
+  confirmed: "Confirmed.",
+  usePasskey: "Use passkey",
+  confirm: "Confirm",
 };
 
 /**
@@ -58,9 +88,12 @@ export function ReauthDialog({
   methods = ["password"],
   onConfirm,
   email,
-  otpDestination = "your authenticator app",
+  otpDestination: otpDestinationProp,
   className,
+  labels: labelsProp,
 }: ReauthDialogProps) {
+  const l = { ...defaultReauthDialogLabels, ...labelsProp, switchTo: { ...defaultReauthDialogLabels.switchTo, ...labelsProp?.switchTo } };
+  const otpDestination = otpDestinationProp ?? l.otpDestination;
   const [openState, setOpenState] = React.useState(defaultOpen ?? false);
   const open = openProp ?? openState;
   const [method, setMethod] = React.useState<ReauthMethod>(methods[0] ?? "password");
@@ -81,7 +114,7 @@ export function ReauthDialog({
   const confirm = async (current: string = value) => {
     if (pending) return;
     if (method !== "passkey" && !current) {
-      setError(method === "password" ? "Enter your password." : "Enter the 6-digit code.");
+      setError(method === "password" ? l.enterPassword : l.enterCode);
       return;
     }
     setPending(true);
@@ -93,7 +126,7 @@ export function ReauthDialog({
         setValue("");
         announce(result, "assertive");
       } else {
-        announce("Confirmed.");
+        announce(l.confirmed);
         setOpen(false);
       }
     } finally {
@@ -118,23 +151,23 @@ export function ReauthDialog({
         >
           <DialogHeader>
             <span aria-hidden="true" className="mb-1 grid size-11 place-items-center rounded-xl bg-foreground/10 [&_svg]:size-5"><LockIcon /></span>
-            <DialogTitle className="font-display text-heading-3">Confirm it&apos;s you</DialogTitle>
+            <DialogTitle className="font-display text-heading-3">{l.title}</DialogTitle>
             <DialogDescription>
-              {method === "password" && <>To {action}, enter your password.</>}
-              {method === "otp" && <>To {action}, enter the code from {otpDestination}.</>}
-              {method === "passkey" && <>To {action}, use the passkey on this device.</>}
+              {method === "password" && l.password(action)}
+              {method === "otp" && l.otp(action, otpDestination)}
+              {method === "passkey" && l.passkey(action)}
             </DialogDescription>
           </DialogHeader>
           {email ? <input type="text" name="username" autoComplete="username" value={email} readOnly hidden /> : null}
           {method === "password" ? (
             <Field invalid={!!error}>
-              <FieldLabel>Password</FieldLabel>
+              <FieldLabel>{l.passwordField}</FieldLabel>
               <PasswordInput name="password" autoComplete="current-password" autoFocus value={value} onChange={(e) => setValue(e.target.value)} />
               <FieldError>{error}</FieldError>
             </Field>
           ) : method === "otp" ? (
             <Field invalid={!!error}>
-              <FieldLabel>Verification code</FieldLabel>
+              <FieldLabel>{l.codeField}</FieldLabel>
               <InputOTP maxLength={6} pattern={REGEXP_ONLY_DIGITS} autoFocus value={value} onChange={setValue} onComplete={(code: string) => void confirm(code)}>
                 <InputOTPGroup>
                   {Array.from({ length: 6 }, (_, i) => <InputOTPSlot key={i} index={i} className="h-11 w-10" />)}
@@ -152,14 +185,14 @@ export function ReauthDialog({
               <div className="flex flex-wrap gap-x-4">
                 {others.map((m) => (
                   <Button key={m} type="button" variant="link" className="text-body-sm" onClick={() => { setMethod(m); setValue(""); setError(null); }}>
-                    {methodLabels[m]}
+                    {l.switchTo[m]}
                   </Button>
                 ))}
               </div>
             ) : <span />}
             <Button type="submit" pending={pending}>
               {method === "passkey" ? <PasskeyIcon /> : null}
-              {method === "passkey" ? "Use passkey" : "Confirm"}
+              {method === "passkey" ? l.usePasskey : l.confirm}
             </Button>
           </DialogFooter>
         </form>

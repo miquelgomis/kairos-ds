@@ -19,6 +19,7 @@ export default defineMeta({
     { name: "doubleBlind / note", type: "boolean / ReactNode", description: "Explains when reviews publish." },
     { name: "external", type: "{ href, label }", description: "\"Review us on Google\", no logos needed." },
     { name: "onRemindLater / onDismiss", type: "() => void", description: "Later and close." },
+    { name: "labels", type: "Partial<ReviewRequestLabels>", description: "Every string, for translation: question, star words, Write a review, days left, double-blind note, Remind me later, Dismiss; props such as question win. Defaults in defaultReviewRequestLabels." },
   ],
   states: ["data-variant"],
   tokens: ["card", "border", "foreground", "muted-foreground", "primary", "accent"],

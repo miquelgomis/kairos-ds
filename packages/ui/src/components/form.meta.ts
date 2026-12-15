@@ -23,6 +23,7 @@ export default defineMeta({
     { name: "autoFocus (summary)", type: "boolean", default: "false", description: "Focus the summary when a new errors list arrives. Form then skips focusing the first invalid field." },
     { name: "onNavigate (summary)", type: "(error) => void | boolean | Promise<void | boolean>", description: "Runs before a link focuses its field: open the step or tab that holds it. Return false to handle focus yourself." },
     { name: "headingLevel (summary)", type: "2 | 3 | 4", default: "2", description: "Level of the summary title." },
+    { name: "labels", type: "Partial<FormLabels>", description: "Every string, for translation: on Form the invalid-fields announcement (needAttention), on FormErrorSummary the default title (problems; title wins). Defaults in defaultFormLabels." },
   ],
   states: ["data-state (idle | submitting)", "aria-busy", "data-autofocus (summary)"],
   tokens: ["destructive", "foreground", "muted-foreground", "ring", "font-display", "text-heading-4", "radius-2xl"],

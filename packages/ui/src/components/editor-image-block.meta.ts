@@ -95,6 +95,7 @@ export default defineMeta({
       description:
         "(file, { onProgress, signal }) => Promise<string | { src, alt }>.",
     },
+    { name: "labels", type: "Partial<EditorImageBlockLabels>", description: "Every string, for translation: upload, link field, size letters, align(a), replace, remove, alt text popover, caption, upload announcements. Also an option of ImageBlockExtension. Defaults in defaultEditorImageBlockLabels." },
   ],
   states: ["data-state", "data-size", "data-align", "data-missing"],
   tokens: [

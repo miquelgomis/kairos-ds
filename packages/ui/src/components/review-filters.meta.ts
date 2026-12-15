@@ -22,6 +22,7 @@ export default defineMeta({
     { name: "search / photosFilter / verifiedFilter / verifiedLabel", type: "boolean / string", default: "true", description: "Which controls show." },
     { name: "resultCount", type: "number", description: "Printed and announced when it changes." },
     { name: "filterReviews", type: "(reviews, value) => reviews", description: "Applies a value to ReviewData." },
+    { name: "labels", type: "ReviewFiltersLabelsInput", description: "Every string, for translation: sort names, search, language, chips, result count and Clear filters; counts arrive formatted in the locale. Defaults in defaultReviewFiltersLabels." },
   ],
   states: ["aria-pressed (chips)"],
   tokens: ["foreground", "muted-foreground", "input", "highlight", "highlight-foreground", "accent"],

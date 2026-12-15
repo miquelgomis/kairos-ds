@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { Slot } from "../lib/slot.tsx";
 import { resolveAspectRatio, type AspectRatioValue } from "./aspect-ratio.tsx";
 import { Badge } from "./badge.tsx";
 import { Rating, type RatingProps } from "./rating.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 export type ProductCardVariant = "vertical" | "horizontal" | "compact";
 
@@ -218,16 +220,29 @@ export interface ProductCardSwatchesProps extends React.ComponentProps<"ul"> {
   colors: readonly { name: string; value: string }[];
   /** How many to draw before "+n". Default 5. */
   max?: number;
+  /** Every string, for translation. Defaults in defaultProductCardSwatchesLabels. */
+  labels?: Partial<ProductCardSwatchesLabels>;
 }
 
+export interface ProductCardSwatchesLabels {
+  /** Name of the list: the count formatted in the locale. */
+  colours: (count: string, n: number) => string;
+}
+
+export const defaultProductCardSwatchesLabels: ProductCardSwatchesLabels = {
+  colours: (count) => `${count} colours`,
+};
+
 /** A row of colour dots: a preview, not a picker. The names are read as a list. */
-export function ProductCardSwatches({ colors, max = 5, className, ...props }: ProductCardSwatchesProps) {
+export function ProductCardSwatches({ colors, max = 5, labels, className, ...props }: ProductCardSwatchesProps) {
+  const { locale } = useLocale();
+  const colours = labels?.colours ?? defaultProductCardSwatchesLabels.colours;
   const shown = colors.slice(0, max);
   const rest = colors.length - shown.length;
   return (
     <ul
       data-slot="product-card-swatches"
-      aria-label={`${colors.length} colours`}
+      aria-label={colours(formatNumber(colors.length, locale), colors.length)}
       className={cn("flex items-center gap-1.5", className)}
       {...props}
     >
@@ -236,7 +251,7 @@ export function ProductCardSwatches({ colors, max = 5, className, ...props }: Pr
           <span className="sr-only">{c.name}</span>
         </li>
       ))}
-      {rest > 0 ? <li className="text-caption text-muted-foreground tabular-nums">{`+${rest}`}</li> : null}
+      {rest > 0 ? <li className="text-caption text-muted-foreground tabular-nums">{`+${formatNumber(rest, locale)}`}</li> : null}
     </ul>
   );
 }

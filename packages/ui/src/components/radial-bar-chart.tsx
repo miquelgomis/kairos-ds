@@ -11,9 +11,34 @@ import {
   seriesFill,
   useChartFormatter,
   useChartReducedMotion,
+  defaultChartLabels,
   type ChartBaseProps,
+  type ChartLabels,
   type ChartTone,
 } from "../lib/chart-core.tsx";
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** The chart frame's words plus the radial bar chart's own: its generated summary, point text and table. */
+export interface RadialBarChartLabels extends ChartLabels {
+  /** The kind at the start of the summary; ChartLabels.kind wins. */
+  chart: string;
+  /** "Radial bar chart, quotas. A 8 of 10 (80%), …." Rings come worded by `ring`. */
+  summary: (kind: string, label: string | undefined, rings: string[]) => string;
+  ring: (label: string, value: string, max: string, share: string) => string;
+  /** Keyboard text of a ring, read before ChartLabels.position. */
+  point: (label: string, value: string, max: string, share: string) => string;
+  columns: [name: string, value: string, maximum: string, share: string];
+}
+
+export const defaultRadialBarChartLabels: RadialBarChartLabels = {
+  ...defaultChartLabels,
+  chart: "Radial bar chart",
+  summary: (kind, label, rings) => `${kind}${label ? `, ${lowerFirst(label)}` : ""}. ${rings.join(", ")}.`,
+  ring: (label, value, max, share) => `${label} ${value} of ${max} (${share})`,
+  point: (label, value, max, share) => `${label}: ${value} of ${max}, ${share}.`,
+  columns: ["Name", "Value", "Maximum", "Share"],
+};
 
 export interface RadialBarChartProps<T extends object> extends Omit<ChartBaseProps<T>, "legend"> {
   /** The field that names each ring. */
@@ -31,6 +56,8 @@ export interface RadialBarChartProps<T extends object> extends Omit<ChartBasePro
   legend?: boolean | "side" | "bottom";
   /** Ring thickness in px of the 200px drawing. Default 12. */
   thickness?: number;
+  /** Every string, including the generated summary, for translation. */
+  labels?: Partial<RadialBarChartLabels>;
 }
 
 /**
@@ -59,10 +86,12 @@ export function RadialBarChart<T extends object>({
   animate = true,
   indexFormatter,
   initialDimension,
+  labels: labelsProp,
   ...props
 }: RadialBarChartProps<T>) {
   void initialDimension;
   const { locale } = useLocale();
+  const l = { ...defaultRadialBarChartLabels, ...labelsProp };
   const fmt = useChartFormatter(valueFormatter, format);
   const reduced = useChartReducedMotion();
   const id = React.useId().replace(/:/g, "");
@@ -106,14 +135,14 @@ export function RadialBarChart<T extends object>({
   const lead = activeRing ?? rings[0];
   const summary =
     ariaLabel ??
-    `Radial bar chart${label ? `, ${label.charAt(0).toLowerCase()}${label.slice(1)}` : ""}. ${rings.map((r) => `${r.label} ${fmt(r.value)} of ${fmt(r.max)} (${pct(r.ratio)})`).join(", ")}.`;
+    l.summary(l.kind ?? l.chart, label, rings.map((r) => l.ring(r.label, fmt(r.value), fmt(r.max), pct(r.ratio))));
 
   return (
     <ChartFrame
       data-slot="radial-bar-chart"
       summary={summary}
       tableCaption={label ?? summary}
-      table={{ columns: ["Name", "Value", "Maximum", "Share"], rows: rings.map((r) => [r.label, fmt(r.value), fmt(r.max), pct(r.ratio)]) }}
+      table={{ columns: [...l.columns], rows: rings.map((r) => [r.label, fmt(r.value), fmt(r.max), pct(r.ratio)]) }}
       height="auto"
       legend={
         legend !== false ? (
@@ -127,8 +156,9 @@ export function RadialBarChart<T extends object>({
       points={tooltip ? rings.length : 0}
       activeIndex={active}
       onActiveIndexChange={setActive}
-      describePoint={(i) => `${rings[i]!.label}: ${fmt(rings[i]!.value)} of ${fmt(rings[i]!.max)}, ${pct(rings[i]!.ratio)}. ${i + 1} of ${rings.length}.`}
+      describePoint={(i) => `${l.point(rings[i]!.label, fmt(rings[i]!.value), fmt(rings[i]!.max), pct(rings[i]!.ratio))} ${l.position(i + 1, rings.length)}`}
       keyboardTooltip={null}
+      labels={labelsProp}
       {...props}
     >
       <div className="relative mx-auto w-full" style={{ maxWidth: height }}>

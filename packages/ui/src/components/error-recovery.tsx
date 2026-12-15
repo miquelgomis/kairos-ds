@@ -4,18 +4,55 @@ import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { StatusGlyph, type ActivityStatus } from "../lib/status.tsx";
+import { formatNumber } from "../lib/format.ts";
 import { formatDuration } from "../lib/time.ts";
 import { Button, type ButtonProps } from "./button.tsx";
 import { controlClasses } from "./input.tsx";
+import { useLocale } from "./locale-provider.tsx";
 import { Step, StepDescription, StepList, StepTitle } from "./step-list.tsx";
 
 export type ErrorRecoveryStatus = "failed" | "retrying" | "resolved" | "handed-over";
+
+/** Every string of ErrorRecovery and its parts. Children and part props still win. */
+export interface ErrorRecoveryLabels {
+  /** Announced when the failure appears; `title` is undefined without an ErrorRecoveryTitle. */
+  announce: (title: string | undefined) => string;
+  /** The header's overline per status. */
+  status: Record<ErrorRecoveryStatus, string>;
+  /** "Already tried · 3". `fmt` formats a number in the locale. */
+  alreadyTried: (count: number, fmt: (n: number) => string) => string;
+  /** Attempt durations. Default formatDuration. */
+  duration: (ms: number) => string;
+  retry: string;
+  retryDifferently: string;
+  instructionPlaceholder: string;
+  retryWithThis: string;
+  cancel: string;
+  handover: string;
+}
+
+export const defaultErrorRecoveryLabels: ErrorRecoveryLabels = {
+  announce: (title) => (title ? `Stopped: ${title}` : "The agent stopped and needs you"),
+  status: { failed: "Stopped · needs you", retrying: "Retrying", resolved: "Recovered", "handed-over": "Handed over to you" },
+  alreadyTried: (n, f) => `Already tried · ${f(n)}`,
+  duration: formatDuration,
+  retry: "Try again",
+  retryDifferently: "Try differently",
+  instructionPlaceholder: "What should the agent do differently?",
+  retryWithThis: "Retry with this",
+  cancel: "Cancel",
+  handover: "I'll take it from here",
+};
 
 interface ErrorRecoveryContextValue {
   status: ErrorRecoveryStatus;
   titleId: string;
   causeId: string;
+  labels: ErrorRecoveryLabels;
 }
+
+/** Labels from the surrounding ErrorRecovery, or the defaults. */
+const useRecoveryLabels = () => React.useContext(ErrorRecoveryContext)?.labels ?? defaultErrorRecoveryLabels;
 
 const ErrorRecoveryContext = React.createContext<ErrorRecoveryContextValue | null>(null);
 
@@ -29,13 +66,21 @@ export interface ErrorRecoveryProps extends React.ComponentProps<"section"> {
   status?: ErrorRecoveryStatus;
   /** Announce the failure when it appears. Default true. */
   announceFailure?: boolean;
+  /** Every string of the parts, for translation. Defaults in defaultErrorRecoveryLabels. */
+  labels?: Partial<Omit<ErrorRecoveryLabels, "status">> & { status?: Partial<ErrorRecoveryLabels["status"]> };
 }
 
 /**
  * The agent could not finish. It says what broke, what it already tried,
  * and offers the ways forward: try again, try differently, or hand over.
  */
-export function ErrorRecovery({ status = "failed", announceFailure = true, className, ...props }: ErrorRecoveryProps) {
+export function ErrorRecovery({ status = "failed", announceFailure = true, labels: labelsProp, className, ...props }: ErrorRecoveryProps) {
+  const labels = React.useMemo(
+    () => ({ ...defaultErrorRecoveryLabels, ...labelsProp, status: { ...defaultErrorRecoveryLabels.status, ...labelsProp?.status } }),
+    [labelsProp],
+  );
+  const wording = React.useRef(labels);
+  wording.current = labels;
   const id = React.useId();
   const titleId = `${id}-title`;
   const causeId = `${id}-cause`;
@@ -43,9 +88,9 @@ export function ErrorRecovery({ status = "failed", announceFailure = true, class
   React.useEffect(() => {
     if (status !== "failed" || !announceFailure) return;
     const title = ref.current?.querySelector(`[id="${titleId}"]`)?.textContent;
-    announce(title ? `Stopped: ${title}` : "The agent stopped and needs you");
+    announce(wording.current.announce(title ?? undefined));
   }, [status, announceFailure, titleId]);
-  const value = React.useMemo(() => ({ status, titleId, causeId }), [status, titleId, causeId]);
+  const value = React.useMemo(() => ({ status, titleId, causeId, labels }), [status, titleId, causeId, labels]);
   return (
     <ErrorRecoveryContext value={value}>
       <section
@@ -66,20 +111,13 @@ export function ErrorRecovery({ status = "failed", announceFailure = true, class
   );
 }
 
-const overline: Record<ErrorRecoveryStatus, string> = {
-  failed: "Stopped · needs you",
-  retrying: "Retrying",
-  resolved: "Recovered",
-  "handed-over": "Handed over to you",
-};
-
 export function ErrorRecoveryHeader({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { status } = useErrorRecovery("ErrorRecoveryHeader");
+  const { status, labels } = useErrorRecovery("ErrorRecoveryHeader");
   const glyph: ActivityStatus = status === "failed" ? "error" : status === "retrying" ? "running" : status === "resolved" ? "success" : "waiting";
   return (
     <div data-slot="error-recovery-header" className={cn("flex flex-wrap items-center gap-2 text-overline text-muted-foreground", className)} {...props}>
       <StatusGlyph status={glyph} label="" />
-      <span className={cn(status === "failed" && "text-destructive")}>{overline[status]}</span>
+      <span className={cn(status === "failed" && "text-destructive")}>{labels.status[status]}</span>
       {children ? <span className="ml-auto font-normal">{children}</span> : null}
     </div>
   );
@@ -135,19 +173,20 @@ export interface ErrorRecoveryAttemptsProps extends React.ComponentProps<"div"> 
 /** What the agent already tried, so the person does not repeat it. */
 export function ErrorRecoveryAttempts({ attempts, className, ...props }: ErrorRecoveryAttemptsProps) {
   const id = React.useId();
-  const { status } = useErrorRecovery("ErrorRecoveryAttempts");
+  const { status, labels } = useErrorRecovery("ErrorRecoveryAttempts");
+  const { locale } = useLocale();
   if (attempts.length === 0 || status === "resolved") return null;
   return (
     <div data-slot="error-recovery-attempts" className={cn("grid gap-2", className)} {...props}>
       <p id={id} className="text-label text-foreground tabular-nums">
-        Already tried · {attempts.length}
+        {labels.alreadyTried(attempts.length, (n) => formatNumber(n, locale))}
       </p>
       <StepList aria-labelledby={id}>
         {attempts.map((a, i) => (
           <Step key={i} status={a.status ?? "error"}>
             <StepTitle className="flex items-baseline gap-2">
               <span className="min-w-0">{a.label}</span>
-              {a.duration !== undefined ? <span className="ml-auto shrink-0 font-mono text-caption tabular-nums text-muted-foreground">{formatDuration(a.duration)}</span> : null}
+              {a.duration !== undefined ? <span className="ml-auto shrink-0 font-mono text-caption tabular-nums text-muted-foreground">{labels.duration(a.duration)}</span> : null}
             </StepTitle>
             {a.detail ? <StepDescription>{a.detail}</StepDescription> : null}
           </Step>
@@ -168,8 +207,13 @@ export function ErrorRecoveryActions({ className, children, ...props }: React.Co
 }
 
 /** Try the same thing again. The primary answer when the cause looks transient. */
-export function ErrorRecoveryRetry({ children = "Try again", ...props }: ButtonProps) {
-  return <Button data-slot="error-recovery-retry" {...props}>{children}</Button>;
+export function ErrorRecoveryRetry({ children, ...props }: ButtonProps) {
+  const labels = useRecoveryLabels();
+  return (
+    <Button data-slot="error-recovery-retry" {...props}>
+      {children ?? labels.retry}
+    </Button>
+  );
 }
 
 export interface ErrorRecoveryRetryWithChangesProps extends Omit<ButtonProps, "onSubmit"> {
@@ -181,11 +225,13 @@ export interface ErrorRecoveryRetryWithChangesProps extends Omit<ButtonProps, "o
 /** Opens an inline field for a new instruction: "Use the staging database instead". */
 export function ErrorRecoveryRetryWithChanges({
   onSubmit,
-  placeholder = "What should the agent do differently?",
-  children = "Try differently",
+  placeholder: placeholderProp,
+  children,
   variant = "outline",
   ...props
 }: ErrorRecoveryRetryWithChangesProps) {
+  const labels = useRecoveryLabels();
+  const placeholder = placeholderProp ?? labels.instructionPlaceholder;
   const [open, setOpen] = React.useState(false);
   const [text, setText] = React.useState("");
   const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -200,7 +246,7 @@ export function ErrorRecoveryRetryWithChanges({
   if (!open) {
     return (
       <Button ref={triggerRef} data-slot="error-recovery-retry-with-changes" variant={variant} aria-expanded={false} onClick={() => setOpen(true)} {...props}>
-        {children}
+        {children ?? labels.retryDifferently}
       </Button>
     );
   }
@@ -233,7 +279,9 @@ export function ErrorRecoveryRetryWithChanges({
         }}
         className={cn(controlClasses, "h-9 w-auto min-w-48 flex-1 px-3")}
       />
-      <Button type="submit" disabled={!text.trim()}>Retry with this</Button>
+      <Button type="submit" disabled={!text.trim()}>
+        {labels.retryWithThis}
+      </Button>
       <Button
         type="button"
         variant="ghost"
@@ -242,13 +290,18 @@ export function ErrorRecoveryRetryWithChanges({
           setOpen(false);
         }}
       >
-        Cancel
+        {labels.cancel}
       </Button>
     </form>
   );
 }
 
 /** Stop the agent and give the task to the person, with everything done so far. */
-export function ErrorRecoveryHandover({ children = "I'll take it from here", variant = "ghost", ...props }: ButtonProps) {
-  return <Button data-slot="error-recovery-handover" variant={variant} {...props}>{children}</Button>;
+export function ErrorRecoveryHandover({ children, variant = "ghost", ...props }: ButtonProps) {
+  const labels = useRecoveryLabels();
+  return (
+    <Button data-slot="error-recovery-handover" variant={variant} {...props}>
+      {children ?? labels.handover}
+    </Button>
+  );
 }

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatDate, formatDateRange, formatTime } from "../lib/format.ts";
+import { formatDate, formatDateRange, formatNumber, formatTime } from "../lib/format.ts";
 import { CheckIcon, ChevronDownIcon, ClockIcon, InfoIcon, OctagonAlertIcon, TriangleAlertIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -90,8 +90,10 @@ export interface ProcessTrackerLabels {
   updated: string;
   eta: string;
   anyMomentNow: string;
-  minutes: (n: number) => string;
-  showAll: (n: number) => string;
+  /** The second argument formats a number in the locale. */
+  minutes: (n: number, fmt: (n: number) => string) => string;
+  /** The second argument formats a number in the locale. */
+  showAll: (n: number, fmt: (n: number) => string) => string;
   showFewer: string;
   history: string;
   stages: string;
@@ -111,8 +113,8 @@ export const defaultTrackerLabels: ProcessTrackerLabels = {
   updated: "Updated",
   eta: "Arriving",
   anyMomentNow: "Any moment now",
-  minutes: (n) => `${n} min`,
-  showAll: (n) => `Show all ${n} updates`,
+  minutes: (n, f) => `${f(n)} min`,
+  showAll: (n, f) => `Show all ${f(n)} updates`,
   showFewer: "Show fewer updates",
   history: "Updates",
   stages: "Progress",
@@ -265,7 +267,7 @@ export function formatEta(
   if (eta.countdown) {
     if (now === null) return formatTime(eta.from, locale, { hour: "numeric", minute: "2-digit", timeZone: options.timeZone });
     const minutes = Math.ceil((eta.from.valueOf() - now) / 60_000);
-    return minutes <= 0 ? labels.anyMomentNow : labels.minutes(minutes);
+    return minutes <= 0 ? labels.anyMomentNow : labels.minutes(minutes, (n) => formatNumber(n, locale));
   }
   const hasTime = eta.from.getHours() !== 0 || eta.from.getMinutes() !== 0;
   const day = dayWord(eta.from, locale, now, labels, options.timeZone);
@@ -865,7 +867,7 @@ export function ProcessTrackerHistory({ initialCount = 3, title, className, ...p
           aria-controls={listId}
           onClick={() => setExpanded((v) => !v)}
         >
-          {expanded ? labels.showFewer : labels.showAll(sorted.length)}
+          {expanded ? labels.showFewer : labels.showAll(sorted.length, (n) => formatNumber(n, locale))}
           <ChevronDownIcon className={cn("transition-transform motion-hover", expanded && "rotate-180")} />
         </Button>
       ) : null}

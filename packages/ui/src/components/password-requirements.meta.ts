@@ -56,7 +56,7 @@ export default defineMeta({
     {
       "name": "labels",
       "type": "Partial<PasswordRequirementsLabels>",
-      "description": "Every string, for translation: list name, met/not met, breach rows, done(rules) and rule(rule) to translate the default rules by id."
+      "description": "Every string, for translation: list name, met/not met, breach rows, done(rules); rules holds the words of the default rules by id (length, case, number), rule(rule) overrides any rule's text. Defaults in defaultPasswordRequirementsLabels."
     }
   ],
   states: [

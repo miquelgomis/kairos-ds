@@ -35,6 +35,7 @@ export default defineMeta({
     { name: "PricingPrice.custom / note / unit", type: "ReactNode", description: "\"Custom\" instead of a number; override the line beneath; unit text." },
     { name: "PricingPlanFeature.included", type: "boolean", default: "true", description: "false draws a dash and says \"not included\"." },
     { name: "PricingComparison.plans / sections / highlight", type: "ReactNode[] / {title?, rows: {label, values}[]}[] / number", description: "Columns, grouped rows (true, false or text per plan), highlighted column." },
+    { name: "labels", type: "Partial<PricingTableLabels>", description: "On PricingTable, every string of the parts inside, for translation: period switch, Recommended, / month, billing notes, (not included), comparison words. Props such as monthlyLabel or unit win. Defaults in defaultPricingTableLabels." },
   ],
   states: ["data-period", "data-highlighted", "data-included", "data-state=checked (toggle items)"],
   tokens: ["card", "card-foreground", "border", "foreground", "muted", "muted-foreground", "moment-muted", "moment-border", "success", "background", "highlight", "highlight-foreground", "font-display", "text-figure"],

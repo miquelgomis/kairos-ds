@@ -31,7 +31,7 @@ export default defineMeta({
     { name: "label / format / valueFormatter", type: "string / preset / function", description: "Summary and formatting." },
     { name: "texture", type: "boolean | \"auto\"", default: "\"auto\"", description: "Textures per part past two parts." },
     { name: "height", type: "number", default: "240", description: "Diameter of the plot in px (it shrinks with its container)." },
-    { name: "labels", type: "Partial<ChartLabels>", description: "Frame strings (loading, keyboard hint, table toggle, empty), for translation. The generated summary is English: pass aria-label to replace it." },
+    { name: "labels", type: "Partial<DonutChartLabels>", description: "Every string, for translation: the frame (loading, keyboard hint, table toggle, empty) and the generated summary (kinds, summary(kind, label, total, parts), part, point, columns, other). Defaults in defaultDonutChartLabels." },
   ],
   states: ["data-state=ready|refreshing|loading|empty", "data-variant", "data-state=active on the active segment"],
   tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "card", "muted", "muted-foreground", "popover", "foreground", "ring"],

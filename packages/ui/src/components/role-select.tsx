@@ -22,7 +22,10 @@ export interface RoleOption {
 
 export interface RoleSelectProps extends Omit<React.ComponentProps<typeof SelectPrimitive.Root>, "children"> {
   roles: readonly RoleOption[];
+  /** Wins over labels.placeholder. */
   placeholder?: string;
+  /** Every string, for translation. Defaults in defaultRoleSelectLabels. */
+  labels?: Partial<RoleSelectLabels>;
   size?: "sm" | "md";
   className?: string;
   id?: string;
@@ -31,12 +34,25 @@ export interface RoleSelectProps extends Omit<React.ComponentProps<typeof Select
   "aria-invalid"?: React.AriaAttributes["aria-invalid"];
 }
 
+export interface RoleSelectLabels {
+  placeholder: string;
+  /** Tag on custom roles. */
+  custom: string;
+}
+
+export const defaultRoleSelectLabels: RoleSelectLabels = {
+  placeholder: "Choose a role",
+  custom: "Custom",
+};
+
 /**
  * Pick a role. Every option says what the role can do in one line, custom
  * roles are tagged, and roles you can't grant explain why instead of
  * disappearing.
  */
-export function RoleSelect({ roles, placeholder = "Choose a role", size = "md", className, id, "aria-label": ariaLabel, ...props }: RoleSelectProps) {
+export function RoleSelect({ roles, placeholder: placeholderProp, labels: labelsProp, size = "md", className, id, "aria-label": ariaLabel, ...props }: RoleSelectProps) {
+  const l = { ...defaultRoleSelectLabels, ...labelsProp };
+  const placeholder = placeholderProp ?? l.placeholder;
   const field = useFieldControl({ id, "aria-describedby": props["aria-describedby"], "aria-invalid": props["aria-invalid"] });
   return (
     <SelectPrimitive.Root {...props}>
@@ -80,7 +96,7 @@ export function RoleSelect({ roles, placeholder = "Choose a role", size = "md", 
                   <span className="grid min-w-0 gap-0.5">
                     <span className="flex items-center gap-2 font-semibold">
                       <SelectPrimitive.ItemText>{role.label}</SelectPrimitive.ItemText>
-                      {role.custom ? <span className="rounded-full border border-border px-1.5 text-caption font-medium text-muted-foreground">Custom</span> : null}
+                      {role.custom ? <span className="rounded-full border border-border px-1.5 text-caption font-medium text-muted-foreground">{l.custom}</span> : null}
                     </span>
                     {role.description || reason ? (
                       <span className="text-caption font-normal text-pretty whitespace-normal text-muted-foreground">

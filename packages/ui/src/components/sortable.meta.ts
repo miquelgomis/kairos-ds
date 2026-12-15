@@ -23,6 +23,7 @@ export default defineMeta({
     { name: "instructions", type: "string", description: "Screen reader instructions attached to each handle (aria-describedby), rendered in the server HTML too." },
     { name: "SortableItem.label", type: "string", description: "Names the item in announcements." },
     { name: "SortableItem.dragFrom", type: '"handle" | "item"', default: '"handle"', description: "Grab a SortableHandle, or the whole item when it holds nothing interactive." },
+    { name: "labels", type: "Partial<SortableLabels>", description: "Every spoken string and the handle name, for translation: instructions, lift, move, drop, cancel and pointer-drag announcements; positions arrive formatted in the locale. Defaults in defaultSortableLabels." },
   ],
   states: ["data-state=idle|dragging|lifted (list)", "data-state=idle|lifted|placeholder|overlay (item)", "data-strategy", "aria-pressed (handle)"],
   tokens: ["card", "card-foreground", "raised", "rule", "primary", "accent", "ring"],

@@ -54,7 +54,7 @@ export interface EditableFieldRowProps extends Omit<React.ComponentProps<"div">,
   label: React.ReactNode;
   /** The current value, read-only. Empty shows `emptyText`. */
   value?: React.ReactNode;
-  /** Default "Not provided". */
+  /** Default labels.notProvided ("Not provided"). */
   emptyText?: string;
   /** Shown under the label while editing: why we need it, who sees it. */
   description?: React.ReactNode;
@@ -70,7 +70,33 @@ export interface EditableFieldRowProps extends Omit<React.ComponentProps<"div">,
   /** Cannot be edited: say why ("Contact support to change your legal name"). */
   locked?: React.ReactNode;
   saveLabel?: string;
+  /** Every string, for translation: Edit, Add, Cancel, Save, Unsaved, the empty value and the saved announcement. emptyText and saveLabel win. Defaults in defaultEditableFieldRowLabels. */
+  labels?: Partial<EditableFieldRowLabels>;
 }
+
+export interface EditableFieldRowLabels {
+  notProvided: string;
+  unsaved: string;
+  edit: string;
+  /** The toggle when the value is empty. */
+  add: string;
+  cancel: string;
+  save: string;
+  /** Announced after a save; `field` is the label, or labels.field when the label is not text. */
+  saved: (field: string) => string;
+  field: string;
+}
+
+export const defaultEditableFieldRowLabels: EditableFieldRowLabels = {
+  notProvided: "Not provided",
+  unsaved: "Unsaved",
+  edit: "Edit",
+  add: "Add",
+  cancel: "Cancel",
+  save: "Save",
+  saved: (field) => `${field} saved.`,
+  field: "Field",
+};
 
 /**
  * One account detail that reads "Phone number · +34 6•• ••• 812 · Edit" and
@@ -81,7 +107,7 @@ export function EditableFieldRow({
   id: idProp,
   label,
   value,
-  emptyText = "Not provided",
+  emptyText: emptyTextProp,
   description,
   children,
   onSave,
@@ -90,10 +116,14 @@ export function EditableFieldRow({
   open: openProp,
   onOpenChange,
   locked,
-  saveLabel = "Save",
+  saveLabel: saveLabelProp,
+  labels,
   className,
   ...props
 }: EditableFieldRowProps) {
+  const t: EditableFieldRowLabels = { ...defaultEditableFieldRowLabels, ...labels };
+  const emptyText = emptyTextProp ?? t.notProvided;
+  const saveLabel = saveLabelProp ?? t.save;
   const generated = React.useId();
   const id = idProp ?? generated;
   const group = React.useContext(GroupContext);
@@ -131,7 +161,7 @@ export function EditableFieldRow({
         setError(result);
         announce(result, "assertive");
       } else {
-        announce(`${typeof label === "string" ? label : "Field"} saved.`);
+        announce(t.saved(typeof label === "string" ? label : t.field));
         setOpen(false);
       }
     } finally {
@@ -156,7 +186,7 @@ export function EditableFieldRow({
         <div className="grid min-w-0 gap-1">
           <p id={labelId} className="flex flex-wrap items-center gap-2 text-label">
             {label}
-            {dirty && open ? <span className="rounded-full bg-highlight px-2 text-caption font-semibold text-highlight-foreground">Unsaved</span> : null}
+            {dirty && open ? <span className="rounded-full bg-highlight px-2 text-caption font-semibold text-highlight-foreground">{t.unsaved}</span> : null}
           </p>
           {open ? (
             description ? <p className="text-body-sm text-pretty text-muted-foreground">{description}</p> : null
@@ -180,7 +210,7 @@ export function EditableFieldRow({
             onClick={() => (open ? cancel() : setOpen(true))}
             className="shrink-0 text-body-sm"
           >
-            {open ? "Cancel" : empty ? "Add" : "Edit"}
+            {open ? t.cancel : empty ? t.add : t.edit}
           </Button>
         ) : null}
       </div>

@@ -4,6 +4,8 @@ import * as React from "react";
 import { Avatar as AvatarPrimitive } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 export const avatarVariants = cva(
   "relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden align-middle",
@@ -150,10 +152,21 @@ export interface AvatarGroupProps extends React.ComponentProps<"div"> {
   max?: number;
   /** Names of the people or agents, for the group's accessible label and the overflow count. */
   label?: string;
+  /** Every string, for translation. Defaults in defaultAvatarGroupLabels. */
+  labels?: Partial<AvatarGroupLabels>;
 }
 
+export interface AvatarGroupLabels {
+  /** Name of the "+N" count: N formatted in the locale. */
+  more: (count: string, n: number) => string;
+}
+
+export const defaultAvatarGroupLabels: AvatarGroupLabels = {
+  more: (count) => `${count} more`,
+};
+
 /** Overlapping avatars for the people and agents on a thread or run. */
-export function AvatarGroup({ max, label, className, children, ...props }: AvatarGroupProps) {
+export function AvatarGroup({ max, label, labels, className, children, ...props }: AvatarGroupProps) {
   const items = React.Children.toArray(children).filter(React.isValidElement);
   const shown = max !== undefined && items.length > max ? items.slice(0, max) : items;
   const hidden = items.length - shown.length;
@@ -170,28 +183,31 @@ export function AvatarGroup({ max, label, className, children, ...props }: Avata
       {...props}
     >
       {shown}
-      {hidden > 0 ? <AvatarGroupCount count={hidden} /> : null}
+      {hidden > 0 ? <AvatarGroupCount count={hidden} labels={labels} /> : null}
     </div>
   );
 }
 
 export interface AvatarGroupCountProps extends React.ComponentProps<"span"> {
   count: number;
+  labels?: Partial<AvatarGroupLabels>;
 }
 
-export function AvatarGroupCount({ count, className, ...props }: AvatarGroupCountProps) {
+export function AvatarGroupCount({ count, labels, className, ...props }: AvatarGroupCountProps) {
+  const { locale } = useLocale();
+  const more = labels?.more ?? defaultAvatarGroupLabels.more;
   return (
     <span
       data-slot="avatar-group-count"
       role="img"
-      aria-label={`${count} more`}
+      aria-label={more(formatNumber(count, locale), count)}
       className={cn(
         "relative inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-raised text-caption font-semibold tabular-nums text-foreground ring-2 ring-background",
         className,
       )}
       {...props}
     >
-      +{count}
+      +{formatNumber(count, locale)}
     </span>
   );
 }

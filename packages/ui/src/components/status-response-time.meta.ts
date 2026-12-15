@@ -14,6 +14,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<StatusResponseTimeLabels>", description: "Every string, for translation: title, threshold, range names by key, timeRange (picker name), incident(i, fmt) and chart(title, range). The title and thresholdLabel props still win. Defaults in defaultStatusResponseTimeLabels." },
     { name: "data", type: "Record<range, ResponseTimePoint[]> | ResponseTimePoint[]", description: "Samples ({ at, p50, p95 }) per range." },
     { name: "ranges / range / defaultRange / onRangeChange", type: "string", description: "Ranges offered in a segmented control." },
     { name: "threshold / thresholdLabel", type: "number / string", default: "— / \"Target\"", description: "A dashed reference line in ms." },

@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<MembersListLabels>", description: "Every string, for translation: the count line, filter, badges, last-active lines, menu items, announcements; roleSelect goes to the inline role pickers. Counts arrive in the locale. Defaults in defaultMembersListLabels." },
     {
       "name": "members",
       "type": "AccountMember[]",

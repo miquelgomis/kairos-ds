@@ -37,12 +37,18 @@ export interface PricingPreviewStay {
   guests: number;
 }
 
-export const defaultPreviewStays: PricingPreviewStay[] = [
-  { id: "weeknight", label: "1 weeknight", nights: 1, weekendNights: 0, guests: 2 },
-  { id: "weekend", label: "Weekend", nights: 2, weekendNights: 2, guests: 2 },
-  { id: "week", label: "1 week", nights: 7, weekendNights: 2, guests: 2 },
-  { id: "month", label: "1 month", nights: 28, weekendNights: 8, guests: 2 },
+/** Names of the default preview stays. */
+export type DefaultPreviewStay = "weeknight" | "weekend" | "week" | "month";
+
+const previewStayShapes: Omit<PricingPreviewStay, "label">[] = [
+  { id: "weeknight", nights: 1, weekendNights: 0, guests: 2 },
+  { id: "weekend", nights: 2, weekendNights: 2, guests: 2 },
+  { id: "week", nights: 7, weekendNights: 2, guests: 2 },
+  { id: "month", nights: 28, weekendNights: 8, guests: 2 },
 ];
+
+const previewStaysFrom = (words: Record<DefaultPreviewStay, string>): PricingPreviewStay[] =>
+  previewStayShapes.map((stay) => ({ ...stay, label: words[stay.id as DefaultPreviewStay] }));
 
 /** What a guest pays and what the host earns for a stay under these rules. */
 export function previewPricing(rules: PricingRules, stay: PricingPreviewStay, fees: { guestFeeRate: number; hostFeeRate: number }) {
@@ -91,6 +97,8 @@ export interface PricingRulesEditorLabels {
   guestPays: string;
   hostFee: string;
   youEarn: string;
+  /** Names of the default preview stays (ignored when `previewStays` is given). */
+  stays: Record<DefaultPreviewStay, string>;
 }
 
 export const defaultPricingLabels: PricingRulesEditorLabels = {
@@ -124,7 +132,10 @@ export const defaultPricingLabels: PricingRulesEditorLabels = {
   guestPays: "Guest pays",
   hostFee: "Host service fee",
   youEarn: "You earn",
+  stays: { weeknight: "1 weeknight", weekend: "Weekend", week: "1 week", month: "1 month" },
 };
+
+export const defaultPreviewStays: PricingPreviewStay[] = previewStaysFrom(defaultPricingLabels.stays);
 
 export interface PricingRulesEditorProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {
   value: PricingRules;
@@ -160,12 +171,13 @@ export function PricingRulesEditor({
   locale,
   guestFeeRate = 0.14,
   hostFeeRate = 0.03,
-  previewStays = defaultPreviewStays,
+  previewStays: previewStaysProp,
   labels: labelsProp,
   className,
   ...props
 }: PricingRulesEditorProps) {
   const labels = { ...defaultPricingLabels, ...labelsProp };
+  const previewStays = previewStaysProp ?? (labelsProp?.stays ? previewStaysFrom({ ...defaultPricingLabels.stays, ...labelsProp.stays }) : defaultPreviewStays);
   const ctx = useLocale(locale);
   const currency = currencyProp ?? ctx.currency;
   const money = (n: number) => formatCurrency(n, currency, ctx.locale);

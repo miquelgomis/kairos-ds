@@ -67,6 +67,11 @@ export default defineMeta({
       "name": "compactBelow / compactColumns",
       "type": "number / 1 | 2",
       "description": "default 640 / 1."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<ComparisonTableLabels>",
+      "description": "Every string, for translation: Included / Not included, the compact picker captions, (recommended) and the hint button name. Defaults in defaultComparisonTableLabels."
     }
   ],
   "states": [

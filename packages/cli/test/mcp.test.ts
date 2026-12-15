@@ -122,7 +122,7 @@ describe("data", () => {
     await writeFile(join(dir, "exports.json"), JSON.stringify(exportsIndex));
     const loaded = await loadManifest(dir, join(dir, "manifest.json"));
     const toast = findComponent(loaded.manifest.components, "toast")!;
-    expect(toast.exports).toEqual(["Toaster", "toast"]);
+    expect(toast.exports).toEqual(["Toaster", "defaultToasterLabels", "toast"]);
     const md = componentMarkdown(toast);
     expect(validateCode(/`(import [^`]*)`/.exec(md)![1]!, loaded.manifest.components, exportsIndex)).toEqual([]);
     expect(staleNote("0.4.2")).toContain("0.4.2");
@@ -231,7 +231,7 @@ describe("validate_code", () => {
     const tour = { ...strip("tour"), parts: [{ name: "spotlight", description: "" }] } as typeof components[number];
     const old = withExports({ ...manifest, components: [tour, strip("toast"), strip("button")] }, exportsIndex);
     const byslug = Object.fromEntries(old.components.map((c) => [c.slug, c.exports]));
-    expect(byslug.tour).toEqual(["Tour"]);
+    expect(byslug.tour).toEqual(["Tour", "defaultTourLabels"]);
     expect(byslug.toast).toEqual(expect.arrayContaining(["Toaster", "toast"]));
     expect(byslug.button).toEqual(expect.arrayContaining(["Button", "buttonVariants"]));
     for (const c of old.components) expect(c.exports!.length).toBeGreaterThan(0);
@@ -295,7 +295,7 @@ describe("validate_code", () => {
 
   it("checks the names a subpath module and @kairos-ds/tokens really export", () => {
     const errors = (code: string) => validateCode(code, components, exportsIndex).filter((f) => f.severity === "error").map((f) => f.message);
-    expect(errors('import { ToastTitle } from "@kairos-ds/ui/toast";')[0]).toContain('"@kairos-ds/ui/toast" exports Toaster, toast');
+    expect(errors('import { ToastTitle } from "@kairos-ds/ui/toast";')[0]).toContain('"@kairos-ds/ui/toast" exports Toaster, defaultToasterLabels, toast');
     expect(errors('import { Nope } from "@kairos-ds/ui/button";')).toHaveLength(1);
     expect(errors('import { Button, buttonVariants } from "@kairos-ds/ui/button";\nimport { cn } from "@kairos-ds/ui/lib/cn";')).toEqual([]);
     expect(errors('import { cn } from "@kairos-ds/ui/lib/utils";')[0]).toContain("cn() is in lib/cn");

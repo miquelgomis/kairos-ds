@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<ProfileCompletenessLabels>", description: "Every string, for translation: titles, steps left, the spoken meter value, done/to-do suffixes, the default action and Dismiss. title wins over labels.title. Defaults in defaultProfileCompletenessLabels." },
     {
       "name": "items",
       "type": "{ id, label, done, actionLabel?, href?, onClick?, weight?, icon? }[]",

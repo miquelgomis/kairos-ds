@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { formatDate } from "../lib/format.ts";
+import { formatDate, formatNumber } from "../lib/format.ts";
 import { Slot } from "../lib/slot.tsx";
 import { iconHostSm } from "./icon.tsx";
 
@@ -175,13 +175,31 @@ export function TimelineGroup({ label, headingLevel = 3, className, children, ..
   );
 }
 
+export interface TimelineShowMoreLabels {
+  /** Without a count. */
+  showMore: string;
+  /** With a count: "Show 12 more". `fmt` formats a number in `locale`. */
+  showCount: (count: number, fmt: (n: number) => string) => string;
+}
+
+export const defaultTimelineShowMoreLabels: TimelineShowMoreLabels = {
+  showMore: "Show more",
+  showCount: (n, f) => `Show ${f(n)} more`,
+};
+
 export interface TimelineShowMoreProps extends React.ComponentProps<"button"> {
   /** How many items are hidden; printed as "Show 12 more" when children are not given. */
   count?: number;
+  /** Every string, for translation. Children still win. Defaults in defaultTimelineShowMoreLabels. */
+  labels?: Partial<TimelineShowMoreLabels>;
+  /** Locale of the count. This part has no hooks, so it does not read LocaleProvider. */
+  locale?: string;
 }
 
 /** A quiet button after the list that reveals older or folded items. Move focus to the first revealed item yourself. */
-export function TimelineShowMore({ count, className, children, type = "button", ...props }: TimelineShowMoreProps) {
+export function TimelineShowMore({ count, labels: labelsProp, locale, className, children, type = "button", ...props }: TimelineShowMoreProps) {
+  const t = { ...defaultTimelineShowMoreLabels, ...labelsProp };
+  const fmt = (n: number) => (locale ? formatNumber(n, locale) : String(n));
   return (
     <button
       type={type}
@@ -194,7 +212,7 @@ export function TimelineShowMore({ count, className, children, type = "button", 
       )}
       {...props}
     >
-      {children ?? (count !== undefined ? `Show ${count} more` : "Show more")}
+      {children ?? (count !== undefined ? t.showCount(count, fmt) : t.showMore)}
     </button>
   );
 }

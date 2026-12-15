@@ -28,6 +28,7 @@ export default defineMeta({
     { name: "guidelines", type: "{ href, label? }", description: "Link to review rules." },
     { name: "status", type: "ReviewComposerStatus", description: "Control the status yourself." },
     { name: "moderationNote / submittedContent", type: "ReactNode", description: "What happens next; replace the thank-you." },
+    { name: "labels", type: "ReviewComposerLabelsInput", description: "Every string, for translation: star words, field labels, placeholders, counter, errors, buttons, announcements and the thank-you; numbers arrive formatted in the locale. Defaults in defaultReviewComposerLabels." },
   ],
   states: ["data-status", "aria-busy", "aria-invalid (fields)"],
   tokens: ["card", "border", "foreground", "muted-foreground", "destructive", "success", "success-foreground", "primary"],

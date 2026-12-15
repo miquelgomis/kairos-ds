@@ -14,6 +14,7 @@ export default defineMeta({
     { name: "photos", type: "{ src, alt, caption?, credit? }[]", description: "credit becomes the caption in the viewer." },
     { name: "max / total", type: "number", default: "6", description: "Thumbnails before +n; the full count when more are on the server." },
     { name: "onShowAll", type: "() => void", description: "Last tile action when not all photos are loaded." },
+    { name: "labels", type: "Partial<ReviewMediaLabels>", description: "Every string, for translation: title, tile names, and the viewer's words (viewer); numbers arrive formatted in the locale. Defaults in defaultReviewMediaLabels." },
   ],
   states: [],
   tokens: ["border", "card", "ink", "ink-foreground", "muted-foreground"],

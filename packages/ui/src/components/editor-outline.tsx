@@ -5,6 +5,9 @@ import type { Editor } from "@tiptap/react";
 import { TriangleAlert } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { useEditorFromProps, useEditorSelector } from "./rich-text-editor.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
+
 
 export interface OutlineHeading {
   /** Document position (editor) or any id. */
@@ -28,6 +31,25 @@ export function getEditorHeadings(editor: Editor): OutlineHeading[] {
   return out;
 }
 
+export interface EditorOutlineLabels {
+  /** Title above the list and the nav's name. The title and aria-label props win. */
+  title: string;
+  empty: string;
+  emptyHeading: string;
+  /** Tooltip on a skipped level; levels are formatted in the locale. */
+  skips: (from: string, to: string) => string;
+  /** Screen-reader text after a heading that skips a level. */
+  skipsLevel: string;
+}
+
+export const defaultEditorOutlineLabels: EditorOutlineLabels = {
+  title: "Outline",
+  empty: "Headings you add appear here.",
+  emptyHeading: "Empty heading",
+  skips: (from, to) => `Skips from heading ${from} to ${to}`,
+  skipsLevel: ", skips a heading level",
+};
+
 export interface EditorOutlineProps
   extends Omit<React.ComponentProps<"nav">, "onSelect" | "title"> {
   /** Live from this editor (or the one in context). */
@@ -40,6 +62,8 @@ export interface EditorOutlineProps
   title?: React.ReactNode;
   /** Flag headings that skip a level (H2 then H4). Default true. */
   warnSkippedLevels?: boolean;
+  /** Every string, for translation. Defaults in defaultEditorOutlineLabels. */
+  labels?: Partial<EditorOutlineLabels>;
 }
 
 /**
@@ -51,12 +75,16 @@ export function EditorOutline({
   editor: editorProp,
   headings: headingsProp,
   onNavigate,
-  title = "Outline",
+  title: titleProp,
   warnSkippedLevels = true,
+  labels,
   className,
   "aria-label": ariaLabel,
   ...props
 }: EditorOutlineProps) {
+  const t = { ...defaultEditorOutlineLabels, ...labels };
+  const title = titleProp === undefined ? t.title : titleProp;
+  const { locale } = useLocale();
   const editor = useEditorFromProps(editorProp);
   const live = useEditorSelector(
     editor,
@@ -91,7 +119,7 @@ export function EditorOutline({
   return (
     <nav
       data-slot="editor-outline"
-      aria-label={ariaLabel ?? "Outline"}
+      aria-label={ariaLabel ?? t.title}
       className={cn("grid min-w-0 content-start gap-2", className)}
       {...props}
     >
@@ -105,7 +133,7 @@ export function EditorOutline({
           data-slot="editor-outline-empty"
           className="px-2 text-body-sm text-muted-foreground"
         >
-          Headings you add appear here.
+          {t.empty}
         </p>
       ) : (
         <ol className="grid gap-0.5">
@@ -139,19 +167,20 @@ export function EditorOutline({
                   <span className="min-w-0 flex-1 truncate">
                     {h.text || (
                       <span className="text-muted-foreground">
-                        Empty heading
+                        {t.emptyHeading}
                       </span>
                     )}
                   </span>
                   {skipped ? (
                     <span
                       className="inline-flex shrink-0 items-center text-destructive [&_svg]:size-3.5"
-                      title={`Skips from heading ${
-                        prev?.level ?? minLevel
-                      } to ${h.level}`}
+                      title={t.skips(
+                        formatNumber(prev?.level ?? minLevel, locale),
+                        formatNumber(h.level, locale)
+                      )}
                     >
                       <TriangleAlert aria-hidden strokeWidth={2} />
-                      <span className="sr-only">, skips a heading level</span>
+                      <span className="sr-only">{t.skipsLevel}</span>
                     </span>
                   ) : null}
                 </button>

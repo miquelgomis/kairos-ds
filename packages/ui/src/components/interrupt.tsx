@@ -13,6 +13,51 @@ import { Kbd } from "./kbd.tsx";
 
 export type InterruptStatus = "running" | "paused" | "stopping" | "stopped";
 
+export interface InterruptLabels {
+  controls: string;
+  stopped: string;
+  /** "after 2m 14s". Default formats with formatDuration. */
+  after: (ms: number) => string;
+  pausedWaiting: string;
+  stopping: string;
+  /** Shown when no activity is given. */
+  working: string;
+  steer: string;
+  resume: string;
+  pause: string;
+  stop: string;
+  /** Escape's key cap. */
+  escKey: string;
+  steerLabel: string;
+  steerPlaceholder: string;
+  send: string;
+  announcePaused: string;
+  announceStopped: string;
+  announceResumed: string;
+  announceSent: string;
+}
+
+export const defaultInterruptLabels: InterruptLabels = {
+  controls: "Agent controls",
+  stopped: "Stopped",
+  after: (ms) => `after ${formatDuration(ms)}`,
+  pausedWaiting: "Paused, waiting for you",
+  stopping: "Stopping",
+  working: "Working",
+  steer: "Steer",
+  resume: "Resume",
+  pause: "Pause",
+  stop: "Stop",
+  escKey: "Esc",
+  steerLabel: "Tell the agent what to change",
+  steerPlaceholder: "Tell the agent what to change, it keeps going",
+  send: "Send",
+  announcePaused: "Agent paused. It is waiting for you.",
+  announceStopped: "Agent stopped",
+  announceResumed: "Agent resumed",
+  announceSent: "Instruction sent",
+};
+
 export interface InterruptProps extends Omit<React.ComponentProps<"section">, "onPause"> {
   status: InterruptStatus;
   /** What the agent is doing now, in a few words. */
@@ -30,6 +75,8 @@ export interface InterruptProps extends Omit<React.ComponentProps<"section">, "o
   onSteer?: (instruction: string) => void;
   /** What Escape does anywhere on the page while the agent runs. Default "stop". */
   escapeAction?: "stop" | "pause" | "none";
+  /** Every string, for translation. Defaults in defaultInterruptLabels. */
+  labels?: Partial<InterruptLabels>;
 }
 
 function isEditable(el: EventTarget | null) {
@@ -53,9 +100,13 @@ export function Interrupt({
   onResume,
   onSteer,
   escapeAction = "stop",
+  labels: labelsProp,
   className,
   ...props
 }: InterruptProps) {
+  const t = { ...defaultInterruptLabels, ...labelsProp };
+  const wording = React.useRef(t);
+  wording.current = t;
   const [steering, setSteering] = React.useState(false);
   const [instruction, setInstruction] = React.useState("");
   const steerRef = React.useRef<HTMLButtonElement>(null);
@@ -84,9 +135,9 @@ export function Interrupt({
   const previous = React.useRef(status);
   React.useEffect(() => {
     if (previous.current !== status) {
-      if (status === "paused") announce("Agent paused. It is waiting for you.");
-      else if (status === "stopped") announce("Agent stopped");
-      else if (status === "running" && previous.current === "paused") announce("Agent resumed");
+      if (status === "paused") announce(wording.current.announcePaused);
+      else if (status === "stopped") announce(wording.current.announceStopped);
+      else if (status === "running" && previous.current === "paused") announce(wording.current.announceResumed);
     }
     previous.current = status;
   }, [status]);
@@ -102,10 +153,10 @@ export function Interrupt({
 
   if (status === "stopped") {
     return (
-      <section ref={ref} data-slot="interrupt" data-status={status} aria-label="Agent controls" className={cn("flex items-center gap-2 py-2 text-caption text-muted-foreground animate-morph", className)} {...props}>
+      <section ref={ref} data-slot="interrupt" data-status={status} aria-label={t.controls} className={cn("flex items-center gap-2 py-2 text-caption text-muted-foreground animate-morph", className)} {...props}>
         <StatusGlyph status="cancelled" label="" />
-        <span className="font-medium text-foreground">Stopped</span>
-        {duration !== undefined ? <span className="before:mr-2 before:content-['·']">after {formatDuration(duration)}</span> : null}
+        <span className="font-medium text-foreground">{t.stopped}</span>
+        {duration !== undefined ? <span className="before:mr-2 before:content-['·']">{t.after(duration)}</span> : null}
       </section>
     );
   }
@@ -117,7 +168,7 @@ export function Interrupt({
       ref={ref}
       data-slot="interrupt"
       data-status={status}
-      aria-label="Agent controls"
+      aria-label={t.controls}
       className={cn(
         "grid gap-2 rounded-2xl border py-2 pr-2 pl-4 transition-[background-color,border-color] motion-morph",
         // running is the agent's own work (green frame); paused is a person's moment
@@ -130,7 +181,7 @@ export function Interrupt({
         <span className="flex min-w-0 flex-1 items-center gap-2">
           <StatusGlyph status={paused ? "waiting" : status === "stopping" ? "cancelled" : "running"} label="" />
           <span data-slot="interrupt-activity" className="min-w-0 truncate text-body-sm">
-            {paused ? <span className="font-medium">Paused, waiting for you</span> : status === "stopping" ? "Stopping" : activity ?? "Working"}
+            {paused ? <span className="font-medium">{t.pausedWaiting}</span> : status === "stopping" ? t.stopping : (activity ?? t.working)}
           </span>
           {paused && pausedAt !== undefined ? <Elapsed since={pausedAt} className="shrink-0" /> : null}
           {!paused && startedAt !== undefined ? <Elapsed since={startedAt} className="shrink-0" /> : null}
@@ -138,19 +189,19 @@ export function Interrupt({
         <span className="flex flex-wrap items-center gap-1.5">
           {onSteer && !steering ? (
             <Button ref={steerRef} data-slot="interrupt-steer" size="sm" variant="ghost" aria-expanded={false} disabled={status === "stopping"} onClick={() => setSteering(true)}>
-              Steer
+              {t.steer}
             </Button>
           ) : null}
           {paused ? (
             <Button data-slot="interrupt-resume" size="sm" onClick={onResume}>
               <PlayIcon aria-hidden="true" />
-              Resume
+              {t.resume}
             </Button>
           ) : onPause ? (
             <Button data-slot="interrupt-pause" size="sm" variant="outline" disabled={status === "stopping"} onClick={onPause} aria-keyshortcuts={escHint === "pause" ? "Escape" : undefined}>
               <PauseIcon aria-hidden="true" />
-              Pause
-              {escHint === "pause" ? <Kbd aria-hidden="true">Esc</Kbd> : null}
+              {t.pause}
+              {escHint === "pause" ? <Kbd aria-hidden="true">{t.escKey}</Kbd> : null}
             </Button>
           ) : null}
           <Button
@@ -162,8 +213,8 @@ export function Interrupt({
             aria-keyshortcuts={escHint === "stop" ? "Escape" : undefined}
           >
             <StopIcon aria-hidden="true" />
-            Stop
-            {escHint === "stop" ? <Kbd aria-hidden="true">Esc</Kbd> : null}
+            {t.stop}
+            {escHint === "stop" ? <Kbd aria-hidden="true">{t.escKey}</Kbd> : null}
           </Button>
         </span>
       </div>
@@ -176,18 +227,20 @@ export function Interrupt({
             const text = instruction.trim();
             if (!text) return;
             onSteer(text);
-            announce("Instruction sent");
+            announce(t.announceSent);
             setInstruction("");
             restoreSteer.current = true;
             setSteering(false);
           }}
         >
-          <label htmlFor={inputId} className="sr-only">Tell the agent what to change</label>
+          <label htmlFor={inputId} className="sr-only">
+            {t.steerLabel}
+          </label>
           <input
             id={inputId}
             autoFocus
             value={instruction}
-            placeholder="Tell the agent what to change, it keeps going"
+            placeholder={t.steerPlaceholder}
             onChange={(event) => setInstruction(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Escape") {
@@ -200,7 +253,9 @@ export function Interrupt({
             }}
             className={cn(controlClasses, "h-9 w-auto min-w-48 flex-1 px-3")}
           />
-          <Button type="submit" size="sm" variant="secondary" disabled={!instruction.trim()}>Send</Button>
+          <Button type="submit" size="sm" variant="secondary" disabled={!instruction.trim()}>
+            {t.send}
+          </Button>
         </form>
       ) : null}
     </section>

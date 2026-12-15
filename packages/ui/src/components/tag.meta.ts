@@ -29,6 +29,7 @@ export default defineMeta({
     { name: "avatar", type: "ReactNode", description: "An Avatar or image." },
     { name: "disabled", type: "boolean", default: "false", description: "" },
     { name: "max / moreLabel / label (TagGroup)", type: "number / (n) => string / string", description: "Overflow and the group's accessible name." },
+    { name: "labels", type: "TagGroup: Partial<TagGroupLabels>", description: "On TagGroup, the overflow button's name, for translation. Defaults in defaultTagGroupLabels." },
   ],
   states: ["data-state=on|off", "data-disabled"],
   tokens: ["foreground", "input", "highlight", "highlight-foreground", "ring"],

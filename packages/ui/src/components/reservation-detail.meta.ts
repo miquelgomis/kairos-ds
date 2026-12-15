@@ -92,6 +92,11 @@ export default defineMeta({
       "name": "total / refund / onConfirm",
       "type": "—",
       "description": "Cancel dialog."
+    },
+    {
+      "name": "labels",
+      "type": "per part",
+      "description": "Every part with words takes labels for translation: Header { code, copy, copied }, Itinerary { checkIn, checkOut, after, before }, Address { openInMaps, hidden }, Receipt { total, receipt }, CancelDialog Partial<ReservationCancelDialogLabels> (defaults in defaultReservationCancelDialogLabels)."
     }
   ],
   "states": [

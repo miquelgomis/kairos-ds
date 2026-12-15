@@ -52,10 +52,11 @@ export default defineMeta({
       type: "() => void",
       description: "Review button on conflict.",
     },
+    { name: "labels", type: "Partial<SaveStatusLabels>", description: "Every string, for translation: the message per status (saved, saving, unsaved, offline, error, conflict), retry and review. Defaults in defaultSaveStatusLabels." },
     {
-      name: "labels / icons",
-      type: "Partial<Record<status, …>>",
-      description: "Override copy or icons.",
+      name: "icons",
+      type: "Partial<Record<status, ReactNode>>",
+      description: "Override the icon per status.",
     },
     {
       name: "announceChanges",

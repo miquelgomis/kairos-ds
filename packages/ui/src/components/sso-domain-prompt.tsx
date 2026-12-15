@@ -32,36 +32,75 @@ export interface SsoDomainPromptProps extends Omit<React.ComponentProps<"form">,
   redirect?: boolean;
   /** "Back to other sign-in options". */
   back?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultSsoDomainPromptLabels. */
+  labels?: Partial<SsoDomainPromptLabels>;
 }
+
+export interface SsoDomainPromptLabels {
+  emptyEmail: string;
+  emptySlug: string;
+  invalidEmail: string;
+  takingYouTo: (provider: string) => string;
+  comeBack: string;
+  notMoving: (provider: string) => string;
+  redirecting: (provider: string) => string;
+  unreachable: string;
+  workEmail: string;
+  organisation: string;
+  emailPlaceholder: string;
+  slugPlaceholder: string;
+  hint: string;
+  finding: string;
+  continue: string;
+}
+
+export const defaultSsoDomainPromptLabels: SsoDomainPromptLabels = {
+  emptyEmail: "Enter your work email.",
+  emptySlug: "Enter your organisation's name.",
+  invalidEmail: "Enter an email address like name@company.com.",
+  takingYouTo: (provider) => `Taking you to ${provider}`,
+  comeBack: "Sign in there and you'll come straight back.",
+  notMoving: (provider) => `Not moving? Continue to ${provider}`,
+  redirecting: (provider) => `Redirecting to ${provider}.`,
+  unreachable: "We couldn't reach your identity provider. Try again.",
+  workEmail: "Work email",
+  organisation: "Organisation",
+  emailPlaceholder: "ines@acme.com",
+  slugPlaceholder: "acme",
+  hint: "We'll send you to your company's sign-in page.",
+  finding: "Finding your company…",
+  continue: "Continue with SSO",
+};
 
 /**
  * "Sign in with SSO": a work email or org slug, an identity-provider lookup
  * and an honest redirect state that names where the person is going.
  */
-export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect = true, back, className, ...props }: SsoDomainPromptProps) {
+export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect = true, back, labels: labelsProp, className, ...props }: SsoDomainPromptProps) {
+  const l = { ...defaultSsoDomainPromptLabels, ...labelsProp };
   const [value, setValue] = React.useState("");
   const [state, setState] = React.useState<"idle" | "detecting" | "redirecting" | "error">("idle");
   const [error, setError] = React.useState<string | null>(null);
   const [touched, setTouched] = React.useState(false);
   const [detection, setDetection] = React.useState<SsoDetection | null>(null);
   const problem = !value.trim()
-    ? mode === "email" ? "Enter your work email." : "Enter your organisation's name."
-    : mode === "email" && !isEmail(value) ? "Enter an email address like name@company.com." : null;
+    ? mode === "email" ? l.emptyEmail : l.emptySlug
+    : mode === "email" && !isEmail(value) ? l.invalidEmail : null;
 
   if (state === "redirecting" && detection) {
     return (
       <div data-slot="sso-domain-prompt" data-state="redirecting" role="status" className={cn("grid justify-items-center gap-4 text-center", className)}>
         <span aria-hidden="true" className="grid size-14 place-items-center rounded-2xl bg-foreground/10 [&_svg]:size-6"><KeyIcon /></span>
         <div className="grid gap-1.5">
-          <p className="font-display text-heading-3">Taking you to {detection.provider}</p>
-          <p className="text-body-sm text-muted-foreground">Sign in there and you&apos;ll come straight back.</p>
+          <p className="font-display text-heading-3">{l.takingYouTo(detection.provider)}</p>
+          <p className="text-body-sm text-muted-foreground">{l.comeBack}</p>
         </div>
         <div aria-hidden="true" className="relative h-1 w-40 overflow-hidden rounded-full bg-foreground/15">
           <span className="absolute inset-y-0 left-0 w-1/3 animate-progress rounded-full bg-foreground" />
         </div>
         {detection.redirectUrl ? (
           <a href={detection.redirectUrl} className="rounded-xs text-body-sm underline decoration-primary decoration-2 underline-offset-4 focus-ring">
-            Not moving? Continue to {detection.provider}
+            {l.notMoving(detection.provider)}
           </a>
         ) : null}
       </div>
@@ -92,13 +131,13 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
           } else if (result) {
             setDetection(result);
             setState("redirecting");
-            announce(`Redirecting to ${result.provider}.`);
+            announce(l.redirecting(result.provider));
             if (redirect && result.redirectUrl && typeof window !== "undefined") window.location.assign(result.redirectUrl);
           } else {
             setState("idle");
           }
         } catch {
-          setError("We couldn't reach your identity provider. Try again.");
+          setError(l.unreachable);
           setState("error");
         }
       }}
@@ -111,7 +150,7 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
         </Alert>
       ) : null}
       <Field invalid={touched && !!problem}>
-        <FieldLabel>{mode === "email" ? "Work email" : "Organisation"}</FieldLabel>
+        <FieldLabel>{mode === "email" ? l.workEmail : l.organisation}</FieldLabel>
         {mode === "slug" && slugSuffix ? (
           <InputGroup size="lg">
             <InputGroupInput
@@ -119,7 +158,7 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
               autoComplete="organization"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder="acme"
+              placeholder={l.slugPlaceholder}
               value={value}
               onChange={(e) => setValue(e.target.value)}
             />
@@ -135,17 +174,17 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
             autoComplete={mode === "email" ? "username" : "organization"}
             autoCapitalize="none"
             spellCheck={false}
-            placeholder={mode === "email" ? "ines@acme.com" : "acme"}
+            placeholder={mode === "email" ? l.emailPlaceholder : l.slugPlaceholder}
             className="h-11"
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
         )}
-        <FieldDescription>We&apos;ll send you to your company&apos;s sign-in page.</FieldDescription>
+        <FieldDescription>{l.hint}</FieldDescription>
         <FieldError>{problem}</FieldError>
       </Field>
       <Button type="submit" size="lg" pending={state === "detecting"} className="w-full">
-        {state === "detecting" ? "Finding your company…" : "Continue with SSO"}
+        {state === "detecting" ? l.finding : l.continue}
         {state !== "detecting" ? <ArrowRightIcon /> : null}
       </Button>
       {back ? <div className="text-center text-body-sm">{back}</div> : null}

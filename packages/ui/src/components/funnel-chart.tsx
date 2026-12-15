@@ -5,7 +5,43 @@ import { cn } from "../lib/cn.ts";
 import { formatPercent } from "../lib/format.ts";
 import { ArrowDownIcon } from "../lib/icons.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { ChartFrame, chartTones, useChartFormatter, type ChartBaseProps, type ChartTone } from "../lib/chart-core.tsx";
+import { ChartFrame, chartTones, defaultChartLabels, useChartFormatter, type ChartBaseProps, type ChartLabels, type ChartTone } from "../lib/chart-core.tsx";
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** The chart frame's words plus the funnel's own: its generated summary, point text, table and drop-off. */
+export interface FunnelChartLabels extends ChartLabels {
+  /** The kind at the start of the summary; ChartLabels.kind wins. */
+  chart: string;
+  /** "Funnel chart, signups, 4 steps from Visited 1,000 to Paid 120, 12% overall." */
+  summary: (kind: string, label: string | undefined, steps: number, first: { name: string; value: string }, last: { name: string; value: string }, overall: string) => string;
+  /** Appended to the summary: the step with the biggest drop. */
+  biggestDrop: (step: string, lost: string) => string;
+  noData: string;
+  /** Keyboard text of a step; previous is undefined on the first step. */
+  point: (name: string, value: string, ofFirst: string, firstName: string, previous: { share: string; name: string } | undefined) => string;
+  /** Replaces ChartLabels.position for steps. */
+  step: (index: number, total: number) => string;
+  columns: [step: string, count: string, ofFirst: string, fromPrevious: string];
+  /** Tooltip: share of the previous step; the share is already styled. */
+  ofPrevious: (share: React.ReactNode, previous: string) => React.ReactNode;
+  continue: string;
+  lost: string;
+}
+
+export const defaultFunnelChartLabels: FunnelChartLabels = {
+  ...defaultChartLabels,
+  chart: "Funnel chart",
+  summary: (kind, label, n, first, last, overall) => `${kind}${label ? `, ${lowerFirst(label)}` : ""}, ${n} steps from ${first.name} ${first.value} to ${last.name} ${last.value}, ${overall} overall.`,
+  biggestDrop: (step, lost) => ` Biggest drop before ${step}: ${lost} lost.`,
+  noData: "Funnel chart, no data.",
+  point: (name, value, ofFirst, firstName, previous) => `${name}: ${value}, ${ofFirst} of ${firstName}${previous ? `, ${previous.share} of ${previous.name}` : ""}.`,
+  step: (i, n) => `Step ${i} of ${n}.`,
+  columns: ["Step", "Count", "Of first step", "From previous step"],
+  ofPrevious: (share, previous) => <>{share} of {previous}</>,
+  continue: "continue",
+  lost: "lost",
+};
 
 export interface FunnelChartProps<T extends object> extends Omit<ChartBaseProps<T>, "legend" | "height" | "texture"> {
   /** The field that names each step, in order: "Visited", "Added to cart", "Paid". */
@@ -18,6 +54,8 @@ export interface FunnelChartProps<T extends object> extends Omit<ChartBaseProps<
   tone?: ChartTone;
   /** Show the drop-off between steps. Default true. */
   dropOff?: boolean;
+  /** Every string, including the generated summary, for translation. */
+  labels?: Partial<FunnelChartLabels>;
 }
 
 /**
@@ -42,10 +80,12 @@ export function FunnelChart<T extends object>({
   emptyMessage,
   animate = true,
   initialDimension,
+  labels: labelsProp,
   ...props
 }: FunnelChartProps<T>) {
   void initialDimension;
   const { locale } = useLocale();
+  const l = { ...defaultFunnelChartLabels, ...labelsProp };
   const fmt = useChartFormatter(valueFormatter, format);
   const [active, setActive] = React.useState<number | null>(null);
   const rows = data as unknown as Record<string, unknown>[];
@@ -62,8 +102,8 @@ export function FunnelChart<T extends object>({
   const summary =
     ariaLabel ??
     (steps.length
-      ? `Funnel chart${label ? `, ${label.charAt(0).toLowerCase()}${label.slice(1)}` : ""}, ${steps.length} steps from ${steps[0]!.name} ${fmt(first)} to ${last!.name} ${fmt(last!.value)}, ${pct(ofFirst(last!.value))} overall.${worst ? ` Biggest drop before ${steps[worst.i]!.name}: ${pct(1 - worst.rate)} lost.` : ""}`
-      : "Funnel chart, no data.");
+      ? `${l.summary(l.kind ?? l.chart, label, steps.length, { name: steps[0]!.name, value: fmt(first) }, { name: last!.name, value: fmt(last!.value) }, pct(ofFirst(last!.value)))}${worst ? l.biggestDrop(steps[worst.i]!.name, pct(1 - worst.rate)) : ""}`
+      : l.noData);
   const ramp = (i: number) => {
     const t = steps.length > 1 ? i / (steps.length - 1) : 0;
     return `color-mix(in oklab, ${chartTones[tone]} ${Math.round(100 - t * 45)}%, var(--chart-surface, var(--color-card)))`;
@@ -77,7 +117,7 @@ export function FunnelChart<T extends object>({
       summary={summary}
       tableCaption={label ?? summary}
       table={{
-        columns: ["Step", "Count", "Of first step", "From previous step"],
+        columns: [...l.columns],
         rows: steps.map((s, i) => [s.name, fmt(s.value), pct(ofFirst(s.value)), i ? pct(conv(i)) : "–"]),
       }}
       height="auto"
@@ -88,7 +128,7 @@ export function FunnelChart<T extends object>({
       activeIndex={active}
       onActiveIndexChange={setActive}
       describePoint={(i) =>
-        `${steps[i]!.name}: ${fmt(steps[i]!.value)}, ${pct(ofFirst(steps[i]!.value))} of ${steps[0]!.name}${i ? `, ${pct(conv(i))} of ${steps[i - 1]!.name}` : ""}. Step ${i + 1} of ${steps.length}.`
+        `${l.point(steps[i]!.name, fmt(steps[i]!.value), pct(ofFirst(steps[i]!.value)), steps[0]!.name, i ? { share: pct(conv(i)), name: steps[i - 1]!.name } : undefined)} ${l.step(i + 1, steps.length)}`
       }
       pointerTooltip
       keyboardTooltip={
@@ -98,12 +138,13 @@ export function FunnelChart<T extends object>({
             <div className="font-mono text-code font-medium tabular-nums">{fmt(activeStep.value)}</div>
             {active > 0 ? (
               <div className="text-caption text-muted-foreground">
-                <span className="font-mono tabular-nums text-foreground">{pct(conv(active))}</span> of {steps[active - 1]!.name}
+                {l.ofPrevious(<span className="font-mono tabular-nums text-foreground">{pct(conv(active))}</span>, steps[active - 1]!.name)}
               </div>
             ) : null}
           </div>
         ) : null
       }
+      labels={labelsProp}
       {...props}
     >
       <ol className="@container grid gap-0" aria-hidden="true" onPointerLeave={() => setActive(null)}>
@@ -116,10 +157,10 @@ export function FunnelChart<T extends object>({
                 <div data-slot="funnel-chart-drop" className="flex items-center gap-1.5 py-1 ps-1 text-caption text-muted-foreground @md:ps-[9.5rem]">
                   <ArrowDownIcon className="size-3" />
                   <span className="font-mono tabular-nums text-foreground">{pct(conv(i))}</span>
-                  <span>continue</span>
+                  <span>{l.continue}</span>
                   <span aria-hidden="true">·</span>
                   <span className="font-mono tabular-nums">{fmt(lost)}</span>
-                  <span>lost</span>
+                  <span>{l.lost}</span>
                 </div>
               ) : null}
               <div

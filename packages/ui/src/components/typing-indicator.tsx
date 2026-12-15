@@ -17,6 +17,18 @@ const typingIndicatorVariants = cva("inline-flex w-fit items-center gap-2 text-b
   defaultVariants: { variant: "text" },
 });
 
+export interface TypingIndicatorLabels {
+  /** Default of the activity prop. */
+  activity: string;
+  /** The line before the ellipsis: "Kairos is writing". */
+  line: (name: string, activity: string) => string;
+}
+
+export const defaultTypingIndicatorLabels: TypingIndicatorLabels = {
+  activity: "writing",
+  line: (name, activity) => `${name} is ${activity}`,
+};
+
 export interface TypingIndicatorProps extends Omit<React.ComponentProps<"div">, "children">, VariantProps<typeof typingIndicatorVariants> {
   /** Who is writing: "Kairos", "Nora from Support". */
   name?: string;
@@ -26,6 +38,8 @@ export interface TypingIndicatorProps extends Omit<React.ComponentProps<"div">, 
   startedAt?: Date | number;
   /** Speak the line once when it appears. Default false: most chats announce the reply instead. */
   announce?: boolean;
+  /** Every string, for translation. The activity prop still wins. Defaults in defaultTypingIndicatorLabels. */
+  labels?: Partial<TypingIndicatorLabels>;
 }
 
 /**
@@ -35,13 +49,16 @@ export interface TypingIndicatorProps extends Omit<React.ComponentProps<"div">, 
  */
 export function TypingIndicator({
   name = "Kairos",
-  activity = "writing",
+  activity: activityProp,
   startedAt,
   announce = false,
   variant = "text",
+  labels: labelsProp,
   className,
   ...props
 }: TypingIndicatorProps) {
+  const t = { ...defaultTypingIndicatorLabels, ...labelsProp };
+  const activity = activityProp ?? t.activity;
   const [showTime, setShowTime] = React.useState(false);
   React.useEffect(() => {
     if (startedAt === undefined) return;
@@ -65,7 +82,7 @@ export function TypingIndicator({
         ))}
       </span>
       <span>
-        {name} is {activity}
+        {t.line(name, activity)}
         <span aria-hidden="true">…</span>
       </span>
       {showTime && startedAt !== undefined ? <Elapsed since={startedAt} className="animate-fade-in" /> : null}

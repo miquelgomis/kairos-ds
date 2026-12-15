@@ -60,7 +60,33 @@ export interface CookieConsentProps extends Omit<React.ComponentProps<"section">
   rejectLabel?: string;
   customiseLabel?: string;
   saveLabel?: string;
+  /** Every string, for translation. title, description and the *Label props win. Defaults in defaultCookieConsentLabels. */
+  labels?: Partial<CookieConsentLabels>;
 }
+
+export interface CookieConsentLabels {
+  title: string;
+  description: string;
+  accept: string;
+  reject: string;
+  customise: string;
+  save: string;
+  /** Name of the category switches. */
+  categories: string;
+  alwaysOn: string;
+}
+
+export const defaultCookieConsentLabels: CookieConsentLabels = {
+  title: "Cookies on this site",
+  description:
+    "We use necessary cookies to make the site work. With your permission we also use cookies to understand how it is used and to improve it. Nothing optional is on until you say so.",
+  accept: "Accept all",
+  reject: "Reject all",
+  customise: "Customise",
+  save: "Save choices",
+  categories: "Cookie categories",
+  alwaysOn: "Always on",
+};
 
 /**
  * A consent banner that treats no as an answer: Reject all is exactly as
@@ -76,15 +102,23 @@ export function CookieConsent({
   storageKey,
   version,
   position = "bottom",
-  title = "Cookies on this site",
-  description = "We use necessary cookies to make the site work. With your permission we also use cookies to understand how it is used and to improve it. Nothing optional is on until you say so.",
-  acceptLabel = "Accept all",
-  rejectLabel = "Reject all",
-  customiseLabel = "Customise",
-  saveLabel = "Save choices",
+  title: titleProp,
+  description: descriptionProp,
+  acceptLabel: acceptLabelProp,
+  rejectLabel: rejectLabelProp,
+  customiseLabel: customiseLabelProp,
+  saveLabel: saveLabelProp,
+  labels: labelsProp,
   className,
   ...props
 }: CookieConsentProps) {
+  const l = { ...defaultCookieConsentLabels, ...labelsProp };
+  const title = titleProp ?? l.title;
+  const description = descriptionProp ?? l.description;
+  const acceptLabel = acceptLabelProp ?? l.accept;
+  const rejectLabel = rejectLabelProp ?? l.reject;
+  const customiseLabel = customiseLabelProp ?? l.customise;
+  const saveLabel = saveLabelProp ?? l.save;
   const id = React.useId();
   const [uncontrolledOpen, setUncontrolledOpen] = React.useState(storageKey ? false : defaultOpen);
   const open = openProp ?? uncontrolledOpen;
@@ -167,7 +201,7 @@ export function CookieConsent({
         </div>
 
         {customising ? (
-          <div ref={panelRef} data-slot="cookie-consent-categories" role="group" aria-label="Cookie categories" className="grid divide-y divide-border rounded-xl border border-border">
+          <div ref={panelRef} data-slot="cookie-consent-categories" role="group" aria-label={l.categories} className="grid divide-y divide-border rounded-xl border border-border">
             {categories.map((category) => {
               const switchId = `${id}-${category.id}`;
               return (
@@ -183,7 +217,7 @@ export function CookieConsent({
                     ) : null}
                   </div>
                   <div className="flex shrink-0 items-center gap-2 pt-0.5">
-                    {category.required ? <span className="text-caption font-semibold text-muted-foreground">Always on</span> : null}
+                    {category.required ? <span className="text-caption font-semibold text-muted-foreground">{l.alwaysOn}</span> : null}
                     <Switch
                       id={switchId}
                       checked={category.required ? true : !!preferences[category.id]}

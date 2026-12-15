@@ -24,6 +24,7 @@ export default defineMeta({
     { name: "subscriberCounts", type: "{ email?, sms?, webhook?, slack? }", description: "Shown next to Notify subscribers." },
     { name: "onSubmit", type: "(draft: IncidentDraft) => Promise<void> | void", description: "Receives the draft; with restoreComponents when resolving." },
     { name: "onCancel / onDraftPostmortem", type: "() => void", description: "Cancel; open a postmortem draft." },
+    { name: "labels", type: "StatusPageLabelsInput & { composer?: IncidentComposerLabelsInput }", description: "Every string, for translation: the shared status words plus `composer` (IncidentComposerLabels: fields, hints, buttons, errors, preview). Defaults in defaultIncidentComposerLabels." },
   ],
   states: ["data-kind", "data-state on component rows"],
   tokens: ["card", "background", "border", "muted-foreground", "foreground", "destructive", "primary", "ring"],

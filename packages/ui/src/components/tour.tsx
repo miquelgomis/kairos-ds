@@ -5,7 +5,26 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { CloseIcon } from "../lib/icons.tsx";
 import { anchoredMotion, popoverSurface } from "../lib/surface.ts";
+import { formatNumber } from "../lib/format.ts";
 import { Button } from "./button.tsx";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface TourLabels {
+  next: string;
+  back: string;
+  done: string;
+  skip: string;
+  /** "2 of 5"; the third argument formats a number in the locale. */
+  progress: (current: number, total: number, fmt: (n: number) => string) => string;
+}
+
+export const defaultTourLabels: TourLabels = {
+  next: "Next",
+  back: "Back",
+  done: "Done",
+  skip: "Skip tour",
+  progress: (c, t, f) => `${f(c)} of ${f(t)}`,
+};
 
 export interface TourStep {
   /** The element to point at: a CSS selector, an element, or a function that finds it. Leave out for a centred step. */
@@ -31,7 +50,7 @@ export interface TourProps {
   storageKey?: string;
   /** Dim the page and cut out the target. Default true. */
   spotlight?: boolean;
-  labels?: { next?: string; back?: string; done?: string; skip?: string; progress?: (current: number, total: number) => string };
+  labels?: Partial<TourLabels>;
 }
 
 const noopSubscribe = () => () => {};
@@ -80,7 +99,9 @@ export function Tour({
   spotlight = true,
   labels = {},
 }: TourProps) {
-  const { next = "Next", back = "Back", done = "Done", skip = "Skip tour", progress = (c: number, t: number) => `${c} of ${t}` } = labels;
+  const { next, back, done, skip, progress } = { ...defaultTourLabels, ...labels };
+  const { locale } = useLocale();
+  const fmt = (n: number) => formatNumber(n, locale);
   const [openState, setOpenState] = React.useState(defaultOpen);
   const [stepState, setStepState] = React.useState(defaultStep);
   // Read after hydration, so the server and the hydrating render agree.
@@ -189,7 +210,7 @@ export function Tour({
         >
           <div className="flex items-start justify-between gap-3">
             <p data-slot="tour-progress" className="text-caption font-semibold text-muted-foreground tabular-nums">
-              {progress(index + 1, steps.length)}
+              {progress(index + 1, steps.length, fmt)}
             </p>
             <button
               type="button"

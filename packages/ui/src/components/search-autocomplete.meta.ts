@@ -48,7 +48,7 @@ export default defineMeta({
     { name: "label / placeholder", type: "string", default: "\"Search\"", description: "Accessible name (a visually hidden label) and placeholder. Inside a Field, the FieldLabel names the input instead and targets it." },
     { name: "icon", type: "ReactNode | null", description: "Leading glyph from any source; null hides it. Suggestions and groups take icons from any source too." },
     { name: "highlightTone", type: "\"muted\" | \"default\" | \"ai\"", default: "\"muted\"", description: "Tone of the marked matches." },
-    { name: "messages", type: "Partial<SearchAutocompleteMessages>", description: "Every string, for translation: recent, loading, empty, error, retry, see all, result count." },
+    { name: "messages", type: "Partial<SearchAutocompleteMessages>", description: "Every string, for translation: recent, loading, empty, error, retry, see all, result count, recentCleared (announced). Defaults in defaultSearchAutocompleteMessages." },
     { name: "inputProps", type: "InputHTMLAttributes", description: "Extra props for the input." },
   ],
   states: ["data-state (open | closed)", "data-status (idle | loading | ready | error)", "aria-expanded", "aria-busy", "aria-selected on the active option"],

@@ -22,6 +22,7 @@ export default defineMeta({
     { name: "size", type: "number", default: "72", description: "Preview size in px." },
     { name: "outputSize / outputType", type: "number / string", default: '512 / "image/png"', description: "Output square side and format." },
     { name: "accept / maxSize", type: "string / number", description: "Checks." },
+    { name: "labels", type: "Partial<AvatarUploadLabels>", description: "Every string, for translation: buttons, drop hints, cropper names and hint, zoom, announcements, none(label), and fileCheck (FileCheckMessages). Zoom value is a percentage in the locale. label still wins. Defaults in defaultAvatarUploadLabels." },
   ],
   states: ["data-state=empty|filled|editing|accept|partial|reject"],
   tokens: ["raised", "border", "muted-foreground", "foreground", "destructive", "background", "ring"],

@@ -7,6 +7,75 @@ import { cn } from "../lib/cn.ts";
 import { Button } from "./button.tsx";
 import { Input } from "./input.tsx";
 import { Field, FieldDescription, FieldLabel } from "./field.tsx";
+import { formatPercent } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface CoverImagePickerLabels {
+  notImage: string;
+  uploadError: string;
+  uploaded: string;
+  uploadFailed: string;
+  dropPrompt: string;
+  upload: string;
+  browse: string;
+  hint: string;
+  uploading: string;
+  /** Focal point button; x and y come formatted as percentages in the locale. */
+  focalPoint: (x: string, y: string) => string;
+  focalHint: string;
+  altMissing: string;
+  done: string;
+  focalButton: string;
+  replace: string;
+  library: string;
+  removed: string;
+  remove: string;
+  crops: string;
+  square: string;
+  portrait: string;
+  card: string;
+  altText: string;
+  altPlaceholder: string;
+  altDescription: string;
+  caption: string;
+  captionPlaceholder: string;
+  credit: string;
+  creditPlaceholder: string;
+}
+
+export const defaultCoverImagePickerLabels: CoverImagePickerLabels = {
+  notImage: "That file is not an image.",
+  uploadError: "Upload failed. Try again.",
+  uploaded: "Cover image uploaded",
+  uploadFailed: "Cover image upload failed",
+  dropPrompt: "Drop an image, or",
+  upload: "Upload cover",
+  browse: "Choose from library",
+  hint: "Wide images work best, at least 1600 px across.",
+  uploading: "Uploading cover",
+  focalPoint: (x, y) =>
+    `Focal point, ${x} across, ${y} down. Use the arrow keys to move it.`,
+  focalHint: "Click or drag to the subject",
+  altMissing: "Alt text missing",
+  done: "Done",
+  focalButton: "Focal point",
+  replace: "Replace",
+  library: "Library",
+  removed: "Cover image removed",
+  remove: "Remove",
+  crops: "How crops look",
+  square: "Square",
+  portrait: "Portrait",
+  card: "Card",
+  altText: "Alt text",
+  altPlaceholder: "What the image shows",
+  altDescription:
+    "Read aloud by screen readers and shown when the image cannot load.",
+  caption: "Caption",
+  captionPlaceholder: "Morning light over the harbour",
+  credit: "Credit",
+  creditPlaceholder: "Photo: Ana López",
+};
 
 export interface CoverImageValue {
   src: string;
@@ -41,6 +110,8 @@ export interface CoverImagePickerProps
   /** Show caption and credit fields. Default true. */
   showCaption?: boolean;
   disabled?: boolean;
+  /** Every string, for translation. browseLabel wins over labels.browse. Defaults in defaultCoverImagePickerLabels. */
+  labels?: Partial<CoverImagePickerLabels>;
 }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -57,14 +128,19 @@ export function CoverImagePicker({
   onValueChange,
   onUpload,
   onBrowse,
-  browseLabel = "Choose from library",
+  browseLabel,
   ratio = 16 / 9,
   cropPreviews = true,
   showCaption = true,
   disabled = false,
+  labels: labelsProp,
   className,
   ...props
 }: CoverImagePickerProps) {
+  const t = { ...defaultCoverImagePickerLabels, ...labelsProp };
+  const { locale } = useLocale();
+  const pctText = (n: number) =>
+    formatPercent(n, locale, { maximumFractionDigits: 0 });
   const [internal, setInternal] = React.useState<CoverImageValue | null>(
     defaultValue
   );
@@ -83,7 +159,7 @@ export function CoverImagePicker({
 
   const take = async (file: File | undefined) => {
     if (!file || !file.type.startsWith("image/")) {
-      if (file) setError("That file is not an image.");
+      if (file) setError(t.notImage);
       return;
     }
     setError(null);
@@ -113,12 +189,10 @@ export function CoverImagePicker({
         caption: value?.caption,
         credit: value?.credit,
       });
-      announce("Cover image uploaded");
+      announce(t.uploaded);
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : "Upload failed. Try again."
-      );
-      announce("Cover image upload failed", "assertive");
+      setError(reason instanceof Error ? reason.message : t.uploadError);
+      announce(t.uploadFailed, "assertive");
     } finally {
       setProgress(null);
       setPreview(null);
@@ -186,7 +260,7 @@ export function CoverImagePicker({
               className="size-6 text-muted-foreground"
             />
             <p className="text-body-sm text-muted-foreground">
-              Drop an image, or
+              {t.dropPrompt}
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button
@@ -196,7 +270,7 @@ export function CoverImagePicker({
                 disabled={disabled}
                 onClick={() => inputRef.current?.click()}
               >
-                Upload cover
+                {t.upload}
               </Button>
               {onBrowse ? (
                 <Button
@@ -207,12 +281,12 @@ export function CoverImagePicker({
                   onClick={onBrowse}
                 >
                   <Images aria-hidden strokeWidth={1.75} />
-                  {browseLabel}
+                  {browseLabel ?? t.browse}
                 </Button>
               ) : null}
             </div>
             <p className="text-caption text-muted-foreground">
-              Wide images work best, at least 1600 px across.
+              {t.hint}
             </p>
           </div>
         </div>
@@ -271,7 +345,7 @@ export function CoverImagePicker({
         {progress !== null ? (
           <div
             role="progressbar"
-            aria-label="Uploading cover"
+            aria-label={t.uploading}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(progress * 100)}
@@ -293,9 +367,7 @@ export function CoverImagePicker({
               type="button"
               data-slot="cover-image-picker-focal"
               autoFocus
-              aria-label={`Focal point, ${pct(focalX)} across, ${pct(
-                focalY
-              )} down. Use the arrow keys to move it.`}
+              aria-label={t.focalPoint(pctText(focalX), pctText(focalY))}
               className="absolute grid size-10 place-items-center rounded-full border-2 border-ink-foreground bg-ink/40 text-ink-foreground shadow-sm focus-ring [&_svg]:size-5"
               style={{
                 left: `calc(${pct(focalX)} - 1.25rem)`,
@@ -322,13 +394,13 @@ export function CoverImagePicker({
               <Crosshair aria-hidden strokeWidth={1.75} />
             </button>
             <p className="pointer-events-none absolute inset-x-0 top-3 text-center text-caption font-semibold text-ink-foreground">
-              Click or drag to the subject
+              {t.focalHint}
             </p>
           </>
         ) : null}
         {missingAlt && !focusing ? (
           <span className="absolute bottom-3 left-3 rounded-full bg-warning px-2.5 py-1 text-caption font-semibold text-warning-foreground">
-            Alt text missing
+            {t.altMissing}
           </span>
         ) : null}
       </div>
@@ -344,7 +416,7 @@ export function CoverImagePicker({
             onClick={() => setFocusing((f) => !f)}
           >
             <Crosshair aria-hidden strokeWidth={1.75} />
-            {focusing ? "Done" : "Focal point"}
+            {focusing ? t.done : t.focalButton}
           </Button>
           <Button
             type="button"
@@ -354,7 +426,7 @@ export function CoverImagePicker({
             onClick={() => inputRef.current?.click()}
           >
             <Replace aria-hidden strokeWidth={1.75} />
-            Replace
+            {t.replace}
           </Button>
           {onBrowse ? (
             <Button
@@ -365,7 +437,7 @@ export function CoverImagePicker({
               onClick={onBrowse}
             >
               <Images aria-hidden strokeWidth={1.75} />
-              Library
+              {t.library}
             </Button>
           ) : null}
           <Button
@@ -377,11 +449,11 @@ export function CoverImagePicker({
             onClick={() => {
               set(null);
               setFocusing(false);
-              announce("Cover image removed");
+              announce(t.removed);
             }}
           >
             <Trash2 aria-hidden strokeWidth={1.75} />
-            Remove
+            {t.remove}
           </Button>
         </div>
       ) : null}
@@ -389,16 +461,16 @@ export function CoverImagePicker({
       {value && cropPreviews ? (
         <div
           data-slot="cover-image-picker-crops"
-          aria-label="How crops look"
+          aria-label={t.crops}
           role="group"
           className="flex items-end gap-3"
         >
           {[
-            { label: "Square", r: 1, w: "w-16" },
-            { label: "Portrait", r: 4 / 5, w: "w-14" },
-            { label: "Card", r: 3 / 2, w: "w-24" },
+            { key: "square", label: t.square, r: 1, w: "w-16" },
+            { key: "portrait", label: t.portrait, r: 4 / 5, w: "w-14" },
+            { key: "card", label: t.card, r: 3 / 2, w: "w-24" },
           ].map((c) => (
-            <figure key={c.label} className="grid gap-1">
+            <figure key={c.key} className="grid gap-1">
               <img
                 src={src}
                 alt=""
@@ -416,36 +488,37 @@ export function CoverImagePicker({
       {value ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <Field invalid={false} className="sm:col-span-2">
-            <FieldLabel>Alt text</FieldLabel>
+            <FieldLabel>{t.altText}</FieldLabel>
             <Input
               value={value.alt}
               disabled={disabled}
-              placeholder="What the image shows"
+              placeholder={t.altPlaceholder}
               onChange={(event) => set({ ...value, alt: event.target.value })}
             />
             <FieldDescription>
-              Read aloud by screen readers and shown when the image cannot load.
+              {t.altDescription}
             </FieldDescription>
           </Field>
           {showCaption ? (
             <>
               <Field>
-                <FieldLabel>Caption</FieldLabel>
+                <FieldLabel>{t.caption}</FieldLabel>
                 <Input
                   value={value.caption ?? ""}
                   disabled={disabled}
-                  placeholder="Morning light over the harbour"
+                  placeholder={t.captionPlaceholder}
                   onChange={(event) =>
                     set({ ...value, caption: event.target.value })
                   }
                 />
               </Field>
               <Field>
-                <FieldLabel>Credit</FieldLabel>
+                <FieldLabel>{t.credit}</FieldLabel>
                 <Input
                   value={value.credit ?? ""}
                   disabled={disabled}
-                  placeholder="Photo: Ana López"
+                  placeholder={t.creditPlaceholder}
+
                   onChange={(event) =>
                     set({ ...value, credit: event.target.value })
                   }

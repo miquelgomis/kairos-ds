@@ -3,6 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { CameraIcon, CircleCheckIcon, ClockIcon, IdCardIcon, OctagonAlertIcon, UploadIcon, UserIcon } from "../lib/icons.tsx";
 import { Alert, AlertDescription } from "./alert.tsx";
 import { Button } from "./button.tsx";
@@ -14,11 +15,48 @@ export type IdDocumentType = "passport" | "id-card" | "driving-licence" | "resid
 
 const noopSubscribe = () => () => {};
 
-const documentInfo: Record<IdDocumentType, { label: string; sides: 1 | 2; aspect: number; hint: string }> = {
-  passport: { label: "Passport", sides: 1, aspect: 125 / 88, hint: "The photo page" },
-  "id-card": { label: "National ID card", sides: 2, aspect: 85.6 / 54, hint: "Front and back" },
-  "driving-licence": { label: "Driving licence", sides: 2, aspect: 85.6 / 54, hint: "Front and back" },
-  "residence-permit": { label: "Residence permit", sides: 2, aspect: 85.6 / 54, hint: "Front and back" },
+const documentInfo: Record<IdDocumentType, { sides: 1 | 2; aspect: number }> = {
+  passport: { sides: 1, aspect: 125 / 88 },
+  "id-card": { sides: 2, aspect: 85.6 / 54 },
+  "driving-licence": { sides: 2, aspect: 85.6 / 54 },
+  "residence-permit": { sides: 2, aspect: 85.6 / 54 },
+};
+
+export interface DocumentCaptureLabels {
+  /** Alt text of the taken photo. */
+  captured: (label: string) => string;
+  /** Name of the live camera. */
+  preview: (label: string) => string;
+  /** Announced after a photo; `warnings` come from checkImage. */
+  photoAdded: (warnings: readonly string[]) => string;
+  cameraUnavailable: string;
+  /** After the warnings. */
+  retakeOrContinue: string;
+  cameraDenied: (canUpload: boolean) => string;
+  retake: string;
+  cancel: string;
+  capture: string;
+  takePhoto: string;
+  uploadFile: string;
+  /** Default tips; the tips prop wins. */
+  cardTips: readonly string[];
+  faceTips: readonly string[];
+}
+
+export const defaultDocumentCaptureLabels: DocumentCaptureLabels = {
+  captured: (label) => `${label}, captured`,
+  preview: (label) => `Camera preview: ${label}`,
+  photoAdded: (warnings) => (warnings.length ? `Photo added. ${warnings.join(". ")}.` : "Photo added."),
+  cameraUnavailable: "Camera not available. Upload a photo instead.",
+  retakeOrContinue: "You can retake it or continue.",
+  cameraDenied: (canUpload) => `We couldn't open the camera. Allow camera access in your browser settings${canUpload ? ", or upload a photo" : ""}.`,
+  retake: "Retake",
+  cancel: "Cancel",
+  capture: "Capture",
+  takePhoto: "Take a photo",
+  uploadFile: "Upload a file",
+  cardTips: ["All four corners inside the frame", "No glare or shadows on the text", "Sharp enough to read"],
+  faceTips: ["Face the camera in good light", "Take off sunglasses and hats", "Keep a neutral expression"],
 };
 
 export interface CapturedImage {
@@ -42,6 +80,8 @@ export interface DocumentCaptureProps extends Omit<React.ComponentProps<"div">, 
   tips?: readonly string[];
   /** Offer file upload. Default true for cards, false for selfies. */
   allowUpload?: boolean;
+  /** Every string, for translation. Defaults in defaultDocumentCaptureLabels. */
+  labels?: Partial<DocumentCaptureLabels>;
 }
 
 /**
@@ -55,11 +95,14 @@ export function DocumentCapture({
   value,
   onChange,
   checkImage,
-  tips = shape === "card" ? ["All four corners inside the frame", "No glare or shadows on the text", "Sharp enough to read"] : ["Face the camera in good light", "Take off sunglasses and hats", "Keep a neutral expression"],
+  tips: tipsProp,
   allowUpload = shape === "card",
+  labels: labelsProp,
   className,
   ...props
 }: DocumentCaptureProps) {
+  const l = { ...defaultDocumentCaptureLabels, ...labelsProp };
+  const tips = tipsProp ?? (shape === "card" ? l.cardTips : l.faceTips);
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
@@ -81,7 +124,7 @@ export function DocumentCapture({
     onChange?.(image);
     const found = (await checkImage?.(blob)) ?? [];
     setWarnings(found);
-    announce(found.length ? `Photo added. ${found.join(". ")}.` : "Photo added.");
+    announce(l.photoAdded(found));
   };
 
   const start = async () => {
@@ -98,7 +141,7 @@ export function DocumentCapture({
       });
     } catch {
       setCamera("denied");
-      announce("Camera not available. Upload a photo instead.", "assertive");
+      announce(l.cameraUnavailable, "assertive");
     }
   };
 
@@ -122,9 +165,9 @@ export function DocumentCapture({
         style={{ aspectRatio: shape === "face" ? "3 / 4" : `${aspect}` }}
       >
         {value ? (
-          <img src={value.url} alt={`${label}, captured`} className={cn("size-full object-cover", shape === "face" && "-scale-x-100")} />
+          <img src={value.url} alt={l.captured(label)} className={cn("size-full object-cover", shape === "face" && "-scale-x-100")} />
         ) : camera === "on" || camera === "starting" ? (
-          <video ref={videoRef} playsInline muted aria-label={`Camera preview: ${label}`} className={cn("size-full object-cover", shape === "face" && "-scale-x-100")} />
+          <video ref={videoRef} playsInline muted aria-label={l.preview(label)} className={cn("size-full object-cover", shape === "face" && "-scale-x-100")} />
         ) : (
           <div className="grid size-full place-items-center p-6 text-center">
             <span className="grid justify-items-center gap-2">
@@ -145,12 +188,12 @@ export function DocumentCapture({
       </div>
       {warnings.length ? (
         <Alert variant="warning">
-          <AlertDescription>{warnings.join(" ")} You can retake it or continue.</AlertDescription>
+          <AlertDescription>{warnings.join(" ")} {l.retakeOrContinue}</AlertDescription>
         </Alert>
       ) : null}
       {camera === "denied" ? (
         <p role="alert" className="text-center text-body-sm text-muted-foreground">
-          We couldn&apos;t open the camera. Allow camera access in your browser settings{allowUpload ? ", or upload a photo" : ""}.
+          {l.cameraDenied(allowUpload)}
         </p>
       ) : null}
       <div className="flex flex-wrap justify-center gap-2">
@@ -164,14 +207,14 @@ export function DocumentCapture({
               setWarnings([]);
             }}
           >
-            Retake
+            {l.retake}
           </Button>
         ) : camera === "on" ? (
           <>
-            <Button type="button" variant="ghost" onClick={stop}>Cancel</Button>
+            <Button type="button" variant="ghost" onClick={stop}>{l.cancel}</Button>
             <Button type="button" onClick={capture}>
               <CameraIcon />
-              Capture
+              {l.capture}
             </Button>
           </>
         ) : (
@@ -179,13 +222,13 @@ export function DocumentCapture({
             {canUseCamera ? (
               <Button type="button" variant="secondary" pending={camera === "starting"} onClick={() => void start()}>
                 <CameraIcon />
-                Take a photo
+                {l.takePhoto}
               </Button>
             ) : null}
             {allowUpload || !canUseCamera || camera === "denied" ? (
               <Button type="button" variant="outline" onClick={() => fileRef.current?.click()}>
                 <UploadIcon />
-                Upload a file
+                {l.uploadFile}
               </Button>
             ) : null}
           </>
@@ -246,9 +289,87 @@ export interface IdentityVerificationFlowProps extends Omit<React.ComponentProps
   onRetry?: () => void;
   /** Who checks the documents, shown on the first step. */
   provider?: string;
+  /** Every string, for translation; capture goes to each photo step. Defaults in defaultIdentityVerificationFlowLabels. */
+  labels?: IdentityVerificationFlowLabelsInput;
 }
 
 type FlowStep = "document" | "front" | "back" | "selfie" | "review";
+
+export interface IdentityVerificationFlowLabels {
+  documents: Record<IdDocumentType, { label: string; hint: string }>;
+  /** Result views after sending. The rejected body is used when there is no rejectionReason. */
+  status: Record<IdentityStatus, { title: string; body: string }>;
+  tryAgain: string;
+  /** Numbers arrive formatted in the locale. */
+  step: (current: string, total: string) => string;
+  chooseDocument: string;
+  /** `document` is the document's label; `sides` 1 for a passport photo page. */
+  frontTitle: (document: string, sides: 1 | 2) => string;
+  backTitle: (document: string) => string;
+  selfieTitle: string;
+  reviewTitle: string;
+  issuingCountry: string;
+  chooseCountry: string;
+  document: string;
+  provider: (name: string) => string;
+  yourFace: string;
+  country: string;
+  photoPage: string;
+  front: string;
+  backSide: string;
+  selfie: string;
+  change: string;
+  /** Name of a change button; `item` is photoPage, front, backSide or selfie. */
+  changeItem: (item: string) => string;
+  back: string;
+  continue: string;
+  send: string;
+  sent: string;
+  /** Passed to each photo step. */
+  capture?: Partial<DocumentCaptureLabels>;
+}
+
+export type IdentityVerificationFlowLabelsInput = Partial<Omit<IdentityVerificationFlowLabels, "documents" | "status">> & {
+  documents?: Partial<Record<IdDocumentType, Partial<IdentityVerificationFlowLabels["documents"][IdDocumentType]>>>;
+  status?: Partial<Record<IdentityStatus, Partial<IdentityVerificationFlowLabels["status"][IdentityStatus]>>>;
+};
+
+export const defaultIdentityVerificationFlowLabels: IdentityVerificationFlowLabels = {
+  documents: {
+    passport: { label: "Passport", hint: "The photo page" },
+    "id-card": { label: "National ID card", hint: "Front and back" },
+    "driving-licence": { label: "Driving licence", hint: "Front and back" },
+    "residence-permit": { label: "Residence permit", hint: "Front and back" },
+  },
+  status: {
+    pending: { title: "We're checking your documents", body: "This usually takes a few minutes, sometimes up to a day. We'll email you when it's done." },
+    verified: { title: "You're verified", body: "Your identity is confirmed. The badge now shows on your profile." },
+    rejected: { title: "We couldn't verify you", body: "Something in the photos didn't match. Try again with clear, well-lit photos." },
+  },
+  tryAgain: "Try again",
+  step: (current, total) => `Step ${current} of ${total}`,
+  chooseDocument: "Choose your document",
+  frontTitle: (document, sides) => (sides === 1 ? `Photo of your ${document.toLowerCase()}` : `Front of your ${document.toLowerCase()}`),
+  backTitle: (document) => `Back of your ${document.toLowerCase()}`,
+  selfieTitle: "Take a selfie",
+  reviewTitle: "Check and send",
+  issuingCountry: "Issuing country",
+  chooseCountry: "Choose a country",
+  document: "Document",
+  provider: (name) => `Your photos go to ${name}, who checks them for us. We keep the result, not the images.`,
+  yourFace: "Your face",
+  country: "Country",
+  photoPage: "Photo page",
+  front: "Front",
+  backSide: "Back",
+  selfie: "Selfie",
+  change: "Change",
+  changeItem: (item) => `Change ${item.toLowerCase()}`,
+  back: "Back",
+  continue: "Continue",
+  send: "Send for review",
+  sent: "Documents sent. We're checking them.",
+};
 
 const defaultCountries = ["ES", "PT", "FR", "DE", "IT", "NL", "BE", "IE", "GB", "US", "CA", "MX", "AR", "BR"] as const;
 
@@ -270,10 +391,22 @@ export function IdentityVerificationFlow({
   rejectionReason,
   onRetry,
   provider,
+  labels: labelsProp,
   className,
   ...props
 }: IdentityVerificationFlowProps) {
   const { locale } = useLocale();
+  const dl = defaultIdentityVerificationFlowLabels;
+  const l: IdentityVerificationFlowLabels = {
+    ...dl,
+    ...labelsProp,
+    documents: Object.fromEntries(
+      (Object.keys(dl.documents) as IdDocumentType[]).map((k) => [k, { ...dl.documents[k], ...labelsProp?.documents?.[k] }]),
+    ) as IdentityVerificationFlowLabels["documents"],
+    status: Object.fromEntries(
+      (Object.keys(dl.status) as IdentityStatus[]).map((k) => [k, { ...dl.status[k], ...labelsProp?.status?.[k] }]),
+    ) as IdentityVerificationFlowLabels["status"],
+  };
   const regionNames = React.useMemo(() => {
     try {
       return new Intl.DisplayNames([locale], { type: "region" });
@@ -295,7 +428,7 @@ export function IdentityVerificationFlow({
   const [error, setError] = React.useState<string | null>(null);
   const [submitted, setSubmitted] = React.useState(false);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
-  const info = documentInfo[docType];
+  const info = { ...documentInfo[docType], ...l.documents[docType] };
 
   const steps: FlowStep[] = ["document", "front", ...(info.sides === 2 ? (["back"] as const) : []), ...(selfie ? (["selfie"] as const) : []), "review"];
   const index = steps.indexOf(step);
@@ -310,9 +443,9 @@ export function IdentityVerificationFlow({
 
   if (shownStatus) {
     const views = {
-      pending: { icon: <ClockIcon />, tone: "bg-foreground/10", title: "We're checking your documents", body: "This usually takes a few minutes, sometimes up to a day. We'll email you when it's done." },
-      verified: { icon: <CircleCheckIcon />, tone: "bg-success text-success-foreground", title: "You're verified", body: "Your identity is confirmed. The badge now shows on your profile." },
-      rejected: { icon: <OctagonAlertIcon />, tone: "bg-destructive text-destructive-foreground", title: "We couldn't verify you", body: rejectionReason ?? "Something in the photos didn't match. Try again with clear, well-lit photos." },
+      pending: { icon: <ClockIcon />, tone: "bg-foreground/10", ...l.status.pending },
+      verified: { icon: <CircleCheckIcon />, tone: "bg-success text-success-foreground", ...l.status.verified },
+      rejected: { icon: <OctagonAlertIcon />, tone: "bg-destructive text-destructive-foreground", title: l.status.rejected.title, body: rejectionReason ?? l.status.rejected.body },
     } as const;
     const v = views[shownStatus];
     return (
@@ -334,7 +467,7 @@ export function IdentityVerificationFlow({
               onRetry();
             }}
           >
-            Try again
+            {l.tryAgain}
           </Button>
         ) : null}
       </div>
@@ -342,18 +475,18 @@ export function IdentityVerificationFlow({
   }
 
   const titles: Record<FlowStep, string> = {
-    document: "Choose your document",
-    front: info.sides === 1 ? `Photo of your ${info.label.toLowerCase()}` : `Front of your ${info.label.toLowerCase()}`,
-    back: `Back of your ${info.label.toLowerCase()}`,
-    selfie: "Take a selfie",
-    review: "Check and send",
+    document: l.chooseDocument,
+    front: l.frontTitle(info.label, info.sides),
+    back: l.backTitle(info.label),
+    selfie: l.selfieTitle,
+    review: l.reviewTitle,
   };
 
   return (
     <div data-slot="identity-verification-flow" data-step={step} className={cn("grid gap-5", className)} {...props}>
       <div className="grid gap-2">
         <p className="text-caption text-muted-foreground">
-          Step {index + 1} of {steps.length}
+          {l.step(formatNumber(index + 1, locale), formatNumber(steps.length, locale))}
         </p>
         <div aria-hidden="true" className="grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
           {steps.map((s, i) => (
@@ -366,10 +499,10 @@ export function IdentityVerificationFlow({
       {step === "document" ? (
         <div className="grid gap-4">
           <Field>
-            <FieldLabel>Issuing country</FieldLabel>
+            <FieldLabel>{l.issuingCountry}</FieldLabel>
             <Select value={country} onValueChange={setCountry}>
               <SelectTrigger className="h-11">
-                <SelectValue placeholder="Choose a country" />
+                <SelectValue placeholder={l.chooseCountry} />
               </SelectTrigger>
               <SelectContent>
                 {sortedCountries.map((c) => (
@@ -379,9 +512,9 @@ export function IdentityVerificationFlow({
             </Select>
           </Field>
           <fieldset className="grid gap-2">
-            <legend className="mb-1.5 text-label">Document</legend>
+            <legend className="mb-1.5 text-label">{l.document}</legend>
             {documentTypes.map((t) => {
-              const d = documentInfo[t];
+              const d = l.documents[t];
               const checked = docType === t;
               return (
                 <label
@@ -406,29 +539,29 @@ export function IdentityVerificationFlow({
               );
             })}
           </fieldset>
-          {provider ? <p className="text-caption text-pretty text-muted-foreground">Your photos go to {provider}, who checks them for us. We keep the result, not the images.</p> : null}
+          {provider ? <p className="text-caption text-pretty text-muted-foreground">{l.provider(provider)}</p> : null}
         </div>
       ) : null}
 
       {step === "front" ? (
-        <DocumentCapture label={titles.front} aspect={info.aspect} value={front} onChange={setFront} checkImage={checkImage} />
+        <DocumentCapture label={titles.front} aspect={info.aspect} value={front} onChange={setFront} checkImage={checkImage} labels={l.capture} />
       ) : null}
-      {step === "back" ? <DocumentCapture label={titles.back} aspect={info.aspect} value={back} onChange={setBack} checkImage={checkImage} /> : null}
+      {step === "back" ? <DocumentCapture label={titles.back} aspect={info.aspect} value={back} onChange={setBack} checkImage={checkImage} labels={l.capture} /> : null}
       {step === "selfie" ? (
-        selfieSlot ?? <DocumentCapture label="Your face" shape="face" value={face} onChange={setFace} checkImage={checkImage} />
+        selfieSlot ?? <DocumentCapture label={l.yourFace} shape="face" value={face} onChange={setFace} checkImage={checkImage} labels={l.capture} />
       ) : null}
 
       {step === "review" ? (
         <div className="grid gap-4">
           <dl className="grid gap-1 text-body-sm">
-            <div className="flex gap-2"><dt className="text-muted-foreground">Country</dt><dd>{regionNames?.of(country) ?? country}</dd></div>
-            <div className="flex gap-2"><dt className="text-muted-foreground">Document</dt><dd>{info.label}</dd></div>
+            <div className="flex gap-2"><dt className="text-muted-foreground">{l.country}</dt><dd>{regionNames?.of(country) ?? country}</dd></div>
+            <div className="flex gap-2"><dt className="text-muted-foreground">{l.document}</dt><dd>{info.label}</dd></div>
           </dl>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
-              { key: "front", label: info.sides === 1 ? "Photo page" : "Front", img: front, step: "front" as const },
-              ...(info.sides === 2 ? [{ key: "back", label: "Back", img: back, step: "back" as const }] : []),
-              ...(selfie && !selfieSlot ? [{ key: "selfie", label: "Selfie", img: face, step: "selfie" as const }] : []),
+              { key: "front", label: info.sides === 1 ? l.photoPage : l.front, img: front, step: "front" as const },
+              ...(info.sides === 2 ? [{ key: "back", label: l.backSide, img: back, step: "back" as const }] : []),
+              ...(selfie && !selfieSlot ? [{ key: "selfie", label: l.selfie, img: face, step: "selfie" as const }] : []),
             ].map((item) => (
               <li key={item.key} className="grid gap-1.5">
                 <div className="aspect-[4/3] overflow-hidden rounded-xl border border-border bg-foreground/10">
@@ -436,7 +569,7 @@ export function IdentityVerificationFlow({
                 </div>
                 <div className="flex items-center justify-between gap-2 text-body-sm">
                   <span>{item.label}</span>
-                  <Button type="button" variant="link" className="text-body-sm" onClick={() => go(item.step)} aria-label={`Change ${item.label.toLowerCase()}`}>Change</Button>
+                  <Button type="button" variant="link" className="text-body-sm" onClick={() => go(item.step)} aria-label={l.changeItem(item.label)}>{l.change}</Button>
                 </div>
               </li>
             ))}
@@ -450,7 +583,7 @@ export function IdentityVerificationFlow({
       ) : null}
 
       <div className="flex flex-wrap justify-between gap-2">
-        {index > 0 ? <Button type="button" variant="ghost" onClick={back_}>Back</Button> : <span />}
+        {index > 0 ? <Button type="button" variant="ghost" onClick={back_}>{l.back}</Button> : <span />}
         {step === "review" ? (
           <Button
             type="button"
@@ -466,14 +599,14 @@ export function IdentityVerificationFlow({
                   announce(result, "assertive");
                 } else {
                   setSubmitted(true);
-                  announce("Documents sent. We're checking them.");
+                  announce(l.sent);
                 }
               } finally {
                 setPending(false);
               }
             }}
           >
-            Send for review
+            {l.send}
           </Button>
         ) : (
           <Button
@@ -481,7 +614,7 @@ export function IdentityVerificationFlow({
             onClick={next}
             disabled={(step === "front" && !front) || (step === "back" && !back) || (step === "selfie" && !selfieSlot && !face) || (step === "document" && !country)}
           >
-            Continue
+            {l.continue}
           </Button>
         )}
       </div>

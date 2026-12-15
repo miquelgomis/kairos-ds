@@ -42,6 +42,7 @@ export default defineMeta({
     { name: "allow (getCountryOptions)", type: "(code | continent | \"EU\" | \"EEA\" | \"EEA+CH+UK\")[]", description: "Allow-list of codes, continents (\"asia\", \"americas\"…) and optional presets. Default every country, no region favoured." },
     { name: "groupByRegion / priority / exclude / extra", type: "boolean / string[] / string[] / string[]", description: "Continent headings, codes pinned first under \"Suggested\", codes left out, custom codes added." },
     { name: "flags (FlagProvider) / registerFlags(defs)", type: "Record<code, { label?: string | Record<locale, string>; artwork: { draw } | { svg } | { src } | ReactElement; ratios?: Partial<Record<ratio, artwork>>; aspect?: number; focus?: \"center\" | \"hoist\" | \"top-hoist\" | { x; y }; contain?: boolean; region? }>", description: "Custom flags. SVG markup renders through an <img> data URL, so it cannot run scripts or leak styles. registerFlags must run before rendering (same on server and client); it returns an unregister function." },
+    { name: "labels", type: "FlagGroup: Partial<FlagGroupLabels>", description: "On FlagGroup, every string, for translation: the list name and the +N button name. Defaults in defaultFlagGroupLabels." },
   ],
   states: ["data-code", "data-ratio", "data-shape", "data-custom", "data-missing", "data-icon (FlagIcon)", "data-count (flag-group)"],
   tokens: ["foreground", "border", "popover", "muted-foreground"],

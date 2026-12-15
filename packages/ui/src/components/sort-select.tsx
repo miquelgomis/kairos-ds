@@ -9,19 +9,38 @@ export interface SortOption {
   label: string;
 }
 
-/** The orders most catalogues offer. Pass your own `options` to change or translate them. */
-export const defaultSortOptions: readonly SortOption[] = [
-  { value: "featured", label: "Featured" },
-  { value: "newest", label: "Newest" },
-  { value: "price-asc", label: "Price, low to high" },
-  { value: "price-desc", label: "Price, high to low" },
-  { value: "rating", label: "Top rated" },
-];
+export type DefaultSortValue = "featured" | "newest" | "price-asc" | "price-desc" | "rating";
+
+export interface SortSelectLabels {
+  /** The prefix; the `label` prop wins. */
+  sortBy: string;
+  /** Names of the default orders (used when `options` is not passed). */
+  options: Record<DefaultSortValue, string>;
+}
+
+export const defaultSortSelectLabels: SortSelectLabels = {
+  sortBy: "Sort by",
+  options: {
+    featured: "Featured",
+    newest: "Newest",
+    "price-asc": "Price, low to high",
+    "price-desc": "Price, high to low",
+    rating: "Top rated",
+  },
+};
+
+const sortValues: readonly DefaultSortValue[] = ["featured", "newest", "price-asc", "price-desc", "rating"];
+const sortOptionsFrom = (names: Record<DefaultSortValue, string>): SortOption[] => sortValues.map((value) => ({ value, label: names[value] }));
+
+/** The orders most catalogues offer. Pass your own `options`, or `labels.options`, to change or translate them. */
+export const defaultSortOptions: readonly SortOption[] = sortOptionsFrom(defaultSortSelectLabels.options);
 
 export interface SortSelectProps extends Omit<React.ComponentProps<typeof Select>, "children"> {
   options?: readonly SortOption[];
-  /** Visible prefix inside the trigger and the accessible name. Default "Sort by". */
+  /** Visible prefix inside the trigger and the accessible name. Default labels.sortBy ("Sort by"). */
   label?: string;
+  /** Every string, for translation: the prefix and the default orders' names. Defaults in defaultSortSelectLabels. */
+  labels?: Partial<Omit<SortSelectLabels, "options">> & { options?: Partial<SortSelectLabels["options"]> };
   className?: string;
   /** A decorative icon before the label, from any source (lucide, inline SVG, a [data-icon] span, an <img>). */
   icon?: React.ReactNode;
@@ -31,7 +50,9 @@ export interface SortSelectProps extends Omit<React.ComponentProps<typeof Select
  * How results are ordered. A compact select whose trigger reads as a sentence,
  * "Sort by Price, low to high", and whose name is the same words.
  */
-export function SortSelect({ options = defaultSortOptions, label = "Sort by", defaultValue, icon, className, ...props }: SortSelectProps) {
+export function SortSelect({ options: optionsProp, label: labelProp, labels, defaultValue, icon, className, ...props }: SortSelectProps) {
+  const label = labelProp ?? labels?.sortBy ?? defaultSortSelectLabels.sortBy;
+  const options = optionsProp ?? (labels?.options ? sortOptionsFrom({ ...defaultSortSelectLabels.options, ...labels.options }) : defaultSortOptions);
   const labelId = React.useId();
   const valueId = React.useId();
   return (

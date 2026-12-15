@@ -123,20 +123,37 @@ export interface PaymentMethodCardOptionProps extends Omit<PaymentMethodOptionPr
   /** Props for the card fields shown when chosen. */
   cardFieldProps?: Omit<CardFieldProps, "onChange">;
   onCardChange?: CardFieldProps["onChange"];
+  /** Every string, for translation (title, description and cardFieldProps.label win). Defaults in defaultPaymentMethodCardOptionLabels. */
+  labels?: Partial<PaymentMethodCardOptionLabels>;
 }
+
+export interface PaymentMethodCardOptionLabels {
+  title: string;
+  description: string;
+  /** Label of the card fields. */
+  cardDetails: string;
+}
+
+export const defaultPaymentMethodCardOptionLabels: PaymentMethodCardOptionLabels = {
+  title: "Card",
+  description: "Visa, Mastercard, American Express",
+  cardDetails: "Card details",
+};
 
 /** The card method with CardField inside, ready to wire to your PSP. */
 export function PaymentMethodCardOption({
-  title = "Card",
-  description = "Visa, Mastercard, American Express",
+  title,
+  description,
   icon = <PaymentMethodGlyph kind="card" />,
   cardFieldProps,
   onCardChange,
+  labels: labelsProp,
   ...props
 }: PaymentMethodCardOptionProps) {
+  const labels = { ...defaultPaymentMethodCardOptionLabels, ...labelsProp };
   return (
-    <PaymentMethodOption title={title} description={description} icon={icon} {...props}>
-      <CardField label="Card details" withName {...cardFieldProps} onChange={onCardChange} />
+    <PaymentMethodOption title={title ?? labels.title} description={description ?? labels.description} icon={icon} {...props}>
+      <CardField label={labels.cardDetails} withName {...cardFieldProps} onChange={onCardChange} />
     </PaymentMethodOption>
   );
 }

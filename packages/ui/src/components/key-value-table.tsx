@@ -29,9 +29,26 @@ export interface KeyValueTableProps extends React.ComponentProps<"div"> {
   stack?: "auto" | "always" | "never";
   density?: "compact" | "default";
   striped?: boolean;
+  /** Every string, for translation: copy buttons and their announcements. Defaults in defaultKeyValueTableLabels. */
+  labels?: Partial<KeyValueTableLabels>;
 }
 
-function CopyButton({ text, label }: { text: string; label: string }) {
+export interface KeyValueTableLabels {
+  /** `key` is the entry's key when it is text, else labels.value. */
+  copy: (key: string) => string;
+  value: string;
+  copied: string;
+  copyFailed: string;
+}
+
+export const defaultKeyValueTableLabels: KeyValueTableLabels = {
+  copy: (key) => `Copy ${key}`,
+  value: "value",
+  copied: "Copied",
+  copyFailed: "Could not copy",
+};
+
+function CopyButton({ text, label, labels }: { text: string; label: string; labels: KeyValueTableLabels }) {
   const [copied, setCopied] = React.useState(false);
   React.useEffect(() => {
     if (!copied) return;
@@ -43,14 +60,14 @@ function CopyButton({ text, label }: { text: string; label: string }) {
       type="button"
       data-slot="key-value-table-copy"
       data-state={copied ? "copied" : "idle"}
-      aria-label={`Copy ${label}`}
+      aria-label={labels.copy(label)}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);
           setCopied(true);
-          announce("Copied");
+          announce(labels.copied);
         } catch {
-          announce("Could not copy", "assertive");
+          announce(labels.copyFailed, "assertive");
         }
       }}
       className="-my-1 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-[opacity,background-color,color] motion-hover group-hover/kv:opacity-100 hover:bg-highlight hover:text-highlight-foreground pressable focus-ring focus-visible:opacity-100 data-[state=copied]:bg-highlight data-[state=copied]:text-highlight-foreground data-[state=copied]:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100"
@@ -73,9 +90,11 @@ export function KeyValueTable({
   stack = "auto",
   density = "default",
   striped = false,
+  labels,
   className,
   ...props
 }: KeyValueTableProps) {
+  const l: KeyValueTableLabels = { ...defaultKeyValueTableLabels, ...labels };
   return (
     <div data-slot="key-value-table" data-stack={stack} className={cn("@container/kv min-w-0", className)} {...props}>
       <table
@@ -90,7 +109,7 @@ export function KeyValueTable({
         <tbody>
           {entries.map((entry, i) => {
             const id = entry.id ?? (typeof entry.key === "string" ? entry.key : String(i));
-            const label = typeof entry.key === "string" ? entry.key : "value";
+            const label = typeof entry.key === "string" ? entry.key : l.value;
             return (
               <tr
                 key={id}
@@ -118,7 +137,7 @@ export function KeyValueTable({
                 >
                   <div className="flex min-w-0 items-start gap-2">
                     <div className={cn("min-w-0 flex-1 [overflow-wrap:anywhere]", entry.mono && "font-mono text-code")}>{entry.value}</div>
-                    {entry.copyValue !== undefined ? <CopyButton text={entry.copyValue} label={label} /> : null}
+                    {entry.copyValue !== undefined ? <CopyButton text={entry.copyValue} label={label} labels={l} /> : null}
                   </div>
                 </td>
               </tr>

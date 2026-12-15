@@ -142,7 +142,7 @@ export interface CardCarouselItemProps extends React.ComponentProps<"div"> {
 /** One card's cell. Width comes from perView and peek, or from the content when variableWidth. */
 export function CardCarouselItem({ index, className, ...props }: CardCarouselItemProps) {
   const { gap, variableWidth } = React.use(CardCarouselContext);
-  const { api } = useCarousel();
+  const { api, labels, format } = useCarousel();
   const [state, setState] = React.useState<{ total: number; inView: boolean }>({ total: 0, inView: true });
 
   React.useEffect(() => {
@@ -161,7 +161,7 @@ export function CardCarouselItem({ index, className, ...props }: CardCarouselIte
   return (
     <CarouselItem
       index={index}
-      aria-label={state.total ? `${index + 1} of ${state.total}` : undefined}
+      aria-label={state.total ? labels.slidePosition(format(index + 1), format(state.total)) : undefined}
       data-slot="card-carousel-item"
       data-state={state.inView ? "in-view" : "out-of-view"}
       className={cn(

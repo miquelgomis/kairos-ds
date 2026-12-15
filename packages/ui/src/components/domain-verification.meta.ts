@@ -23,7 +23,7 @@ export default defineMeta({
     { name: "onSendEmail", type: "(address) => Promise<void>", description: "Sends the link to the chosen mailbox." },
     { name: "status / failureReason / lastCheckedAt", type: "\"idle\" | \"pending\" | \"verified\" | \"failed\" / string / Date", description: "Control the state from your server." },
     { name: "dnsHost / dnsPrefix / metaName / filePath / mailboxes", type: "string / string / string / string / string[]", description: "The values each method asks for." },
-    { name: "labels", type: "Partial<Record<method, { title?; hint? }>>", description: "Rename methods or change the effort hints." },
+    { name: "labels", type: "DomainVerificationLabelsInput", description: "Every string, for translation: method titles and hints under their method ({ dns: { title } }), steps, buttons, results, announcements and the developer instructions. Defaults in defaultDomainVerificationLabels." },
     { name: "productName / titleAs", type: "string / \"h2\" | \"h3\" | \"h4\"", description: "Used in the developer instructions; heading level." },
   ],
   states: ["data-status", "data-method", "aria-busy"],

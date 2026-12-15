@@ -42,6 +42,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<DangerZoneLabels>", description: "DangerZone: the title (title wins). DangerConfirm takes Partial<DangerConfirmLabels> (type-to-confirm line, Cancel, announcement) and PendingDeletion Partial<PendingDeletionLabels> (subject, the deletion sentence with a locale date, Cancel deletion). Defaults in defaultDangerZoneLabels, defaultDangerConfirmLabels, defaultPendingDeletionLabels." },
     {
       "name": "DangerConfirm.label / title",
       "type": "string",

@@ -41,6 +41,11 @@ export default defineMeta({
       "name": "title",
       "type": "ReactNode",
       "description": "Trigger label; defaults to the column label."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<DataTableFacetedFilterLabels>",
+      "description": "Every string, for translation: option search, Any/Yes/No, range, text match, clear, and the summary words (also taken by describeCondition). Also on DataTableFilterEditor; the table's labels apply too. Defaults in defaultDataTableFacetedFilterLabels."
     }
   ],
   "states": [

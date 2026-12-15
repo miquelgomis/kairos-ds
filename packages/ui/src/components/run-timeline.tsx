@@ -5,6 +5,8 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { StatusGlyph, statusLabel, type ActivityStatus } from "../lib/status.tsx";
 import { describeDuration, formatDuration, formatTimecode } from "../lib/time.ts";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 export type RunEventKind = "message" | "thinking" | "tool" | "approval" | "error" | "checkpoint";
 
@@ -25,22 +27,66 @@ export interface RunEvent {
   detail?: React.ReactNode;
 }
 
-const kindLabel: Record<RunEventKind, string> = {
-  message: "Messages",
-  thinking: "Thinking",
-  tool: "Tools",
-  approval: "Decisions",
-  error: "Errors",
-  checkpoint: "Checkpoints",
+/** Every string of RunTimeline. */
+export interface RunTimelineLabels {
+  title: string;
+  /** Filter chips, and the kind read after each row (lower-cased). */
+  kinds: Record<RunEventKind, string>;
+  /** Names of the three scrubber lanes. */
+  lanes: { agent: string; tools: string; you: string };
+  /** Status read after each row. Default statusLabel. */
+  status: Record<ActivityStatus, string>;
+  needsYou: (event: string) => string;
+  stepFailed: (event: string) => string;
+  /** The second argument formats a number in the locale. */
+  eventCount: (count: number, fmt: (n: number) => string) => string;
+  /** Visible durations ("2m 14s"). Default formatDuration. */
+  duration: (ms: number) => string;
+  /** Spoken durations. Default describeDuration. */
+  spokenDuration: (ms: number) => string;
+  /** Screen-reader tail of a row: ", took 2 minutes". */
+  took: (spokenDuration: string) => string;
+  live: string;
+  showEvents: string;
+  playhead: string;
+  followLive: string;
+  events: string;
+  noMatch: string;
+}
+
+export const defaultRunTimelineLabels: RunTimelineLabels = {
+  title: "Run",
+  kinds: { message: "Messages", thinking: "Thinking", tool: "Tools", approval: "Decisions", error: "Errors", checkpoint: "Checkpoints" },
+  lanes: { agent: "Agent", tools: "Tools", you: "You" },
+  status: statusLabel,
+  needsYou: (label) => `Run needs you: ${label}`,
+  stepFailed: (label) => `Run step failed: ${label}`,
+  eventCount: (n, f) => `${f(n)} ${n === 1 ? "event" : "events"}`,
+  duration: formatDuration,
+  spokenDuration: describeDuration,
+  took: (d) => `, took ${d}`,
+  live: "Live",
+  showEvents: "Show events",
+  playhead: "Playhead",
+  followLive: "Follow live",
+  events: "Events",
+  noMatch: "No events match the filter.",
+};
+
+/** Labels with nested records merged, so a partial `kinds` or `lanes` keeps the other defaults. */
+export type RunTimelineLabelsInput = Partial<Omit<RunTimelineLabels, "kinds" | "lanes" | "status">> & {
+  kinds?: Partial<RunTimelineLabels["kinds"]>;
+  lanes?: Partial<RunTimelineLabels["lanes"]>;
+  status?: Partial<RunTimelineLabels["status"]>;
 };
 
 const kindOrder: RunEventKind[] = ["message", "thinking", "tool", "approval", "error", "checkpoint"];
 
 /** Lanes of the scrubber: the agent's voice, its hands, and the person. */
-const lanes: { name: string; kinds: RunEventKind[] }[] = [
-  { name: "Agent", kinds: ["message", "thinking"] },
-  { name: "Tools", kinds: ["tool"] },
-  { name: "You", kinds: ["approval"] },
+const lanes: { name: keyof RunTimelineLabels["lanes"]; kinds: RunEventKind[] }[] = [
+  { name: "agent", kinds: ["message", "thinking"] },
+  { name: "tools", kinds: ["tool"] },
+  { name: "you", kinds: ["approval"] },
 ];
 
 function statusOf(event: RunEvent): ActivityStatus {
@@ -71,6 +117,8 @@ export interface RunTimelineProps extends Omit<React.ComponentProps<"section">, 
   title?: React.ReactNode;
   /** Detail for the event under the playhead. Defaults to `event.detail`. */
   renderDetail?: (event: RunEvent) => React.ReactNode;
+  /** Every string, for translation. Defaults in defaultRunTimelineLabels. */
+  labels?: RunTimelineLabelsInput;
 }
 
 /**
@@ -85,11 +133,25 @@ export function RunTimeline({
   position: positionProp,
   defaultPosition,
   onPositionChange,
-  title = "Run",
+  title: titleProp,
   renderDetail,
+  labels: labelsProp,
   className,
   ...props
 }: RunTimelineProps) {
+  const d = defaultRunTimelineLabels;
+  const t: RunTimelineLabels = {
+    ...d,
+    ...labelsProp,
+    kinds: { ...d.kinds, ...labelsProp?.kinds },
+    lanes: { ...d.lanes, ...labelsProp?.lanes },
+    status: { ...d.status, ...labelsProp?.status },
+  };
+  const title = titleProp ?? t.title;
+  const { locale } = useLocale();
+  const fmt = (n: number) => formatNumber(n, locale);
+  const wording = React.useRef(t);
+  wording.current = t;
   const id = React.useId();
   const total = Math.max(duration, 1);
   const [uncontrolled, setUncontrolled] = React.useState(defaultPosition ?? (live ? total : 0));
@@ -137,8 +199,8 @@ export function RunTimeline({
       seen.current.add(e.id);
       if (!live) continue;
       const status = statusOf(e);
-      if (status === "waiting") announce(`Run needs you: ${e.label}`);
-      else if (status === "error") announce(`Run step failed: ${e.label}`);
+      if (status === "waiting") announce(wording.current.needsYou(e.label));
+      else if (status === "error") announce(wording.current.stepFailed(e.label));
     }
   }, [events, live]);
 
@@ -200,17 +262,17 @@ export function RunTimeline({
         <h3 id={titleId} className="font-display text-heading-4">{title}</h3>
         <p className="flex items-center gap-2 text-caption tabular-nums text-muted-foreground">
           <span>
-            {sorted.length} {sorted.length === 1 ? "event" : "events"} · <span className="font-mono">{formatDuration(total)}</span>
+            {t.eventCount(sorted.length, fmt)} · <span className="font-mono">{t.duration(total)}</span>
           </span>
           {live ? (
             <span data-slot="run-timeline-live" className="inline-flex items-center gap-1.5 font-semibold text-ai">
               <span aria-hidden="true" className="size-2 rounded-full bg-ai" />
-              Live
+              {t.live}
             </span>
           ) : null}
         </p>
         {present.length > 1 ? (
-          <div data-slot="run-timeline-filter" role="group" aria-label="Show events" className="flex w-full flex-wrap gap-1.5 sm:ml-auto sm:w-auto">
+          <div data-slot="run-timeline-filter" role="group" aria-label={t.showEvents} className="flex w-full flex-wrap gap-1.5 sm:ml-auto sm:w-auto">
             {present.map((kind) => {
               const on = !hidden.has(kind);
               return (
@@ -235,8 +297,8 @@ export function RunTimeline({
                       : "border-dashed border-input text-muted-foreground line-through hover:border-foreground hover:text-foreground",
                   )}
                 >
-                  {kindLabel[kind]}
-                  <span className="tabular-nums text-muted-foreground no-underline">{counts(kind)}</span>
+                  {t.kinds[kind]}
+                  <span className="tabular-nums text-muted-foreground no-underline">{fmt(counts(kind))}</span>
                 </button>
               );
             })}
@@ -247,14 +309,16 @@ export function RunTimeline({
       <div data-slot="run-timeline-scrubber" className="grid grid-cols-[3rem_1fr] gap-x-2">
         <div aria-hidden="true" className="grid grid-rows-3 text-caption font-medium text-muted-foreground">
           {lanes.map((lane) => (
-            <span key={lane.name} className="flex h-6 items-center">{lane.name}</span>
+            <span key={lane.name} className="flex h-6 items-center">
+              {t.lanes[lane.name]}
+            </span>
           ))}
         </div>
         <div
           ref={trackRef}
           role="slider"
           tabIndex={0}
-          aria-label="Playhead"
+          aria-label={t.playhead}
           aria-valuemin={0}
           aria-valuemax={Math.round(total)}
           aria-valuenow={Math.round(position)}
@@ -348,18 +412,18 @@ export function RunTimeline({
           className="-mt-1 inline-flex h-8 w-fit items-center gap-2 rounded-full border border-input px-3 text-label text-foreground pressable hover:border-foreground hover:bg-accent focus-ring"
         >
           <span aria-hidden="true" className="size-2 rounded-full bg-ai" />
-          Follow live
+          {t.followLive}
         </button>
       ) : null}
 
       <ol
         ref={listRef}
         data-slot="run-timeline-list"
-        aria-label="Events"
+        aria-label={t.events}
         className="grid max-h-96 gap-0.5 overflow-y-auto"
       >
         {visible.length === 0 ? (
-          <li className="py-6 text-center text-body-sm text-muted-foreground">No events match the filter.</li>
+          <li className="py-6 text-center text-body-sm text-muted-foreground">{t.noMatch}</li>
         ) : null}
         {visible.map((e) => {
           const status = statusOf(e);
@@ -385,15 +449,15 @@ export function RunTimeline({
                   <span className={cn(e.kind === "tool" && "font-mono text-code")}>{e.label}</span>
                   {e.target ? <span className="ml-2 font-mono text-code text-muted-foreground">{e.target}</span> : null}
                   <span className="sr-only">
-                    , {kindLabel[e.kind].toLowerCase()}, {statusLabel[status]}
-                    {length !== undefined ? `, took ${describeDuration(length)}` : ""}
+                    , {t.kinds[e.kind].toLocaleLowerCase(locale)}, {t.status[status]}
+                    {length !== undefined ? t.took(t.spokenDuration(length)) : ""}
                   </span>
                 </span>
                 <span aria-hidden="true" data-slot="run-timeline-bar" className="relative hidden h-1.5 rounded-full bg-foreground/15 sm:block">
                   <span className={cn("absolute inset-y-0 rounded-full", barTone(e, status))} style={{ insetInlineStart: pct(e.at), width: width(e) }} />
                 </span>
                 <span aria-hidden="true" className="text-right font-mono text-caption tabular-nums text-muted-foreground">
-                  {length !== undefined ? formatDuration(length) : status === "running" || status === "waiting" ? formatDuration(total - e.at) : ""}
+                  {length !== undefined ? t.duration(length) : status === "running" || status === "waiting" ? t.duration(total - e.at) : ""}
                 </span>
               </button>
               {detail != null ? (

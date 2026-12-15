@@ -20,6 +20,72 @@ import {
 } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { formatHydrationSafeDate, useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
+import type { DataTableBodyLabels } from "./data-table.tsx";
+import type { DataTableBulkActionsLabels } from "./data-table-bulk-actions.tsx";
+import type { DataTableColumnHeaderLabels } from "./data-table-column-header.tsx";
+import type { DataTableFacetedFilterLabels } from "./data-table-faceted-filter.tsx";
+import type { DataTableFilterBuilderLabels } from "./data-table-filter-builder.tsx";
+import type { DataTablePaginationLabels } from "./data-table-pagination.tsx";
+import type { DataTableToolbarLabels } from "./data-table-toolbar.tsx";
+import type { DataTableViewOptionsLabels } from "./data-table-view-options.tsx";
+
+/* ------------------------------------------------------------------------------------------------
+ * Labels
+ * ----------------------------------------------------------------------------------------------*/
+
+const noLabels: DataTableLabelsInput<DataTableLabels> = {};
+
+/** What the engine itself says: values it formats and what it announces. */
+export interface DataTableCoreLabels {
+  yes: string;
+  no: string;
+  /** Group of rows with no value. */
+  none: string;
+  /** `level` is set for multi-column sorts (Shift+click). */
+  sorted: (column: string, direction: "asc" | "desc", level?: number) => string;
+  sortRemoved: (column: string) => string;
+  moved: (column: string, position: number, total: number) => string;
+  pinned: (column: string, side: "left" | "right") => string;
+  unpinned: (column: string) => string;
+  grouped: (column: string) => string;
+  ungrouped: (column: string) => string;
+  notSaved: (column: string, message: string) => string;
+  /** Used when onCellEdit rejects without a message. */
+  couldNotSave: string;
+  exported: (rows: number) => string;
+}
+
+export const defaultDataTableCoreLabels: DataTableCoreLabels = {
+  yes: "Yes",
+  no: "No",
+  none: "None",
+  sorted: (column, direction, level) => `Sorted by ${column}, ${direction === "asc" ? "ascending" : "descending"}${level ? `, level ${level}` : ""}`,
+  sortRemoved: (column) => `Sort by ${column} removed`,
+  moved: (column, position, total) => `${column} moved to position ${position} of ${total}`,
+  pinned: (column, side) => `${column} pinned ${side}`,
+  unpinned: (column) => `${column} unpinned`,
+  grouped: (column) => `Grouped by ${column}`,
+  ungrouped: (column) => `Ungrouped ${column}`,
+  notSaved: (column, message) => `${column} was not saved: ${message}`,
+  couldNotSave: "Could not save",
+  exported: (rows) => `Exported ${rows} rows`,
+};
+
+/**
+ * Every string of DataTable and its pieces, in one flat object: the engine's,
+ * the table's, the toolbar's, filters', column menus', view options', bulk bar's
+ * and pagination's. Pass any subset as `labels` to DataTable or useDataTableEngine;
+ * each piece also takes its own `labels`, which win.
+ */
+export type DataTableLabels = DataTableCoreLabels &
+  DataTableBodyLabels &
+  DataTableToolbarLabels &
+  DataTableFilterBuilderLabels &
+  DataTableColumnHeaderLabels &
+  DataTableFacetedFilterLabels &
+  DataTableViewOptionsLabels &
+  DataTableBulkActionsLabels &
+  DataTablePaginationLabels;
 
 /* ------------------------------------------------------------------------------------------------
  * Columns
@@ -505,12 +571,16 @@ export interface DataTableEngineOptions<TRow> {
    * mismatches). Pin it for tests and screenshots.
    */
   now?: Date | number;
+  /** Every string of the table and its pieces, for translation. Defaults in defaultDataTableLabels. */
+  labels?: DataTableLabelsInput<DataTableLabels>;
 }
 
 export interface DataTableInstance<TRow> {
   options: DataTableEngineOptions<TRow>;
   state: DataTableState;
   locale: string;
+  /** The `labels` passed to the engine (not merged with defaults); pieces read them with useDataTableLabels. */
+  labels: DataTableLabelsInput<DataTableLabels>;
   setState: (update: DataTableStateUpdate | ((state: DataTableState) => DataTableStateUpdate)) => void;
   /** All columns in display order (pinned left, center, pinned right), hidden included. */
   columns: DataTableResolvedColumn<TRow>[];
@@ -659,6 +729,15 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
   const { columns, data, getSubRows, manual = false, onStateChange, onCellEdit, getRowId: getRowIdOption, getRowLabel: getRowLabelOption } = options;
   const { locale: contextLocale, currency, timeZone } = useLocale(options.locale);
   const locale = contextLocale;
+  const labelsOption = options.labels;
+  const yes = labelsOption?.yes ?? defaultDataTableCoreLabels.yes;
+  const no = labelsOption?.no ?? defaultDataTableCoreLabels.no;
+  const none = labelsOption?.none ?? defaultDataTableCoreLabels.none;
+  // Announcements run in handlers: they read the latest labels through a ref.
+  const wordingRef = React.useRef<DataTableCoreLabels>(defaultDataTableCoreLabels);
+  React.useLayoutEffect(() => {
+    wordingRef.current = { ...defaultDataTableCoreLabels, ...labelsOption };
+  });
   // Dates and date-times are instants: print them in a zone the server and the hydrating render share.
   const displayZone = useHydrationSafeTimeZone();
   const hasRelative = options.columns.some((c) => c.format === "relative");
@@ -756,11 +835,11 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
       } catch {
         return valueToText(value);
       }
-      if (typeof value === "boolean") return value ? "Yes" : "No";
+      if (typeof value === "boolean") return value ? yes : no;
       if (column.type === "select") return column.resolvedOptions.find((o) => o.value === value)?.label ?? String(value);
       return String(value);
     },
-    [locale, currency, relative, displayZone],
+    [locale, currency, relative, displayZone, yes, no],
   );
 
   const primary = allColumns.find((c) => c.primary) ?? allColumns[0];
@@ -908,7 +987,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
             id,
             columnId: column.id,
             value: key,
-            label: key === "" ? "None" : formatValue(column, raw),
+            label: key === "" ? none : formatValue(column, raw),
             depth: level,
             count: members.length,
             collapsed: state.collapsedGroups.includes(id),
@@ -1007,7 +1086,8 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
     }
     setState({ sort: next, pageIndex: 0 });
     const label = byId.get(columnId)?.label ?? columnId;
-    announce(nextDir ? `Sorted by ${label}, ${nextDir === "asc" ? "ascending" : "descending"}${next.length > 1 ? `, level ${next.findIndex((s) => s.id === columnId) + 1}` : ""}` : `Sort by ${label} removed`);
+    const w = wordingRef.current;
+    announce(nextDir ? w.sorted(label, nextDir, next.length > 1 ? next.findIndex((s) => s.id === columnId) + 1 : undefined) : w.sortRemoved(label));
   };
 
   const setSortFor = (columnId: string, direction: "asc" | "desc" | null) => {
@@ -1015,7 +1095,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
     const others = current.filter((s) => s.id !== columnId);
     setState({ sort: direction ? (current.length > 1 ? [...others, { id: columnId, direction }] : [{ id: columnId, direction }]) : others, pageIndex: 0 });
     const label = byId.get(columnId)?.label ?? columnId;
-    announce(direction ? `Sorted by ${label}, ${direction === "asc" ? "ascending" : "descending"}` : `Sort by ${label} removed`);
+    announce(direction ? wordingRef.current.sorted(label, direction) : wordingRef.current.sortRemoved(label));
   };
 
   const getColumnFilter = (columnId: string) =>
@@ -1049,7 +1129,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
     if (target?.pinned === "right") strip.right = order.filter((id) => id === columnId || strip.right.includes(id));
     setState({ columnOrder: order, columnPinning: strip });
     const label = byId.get(columnId)?.label ?? columnId;
-    announce(`${label} moved to position ${order.indexOf(columnId) + 1} of ${order.length}`);
+    announce(wordingRef.current.moved(label, order.indexOf(columnId) + 1, order.length));
   };
 
   const pageRowIds = entries.filter((e): e is DataTableRowEntry<TRow> => e.type === "row").map((e) => e.id);
@@ -1080,6 +1160,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
     options,
     state: { ...state, pageIndex },
     locale,
+    labels: labelsOption ?? noLabels,
     setState,
     columns: allColumns,
     visibleColumns,
@@ -1125,7 +1206,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
         return { columnPinning: { left, right } };
       });
       const label = byId.get(id)?.label ?? id;
-      announce(side ? `${label} pinned ${side}` : `${label} unpinned`);
+      announce(side ? wordingRef.current.pinned(label, side) : wordingRef.current.unpinned(label));
     },
     resizeColumn: (id, width) => {
       const c = byId.get(id);
@@ -1176,7 +1257,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
       const next = g.includes(id) ? g.filter((x) => x !== id) : [...g, id];
       setState({ grouping: next, collapsedGroups: [], pageIndex: 0 });
       const label = byId.get(id)?.label ?? id;
-      announce(g.includes(id) ? `Ungrouped ${label}` : `Grouped by ${label}`);
+      announce(g.includes(id) ? wordingRef.current.ungrouped(label) : wordingRef.current.grouped(label));
     },
     toggleGroupCollapsed: (id) => {
       const c = stateRef.current.collapsedGroups;
@@ -1205,9 +1286,9 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
         set({ value, status: "saved" });
         return true;
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Could not save";
+        const message = error instanceof Error ? error.message : wordingRef.current.couldNotSave;
         set({ value: previous, status: "error", error: message });
-        announce(`${column.label} was not saved: ${message}`, "assertive");
+        announce(wordingRef.current.notSaved(column.label, message), "assertive");
         return false;
       }
     },
@@ -1223,7 +1304,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      announce(`Exported ${viewRows.length} rows`);
+      announce(wordingRef.current.exported(viewRows.length));
     },
     applyView: (view) => setState({ ...view.state, pageIndex: 0 }),
     snapshot: () => {
@@ -1256,6 +1337,24 @@ export function useDataTable<TRow = unknown>(): DataTableInstance<TRow> {
 /** The engine if there is one; for pieces that also work on their own. */
 export function useOptionalDataTable<TRow = unknown>(): DataTableInstance<TRow> | null {
   return React.use(DataTableContext) as DataTableInstance<TRow> | null;
+}
+
+/** Labels as passed in: any key may be left out, and so may any entry of a nested record (aggregate, operators, densities…). */
+export type DataTableLabelsInput<T> = {
+  [K in keyof T]?: T[K] extends (...args: never[]) => unknown ? T[K] : T[K] extends Record<string, unknown> ? Partial<T[K]> : T[K];
+};
+
+/** A piece's labels: its defaults, then the table's `labels`, then its own `labels` prop. Nested records merge entry by entry. */
+export function useDataTableLabels<T extends object>(defaults: T, own?: DataTableLabelsInput<T>): T {
+  const table = React.use(DataTableContext);
+  const shared = table?.labels as DataTableLabelsInput<T> | undefined;
+  const merged = { ...defaults, ...shared, ...own } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(defaults)) {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      merged[key] = { ...value, ...(shared?.[key as keyof T] as object | undefined), ...(own?.[key as keyof T] as object | undefined) };
+    }
+  }
+  return merged as T;
 }
 
 /** Marks every occurrence of `query` in `text` with <mark>, for search results. */

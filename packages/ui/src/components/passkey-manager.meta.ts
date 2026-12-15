@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<PasskeyManagerLabels>", description: "Every string, for translation: empty state, rename and remove, the date line, the confirm dialog, announcements. Dates arrive in the locale. Defaults in defaultPasskeyManagerLabels." },
     {
       "name": "passkeys",
       "type": "Passkey[]",

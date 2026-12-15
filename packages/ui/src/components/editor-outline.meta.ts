@@ -61,6 +61,7 @@ export default defineMeta({
       default: "true",
       description: "Flag H2 → H4.",
     },
+    { name: "labels", type: "Partial<EditorOutlineLabels>", description: "Every string, for translation: title, empty state, empty heading, skips(from, to) with levels in the locale, skipsLevel. title and aria-label still win. Defaults in defaultEditorOutlineLabels." },
   ],
   states: ["aria-current", "data-level"],
   tokens: [

@@ -27,6 +27,7 @@ export default defineMeta({
     { name: "onSelect / selected", type: "(value) => void / value | value[]", description: "Bars become filter toggles (aria-pressed)." },
     { name: "noun", type: "{ one, other }", default: "review / reviews", description: "Word for the count." },
     { name: "locale", type: "string", description: "Default: LocaleProvider." },
+    { name: "labels", type: "Partial<ReviewSummaryLabels>", description: "Every string, for translation: count noun, spoken score, star row names and the bars' name (noun wins). Defaults in defaultReviewSummaryLabels." },
   ],
   states: ["aria-pressed / data-state on | off (bars)", "data-layout"],
   tokens: ["foreground", "muted-foreground", "highlight", "highlight-foreground", "accent", "background"],

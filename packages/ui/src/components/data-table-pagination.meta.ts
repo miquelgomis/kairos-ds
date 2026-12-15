@@ -52,6 +52,11 @@ export default defineMeta({
       "name": "showFirstLast",
       "type": "boolean",
       "description": "default true; hidden on narrow containers."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<DataTablePaginationLabels>",
+      "description": "Every string, for translation: range, rows per page, page, first/previous/next/last. The label prop wins for the landmark; the table's labels apply too. Defaults in defaultDataTablePaginationLabels."
     }
   ],
   "states": [

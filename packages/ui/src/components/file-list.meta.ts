@@ -24,6 +24,7 @@ export default defineMeta({
     { name: "href", type: "string", description: "Name links to the file; a download button appears when done." },
     { name: "onRemove / onRetry / actions", type: "() => void / ReactNode", description: "Actions." },
     { name: "meta", type: "ReactNode", description: "Extra detail after size." },
+    { name: "labels", type: "Partial<FileListItemLabels>", description: "FileListItem: every string, for translation: status texts, progress(sent, total), action names, progress bar name and valueText(percent, sent, total), removed announcement. Sizes and percentages in the locale. Defaults in defaultFileListItemLabels." },
   ],
   states: ["data-status", "data-category"],
   tokens: ["card", "border", "raised", "muted-foreground", "foreground", "destructive", "accent"],

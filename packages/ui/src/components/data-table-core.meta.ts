@@ -56,6 +56,11 @@ export default defineMeta({
       "name": "locale",
       "type": "string",
       "description": "Formatting locale; defaults to LocaleProvider."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<DataTableLabels>",
+      "description": "Option of useDataTableEngine: every string, for translation (the engine's own: Yes/No, None, sort/pin/group/export announcements; pieces read the rest with useDataTableLabels). Defaults in defaultDataTableCoreLabels and defaultDataTableLabels."
     }
   ],
   "states": [

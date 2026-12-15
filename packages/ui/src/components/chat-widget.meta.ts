@@ -23,6 +23,7 @@ export default defineMeta({
   ],
   variants: [{ name: "variant (trigger)", values: ["default", "primary"], default: "default", description: "Ink launcher, or the accent when chat is the page's main call to action." }],
   props: [
+    { name: "labels", type: "Partial<ChatWidgetLabels>", description: "On ChatWidget; parts read them. Every string, for translation: trigger (launcher name; its label prop still wins), triggerUnread(label, n, fmt), unreadAnnouncement(n, fmt), minimise, end and status words. Defaults in defaultChatWidgetLabels." },
     { name: "open / defaultOpen / onOpenChange", type: "boolean", description: "Panel state." },
     { name: "unread", type: "number", default: "0", description: "Replies that arrived while closed." },
     { name: "side", type: "\"left\" | \"right\"", default: "\"right\"", description: "Viewport corner." },

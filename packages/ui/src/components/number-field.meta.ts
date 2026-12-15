@@ -25,6 +25,7 @@ export default defineMeta({
     { name: "locale", type: "string", default: "LocaleProvider", description: "Formatting and parsing locale: 1,234.5 in en-US, 1.234,5 in de-DE, 1 234,5 in fr-FR, ١٬٢٣٤٫٥ in ar-EG. Typed text in any of these forms (and Arabic-Indic digits) parses." },
     { name: "stepper", type: "boolean", default: "true", description: "Show the − / + buttons." },
     { name: "name", type: "string", description: "Hidden input with the raw number." },
+    { name: "labels", type: "Partial<NumberFieldLabels>", description: "Every string, for translation: the stepper buttons' names and the empty value. decrementLabel and incrementLabel win. Defaults in defaultNumberFieldLabels." },
   ],
   states: ["data-disabled", "aria-invalid", "disabled (buttons at bounds)"],
   tokens: ["input", "card", "ring", "foreground", "muted-foreground", "accent", "accent-foreground", "destructive", "shadow-xs", "radius-lg", "radius-full"],

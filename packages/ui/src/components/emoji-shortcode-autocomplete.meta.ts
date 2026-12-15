@@ -27,6 +27,7 @@ export default defineMeta({
     { name: "data / maxVersion / noHistory", type: "…", description: "As in EmojiPicker. The built-in data loads when the field first gets focus." },
     { name: "onInsert", type: "({ item, text }) => void", description: "After every insert." },
     { name: "listLabel / listClassName", type: "string", description: "Name and class of the list." },
+    { name: "labels", type: "Partial<EmojiShortcodeLabels>", description: "Every string, for translation: the list name (listLabel wins) and the suggestions / inserted announcements. Also an option of useEmojiShortcodes. Defaults in defaultEmojiShortcodeLabels." },
   ],
   states: ["data-emoji-shortcodes (open | closed)", "data-highlighted", "data-side"],
   tokens: ["popover", "popover-foreground", "border", "accent", "accent-foreground", "muted-foreground"],

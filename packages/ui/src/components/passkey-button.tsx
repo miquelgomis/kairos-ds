@@ -49,7 +49,25 @@ export interface PasskeyButtonProps extends Omit<ButtonProps, "onClick" | "child
   /** Replace the passkey glyph. */
   icon?: React.ReactNode;
   children?: React.ReactNode;
+  /** Every string, for translation. children wins over the button text. Defaults in defaultPasskeyButtonLabels. */
+  labels?: Partial<PasskeyButtonLabels>;
 }
+
+export interface PasskeyButtonLabels {
+  signIn: string;
+  register: string;
+  failed: string;
+  unsupported: string;
+  conditionalHint: string;
+}
+
+export const defaultPasskeyButtonLabels: PasskeyButtonLabels = {
+  signIn: "Sign in with a passkey",
+  register: "Add a passkey",
+  failed: "That passkey didn't work. Try again or use another method.",
+  unsupported: "This browser can't use passkeys. Try another sign-in method.",
+  conditionalHint: "Or pick a passkey from the suggestions in the email field.",
+};
 
 /**
  * "Sign in with a passkey" or "Add a passkey", with WebAuthn detection: it
@@ -65,8 +83,10 @@ export function PasskeyButton({
   className,
   children,
   disabled,
+  labels: labelsProp,
   ...props
 }: PasskeyButtonProps) {
+  const l = { ...defaultPasskeyButtonLabels, ...labelsProp };
   const { supported, conditional } = usePasskeySupport();
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -85,7 +105,7 @@ export function PasskeyButton({
     } catch (cause) {
       // NotAllowedError is the person cancelling the browser sheet: not worth an error.
       if (!(cause instanceof DOMException && cause.name === "NotAllowedError")) {
-        const message = "That passkey didn't work. Try again or use another method.";
+        const message = l.failed;
         setError(message);
         announce(message, "assertive");
       }
@@ -108,10 +128,10 @@ export function PasskeyButton({
         {...props}
       >
         {icon ?? <PasskeyIcon />}
-        {children ?? (mode === "sign-in" ? "Sign in with a passkey" : "Add a passkey")}
+        {children ?? (mode === "sign-in" ? l.signIn : l.register)}
       </Button>
       <p id={hintId} className={cn("text-center text-caption text-muted-foreground", error && "text-destructive")} hidden={!(supported === false || showHint || error)}>
-        {error ?? (supported === false ? "This browser can't use passkeys. Try another sign-in method." : "Or pick a passkey from the suggestions in the email field.")}
+        {error ?? (supported === false ? l.unsupported : l.conditionalHint)}
       </p>
     </div>
   );

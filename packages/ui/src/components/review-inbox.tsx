@@ -9,7 +9,7 @@ import { useLocale } from "./locale-provider.tsx";
 import { useHydratedNow } from "./relative-time.tsx";
 import { ReviewCard, renderReviewText, type ReviewData } from "./review-card.tsx";
 import { reviewChipClass } from "./review-list.tsx";
-import { ReviewReply, ReviewReplyComposer, type ReviewReplyTemplate } from "./review-reply.tsx";
+import { ReviewReply, ReviewReplyComposer, type ReviewReplyLabels, type ReviewReplyTemplate } from "./review-reply.tsx";
 
 const HOUR = 3_600_000;
 
@@ -35,6 +35,39 @@ export function formatReplyTime(hours: number, locale = "en") {
   return hours < 48 ? formatUnit(Math.round(hours), "hour", locale, { display: "long" }) : formatUnit(Math.round(hours / 24), "day", locale, { display: "long" });
 }
 
+export interface ReviewInboxLabels {
+  title: string;
+  /** Percent already formatted in the locale. */
+  replyRate: (rate: string) => string;
+  /** Duration already worded in the locale; starts with its separator. */
+  medianReply: (duration: string) => string;
+  show: string;
+  filters: Record<ReviewInboxFilter, string>;
+  allAnswered: string;
+  empty: string;
+  emptyDescription: string;
+  today: string;
+  /** Duration already worded in the locale: "Waiting 3 days". */
+  waiting: (duration: string) => string;
+  replyButton: string;
+  /** Words of the replies and the reply box. */
+  reply?: Partial<ReviewReplyLabels>;
+}
+
+export const defaultReviewInboxLabels: ReviewInboxLabels = {
+  title: "Reviews to answer",
+  replyRate: (rate) => `Reply rate ${rate}`,
+  medianReply: (duration) => ` · median reply ${duration}`,
+  show: "Show",
+  filters: { unanswered: "Needs a reply", low: "Low ratings", all: "All" },
+  allAnswered: "Every review has a reply",
+  empty: "No reviews here",
+  emptyDescription: "New reviews show up here as they arrive.",
+  today: "Today",
+  waiting: (duration) => `Waiting ${duration}`,
+  replyButton: "Reply",
+};
+
 export interface ReviewInboxProps extends Omit<React.ComponentProps<"section">, "title"> {
   items: readonly ReviewInboxItem[];
   /** Publish a reply. Return a promise for the busy state; the reply then shows under the review. */
@@ -54,6 +87,8 @@ export interface ReviewInboxProps extends Omit<React.ComponentProps<"section">, 
   headingLevel?: 2 | 3;
   /** "Now", for "waiting 3 days". Pass it from the server to keep the first render stable. */
   now?: Date;
+  /** Every string, for translation; `reply` reaches the replies and the composer. Defaults in defaultReviewInboxLabels. */
+  labels?: Partial<Omit<ReviewInboxLabels, "filters">> & { filters?: Partial<ReviewInboxLabels["filters"]> };
 }
 
 /**
@@ -70,13 +105,16 @@ export function ReviewInbox({
   defaultFilter = "unanswered",
   onFilterChange,
   lowThreshold = 3,
-  title = "Reviews to answer",
+  title: titleProp,
   headingLevel = 2,
   now,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewInboxProps) {
   const { locale } = useLocale();
+  const l = { ...defaultReviewInboxLabels, ...labelsProp, filters: { ...defaultReviewInboxLabels.filters, ...labelsProp?.filters } };
+  const title = titleProp ?? l.title;
   const Heading = `h${headingLevel}` as "h2";
   const headingId = React.useId();
   const headingRef = React.useRef<HTMLHeadingElement>(null);
@@ -112,14 +150,14 @@ export function ReviewInbox({
             {title}
           </Heading>
           <p className="text-caption text-muted-foreground">
-            {`Reply rate ${formatPercent(stats.replyRate, locale, { maximumFractionDigits: 0 })}`}
-            {stats.medianReplyHours !== null ? ` · median reply ${formatReplyTime(stats.medianReplyHours, locale)}` : null}
+            {l.replyRate(formatPercent(stats.replyRate, locale, { maximumFractionDigits: 0 }))}
+            {stats.medianReplyHours !== null ? l.medianReply(formatReplyTime(stats.medianReplyHours, locale)) : null}
           </p>
         </div>
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={l.show} className="flex flex-wrap gap-2">
           {(["unanswered", "low", "all"] as const).map((f) => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={reviewChipClass}>
-              {f === "unanswered" ? "Needs a reply" : f === "low" ? "Low ratings" : "All"}
+              {l.filters[f]}
               <span className="font-mono text-caption tabular-nums opacity-70"><span className="sr-only">, </span>{formatNumber(counts[f], locale)}</span>
             </button>
           ))}
@@ -129,8 +167,8 @@ export function ReviewInbox({
       {visible.length === 0 ? (
         <div className="grid justify-items-center gap-2 rounded-2xl border-2 border-dashed border-border p-10 text-center">
           <InboxIcon aria-hidden="true" className="size-6 text-muted-foreground" />
-          <p className="font-display text-heading-4">{filter === "unanswered" ? "Every review has a reply" : "No reviews here"}</p>
-          <p className="text-body-sm text-muted-foreground">New reviews show up here as they arrive.</p>
+          <p className="font-display text-heading-4">{filter === "unanswered" ? l.allAnswered : l.empty}</p>
+          <p className="text-body-sm text-muted-foreground">{l.emptyDescription}</p>
         </div>
       ) : (
         <ul role="list" className="grid gap-3">
@@ -144,14 +182,14 @@ export function ReviewInbox({
                     {target ? <span className="min-w-0 truncate text-label">{target}</span> : <span />}
                     {waitingDays !== null ? (
                       <span className={cn("inline-flex h-6 items-center rounded-full px-2.5 font-semibold", waitingDays >= 7 ? "bg-warning text-warning-foreground" : "border border-border text-muted-foreground")}>
-                        {waitingDays === 0 ? "Today" : `Waiting ${formatUnit(waitingDays, "day", locale, { display: "long" })}`}
+                        {waitingDays === 0 ? l.today : l.waiting(formatUnit(waitingDays, "day", locale, { display: "long" }))}
                       </span>
                     ) : null}
                   </div>
                 ) : null}
                 <ReviewCard review={review} variant="plain" clamp={4} showReply={false} headingLevel={headingLevel === 2 ? 3 : 4} />
                 {review.reply ? (
-                  <ReviewReply author={review.reply.author} role={review.reply.role} avatar={review.reply.avatar} date={review.reply.date} reviewDate={review.date}>
+                  <ReviewReply author={review.reply.author} role={review.reply.role} avatar={review.reply.avatar} date={review.reply.date} reviewDate={review.date} labels={l.reply}>
                     {renderReviewText(review.reply.body)}
                   </ReviewReply>
                 ) : composing ? (
@@ -159,6 +197,7 @@ export function ReviewInbox({
                     className="animate-snap-in"
                     replyingAs={replyAs}
                     templates={templates}
+                    labels={l.reply}
                     autoFocus
                     onCancel={() => setOpenId(null)}
                     onSubmit={async (text) => {
@@ -173,7 +212,7 @@ export function ReviewInbox({
                   <div>
                     <Button variant="secondary" size="sm" onClick={() => setOpenId(review.id)}>
                       <ReplyIcon aria-hidden="true" />
-                      Reply
+                      {l.replyButton}
                     </Button>
                   </div>
                 )}

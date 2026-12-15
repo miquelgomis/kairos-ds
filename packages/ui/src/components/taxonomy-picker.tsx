@@ -14,6 +14,65 @@ import {
   CommandList,
 } from "./command.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface TaxonomyPickerLabels {
+  /** Name of the group and the list. */
+  list: string;
+  removed: (label: string) => string;
+  added: (label: string, asPrimary: boolean) => string;
+  madePrimary: (label: string) => string;
+  created: (label: string) => string;
+  primary: string;
+  makePrimary: (label: string) => string;
+  makePrimaryTitle: string;
+  remove: (label: string) => string;
+  /** Trigger when there are picks already. */
+  addOne: string;
+  /** Trigger when nothing is picked. */
+  addMany: string;
+  search: string;
+  searchOrCreate: string;
+  empty: string;
+  /** The create option; the typed text comes styled. */
+  create: (text: React.ReactNode) => React.ReactNode;
+  /** Shown when max is reached; max comes formatted in the locale. */
+  limit: (max: string) => string;
+}
+
+/** English labels built from a kind ("tag") and its plural ("tags"). */
+export function taxonomyPickerLabels(
+  kind: string,
+  plural = `${kind}s`
+): TaxonomyPickerLabels {
+  return {
+    list: plural,
+    removed: (label) => `${label} removed`,
+    added: (label, asPrimary) =>
+      `${label} added${asPrimary ? ` as primary ${kind}` : ""}`,
+    madePrimary: (label) => `${label} is now the primary ${kind}`,
+    created: (label) => `${label} created and added`,
+    primary: "Primary",
+    makePrimary: (label) => `Make ${label} the primary ${kind}`,
+    makePrimaryTitle: "Make primary",
+    remove: (label) => `Remove ${label}`,
+    addOne: `Add ${kind}`,
+    addMany: `Add ${plural}`,
+    search: `Search ${plural}`,
+    searchOrCreate: `Search or create a ${kind}`,
+    empty: `No ${plural} match.`,
+    create: (text) => (
+      <>
+        Create {kind} “<span className="font-semibold">{text}</span>”
+      </>
+    ),
+    limit: (max) => `Up to ${max} ${plural}.`,
+  };
+}
+
+export const defaultTaxonomyPickerLabels: TaxonomyPickerLabels =
+  taxonomyPickerLabels("tag");
 
 export interface TaxonomyTerm {
   id: string;
@@ -47,6 +106,8 @@ export interface TaxonomyPickerProps
   disabled?: boolean;
   /** Hidden inputs with this name, one per id, for native forms. */
   name?: string;
+  /** Every string, for translation. Defaults come from taxonomyPickerLabels(kind, kindPlural). */
+  labels?: Partial<TaxonomyPickerLabels>;
 }
 
 function pathOf(term: TaxonomyTerm, byId: Map<string, TaxonomyTerm>): string[] {
@@ -98,10 +159,13 @@ export function TaxonomyPicker({
   max,
   disabled = false,
   name,
+  labels: labelsProp,
   className,
   "aria-label": ariaLabel,
   ...props
 }: TaxonomyPickerProps) {
+  const t = { ...taxonomyPickerLabels(kind, kindPlural), ...labelsProp };
+  const { locale } = useLocale();
   const [internal, setInternal] = React.useState<string[]>([...defaultValue]);
   const value = valueProp ? [...valueProp] : internal;
   const [created, setCreated] = React.useState<TaxonomyTerm[]>([]);
@@ -119,7 +183,6 @@ export function TaxonomyPicker({
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const plural = kindPlural ?? `${kind}s`;
   const full = max !== undefined && value.length >= max;
   const triggerRef = React.useRef<HTMLButtonElement>(null);
 
@@ -131,19 +194,15 @@ export function TaxonomyPicker({
     const term = byId.get(id);
     if (value.includes(id)) {
       set(value.filter((v) => v !== id));
-      announce(`${term?.label ?? id} removed`);
+      announce(t.removed(term?.label ?? id));
     } else if (!full) {
       set([...value, id]);
-      announce(
-        `${term?.label ?? id} added${
-          primary && value.length === 0 ? ` as primary ${kind}` : ""
-        }`
-      );
+      announce(t.added(term?.label ?? id, primary && value.length === 0));
     }
   };
   const makePrimary = (id: string) => {
     set([id, ...value.filter((v) => v !== id)]);
-    announce(`${byId.get(id)?.label ?? id} is now the primary ${kind}`);
+    announce(t.madePrimary(byId.get(id)?.label ?? id));
   };
 
   const q = search.trim();
@@ -165,7 +224,7 @@ export function TaxonomyPicker({
       setCreated((c) => [...c, term]);
       set([...value, term.id]);
       setSearch("");
-      announce(`${term.label} created and added`);
+      announce(t.created(term.label));
     } finally {
       setBusy(false);
     }
@@ -181,7 +240,7 @@ export function TaxonomyPicker({
       data-disabled={disabled || undefined}
       className={cn("flex min-w-0 flex-wrap items-center gap-1.5", className)}
       role="group"
-      aria-label={ariaLabel ?? plural}
+      aria-label={ariaLabel ?? t.list}
       {...props}
     >
       {picked.map((term, i) => {
@@ -209,14 +268,14 @@ export function TaxonomyPicker({
             </span>
             {isPrimary ? (
               <span className="ms-0.5 rounded-full bg-foreground/10 px-1.5 text-caption font-semibold">
-                Primary
+                {t.primary}
               </span>
             ) : null}
             {primary && !isPrimary && !disabled ? (
               <button
                 type="button"
-                aria-label={`Make ${term.label} the primary ${kind}`}
-                title="Make primary"
+                aria-label={t.makePrimary(term.label)}
+                title={t.makePrimaryTitle}
                 className="grid size-6 place-items-center rounded-full text-muted-foreground opacity-60 pressable focus-ring hover:bg-accent hover:text-foreground hover:opacity-100 focus-visible:opacity-100 [&_svg]:size-3.5"
                 onClick={() => makePrimary(term.id)}
               >
@@ -226,7 +285,7 @@ export function TaxonomyPicker({
             {!disabled ? (
               <button
                 type="button"
-                aria-label={`Remove ${term.label}`}
+                aria-label={t.remove(term.label)}
                 className="grid size-6 place-items-center rounded-full text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
                 onClick={() => {
                   toggle(term.id);
@@ -262,25 +321,23 @@ export function TaxonomyPicker({
             }}
           >
             <Plus aria-hidden strokeWidth={1.75} />
-            {picked.length ? `Add ${kind}` : `Add ${plural}`}
+            {picked.length ? t.addOne : t.addMany}
           </button>
         </PopoverTrigger>
         <PopoverContent
           align="start"
           className="w-[min(20rem,calc(100vw-1rem))] p-0"
         >
-          <Command shouldFilter={false} loop label={`Search ${plural}`}>
+          <Command shouldFilter={false} loop label={t.search}>
             <CommandInput
-              placeholder={
-                onCreate ? `Search or create a ${kind}` : `Search ${plural}`
-              }
+              placeholder={onCreate ? t.searchOrCreate : t.search}
               value={search}
               onValueChange={setSearch}
-              aria-label={`Search ${plural}`}
+              aria-label={t.search}
             />
-            <CommandList aria-label={plural}>
+            <CommandList aria-label={t.list}>
               {!matches.length && !(onCreate && q) ? (
-                <CommandEmpty>No {plural} match.</CommandEmpty>
+                <CommandEmpty>{t.empty}</CommandEmpty>
               ) : null}
               {onCreate && q && !exact ? (
                 <CommandGroup>
@@ -291,7 +348,7 @@ export function TaxonomyPicker({
                   >
                     <Plus aria-hidden strokeWidth={1.75} />
                     <span className="min-w-0 truncate">
-                      Create {kind} “<span className="font-semibold">{q}</span>”
+                      {t.create(q)}
                     </span>
                   </CommandItem>
                 </CommandGroup>
@@ -330,7 +387,7 @@ export function TaxonomyPicker({
                         </span>
                         {term.count !== undefined ? (
                           <span className="text-caption text-muted-foreground tabular-nums">
-                            {term.count}
+                            {formatNumber(term.count, locale)}
                           </span>
                         ) : null}
                       </CommandItem>
@@ -341,7 +398,8 @@ export function TaxonomyPicker({
             </CommandList>
             {full ? (
               <p className="border-t border-border px-3 py-2 text-caption text-muted-foreground">
-                Up to {max} {plural}.
+                {t.limit(formatNumber(max ?? 0, locale))}
+
               </p>
             ) : null}
           </Command>

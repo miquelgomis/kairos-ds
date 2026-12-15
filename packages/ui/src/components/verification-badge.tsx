@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { formatDate } from "../lib/format.ts";
+import { formatDate, formatNumber } from "../lib/format.ts";
 import { BuildingIcon, CircleCheckIcon, ClockIcon, ExternalLinkIcon, IdCardIcon, MailIcon, MinusIcon, PhoneIcon, ShieldCheckIcon } from "../lib/icons.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
@@ -12,28 +12,73 @@ export type VerificationKind = "identity" | "email" | "phone" | "business" | "cu
 /** "expired" is derived from `expiresAt` too: a verified badge past its expiry says so. */
 export type VerificationStatus = "verified" | "pending" | "unverified" | "expired";
 
-const defaults: Record<VerificationKind, { label: string; icon: React.ReactNode }> = {
-  identity: { label: "Identity verified", icon: <IdCardIcon /> },
-  email: { label: "Email confirmed", icon: <MailIcon /> },
-  phone: { label: "Phone confirmed", icon: <PhoneIcon /> },
-  business: { label: "Business", icon: <BuildingIcon /> },
-  custom: { label: "Verified", icon: <ShieldCheckIcon /> },
+const kindIcon: Record<VerificationKind, React.ReactNode> = {
+  identity: <IdCardIcon />,
+  email: <MailIcon />,
+  phone: <PhoneIcon />,
+  business: <BuildingIcon />,
+  custom: <ShieldCheckIcon />,
 };
 
-const pendingLabel: Record<VerificationKind, string> = {
-  identity: "Identity check pending",
-  email: "Email not confirmed yet",
-  phone: "Phone not confirmed yet",
-  business: "Business check pending",
-  custom: "Check pending",
+export interface VerificationBadgeLabels {
+  /** Badge text per kind and status. */
+  verified: Record<VerificationKind, string>;
+  pending: Record<VerificationKind, string>;
+  unverified: Record<VerificationKind, string>;
+  expired: Record<VerificationKind, string>;
+  /** "Level 2 of 3"; numbers arrive formatted in the locale. */
+  level: (reached: string, of: string) => string;
+  /** Read after a named level: ", level 2 of 3". */
+  srLevel: (reached: string, of: string) => string;
+  tieredPending: string;
+  tieredUnverified: string;
+  /** `levelName` or undefined. */
+  tieredExpired: (levelName: string | undefined) => string;
+  /** Name of the badge button that opens the details. */
+  details: (text: string) => string;
+  methodology: string;
+  notCheckedYet: string;
+  /** Dates arrive formatted in the locale. */
+  checked: (date: string) => string;
+  expiredOn: (date: string) => string;
+  validUntil: (date: string) => string;
+}
+
+export type VerificationBadgeLabelsInput = Partial<Omit<VerificationBadgeLabels, "verified" | "pending" | "unverified" | "expired">> & {
+  verified?: Partial<Record<VerificationKind, string>>;
+  pending?: Partial<Record<VerificationKind, string>>;
+  unverified?: Partial<Record<VerificationKind, string>>;
+  expired?: Partial<Record<VerificationKind, string>>;
 };
 
-const unverifiedLabel: Record<VerificationKind, string> = {
-  identity: "Identity not verified",
-  email: "Email not verified",
-  phone: "Phone not verified",
-  business: "Business not verified",
-  custom: "Not verified",
+export const defaultVerificationBadgeLabels: VerificationBadgeLabels = {
+  verified: { identity: "Identity verified", email: "Email confirmed", phone: "Phone confirmed", business: "Business", custom: "Verified" },
+  pending: {
+    identity: "Identity check pending",
+    email: "Email not confirmed yet",
+    phone: "Phone not confirmed yet",
+    business: "Business check pending",
+    custom: "Check pending",
+  },
+  unverified: {
+    identity: "Identity not verified",
+    email: "Email not verified",
+    phone: "Phone not verified",
+    business: "Business not verified",
+    custom: "Not verified",
+  },
+  expired: { identity: "Identity expired", email: "Email expired", phone: "Phone expired", business: "Business expired", custom: "Verified expired" },
+  level: (reached, of) => `Level ${reached} of ${of}`,
+  srLevel: (reached, of) => `, level ${reached} of ${of}`,
+  tieredPending: "Verification pending",
+  tieredUnverified: "Not verified",
+  tieredExpired: (levelName) => `${levelName ?? "Verification"} expired`,
+  details: (text) => `${text}: details`,
+  methodology: "How verification works",
+  notCheckedYet: "Not checked yet",
+  checked: (date) => `Checked ${date}`,
+  expiredOn: (date) => `Expired ${date}`,
+  validUntil: (date) => `Valid until ${date}`,
 };
 
 export interface VerificationLevelPipsProps extends React.ComponentProps<"span"> {
@@ -91,6 +136,8 @@ export interface VerificationBadgeProps extends Omit<React.ComponentProps<"span"
   basis?: React.ReactNode;
   /** Reference time for expiry. Default: now. */
   now?: Date;
+  /** Every string, for translation, by kind where it varies. label, levelName and methodologyLabel win. Defaults in defaultVerificationBadgeLabels. */
+  labels?: VerificationBadgeLabelsInput;
 }
 
 /**
@@ -111,14 +158,25 @@ export function VerificationBadge({
   levelName,
   expiresAt,
   methodologyHref,
-  methodologyLabel = "How verification works",
+  methodologyLabel: methodologyLabelProp,
   missing,
   basis,
   now,
+  labels: labelsProp,
   className,
   ...props
 }: VerificationBadgeProps) {
   const { locale } = useLocale();
+  const d = defaultVerificationBadgeLabels;
+  const l: VerificationBadgeLabels = {
+    ...d,
+    ...labelsProp,
+    verified: { ...d.verified, ...labelsProp?.verified },
+    pending: { ...d.pending, ...labelsProp?.pending },
+    unverified: { ...d.unverified, ...labelsProp?.unverified },
+    expired: { ...d.expired, ...labelsProp?.expired },
+  };
+  const methodologyLabel = methodologyLabelProp ?? l.methodology;
   const timeZone = useHydrationSafeTimeZone();
   // Expiry is checked against the clock after hydration (the server render reads none, which
   // Next.js needs to prerender it); until then a verified badge shows as verified.
@@ -127,19 +185,19 @@ export function VerificationBadge({
     statusProp === "verified" && expiresAt && reference !== null && expiresAt.getTime() < reference ? "expired" : statusProp;
   const tiered = of !== undefined && of > 0;
   const reached = Math.max(0, Math.min(level ?? 0, of ?? 0));
-  const tierText = tiered ? `Level ${reached} of ${of}` : undefined;
-  const baseLabel = tiered ? (levelName ?? tierText!) : defaults[kind].label;
+  const tierText = tiered ? l.level(formatNumber(reached, locale), formatNumber(of, locale)) : undefined;
+  const baseLabel = tiered ? (levelName ?? tierText!) : l.verified[kind];
   const text =
     label ??
     (status === "verified"
       ? baseLabel
       : status === "pending"
-        ? tiered ? "Verification pending" : pendingLabel[kind]
+        ? tiered ? l.tieredPending : l.pending[kind]
         : status === "expired"
-          ? `${tiered ? (levelName ?? "Verification") : defaults[kind].label.split(" ")[0]} expired`
-          : tiered ? "Not verified" : unverifiedLabel[kind]);
-  const srTier = tiered && status === "verified" && levelName && !label ? `, level ${reached} of ${of}` : "";
-  const glyph = status === "pending" ? <ClockIcon /> : (icon ?? (tiered ? <ShieldCheckIcon /> : defaults[kind].icon));
+          ? tiered ? l.tieredExpired(levelName) : l.expired[kind]
+          : tiered ? l.tieredUnverified : l.unverified[kind]);
+  const srTier = tiered && status === "verified" && levelName && !label ? l.srLevel(formatNumber(reached, locale), formatNumber(of, locale)) : "";
+  const glyph = status === "pending" ? <ClockIcon /> : (icon ?? (tiered ? <ShieldCheckIcon /> : kindIcon[kind]));
   const classes = cn(
     "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border whitespace-nowrap font-semibold",
     size === "sm" && "h-6 px-2 text-caption [&_svg:not([class*='size-'])]:size-3.5",
@@ -178,7 +236,7 @@ export function VerificationBadge({
           data-kind={kind}
           data-status={status}
           data-level={tiered ? reached : undefined}
-          aria-label={`${text}${srTier}: details`}
+          aria-label={l.details(`${text}${srTier}`)}
           className={cn(classes, "cursor-pointer pressable focus-ring hover:border-foreground", className)}
           {...(props as React.ComponentProps<"button">)}
         >
@@ -192,7 +250,7 @@ export function VerificationBadge({
         {basis ? <div className="mt-1 text-pretty text-muted-foreground">{basis}</div> : null}
         {missing && missing.length > 0 ? (
           <div data-slot="verification-badge-missing" className="mt-3">
-            <p className="text-caption font-semibold">Not checked yet</p>
+            <p className="text-caption font-semibold">{l.notCheckedYet}</p>
             <ul className="mt-1 grid gap-1 text-muted-foreground">
               {missing.map((item, i) => (
                 <li key={i} className="flex items-start gap-1.5">
@@ -205,9 +263,9 @@ export function VerificationBadge({
         ) : null}
         {verifiedAt || expiresAt ? (
           <p className="mt-3 text-caption text-muted-foreground">
-            {verifiedAt ? `Checked ${date(verifiedAt)}` : null}
+            {verifiedAt ? l.checked(date(verifiedAt)) : null}
             {verifiedAt && expiresAt ? " · " : null}
-            {expiresAt ? (status === "expired" ? `Expired ${date(expiresAt)}` : `Valid until ${date(expiresAt)}`) : null}
+            {expiresAt ? (status === "expired" ? l.expiredOn(date(expiresAt)) : l.validUntil(date(expiresAt))) : null}
           </p>
         ) : null}
         {methodologyHref ? (
@@ -245,13 +303,36 @@ export interface VerificationCriteriaProps extends React.ComponentProps<"div"> {
   showCaption?: boolean;
   /** Level names by tier, 1-based order: ["Listed", "Company checked", "Hosting checked"]. */
   levels?: readonly string[];
+  /** Every string, for translation. Defaults in defaultVerificationCriteriaLabels. */
+  labels?: Partial<Omit<VerificationCriteriaLabels, "status">> & { status?: Partial<VerificationCriteriaLabels["status"]> };
 }
 
-const criterionStatus: Record<VerificationCriterionStatus, { text: string; icon: React.ReactNode; className: string }> = {
-  met: { text: "Met", icon: <CircleCheckIcon />, className: "text-foreground [&_svg]:text-success" },
-  "not-met": { text: "Not met", icon: <MinusIcon />, className: "text-muted-foreground" },
-  pending: { text: "Checking", icon: <ClockIcon />, className: "text-muted-foreground" },
-  unchecked: { text: "Not checked", icon: <MinusIcon />, className: "text-muted-foreground" },
+export interface VerificationCriteriaLabels {
+  /** Column headings. */
+  level: string;
+  criterion: string;
+  statusHeading: string;
+  checked: string;
+  /** A tier without a name in `levels`; `n` arrives formatted in the locale. */
+  levelN: (n: string) => string;
+  /** Status words; `unchecked` is also read for an empty date. */
+  status: Record<VerificationCriterionStatus, string>;
+}
+
+export const defaultVerificationCriteriaLabels: VerificationCriteriaLabels = {
+  level: "Level",
+  criterion: "Criterion",
+  statusHeading: "Status",
+  checked: "Checked",
+  levelN: (n) => `Level ${n}`,
+  status: { met: "Met", "not-met": "Not met", pending: "Checking", unchecked: "Not checked" },
+};
+
+const criterionStatus: Record<VerificationCriterionStatus, { icon: React.ReactNode; className: string }> = {
+  met: { icon: <CircleCheckIcon />, className: "text-foreground [&_svg]:text-success" },
+  "not-met": { icon: <MinusIcon />, className: "text-muted-foreground" },
+  pending: { icon: <ClockIcon />, className: "text-muted-foreground" },
+  unchecked: { icon: <MinusIcon />, className: "text-muted-foreground" },
 };
 
 /**
@@ -259,8 +340,9 @@ const criterionStatus: Record<VerificationCriterionStatus, { text: string; icon:
  * criterion × status and date. A table on wide containers, one card per
  * criterion on narrow ones.
  */
-export function VerificationCriteria({ criteria, caption, showCaption = false, levels, className, ...props }: VerificationCriteriaProps) {
+export function VerificationCriteria({ criteria, caption, showCaption = false, levels, labels: labelsProp, className, ...props }: VerificationCriteriaProps) {
   const { locale } = useLocale();
+  const l = { ...defaultVerificationCriteriaLabels, ...labelsProp, status: { ...defaultVerificationCriteriaLabels.status, ...labelsProp?.status } };
   const timeZone = useHydrationSafeTimeZone();
   const of = Math.max(levels?.length ?? 0, ...criteria.map((c) => c.level));
   return (
@@ -269,10 +351,10 @@ export function VerificationCriteria({ criteria, caption, showCaption = false, l
         <caption className={cn(showCaption ? "caption-top pb-3 text-start font-display text-heading-4 text-balance" : "sr-only")}>{caption}</caption>
         <thead className="@max-[34rem]/vc:sr-only">
           <tr className="border-b border-border text-start text-caption text-muted-foreground">
-            <th scope="col" className="py-2 pe-4 text-start font-medium">Level</th>
-            <th scope="col" className="py-2 pe-4 text-start font-medium">Criterion</th>
-            <th scope="col" className="py-2 pe-4 text-start font-medium">Status</th>
-            <th scope="col" className="py-2 text-start font-medium">Checked</th>
+            <th scope="col" className="py-2 pe-4 text-start font-medium">{l.level}</th>
+            <th scope="col" className="py-2 pe-4 text-start font-medium">{l.criterion}</th>
+            <th scope="col" className="py-2 pe-4 text-start font-medium">{l.statusHeading}</th>
+            <th scope="col" className="py-2 text-start font-medium">{l.checked}</th>
           </tr>
         </thead>
         <tbody>
@@ -292,7 +374,7 @@ export function VerificationCriteria({ criteria, caption, showCaption = false, l
                 <td className={cn("py-3 pe-4", "@max-[34rem]/vc:col-start-1 @max-[34rem]/vc:row-start-1 @max-[34rem]/vc:p-0")}>
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-caption font-semibold">
                     <VerificationLevelPips level={c.level} of={of} faded />
-                    {name ?? `Level ${c.level}`}
+                    {name ?? l.levelN(formatNumber(c.level, locale))}
                   </span>
                 </td>
                 <th scope="row" className={cn("py-3 pe-4 text-start font-normal", "@max-[34rem]/vc:col-span-2 @max-[34rem]/vc:row-start-2 @max-[34rem]/vc:p-0")}>
@@ -305,14 +387,14 @@ export function VerificationCriteria({ criteria, caption, showCaption = false, l
                     className={cn("inline-flex items-center gap-1.5 whitespace-nowrap font-medium [&_svg]:size-4 [&_svg]:shrink-0", s.className)}
                   >
                     <span aria-hidden="true" className="inline-flex">{s.icon}</span>
-                    {s.text}
+                    {l.status[c.status]}
                   </span>
                 </td>
                 <td className={cn("py-3 whitespace-nowrap text-muted-foreground tabular-nums", "@max-[34rem]/vc:col-span-2 @max-[34rem]/vc:row-start-3 @max-[34rem]/vc:p-0 @max-[34rem]/vc:text-caption")}>
                   {c.checkedAt ? (
                     <time dateTime={c.checkedAt.toISOString()}>{formatDate(c.checkedAt, locale, { dateStyle: "medium", timeZone })}</time>
                   ) : (
-                    <><span aria-hidden="true">—</span><span className="sr-only">Not checked</span></>
+                    <><span aria-hidden="true">—</span><span className="sr-only">{l.status.unchecked}</span></>
                   )}
                 </td>
               </tr>

@@ -3,7 +3,9 @@
 import * as React from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 export interface ProductGalleryImage {
   src: string;
@@ -25,6 +27,7 @@ type GalleryContextValue = {
   viewportRef: (node: HTMLElement | null) => void;
   zoomed: boolean;
   setZoomed: (zoomed: boolean) => void;
+  labels: ProductGalleryLabels;
 };
 
 const GalleryContext = React.createContext<GalleryContextValue | null>(null);
@@ -35,10 +38,43 @@ function useGallery() {
   return ctx;
 }
 
+export interface ProductGalleryLabels {
+  /** Accessible name of the gallery, when `label` is not given. */
+  label: string;
+  /** aria-roledescription of the gallery and of each slide. */
+  carousel: string;
+  slide: string;
+  /** The main view's name; `zoom` says what Enter does ("in" / "out"), undefined without click zoom. */
+  viewport: (index: string, total: string, zoom?: "in" | "out") => string;
+  slidePosition: (index: string, total: string) => string;
+  previous: string;
+  next: string;
+  /** Spoken by the counter pill: "Image 2 of 5". */
+  position: (index: string, total: string) => string;
+  thumbnails: string;
+  thumbnail: (index: string, alt: string) => string;
+}
+
+export const defaultProductGalleryLabels: ProductGalleryLabels = {
+  label: "Product images",
+  carousel: "carousel",
+  slide: "slide",
+  viewport: (index, total, zoom) =>
+    zoom ? `Image ${index} of ${total}. Arrow keys to browse, Enter to zoom ${zoom}.` : `Image ${index} of ${total}. Arrow keys to browse.`,
+  slidePosition: (index, total) => `${index} of ${total}`,
+  previous: "Previous image",
+  next: "Next image",
+  position: (index, total) => `Image ${index} of ${total}`,
+  thumbnails: "Choose image",
+  thumbnail: (index, alt) => `Image ${index}: ${alt}`,
+};
+
 export interface ProductGalleryProps extends Omit<React.ComponentProps<"section">, "onChange"> {
   images: readonly ProductGalleryImage[];
-  /** Accessible name. Default "Product images". */
+  /** Accessible name. Default labels.label ("Product images"). */
   label?: string;
+  /** Every string, for translation; numbers arrive formatted in the locale. Defaults in defaultProductGalleryLabels. */
+  labels?: Partial<ProductGalleryLabels>;
   index?: number;
   defaultIndex?: number;
   onIndexChange?: (index: number) => void;
@@ -62,7 +98,8 @@ export interface ProductGalleryProps extends Omit<React.ComponentProps<"section"
  */
 export function ProductGallery({
   images,
-  label = "Product images",
+  label: labelProp,
+  labels: labelsProp,
   index: indexProp,
   defaultIndex = 0,
   onIndexChange,
@@ -73,6 +110,8 @@ export function ProductGallery({
   children,
   ...props
 }: ProductGalleryProps) {
+  const labels = React.useMemo(() => ({ ...defaultProductGalleryLabels, ...labelsProp }), [labelsProp]);
+  const label = labelProp ?? labels.label;
   const [internal, setInternal] = React.useState(defaultIndex);
   const index = indexProp ?? internal;
   const [zoomed, setZoomed] = React.useState(false);
@@ -106,14 +145,14 @@ export function ProductGallery({
     if (api && api.selectedScrollSnap() !== index) api.scrollTo(index);
   }, [api, index]);
 
-  const ctx: GalleryContextValue = { images, index, select, zoom, ratio, label, viewportRef, zoomed, setZoomed };
+  const ctx: GalleryContextValue = { images, index, select, zoom, ratio, label, viewportRef, zoomed, setZoomed, labels };
 
   return (
     <GalleryContext value={ctx}>
       <section
         data-slot="product-gallery"
         data-thumbnails={thumbnails}
-        aria-roledescription="carousel"
+        aria-roledescription={labels.carousel}
         aria-label={label}
         className={cn(
           "grid gap-3",
@@ -135,7 +174,9 @@ export function ProductGallery({
 
 /** The large image: swipe, arrow keys, zoom. */
 export function ProductGalleryMain({ className, ...props }: React.ComponentProps<"div">) {
-  const { images, index, select, zoom, ratio, viewportRef, zoomed, setZoomed } = useGallery();
+  const { images, index, select, zoom, ratio, viewportRef, zoomed, setZoomed, labels } = useGallery();
+  const { locale } = useLocale();
+  const n = (value: number) => formatNumber(value, locale);
   const [origin, setOrigin] = React.useState({ x: 50, y: 50 });
   const [hovering, setHovering] = React.useState(false);
   const count = images.length;
@@ -180,7 +221,7 @@ export function ProductGalleryMain({ className, ...props }: React.ComponentProps
         data-slot="product-gallery-viewport"
         tabIndex={0}
         role="group"
-        aria-label={zoom === "click" ? `Image ${index + 1} of ${count}. Arrow keys to browse, Enter to ${zoomed ? "zoom out" : "zoom in"}.` : `Image ${index + 1} of ${count}. Arrow keys to browse.`}
+        aria-label={labels.viewport(n(index + 1), n(count), zoom === "click" ? (zoomed ? "out" : "in") : undefined)}
         onKeyDown={onKeyDown}
         className="focus-ring overflow-hidden rounded-2xl bg-foreground/10 outline-none"
       >
@@ -193,8 +234,8 @@ export function ProductGalleryMain({ className, ...props }: React.ComponentProps
                 data-slot="product-gallery-slide"
                 data-state={active ? "active" : "inactive"}
                 role="group"
-                aria-roledescription="slide"
-                aria-label={`${i + 1} of ${count}`}
+                aria-roledescription={labels.slide}
+                aria-label={labels.slidePosition(n(i + 1), n(count))}
                 aria-hidden={active ? undefined : true}
                 className="relative min-w-0 shrink-0 grow-0 basis-full overflow-hidden"
                 style={{ aspectRatio: String(ratio) }}
@@ -247,8 +288,8 @@ export function ProductGalleryMain({ className, ...props }: React.ComponentProps
       ) : null}
       {count > 1 ? (
         <>
-          <GalleryArrow direction="prev" disabled={index === 0} onClick={() => select(index - 1)} />
-          <GalleryArrow direction="next" disabled={index === count - 1} onClick={() => select(index + 1)} />
+          <GalleryArrow direction="prev" label={labels.previous} disabled={index === 0} onClick={() => select(index - 1)} />
+          <GalleryArrow direction="next" label={labels.next} disabled={index === count - 1} onClick={() => select(index + 1)} />
           <ProductGalleryCounter className="absolute bottom-3 left-3" />
         </>
       ) : null}
@@ -256,13 +297,13 @@ export function ProductGalleryMain({ className, ...props }: React.ComponentProps
   );
 }
 
-function GalleryArrow({ direction, ...props }: React.ComponentProps<"button"> & { direction: "prev" | "next" }) {
+function GalleryArrow({ direction, label, ...props }: React.ComponentProps<"button"> & { direction: "prev" | "next"; label: string }) {
   return (
     <button
       type="button"
       tabIndex={-1}
       data-slot={`product-gallery-${direction}`}
-      aria-label={direction === "prev" ? "Previous image" : "Next image"}
+      aria-label={label}
       className={cn(
         "pressable absolute top-1/2 grid size-9 -translate-y-1/2 place-content-center rounded-full border border-border bg-card text-foreground shadow-sm",
         "hover:bg-raised disabled:pointer-events-none disabled:opacity-0",
@@ -279,7 +320,8 @@ function GalleryArrow({ direction, ...props }: React.ComponentProps<"button"> & 
 
 /** "2 / 5" as a small pill; politely announced when it changes. */
 export function ProductGalleryCounter({ className, ...props }: React.ComponentProps<"span">) {
-  const { index, images } = useGallery();
+  const { index, images, labels } = useGallery();
+  const { locale } = useLocale();
   return (
     <span
       data-slot="product-gallery-counter"
@@ -288,11 +330,10 @@ export function ProductGalleryCounter({ className, ...props }: React.ComponentPr
       className={cn("inline-flex h-6 items-center rounded-full border border-border bg-card px-2.5 text-caption font-semibold text-foreground tabular-nums", className)}
       {...props}
     >
-      <span className="sr-only">Image </span>
-      {index + 1}
-      <span aria-hidden="true"> / </span>
-      <span className="sr-only"> of </span>
-      {images.length}
+      <span className="sr-only">{labels.position(formatNumber(index + 1, locale), formatNumber(images.length, locale))}</span>
+      <span aria-hidden="true">
+        {formatNumber(index + 1, locale)} / {formatNumber(images.length, locale)}
+      </span>
     </span>
   );
 }
@@ -302,7 +343,8 @@ export function ProductGalleryCounter({ className, ...props }: React.ComponentPr
  * The current one carries aria-current and a 2px foreground frame.
  */
 export function ProductGalleryThumbnails({ className, ...props }: React.ComponentProps<"div">) {
-  const { images, index, select } = useGallery();
+  const { images, index, select, labels } = useGallery();
+  const { locale } = useLocale();
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -326,7 +368,7 @@ export function ProductGalleryThumbnails({ className, ...props }: React.Componen
     <div
       data-slot="product-gallery-thumbnails"
       role="group"
-      aria-label="Choose image"
+      aria-label={labels.thumbnails}
       onKeyDown={onKeyDown}
       className={cn("flex gap-2 overflow-x-auto p-1 [scrollbar-width:none]", className)}
       {...props}
@@ -343,7 +385,7 @@ export function ProductGalleryThumbnails({ className, ...props }: React.Componen
             data-slot="product-gallery-thumbnail"
             data-state={current ? "active" : "inactive"}
             aria-current={current ? "true" : undefined}
-            aria-label={`Image ${i + 1}: ${image.alt}`}
+            aria-label={labels.thumbnail(formatNumber(i + 1, locale), image.alt)}
             tabIndex={current ? 0 : -1}
             onClick={() => select(i)}
             className={cn(

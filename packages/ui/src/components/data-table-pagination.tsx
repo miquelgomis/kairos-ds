@@ -7,7 +7,37 @@ import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon 
 import { Button } from "./button.tsx";
 import { controlClasses } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { useOptionalDataTable } from "./data-table-core.tsx";
+import { useDataTableLabels, useOptionalDataTable } from "./data-table-core.tsx";
+
+/** Strings of the pagination bar. */
+export interface DataTablePaginationLabels {
+  /** The landmark's name; the `label` prop wins. */
+  pagination: string;
+  /** `shown` is the styled "21–40"; `total` is formatted. */
+  pageRange: (shown: React.ReactNode, total: string) => React.ReactNode;
+  rowsPerPage: string;
+  /** Numbers are formatted. */
+  page: (page: string, pageCount: string) => string;
+  firstPage: string;
+  previousPage: string;
+  nextPage: string;
+  lastPage: string;
+}
+
+export const defaultDataTablePaginationLabels: DataTablePaginationLabels = {
+  pagination: "Pagination",
+  pageRange: (shown, total) => (
+    <>
+      {shown} of {total}
+    </>
+  ),
+  rowsPerPage: "Rows",
+  page: (page, pageCount) => `Page ${page} of ${pageCount}`,
+  firstPage: "First page",
+  previousPage: "Previous page",
+  nextPage: "Next page",
+  lastPage: "Last page",
+};
 
 export interface DataTablePaginationProps extends Omit<React.ComponentProps<"nav">, "onChange"> {
   /** Zero-based page. Read from the surrounding DataTable when omitted. */
@@ -19,10 +49,12 @@ export interface DataTablePaginationProps extends Omit<React.ComponentProps<"nav
   onPageSizeChange?: (pageSize: number) => void;
   /** Choices for rows per page. Pass [] to hide the select. */
   pageSizeOptions?: readonly number[];
-  /** Name for the navigation landmark. Default "Pagination". */
+  /** Name for the navigation landmark. Default labels.pagination ("Pagination"). */
   label?: string;
   /** Show first/last page buttons. Default true. */
   showFirstLast?: boolean;
+  /** Strings, for translation; the table's `labels` apply too. */
+  labels?: Partial<DataTablePaginationLabels>;
 }
 
 /**
@@ -36,12 +68,14 @@ export function DataTablePagination({
   onPageChange,
   onPageSizeChange,
   pageSizeOptions = [10, 20, 50, 100],
-  label = "Pagination",
+  label,
   showFirstLast = true,
+  labels,
   className,
   ...props
 }: DataTablePaginationProps) {
   const table = useOptionalDataTable();
+  const t = useDataTableLabels(defaultDataTablePaginationLabels, labels);
   const { locale } = useLocale();
   const pageIndex = pageIndexProp ?? table?.state.pageIndex ?? 0;
   const pageSize = pageSizeProp ?? table?.state.pageSize ?? 20;
@@ -79,20 +113,22 @@ export function DataTablePagination({
   return (
     <nav
       data-slot="data-table-pagination"
-      aria-label={label}
+      aria-label={label ?? t.pagination}
       className={cn("@container/pg flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-caption font-medium tabular-nums text-muted-foreground", className)}
       {...props}
     >
       <span data-slot="data-table-pagination-range" aria-live="polite" aria-atomic="true">
-        <span className="text-foreground">
-          {n(first)}–{n(last)}
-        </span>{" "}
-        of {n(rowCount)}
+        {t.pageRange(
+          <span className="text-foreground">
+            {n(first)}–{n(last)}
+          </span>,
+          n(rowCount),
+        )}
       </span>
       <div className="flex items-center gap-3">
         {pageSizeOptions.length > 0 ? (
           <label htmlFor={selectId} className="hidden items-center gap-2 @lg/pg:flex">
-            <span>Rows</span>
+            <span>{t.rowsPerPage}</span>
             <select
               id={selectId}
               value={pageSize}
@@ -108,13 +144,13 @@ export function DataTablePagination({
           </label>
         ) : null}
         <span className="hidden @md/pg:inline">
-          Page {n(pageIndex + 1)} of {n(pageCount)}
+          {t.page(n(pageIndex + 1), n(pageCount))}
         </span>
         <div className="flex items-center gap-1">
-          {showFirstLast ? nav("First page", atStart, () => setPage(0), <ChevronsLeftIcon className="rtl:rotate-180" />, "hidden @md/pg:inline-flex") : null}
-          {nav("Previous page", atStart, () => setPage(pageIndex - 1), <ChevronLeftIcon className="rtl:rotate-180" />)}
-          {nav("Next page", atEnd, () => setPage(pageIndex + 1), <ChevronRightIcon className="rtl:rotate-180" />)}
-          {showFirstLast ? nav("Last page", atEnd, () => setPage(pageCount - 1), <ChevronsRightIcon className="rtl:rotate-180" />, "hidden @md/pg:inline-flex") : null}
+          {showFirstLast ? nav(t.firstPage, atStart, () => setPage(0), <ChevronsLeftIcon className="rtl:rotate-180" />, "hidden @md/pg:inline-flex") : null}
+          {nav(t.previousPage, atStart, () => setPage(pageIndex - 1), <ChevronLeftIcon className="rtl:rotate-180" />)}
+          {nav(t.nextPage, atEnd, () => setPage(pageIndex + 1), <ChevronRightIcon className="rtl:rotate-180" />)}
+          {showFirstLast ? nav(t.lastPage, atEnd, () => setPage(pageCount - 1), <ChevronsRightIcon className="rtl:rotate-180" />, "hidden @md/pg:inline-flex") : null}
         </div>
       </div>
     </nav>

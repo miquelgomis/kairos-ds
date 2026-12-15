@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { ArrowRightIcon } from "../lib/icons.tsx";
 import { CardCarousel, CardCarouselContent, CardCarouselHeader, CardCarouselItem, CardCarouselNav, CardCarouselProgress, CardCarouselTitle, type CardsPerView } from "./card-carousel.tsx";
+import type { CarouselLabels } from "./carousel.tsx";
 import { RatingBadge } from "./rating-badge.tsx";
 import { ReviewCard, type ReviewData } from "./review-card.tsx";
 
@@ -26,7 +27,24 @@ export interface ReviewCarouselProps extends Omit<React.ComponentProps<"div">, "
   /** Name of the carousel. Default the title when it is a string, else "Reviews". */
   label?: string;
   loop?: boolean;
+  /** Every string, for translation. Defaults in defaultReviewCarouselLabels. */
+  labels?: Partial<ReviewCarouselLabels>;
 }
+
+export interface ReviewCarouselLabels {
+  title: string;
+  /** Name of the carousel when the title is not a string. */
+  label: string;
+  seeAll: string;
+  /** Words of the carousel itself (slide names, Previous / Next). */
+  carousel?: Partial<CarouselLabels>;
+}
+
+export const defaultReviewCarouselLabels: ReviewCarouselLabels = {
+  title: "What customers say",
+  label: "Reviews",
+  seeAll: "See all reviews",
+};
 
 /**
  * Reviews in a row that pages sideways, with the aggregate and a link to
@@ -34,7 +52,7 @@ export interface ReviewCarouselProps extends Omit<React.ComponentProps<"div">, "
  */
 export function ReviewCarousel({
   reviews,
-  title = "What customers say",
+  title: titleProp,
   headingLevel = 2,
   aggregate,
   seeAll,
@@ -43,13 +61,16 @@ export function ReviewCarousel({
   cardVariant = "card",
   label,
   loop = false,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewCarouselProps) {
-  const name = label ?? (typeof title === "string" ? title : "Reviews");
+  const l = { ...defaultReviewCarouselLabels, ...labelsProp };
+  const title = titleProp ?? l.title;
+  const name = label ?? (typeof title === "string" ? title : l.label);
   return (
     <div data-slot="review-carousel" className={cn("min-w-0", className)} {...props}>
-      <CardCarousel label={name} perView={perView} loop={loop} peek="8%">
+      <CardCarousel label={name} labels={l.carousel} perView={perView} loop={loop} peek="8%">
         <CardCarouselHeader className="flex-wrap items-end">
           <div className="grid min-w-0 gap-2">
             <CardCarouselTitle level={headingLevel}>{title}</CardCarouselTitle>
@@ -71,7 +92,7 @@ export function ReviewCarousel({
                 href={seeAll.href}
                 className="focus-ring inline-flex items-center gap-1.5 rounded-xs text-label text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-[3px] [&_svg]:size-4"
               >
-                {seeAll.label ?? "See all reviews"}
+                {seeAll.label ?? l.seeAll}
                 <ArrowRightIcon aria-hidden="true" />
               </a>
             ) : null}

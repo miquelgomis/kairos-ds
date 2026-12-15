@@ -25,6 +25,7 @@ export default defineMeta({
     { name: "subject", type: "string", default: "\"response\"", description: "Used in labels: \"Good response\"." },
     { name: "upIcon", type: "ReactNode", description: "Replaces the thumbs-up glyph. Any icon source." },
     { name: "downIcon", type: "ReactNode", description: "Replaces the thumbs-down glyph. Any icon source." },
+    { name: "labels", type: "Partial<FeedbackLabels>", description: "Every string, for translation: default reasons, subject, button names, form words and announcements. Defaults in defaultFeedbackLabels." },
   ],
   states: ["data-value=up|down", "data-state=rating|form|sent"],
   tokens: ["foreground", "background", "muted-foreground", "card", "border", "input", "accent", "highlight", "highlight-foreground", "ring", "text-label"],

@@ -81,7 +81,24 @@ export interface UseEmojiShortcodesOptions {
   /** Called after an insert, with what went in. */
   onInsert?: (inserted: { item: EmojiItem; text: string }) => void;
   disabled?: boolean;
+  /** Every string, for translation: the list name and the announcements. Defaults in defaultEmojiShortcodeLabels. */
+  labels?: Partial<EmojiShortcodeLabels>;
 }
+
+export interface EmojiShortcodeLabels {
+  /** Name of the suggestion list; listLabel / label props win. */
+  list: string;
+  /** Spoken when suggestions open or change count. */
+  suggestions: (count: number) => string;
+  /** `name` is the emoji's display name. */
+  inserted: (name: string) => string;
+}
+
+export const defaultEmojiShortcodeLabels: EmojiShortcodeLabels = {
+  list: "Emoji suggestions",
+  suggestions: (count) => `${count} emoji ${count === 1 ? "suggestion" : "suggestions"}. Arrows to choose, Enter to insert.`,
+  inserted: (name) => `Inserted ${name}`,
+};
 
 export interface EmojiShortcodeState {
   open: boolean;
@@ -128,6 +145,12 @@ function replaceRange(field: TextField, text: string, start: number, end: number
  */
 export function useEmojiShortcodes(options: UseEmojiShortcodesOptions = {}): EmojiShortcodeState {
   const { minChars = 2, limit = 8, insert = "emoji", autoReplace = true, noHistory, onInsert, disabled } = options;
+  const labels: EmojiShortcodeLabels = { ...defaultEmojiShortcodeLabels, ...options.labels };
+  // Read by the count announcement's effect, so new labels objects do not re-run it.
+  const labelsRef = React.useRef(labels);
+  React.useLayoutEffect(() => {
+    labelsRef.current = labels;
+  });
   const context = useEmojiContext();
   const [wanted, setWanted] = React.useState(false);
   const data = useEmojiData(wanted ? options.data : EMPTY);
@@ -189,7 +212,7 @@ export function useEmojiShortcodes(options: UseEmojiShortcodesOptions = {}): Emo
     const count = open ? items.length : 0;
     if (count === lastCount.current) return;
     lastCount.current = count;
-    if (count) announce(`${count} emoji ${count === 1 ? "suggestion" : "suggestions"}. Arrows to choose, Enter to insert.`);
+    if (count) announce(labelsRef.current.suggestions(count));
   }, [open, items.length]);
 
   const read = (field: TextField) => {
@@ -217,7 +240,7 @@ export function useEmojiShortcodes(options: UseEmojiShortcodesOptions = {}): Emo
     if (!noHistory) recordEmojiUse(item.id);
     setMatch(null);
     onInsert?.({ item, text });
-    announce(`Inserted ${emojiDisplayName(item.name)}`);
+    announce(labels.inserted(emojiDisplayName(item.name)));
   };
 
   const close = () => {
@@ -286,12 +309,12 @@ export function useEmojiShortcodes(options: UseEmojiShortcodesOptions = {}): Emo
 
 export interface EmojiShortcodeListProps extends Omit<React.ComponentProps<"div">, "onSelect"> {
   state: EmojiShortcodeState;
-  /** Accessible name of the list. Default "Emoji suggestions". */
+  /** Accessible name of the list. Default defaultEmojiShortcodeLabels.list ("Emoji suggestions"). */
   label?: string;
 }
 
 /** The suggestion list, fixed at the caret. Rendered in a portal; the field keeps focus. */
-export function EmojiShortcodeList({ state, label = "Emoji suggestions", className, style, ...props }: EmojiShortcodeListProps) {
+export function EmojiShortcodeList({ state, label = defaultEmojiShortcodeLabels.list, className, style, ...props }: EmojiShortcodeListProps) {
   const context = useEmojiContext();
   if (!state.open || !state.position || typeof document === "undefined") return null;
   const { items, activeIndex, query } = state;
@@ -356,7 +379,7 @@ export function EmojiShortcodeAutocomplete({ children, listLabel, listClassName,
       <Slot data-emoji-shortcodes={state.open ? "open" : "closed"} {...(state.inputProps as unknown as React.HTMLAttributes<HTMLElement>)}>
         {children}
       </Slot>
-      <EmojiShortcodeList state={state} label={listLabel} className={listClassName} />
+      <EmojiShortcodeList state={state} label={listLabel ?? options.labels?.list} className={listClassName} />
     </>
   );
 }

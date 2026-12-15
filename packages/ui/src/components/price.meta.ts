@@ -30,7 +30,7 @@ export default defineMeta({
     { name: "trimZeros", type: "boolean", default: "false", description: "Drop .00 on whole amounts." },
     { name: "showDiscount", type: "boolean", default: "false", description: "Show the percentage saved on sale." },
     { name: "freeLabel", type: "boolean", default: "false", description: "Render 0 as \"Free\"." },
-    { name: "labels", type: "Partial<PriceLabels>", description: "Translate was/now/from/to/free/unit/save." },
+    { name: "labels", type: "Partial<PriceLabels>", description: "Translate was/now/from/to/free/unit/save/per. Defaults in defaultPriceLabels." },
   ],
   states: ["data-state=regular|sale|range|free", "data-size"],
   tokens: ["foreground", "background", "muted-foreground", "font-display"],

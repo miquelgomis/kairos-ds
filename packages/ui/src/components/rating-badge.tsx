@@ -29,7 +29,28 @@ export interface RatingBadgeProps extends React.ComponentProps<"div"> {
   /** Render your own element (a Next.js Link) with the badge styles. */
   asChild?: boolean;
   locale?: string;
+  /** Every string, for translation; numbers arrive formatted in the locale. Defaults in defaultRatingBadgeLabels. */
+  labels?: Partial<RatingBadgeLabels>;
 }
+
+export interface RatingBadgeLabels {
+  /** "1,284 reviews". */
+  reviews: (count: string, n: number) => string;
+  /** The sentence screen readers hear: "Rated 4.8 out of 5 (Excellent) from 1,284 reviews on Google". */
+  sentence: (parts: { score: string; scale: string; label?: string; reviews?: string; source?: string }) => string;
+  /** Between the visible count and the source. */
+  on: string;
+  /** After the sentence when the link opens a new tab. */
+  opensInNewTab: string;
+}
+
+export const defaultRatingBadgeLabels: RatingBadgeLabels = {
+  reviews: (count, n) => `${count} ${n === 1 ? "review" : "reviews"}`,
+  sentence: ({ score, scale, label, reviews, source }) =>
+    [`Rated ${score} out of ${scale}`, label ? ` (${label})` : "", reviews ? ` from ${reviews}` : "", source ? ` on ${source}` : ""].join(""),
+  on: " on ",
+  opensInNewTab: " (opens in a new tab)",
+};
 
 /**
  * The compact aggregate a site shows near its call to action: score, stars,
@@ -48,19 +69,16 @@ export function RatingBadge({
   size = "pill",
   asChild = false,
   locale: localeProp,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: RatingBadgeProps) {
   const { locale } = useLocale(localeProp);
+  const l = { ...defaultRatingBadgeLabels, ...labelsProp };
   const score = formatNumber(rating, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const countText = count !== undefined ? `${formatNumber(count, locale)} ${count === 1 ? "review" : "reviews"}` : null;
-  const sentence = [
-    `Rated ${score} out of ${scale}`,
-    label ? ` (${label})` : "",
-    countText ? ` from ${countText}` : "",
-    source ? ` on ${source}` : "",
-  ].join("");
+  const countText = count !== undefined ? l.reviews(formatNumber(count, locale), count) : null;
+  const sentence = l.sentence({ score, scale: formatNumber(scale, locale), label, reviews: countText ?? undefined, source });
   const isExternal = external ?? (href ? /^https?:\/\//.test(href) : false);
 
   const stars =
@@ -105,7 +123,7 @@ export function RatingBadge({
             {countText}
             {source ? (
               <>
-                {countText ? " on " : ""}
+                {countText ? l.on : ""}
                 {sourceMark}
                 <span className="text-foreground">{source}</span>
               </>
@@ -152,7 +170,7 @@ export function RatingBadge({
         {...(props as React.ComponentProps<"a">)}
       >
         {inner}
-        {isExternal ? <span className="sr-only"> (opens in a new tab)</span> : null}
+        {isExternal ? <span className="sr-only">{l.opensInNewTab}</span> : null}
       </a>
     );
   }

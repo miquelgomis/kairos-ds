@@ -100,10 +100,25 @@ export function PromoBannerAction({ asChild = false, className, ...props }: Prom
 export interface PromoBannerCodeProps extends Omit<React.ComponentProps<"button">, "children"> {
   /** The code to copy. */
   code: string;
+  /** Every string, for translation. Defaults in defaultPromoBannerCodeLabels. */
+  labels?: Partial<PromoBannerCodeLabels>;
 }
 
+export interface PromoBannerCodeLabels {
+  /** Name of the button. */
+  copy: (code: string) => string;
+  /** Announced after copying. */
+  copied: (code: string) => string;
+}
+
+export const defaultPromoBannerCodeLabels: PromoBannerCodeLabels = {
+  copy: (code) => `Copy code ${code}`,
+  copied: (code) => `Code ${code} copied.`,
+};
+
 /** A discount code that copies itself. The confirmation is spoken and shown, then fades back. */
-export function PromoBannerCode({ code, className, onClick, ...props }: PromoBannerCodeProps) {
+export function PromoBannerCode({ code, labels: labelsProp, className, onClick, ...props }: PromoBannerCodeProps) {
+  const labels = { ...defaultPromoBannerCodeLabels, ...labelsProp };
   const [copied, setCopied] = React.useState(false);
   React.useEffect(() => {
     if (!copied) return;
@@ -115,7 +130,7 @@ export function PromoBannerCode({ code, className, onClick, ...props }: PromoBan
       type="button"
       data-slot="promo-banner-code"
       data-state={copied ? "copied" : "idle"}
-      aria-label={`Copy code ${code}`}
+      aria-label={labels.copy(code)}
       onClick={async (event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
@@ -125,7 +140,7 @@ export function PromoBannerCode({ code, className, onClick, ...props }: PromoBan
           // clipboard unavailable: the code is still visible to copy by hand
         }
         setCopied(true);
-        announce(`Code ${code} copied.`);
+        announce(labels.copied(code));
       }}
       className={cn(
         "pressable focus-ring inline-flex h-7 items-center gap-1.5 rounded-full border border-dashed border-current/50 px-3",

@@ -5,7 +5,7 @@ import ReactMarkdown, { defaultUrlTransform, type Components, type ExtraProps } 
 import remarkGfm from "remark-gfm";
 import { cn } from "../lib/cn.ts";
 import { omit } from "../lib/omit.ts";
-import { CodeBlock } from "./code-block.tsx";
+import { CodeBlock, type CodeBlockLabels } from "./code-block.tsx";
 
 /* -------------------------------------------------------------------------- */
 /* Streaming repair                                                           */
@@ -125,6 +125,27 @@ const isExternal = (href?: string) => !!href && /^(https?:)?\/\//i.test(href);
 
 type El<T extends keyof React.JSX.IntrinsicElements> = React.ComponentProps<T> & ExtraProps;
 
+export interface MarkdownLabels {
+  /** After external links, for screen readers. */
+  newTab: string;
+  /** Before a task-list item, by state. */
+  done: string;
+  todo: string;
+  /** Name of the scrolling table region. */
+  table: string;
+  /** Passed to every fenced CodeBlock. */
+  codeBlock?: Partial<CodeBlockLabels>;
+}
+
+export const defaultMarkdownLabels: MarkdownLabels = {
+  newTab: " (opens in a new tab)",
+  done: "Done:",
+  todo: "To do:",
+  table: "Table",
+};
+
+const MarkdownLabelsContext = React.createContext<MarkdownLabels>(defaultMarkdownLabels);
+
 /** Pull the fence's info string ("tsx title=\"a.ts\" {3-4}") into CodeBlock props. */
 function parseMeta(meta: string | undefined) {
   if (!meta) return {};
@@ -156,7 +177,8 @@ const baseComponents: Components = {
   h6: ({ className, ...p }: El<"h6">) => <h6 className={cn("mt-5 text-overline text-muted-foreground first:mt-0", className)} {...dom(p)} />,
   p: ({ className, ...p }: El<"p">) => <p className={cn("text-pretty", className)} {...dom(p)} />,
   strong: ({ className, ...p }: El<"strong">) => <strong className={cn("font-semibold text-foreground", className)} {...dom(p)} />,
-  a: ({ className, href, children, ...p }: El<"a">) => {
+  a: function MarkdownLink({ className, href, children, ...p }: El<"a">) {
+    const labels = React.useContext(MarkdownLabelsContext);
     const external = isExternal(href);
     return (
       <a
@@ -170,7 +192,7 @@ const baseComponents: Components = {
         {...dom(p)}
       >
         {children}
-        {external ? <span className="sr-only"> (opens in a new tab)</span> : null}
+        {external ? <span className="sr-only">{labels.newTab}</span> : null}
       </a>
     );
   },
@@ -181,7 +203,8 @@ const baseComponents: Components = {
     <ol className={cn("grid list-decimal gap-1.5 pl-6 marker:font-mono marker:text-code marker:text-muted-foreground", className)} {...dom(p)} />
   ),
   li: ({ className, ...p }: El<"li">) => <li className={cn("pl-1 [&>ul]:mt-1.5 [&>ol]:mt-1.5", className?.includes("task-list-item") && "flex items-start gap-2 pl-0", className)} {...dom(p)} />,
-  input: ({ type, checked }: El<"input">) => {
+  input: function MarkdownTask({ type, checked }: El<"input">) {
+    const labels = React.useContext(MarkdownLabelsContext);
     if (type !== "checkbox") return null;
     // Task-list boxes are read-only marks; the state is spoken as words.
     return (
@@ -198,7 +221,7 @@ const baseComponents: Components = {
             <path d="M3.5 8.5l3 3 6-7" />
           </svg>
         ) : null}
-        <span className="sr-only">{checked ? "Done:" : "To do:"}</span>
+        <span className="sr-only">{checked ? labels.done : labels.todo}</span>
       </span>
     );
   },
@@ -209,19 +232,23 @@ const baseComponents: Components = {
   code: ({ className, ...p }: El<"code">) => (
     <code className={cn("rounded-xs bg-foreground/10 px-1 py-px font-mono text-[0.875em]", className)} {...dom(p)} />
   ),
-  pre: ({ node, children }: El<"pre">) => {
+  pre: function MarkdownCode({ node, children }: El<"pre">) {
+    const labels = React.useContext(MarkdownLabelsContext);
     const code = React.Children.toArray(children)[0];
     const props = React.isValidElement<{ className?: string; children?: React.ReactNode }>(code) ? code.props : {};
     const language = /language-([\w+#.-]+)/.exec(props.className ?? "")?.[1] ?? "text";
     const first = node?.children[0];
     const meta = first && "data" in first ? (first.data as { meta?: string } | undefined)?.meta : undefined;
-    return <CodeBlock className="my-1" code={textOf(props.children)} language={language} {...parseMeta(meta)} />;
+    return <CodeBlock className="my-1" code={textOf(props.children)} language={language} labels={labels.codeBlock} {...parseMeta(meta)} />;
   },
-  table: ({ className, ...p }: El<"table">) => (
-    <div data-slot="markdown-table" role="region" aria-label="Table" tabIndex={0} className="overflow-x-auto rounded-lg border border-border focus-ring">
-      <table className={cn("w-full border-collapse text-body-sm", className)} {...dom(p)} />
-    </div>
-  ),
+  table: function MarkdownTable({ className, ...p }: El<"table">) {
+    const labels = React.useContext(MarkdownLabelsContext);
+    return (
+      <div data-slot="markdown-table" role="region" aria-label={labels.table} tabIndex={0} className="overflow-x-auto rounded-lg border border-border focus-ring">
+        <table className={cn("w-full border-collapse text-body-sm", className)} {...dom(p)} />
+      </div>
+    );
+  },
   thead: ({ className, ...p }: El<"thead">) => <thead className={cn("bg-raised", className)} {...dom(p)} />,
   th: ({ className, ...p }: El<"th">) => (
     <th className={cn("border-b border-border px-3 py-2 text-left text-caption font-semibold text-muted-foreground [&[align=center]]:text-center [&[align=right]]:text-right", className)} {...dom(p)} />
@@ -248,6 +275,8 @@ export interface MarkdownProps extends Omit<React.ComponentProps<"div">, "childr
   streaming?: boolean;
   /** Override how any element renders, e.g. `{ a: MyLink }`. */
   components?: Components;
+  /** Every string, for translation. Defaults in defaultMarkdownLabels. */
+  labels?: Partial<MarkdownLabels>;
 }
 
 /**
@@ -256,7 +285,8 @@ export interface MarkdownProps extends Omit<React.ComponentProps<"div">, "childr
  * links. Raw HTML is never rendered. While streaming, half-finished syntax
  * is closed first, so text never flashes asterisks or a runaway code block.
  */
-export function Markdown({ children, streaming = false, components, className, ...props }: MarkdownProps) {
+export function Markdown({ children, streaming = false, components, labels: labelsProp, className, ...props }: MarkdownProps) {
+  const labels = React.useMemo(() => ({ ...defaultMarkdownLabels, ...labelsProp }), [labelsProp]);
   const source = streaming ? completeMarkdown(children) : children;
   const merged = React.useMemo(() => (components ? { ...baseComponents, ...components } : baseComponents), [components]);
   return (
@@ -266,9 +296,11 @@ export function Markdown({ children, streaming = false, components, className, .
       className={cn("grid gap-3 text-body text-foreground [&_li>p]:inline", className)}
       {...props}
     >
-      <ReactMarkdown remarkPlugins={remarkPlugins} components={merged} urlTransform={(url) => safeUrl(url)} skipHtml>
-        {source}
-      </ReactMarkdown>
+      <MarkdownLabelsContext value={labels}>
+        <ReactMarkdown remarkPlugins={remarkPlugins} components={merged} urlTransform={(url) => safeUrl(url)} skipHtml>
+          {source}
+        </ReactMarkdown>
+      </MarkdownLabelsContext>
     </div>
   );
 }

@@ -8,6 +8,52 @@ import { CircleCheckIcon, MonitorIcon, OctagonAlertIcon, PhoneIcon, TriangleAler
 import { raisedSurface } from "../lib/surface.ts";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface EmailPreviewLabels {
+  /** Accessible title of the frame. The frameTitle prop wins. */
+  frameTitle: string;
+  view: string;
+  preview: string;
+  plainText: string;
+  html: string;
+  width: string;
+  desktop: string;
+  phone: string;
+  scheme: string;
+  light: string;
+  dark: string;
+  forcedHint: string;
+  forced: string;
+  noIssues: string;
+  /** nText is formatted in the locale; n is raw for plurals. */
+  issues: (nText: string, n: number) => string;
+  /** Sizes come formatted in the locale. */
+  size: (size: string, limit: string) => string;
+  /** Bold prefix of each issue, with its punctuation. */
+  severity: Record<"error" | "warning", string>;
+}
+
+export const defaultEmailPreviewLabels: EmailPreviewLabels = {
+  frameTitle: "Email preview",
+  view: "View",
+  preview: "Preview",
+  plainText: "Plain text",
+  html: "HTML",
+  width: "Width",
+  desktop: "Desktop width",
+  phone: "Phone width",
+  scheme: "Colour scheme",
+  light: "Light",
+  dark: "Dark",
+  forcedHint: "Simulates clients that invert colours on their own",
+  forced: "Forced dark",
+  noIssues: "No issues found",
+  issues: (nText, n) => `${nText} ${n === 1 ? "issue" : "issues"}`,
+  size: (size, limit) => `${size} of ${limit} before Gmail clips`,
+  severity: { error: "Error:", warning: "Warning:" },
+};
 
 export interface EmailPreviewProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** The rendered email (renderEmail().html). */
@@ -25,6 +71,8 @@ export interface EmailPreviewProps extends Omit<React.ComponentProps<"div">, "ch
   check?: boolean;
   /** Accessible title of the frame. */
   frameTitle?: string;
+  /** Every string, for translation (checkEmail's issue messages stay as they come). Defaults in defaultEmailPreviewLabels. */
+  labels?: Partial<EmailPreviewLabels>;
 }
 
 const widths = { desktop: 640, mobile: 375 } as const;
@@ -56,11 +104,14 @@ export function EmailPreview({
   preheader,
   defaultWidth = "desktop",
   defaultScheme = "light",
-  frameTitle = "Email preview",
+  frameTitle,
   check = true,
+  labels: labelsProp,
   className,
   ...props
 }: EmailPreviewProps) {
+  const t = { ...defaultEmailPreviewLabels, ...labelsProp };
+  const { locale } = useLocale();
   const [width, setWidth] = React.useState<"desktop" | "mobile">(defaultWidth);
   const [scheme, setScheme] = React.useState<EmailPreviewScheme>(defaultScheme);
   const report = React.useMemo(() => (check ? checkEmail(html) : null), [html, check]);
@@ -98,25 +149,25 @@ export function EmailPreview({
       ) : null}
       <Tabs defaultValue="preview" className="min-w-0 gap-0">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
-          <TabsList aria-label="View">
-            <TabsTrigger value="preview">Preview</TabsTrigger>
-            {text !== undefined ? <TabsTrigger value="text">Plain text</TabsTrigger> : null}
-            <TabsTrigger value="html">HTML</TabsTrigger>
+          <TabsList aria-label={t.view}>
+            <TabsTrigger value="preview">{t.preview}</TabsTrigger>
+            {text !== undefined ? <TabsTrigger value="text">{t.plainText}</TabsTrigger> : null}
+            <TabsTrigger value="html">{t.html}</TabsTrigger>
           </TabsList>
           <div className="flex flex-wrap items-center gap-2">
-            <SegmentedControl size="sm" aria-label="Width" value={width} onValueChange={(v) => setWidth(v as "desktop" | "mobile")}>
-              <SegmentedControlItem value="desktop" aria-label="Desktop width">
+            <SegmentedControl size="sm" aria-label={t.width} value={width} onValueChange={(v) => setWidth(v as "desktop" | "mobile")}>
+              <SegmentedControlItem value="desktop" aria-label={t.desktop}>
                 <MonitorIcon aria-hidden />
               </SegmentedControlItem>
-              <SegmentedControlItem value="mobile" aria-label="Phone width">
+              <SegmentedControlItem value="mobile" aria-label={t.phone}>
                 <PhoneIcon aria-hidden />
               </SegmentedControlItem>
             </SegmentedControl>
-            <SegmentedControl size="sm" aria-label="Colour scheme" value={scheme} onValueChange={(v) => setScheme(v as EmailPreviewScheme)}>
-              <SegmentedControlItem value="light">Light</SegmentedControlItem>
-              <SegmentedControlItem value="dark">Dark</SegmentedControlItem>
-              <SegmentedControlItem value="forced" title="Simulates clients that invert colours on their own">
-                Forced dark
+            <SegmentedControl size="sm" aria-label={t.scheme} value={scheme} onValueChange={(v) => setScheme(v as EmailPreviewScheme)}>
+              <SegmentedControlItem value="light">{t.light}</SegmentedControlItem>
+              <SegmentedControlItem value="dark">{t.dark}</SegmentedControlItem>
+              <SegmentedControlItem value="forced" title={t.forcedHint}>
+                {t.forced}
               </SegmentedControlItem>
             </SegmentedControl>
           </div>
@@ -125,7 +176,7 @@ export function EmailPreview({
           <iframe
             ref={frameRef}
             data-slot="email-preview-frame"
-            title={frameTitle}
+            title={frameTitle ?? t.frameTitle}
             srcDoc={srcDoc}
             sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             onLoad={measure}
@@ -151,10 +202,10 @@ export function EmailPreview({
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 text-foreground [&_svg]:size-4">
               {report.ok ? <CircleCheckIcon aria-hidden /> : <OctagonAlertIcon aria-hidden />}
-              {report.issues.length === 0 ? "No issues found" : `${report.issues.length} ${report.issues.length === 1 ? "issue" : "issues"}`}
+              {report.issues.length === 0 ? t.noIssues : t.issues(formatNumber(report.issues.length, locale), report.issues.length)}
             </span>
             <span className="tabular-nums">
-              {formatBytes(report.bytes)} of {formatBytes(GMAIL_CLIP_BYTES)} before Gmail clips
+              {t.size(formatBytes(report.bytes, locale), formatBytes(GMAIL_CLIP_BYTES, locale))}
             </span>
           </p>
           {report.issues.length ? (
@@ -163,7 +214,8 @@ export function EmailPreview({
                 <li key={i} className="flex gap-2 text-foreground [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0">
                   {issue.severity === "error" ? <OctagonAlertIcon aria-hidden className="text-destructive" /> : <TriangleAlertIcon aria-hidden />}
                   <span>
-                    <span className="font-semibold">{issue.severity === "error" ? "Error" : "Warning"}:</span> {issue.message}
+                    <span className="font-semibold">{t.severity[issue.severity === "error" ? "error" : "warning"]}</span> {issue.message}
+
                     {issue.excerpt ? <code className="ms-1 rounded-xs bg-foreground/10 px-1 font-mono text-caption break-all">{issue.excerpt}</code> : null}
                   </span>
                 </li>

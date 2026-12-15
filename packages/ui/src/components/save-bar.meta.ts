@@ -19,6 +19,7 @@ export default defineMeta({
     { name: "guard", values: ["none", "unload", "links"], default: "unload" },
   ],
   props: [
+    { name: "labels", type: "Partial<SaveBarLabels>", description: "Every string, for translation: message, Save, Discard, Saving\u2026, the opening and leaving announcements. message, saveLabel and discardLabel win. Defaults in defaultSaveBarLabels." },
     { name: "open", type: "boolean", description: "The form is dirty." },
     { name: "onSave / onDiscard", type: "() => void", description: "" },
     { name: "saving", type: "boolean", default: "false", description: "Pending Save, disabled Discard." },

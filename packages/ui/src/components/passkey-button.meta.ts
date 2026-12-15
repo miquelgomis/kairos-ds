@@ -31,6 +31,7 @@ export default defineMeta({
     }
   ],
   props: [
+    { name: "labels", type: "Partial<PasskeyButtonLabels>", description: "Every string, for translation: button text per mode (children wins), the error, the unsupported and conditional hints. Defaults in defaultPasskeyButtonLabels." },
     {
       "name": "onPasskey",
       "type": "() => void | string | Promise",

@@ -24,6 +24,7 @@ export default defineMeta({
     { name: "CartSheetTrigger.label", type: "ReactNode", description: "Visible text beside the bag." },
     { name: "CartSheetContent.title", type: "ReactNode", default: "\"Cart\"", description: "Heading." },
     { name: "CartSheetContent.count", type: "number", description: "Printed beside the title." },
+    { name: "labels", type: "Partial<CartSheetLabels>", description: "On CartSheetTrigger and CartSheetContent, every string, for translation: the trigger's name with its count, title, description, item count words and the close button; counts arrive formatted in the locale. Defaults in defaultCartSheetLabels." },
   ],
   states: ["data-state=open|closed", "data-empty (trigger)"],
   tokens: ["popover", "popover-foreground", "border", "foreground", "muted-foreground", "accent"],

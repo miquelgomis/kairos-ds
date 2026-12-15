@@ -26,6 +26,7 @@ export default defineMeta({
     { name: "logo", type: "ReactNode", description: "Centre logo." },
     { name: "caption", type: "ReactNode", description: "Extra content (download buttons)." },
     { name: "encodeQr / qrPath / qrToSvgString", type: "function", description: "The encoder, for downloads or canvas." },
+    { name: "labels", type: "Partial<QrCodeLabels>", description: "Strings, for translation: name(value). label still wins. Defaults in defaultQrCodeLabels." },
   ],
   states: ["data-version", "data-ecc"],
   tokens: ["background", "foreground", "border", "muted-foreground"],

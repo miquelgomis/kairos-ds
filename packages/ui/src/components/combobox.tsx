@@ -102,7 +102,34 @@ interface ComboboxBaseProps
    * Default `comboboxFilter`: accent-insensitive prefix and substring match.
    */
   filter?: ComboboxFilter;
+  /** Every string, for translation: placeholders, empty text, chips and announcements. placeholder, searchPlaceholder and emptyText win. Defaults in defaultComboboxLabels. */
+  labels?: Partial<ComboboxLabels>;
 }
+
+export interface ComboboxLabels {
+  placeholder: string;
+  searchPlaceholder: string;
+  emptyText: string;
+  /** Multiple mode, after a pick; `count` is the selection size afterwards. */
+  toggled: (option: string, added: boolean, count: number) => string;
+  removed: (option: string) => string;
+  /** Screen reader text of the multiple trigger (keep the trailing space). */
+  selectedCount: (count: number) => string;
+  /** Name of the chip list. */
+  selected: string;
+  remove: (option: string) => string;
+}
+
+export const defaultComboboxLabels: ComboboxLabels = {
+  placeholder: "Select…",
+  searchPlaceholder: "Search…",
+  emptyText: "No matches.",
+  toggled: (option, added, count) => `${option} ${added ? "added" : "removed"}. ${count} selected.`,
+  removed: (option) => `${option} removed.`,
+  selectedCount: (count) => `${count} selected. `,
+  selected: "Selected",
+  remove: (option) => `Remove ${option}`,
+};
 
 export interface ComboboxSingleProps extends ComboboxBaseProps {
   multiple?: false;
@@ -138,9 +165,10 @@ const sizes = { sm: "min-h-8 text-body-sm", md: "min-h-9 text-body-sm", lg: "min
 export function Combobox(props: ComboboxProps) {
   const {
     options,
-    placeholder = "Select…",
-    searchPlaceholder = "Search…",
-    emptyText = "No matches.",
+    placeholder: placeholderProp,
+    searchPlaceholder: searchPlaceholderProp,
+    emptyText: emptyTextProp,
+    labels,
     renderOption,
     size = "md",
     name,
@@ -153,6 +181,10 @@ export function Combobox(props: ComboboxProps) {
     multiple,
     ...rest
   } = props;
+  const t: ComboboxLabels = { ...defaultComboboxLabels, ...labels };
+  const placeholder = placeholderProp ?? t.placeholder;
+  const searchPlaceholder = searchPlaceholderProp ?? t.searchPlaceholder;
+  const emptyText = emptyTextProp ?? t.emptyText;
   // The selection props are read from `props` below, where their single/multiple types still narrow.
   const { maxSelected, ...triggerProps } = omit(rest as typeof rest & { maxSelected?: number }, ["value", "defaultValue", "onValueChange"]);
   const field = useFieldControl(triggerProps);
@@ -205,11 +237,11 @@ export function Combobox(props: ComboboxProps) {
     }
     const has = selected.includes(option.value);
     setSelected(has ? selected.filter((v) => v !== option.value) : [...selected, option.value]);
-    announce(`${option.label} ${has ? "removed" : "added"}. ${has ? selected.length - 1 : selected.length + 1} selected.`);
+    announce(t.toggled(option.label, !has, has ? selected.length - 1 : selected.length + 1));
   };
   const remove = (option: ComboboxOption) => {
     setSelected(selected.filter((v) => v !== option.value));
-    announce(`${option.label} removed.`);
+    announce(t.removed(option.label));
   };
 
   const trigger = (
@@ -242,7 +274,7 @@ export function Combobox(props: ComboboxProps) {
       >
         <span className="flex min-w-0 items-center gap-2 truncate">
           {multiple ? (
-            selectedOptions.length === 0 ? placeholder : <span className="sr-only">{`${selectedOptions.length} selected. `}</span>
+            selectedOptions.length === 0 ? placeholder : <span className="sr-only">{t.selectedCount(selectedOptions.length)}</span>
           ) : selectedOptions[0] ? (
             <>
               {selectedOptions[0].icon}
@@ -284,7 +316,7 @@ export function Combobox(props: ComboboxProps) {
             {...(wrapperProps as React.ComponentProps<"div">)}
           >
             {selectedOptions.length > 0 && (
-              <ul data-slot="combobox-chips" aria-label="Selected" className="contents">
+              <ul data-slot="combobox-chips" aria-label={t.selected} className="contents">
                 {selectedOptions.map((option) => (
                   <li
                     key={option.value}
@@ -296,7 +328,7 @@ export function Combobox(props: ComboboxProps) {
                     <button
                       type="button"
                       data-slot="combobox-chip-remove"
-                      aria-label={`Remove ${option.label}`}
+                      aria-label={t.remove(option.label)}
                       disabled={disabled}
                       onClick={() => {
                         remove(option);

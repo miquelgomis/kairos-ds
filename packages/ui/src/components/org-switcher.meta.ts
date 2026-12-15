@@ -31,6 +31,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<OrgSwitcherLabels>", description: "Every string, for translation; most are functions of the noun (find, empty, group heading, create, trigger name). noun and createLabel win. Defaults in defaultOrgSwitcherLabels." },
     {
       "name": "organizations",
       "type": "{ id, name, logo?, role?, plan? }[]",

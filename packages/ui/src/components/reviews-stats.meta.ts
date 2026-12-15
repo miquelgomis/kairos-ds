@@ -18,6 +18,7 @@ export default defineMeta({
     { name: "history", type: "{ period, average, reviews }[]", description: "LineChart of the average and BarChart of the volume." },
     { name: "scale / periodLabel", type: "5 | 10 / string", default: "5 / vs previous period", description: "Scale and the comparison words." },
     { name: "chartInitialDimension", type: "{ width, height }", description: "Size before measurement (SSR, tests)." },
+    { name: "labels", type: "Partial<ReviewsStatsLabels>", description: "Every string, for translation: title, comparison period, tile names, pts, chart names and Goal. Defaults in defaultReviewsStatsLabels." },
   ],
   states: ["data-trend (deltas)"],
   tokens: ["card", "border", "foreground", "muted-foreground", "success", "destructive", "chart-2"],

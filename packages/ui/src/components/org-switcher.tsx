@@ -23,17 +23,42 @@ export interface OrgSwitcherProps {
   value: string;
   onValueChange?: (id: string) => void;
   onCreate?: () => void;
-  /** Default "Create organization". */
+  /** Default labels.create(noun), "Create organization". */
   createLabel?: string;
   /** Register ⇧⌘1…9 (Ctrl+Shift on Windows and Linux) to switch without opening the menu. Default false. */
   hotkeys?: boolean;
   /** Show the filter box. Default true above 5 organizations. */
   searchable?: boolean;
-  /** Word for the thing: "workspace", "team", "store". Default "organization". */
+  /** Word for the thing: "workspace", "team", "store". Default labels.noun, "organization". */
   noun?: string;
   align?: "start" | "center" | "end";
   className?: string;
+  /** Every string, for translation; most take the noun. Defaults in defaultOrgSwitcherLabels. */
+  labels?: Partial<OrgSwitcherLabels>;
 }
+
+export interface OrgSwitcherLabels {
+  noun: string;
+  switched: (name: string) => string;
+  trigger: (noun: string, current: string) => string;
+  find: (noun: string) => string;
+  empty: (noun: string) => string;
+  /** Heading of the list: "Organizations". */
+  group: (noun: string) => string;
+  current: string;
+  create: (noun: string) => string;
+}
+
+export const defaultOrgSwitcherLabels: OrgSwitcherLabels = {
+  noun: "organization",
+  switched: (name) => `Switched to ${name}.`,
+  trigger: (noun, current) => `Switch ${noun}, current: ${current}`,
+  find: (noun) => `Find ${noun}`,
+  empty: (noun) => `No ${noun} found.`,
+  group: (noun) => `${noun[0]?.toUpperCase()}${noun.slice(1)}s`,
+  current: "Current",
+  create: (noun) => `Create ${noun}`,
+};
 
 function OrgLogo({ org, className }: { org: Organization; className?: string }) {
   return (
@@ -68,10 +93,18 @@ export function OrgSwitcher({
   createLabel,
   hotkeys = false,
   searchable,
-  noun = "organization",
+  noun: nounProp,
   align = "start",
   className,
+  labels: labelsProp,
 }: OrgSwitcherProps) {
+  const l = { ...defaultOrgSwitcherLabels, ...labelsProp };
+  const noun = nounProp ?? l.noun;
+  // Read at announce time, so a new labels object each render doesn't rebuild `select`.
+  const switchedRef = React.useRef(l.switched);
+  React.useLayoutEffect(() => {
+    switchedRef.current = l.switched;
+  });
   const [open, setOpen] = React.useState(false);
   // The platform is read after hydration, so server and client agree.
   const mac = React.useSyncExternalStore(noopSubscribe, isMac, () => false);
@@ -84,7 +117,7 @@ export function OrgSwitcher({
       setOpen(false);
       if (org.id !== value) {
         onValueChange?.(org.id);
-        announce(`Switched to ${org.name}.`);
+        announce(switchedRef.current(org.name));
       }
     },
     [onValueChange, value],
@@ -117,7 +150,7 @@ export function OrgSwitcher({
           role="combobox"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
-          aria-label={`Switch ${noun}, current: ${current.name}`}
+          aria-label={l.trigger(noun, current.name)}
           data-slot="org-switcher-trigger"
           className={cn(
             "flex min-w-0 items-center gap-2.5 rounded-xl p-1.5 pe-2 text-left pressable focus-ring hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent",
@@ -134,10 +167,10 @@ export function OrgSwitcher({
       </PopoverTrigger>
       <PopoverContent data-slot="org-switcher" align={align} className="w-72 p-0">
         <Command loop>
-          {showSearch ? <CommandInput placeholder={`Find ${noun}`} /> : null}
+          {showSearch ? <CommandInput placeholder={l.find(noun)} /> : null}
           <CommandList id={listId} className="max-h-80 p-1.5">
-            <CommandEmpty>No {noun} found.</CommandEmpty>
-            <CommandGroup heading={`${noun[0]?.toUpperCase()}${noun.slice(1)}s`}>
+            <CommandEmpty>{l.empty(noun)}</CommandEmpty>
+            <CommandGroup heading={l.group(noun)}>
               {organizations.map((org, i) => (
                 <CommandItem key={org.id} value={`${org.name} ${org.id}`} onSelect={() => select(org)} data-state={org.id === current.id ? "active" : undefined}>
                   <OrgLogo org={org} className="size-6 rounded-md" />
@@ -145,7 +178,7 @@ export function OrgSwitcher({
                     <span className="truncate">{org.name}</span>
                     {org.role ? <span className="truncate text-caption text-muted-foreground">{org.role}</span> : null}
                   </span>
-                  {org.id === current.id ? <CheckIcon aria-label="Current" className="text-primary" /> : null}
+                  {org.id === current.id ? <CheckIcon aria-label={l.current} className="text-primary" /> : null}
                   {hotkeys && i < 9 ? (
                     <CommandShortcut className="ml-0 pl-1">{mac ? `⇧⌘${i + 1}` : `Ctrl+Shift+${i + 1}`}</CommandShortcut>
                   ) : null}
@@ -164,7 +197,7 @@ export function OrgSwitcher({
                     }}
                   >
                     <PlusIcon />
-                    {createLabel ?? `Create ${noun}`}
+                    {createLabel ?? l.create(noun)}
                   </CommandItem>
                 </CommandGroup>
               </>

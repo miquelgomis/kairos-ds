@@ -84,7 +84,24 @@ export interface DateRangePickerProps extends Omit<React.ComponentProps<"div">, 
   endLabel?: string;
   /** Replace the calendar glyph (any source: svg, icon font in a data-icon span, img). */
   icon?: React.ReactNode;
+  /** Every string, for translation. placeholder, startLabel and endLabel win over theirs. */
+  labels?: Partial<DateRangePickerLabels>;
 }
+
+export interface DateRangePickerLabels {
+  placeholder: string;
+  start: string;
+  end: string;
+  /** Accessible name of the calendar popover. */
+  dialog: string;
+}
+
+export const defaultDateRangePickerLabels: DateRangePickerLabels = {
+  placeholder: "Pick a range",
+  start: "Start date",
+  end: "End date",
+  dialog: "Choose a date range",
+};
 
 /**
  * A start and an end date. Type both in locale-ordered segments, or pick
@@ -97,7 +114,7 @@ export function DateRangePicker({
   onValueChange,
   presets,
   variant = "field",
-  placeholder = "Pick a range",
+  placeholder: placeholderProp,
   locale: localeProp,
   disabledDays,
   minValue,
@@ -109,13 +126,18 @@ export function DateRangePicker({
   align = "start",
   size = "md",
   disabled,
-  startLabel = "Start date",
-  endLabel = "End date",
+  startLabel: startLabelProp,
+  endLabel: endLabelProp,
+  labels: labelsProp,
   icon,
   className,
   ...props
 }: DateRangePickerProps) {
   const ctx = useLocale(localeProp);
+  const t = { ...defaultDateRangePickerLabels, ...labelsProp };
+  const placeholder = placeholderProp ?? t.placeholder;
+  const startLabel = startLabelProp ?? t.start;
+  const endLabel = endLabelProp ?? t.end;
   const wide = useMediaQuery("(min-width: 640px)", true);
   const months = numberOfMonths ?? (wide ? 2 : 1);
   const [internal, setInternal] = React.useState<DateRange | undefined>(defaultValue);
@@ -164,7 +186,7 @@ export function DateRangePicker({
   const content = (
     <PopoverContent dir={ctx.dir}
       data-slot="date-range-picker-content"
-      aria-label="Choose a date range"
+      aria-label={t.dialog}
       align={align}
       className="flex w-auto max-w-[calc(100vw-1rem)] flex-col p-0 sm:flex-row"
       onOpenAutoFocus={(event) => event.preventDefault()}

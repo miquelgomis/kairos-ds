@@ -26,6 +26,33 @@ export interface CommentValue {
   text: string;
 }
 
+export interface CommentComposerLiteLabels {
+  /** Default of label: the text box's name. */
+  label: string;
+  placeholder: string;
+  /** Default of submitLabel. */
+  submit: string;
+  cancel: string;
+  formatting: string;
+  /** "⌘↵ to post"; the shortcut comes formatted for the platform. */
+  shortcutHint: (shortcut: string) => string;
+  posted: string;
+  notPosted: string;
+  postFailed: string;
+}
+
+export const defaultCommentComposerLiteLabels: CommentComposerLiteLabels = {
+  label: "Comment",
+  placeholder: "Add to the discussion",
+  submit: "Comment",
+  cancel: "Cancel",
+  formatting: "Formatting",
+  shortcutHint: (shortcut) => `${shortcut} to post`,
+  posted: "Comment posted",
+  notPosted: "Comment not posted",
+  postFailed: "Couldn’t post. Your text is still here.",
+};
+
 export interface CommentComposerLiteProps
   extends Omit<React.ComponentProps<"div">, "onSubmit" | "defaultValue"> {
   /** Post the comment. Resolve to clear the box; reject to keep the text and show the error. */
@@ -47,6 +74,8 @@ export interface CommentComposerLiteProps
   disabled?: boolean;
   /** Grow up to this height before scrolling. Default 16rem. */
   maxHeight?: string;
+  /** Every string, for translation. Defaults in defaultCommentComposerLiteLabels. */
+  labels?: Partial<CommentComposerLiteLabels>;
 }
 
 /**
@@ -57,9 +86,9 @@ export interface CommentComposerLiteProps
 export function CommentComposerLite({
   onSubmit,
   onCancel,
-  label = "Comment",
-  placeholder = "Add to the discussion",
-  submitLabel = "Comment",
+  label: labelProp,
+  placeholder: placeholderProp,
+  submitLabel: submitLabelProp,
   mentions,
   characterLimit,
   defaultValue,
@@ -67,9 +96,14 @@ export function CommentComposerLite({
   autofocus = false,
   disabled = false,
   maxHeight = "16rem",
+  labels: labelsProp,
   className,
   ...props
 }: CommentComposerLiteProps) {
+  const t = { ...defaultCommentComposerLiteLabels, ...labelsProp };
+  const label = labelProp ?? t.label;
+  const placeholder = placeholderProp ?? t.placeholder;
+  const submitLabel = submitLabelProp ?? t.submit;
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const submitRef = React.useRef<() => void>(() => {});
@@ -128,14 +162,14 @@ export function CommentComposerLite({
         text: e.getText(),
       });
       e.commands.clearContent(true);
-      announce("Comment posted");
+      announce(t.posted);
     } catch (reason) {
       setError(
         reason instanceof Error
           ? reason.message
-          : "Couldn’t post. Your text is still here."
+          : t.postFailed
       );
-      announce("Comment not posted", "assertive");
+      announce(t.notPosted, "assertive");
     } finally {
       setPending(false);
     }
@@ -180,7 +214,7 @@ export function CommentComposerLite({
             <div className="flex min-w-0 flex-wrap items-center gap-1 px-1.5 pb-1.5">
               <TooltipProvider delayDuration={400}>
                 <ToolbarPrimitive.Root
-                  aria-label="Formatting"
+                  aria-label={t.formatting}
                   className="flex items-center gap-0.5"
                 >
                   <EditorToolbarButton command="bold" editor={editor} />
@@ -194,7 +228,7 @@ export function CommentComposerLite({
                 className="me-1 text-caption text-muted-foreground max-sm:hidden"
                 suppressHydrationWarning
               >
-                {formatShortcut(["Mod", "Enter"])} to post
+                {t.shortcutHint(formatShortcut(["Mod", "Enter"]))}
               </span>
               {onCancel ? (
                 <Button
@@ -204,7 +238,7 @@ export function CommentComposerLite({
                   onClick={onCancel}
                   disabled={pending}
                 >
-                  Cancel
+                  {t.cancel}
                 </Button>
               ) : null}
               <Button

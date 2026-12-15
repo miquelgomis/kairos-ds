@@ -362,6 +362,15 @@ export function qrToSvgString(text: string, options: { ecc?: QrErrorCorrection; 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${qrPath(matrix, margin)}" fill="#000"/></svg>`;
 }
 
+export interface QrCodeLabels {
+  /** Accessible name. The label prop wins. */
+  name: (value: string) => string;
+}
+
+export const defaultQrCodeLabels: QrCodeLabels = {
+  name: (value) => `QR code for ${value}`,
+};
+
 export interface QrCodeProps extends Omit<React.ComponentProps<"figure">, "children"> {
   /** The text or URL to encode. */
   value: string;
@@ -379,13 +388,16 @@ export interface QrCodeProps extends Omit<React.ComponentProps<"figure">, "child
   logo?: React.ReactNode;
   /** Extra content under the code (download buttons, instructions). */
   caption?: React.ReactNode;
+  /** Strings, for translation; label still wins. Defaults in defaultQrCodeLabels. */
+  labels?: Partial<QrCodeLabels>;
 }
 
 /**
  * A scannable QR code as crisp SVG, always dark on a light tile (scanners
  * read inverted codes poorly), with the value as a text fallback.
  */
-export function QrCode({ value, ecc = "M", size = 176, margin = 4, label, showValue, logo, caption, className, ...props }: QrCodeProps) {
+export function QrCode({ value, ecc = "M", size = 176, margin = 4, label, showValue, logo, caption, labels, className, ...props }: QrCodeProps) {
+  const t = { ...defaultQrCodeLabels, ...labels };
   const level = logo ? "H" : ecc;
   const matrix = React.useMemo(() => encodeQr(value, level), [value, level]);
   const dim = matrix.size + margin * 2;
@@ -404,7 +416,8 @@ export function QrCode({ value, ecc = "M", size = 176, margin = 4, label, showVa
       <div data-slot="qr-code-tile" data-theme="light" className="light relative rounded-xl border border-border bg-background p-1 text-foreground shadow-xs">
         <svg
           role="img"
-          aria-label={label ?? `QR code for ${value}`}
+          aria-label={label ?? t.name(value)}
+
           viewBox={`0 0 ${dim} ${dim}`}
           width={size}
           height={size}

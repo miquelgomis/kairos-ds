@@ -268,9 +268,9 @@ export function EmojiPicker({
       };
       for (const id of ids) add(index.byId.get(id));
       for (const native of defaultFrequent) add(index.byNative.get(native.replace(/️/g, "")));
-      out.push({ id: "frequent", label: labels.categories.frequent ?? "Frequently used", items: picked.slice(0, columns * frequentRows) });
+      out.push({ id: "frequent", label: labels.categories.frequent ?? EMOJI_CATEGORY_LABELS.frequent!, items: picked.slice(0, columns * frequentRows) });
     }
-    if (customItems.length) out.push({ id: "custom", label: labels.categories.custom ?? "Custom", items: customItems });
+    if (customItems.length) out.push({ id: "custom", label: labels.categories.custom ?? EMOJI_CATEGORY_LABELS.custom!, items: customItems });
     const wanted = categoriesProp ?? data.categories.map((c) => c.id);
     for (const id of wanted) {
       const cat = data.categories.find((c) => c.id === id);

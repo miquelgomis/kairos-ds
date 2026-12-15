@@ -88,41 +88,82 @@ const NUMBERISH = /^[\s+\-−(]*[\d\s.,'’  ]*\d[\d\s.,'’  ]*[\s)]*$/;
 const TRUTHY = ["yes", "y", "true", "1", "si", "sí", "oui", "ja"];
 const FALSY = ["no", "n", "false", "0", "non", "nein"];
 
+/** The problems a check reports, for translation. `value` arrives quoted and shortened (“…”). */
+export interface CsvImportValidationLabels {
+  required: (label: string) => string;
+  notEmail: (value: string) => string;
+  notNumber: (value: string) => string;
+  notInteger: (value: string) => string;
+  notDate: (value: string) => string;
+  notUrl: (value: string) => string;
+  notPhone: (value: string) => string;
+  notBoolean: (value: string) => string;
+  /** `options` is already a localised "a, b or c" list. */
+  notOption: (value: string, options: string) => string;
+  repeats: (label: string, row: number) => string;
+  /** Header of the row number column in the table and the problems download. */
+  row: string;
+  /** Header of the problems column in the table and the problems download. */
+  problems: string;
+}
+
+export const defaultCsvImportValidationLabels: CsvImportValidationLabels = {
+  required: (label) => `${label} is required.`,
+  notEmail: (value) => `${value} is not an email address.`,
+  notNumber: (value) => `${value} is not a number.`,
+  notInteger: (value) => `${value} is not a whole number.`,
+  notDate: (value) => `${value} is not a date. Write it as 2026-12-14.`,
+  notUrl: (value) => `${value} is not a web address. Start it with https://.`,
+  notPhone: (value) => `${value} is not a phone number.`,
+  notBoolean: (value) => `${value} is not yes or no.`,
+  notOption: (value, options) => `${value} is not one of ${options}.`,
+  repeats: (label, row) => `${label} repeats row ${row}.`,
+  row: "Row",
+  problems: "Problems",
+};
+
 /** The message for one value, or undefined when it passes. */
-export function validateCsvValue(field: CsvImportField, value: string, row: Record<string, string> = {}, locale = "en"): string | undefined {
-  if (value === "") return field.required ? `${field.label} is required.` : undefined;
+export function validateCsvValue(
+  field: CsvImportField,
+  value: string,
+  row: Record<string, string> = {},
+  locale = "en",
+  labels: Partial<CsvImportValidationLabels> = {},
+): string | undefined {
+  const t = { ...defaultCsvImportValidationLabels, ...labels };
+  if (value === "") return field.required ? t.required(field.label) : undefined;
   const quoted = `“${value.length > 40 ? `${value.slice(0, 39)}…` : value}”`;
   switch (field.type ?? "text") {
     case "email":
-      if (!EMAIL.test(value)) return `${quoted} is not an email address.`;
+      if (!EMAIL.test(value)) return t.notEmail(quoted);
       break;
     case "number":
     case "integer": {
       const n = NUMBERISH.test(value) ? parseNumberInput(value, locale) : null;
-      if (n === null) return `${quoted} is not a number.`;
-      if (field.type === "integer" && !Number.isInteger(n)) return `${quoted} is not a whole number.`;
+      if (n === null) return t.notNumber(quoted);
+      if (field.type === "integer" && !Number.isInteger(n)) return t.notInteger(quoted);
       break;
     }
     case "date":
-      if (!/^\d{4}-\d{2}-\d{2}/.test(value) || Number.isNaN(Date.parse(value))) return `${quoted} is not a date. Write it as 2026-12-14.`;
+      if (!/^\d{4}-\d{2}-\d{2}/.test(value) || Number.isNaN(Date.parse(value))) return t.notDate(quoted);
       break;
     case "url":
       try {
         const url = new URL(value);
         if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error();
       } catch {
-        return `${quoted} is not a web address. Start it with https://.`;
+        return t.notUrl(quoted);
       }
       break;
     case "phone":
-      if (!/^\+?[\d\s().-]{6,20}$/.test(value)) return `${quoted} is not a phone number.`;
+      if (!/^\+?[\d\s().-]{6,20}$/.test(value)) return t.notPhone(quoted);
       break;
     case "boolean":
-      if (![...TRUTHY, ...FALSY].includes(value.toLowerCase())) return `${quoted} is not yes or no.`;
+      if (![...TRUTHY, ...FALSY].includes(value.toLowerCase())) return t.notBoolean(quoted);
       break;
     case "enum":
       if (field.options && !field.options.some((o) => o.toLowerCase() === value.toLowerCase())) {
-        return `${quoted} is not one of ${formatList([...field.options], locale, { type: "disjunction" })}.`;
+        return t.notOption(quoted, formatList([...field.options], locale, { type: "disjunction" }));
       }
       break;
   }
@@ -135,6 +176,7 @@ export function validateCsvRows(
   mapping: CsvImportMapping,
   fields: readonly CsvImportField[],
   locale = "en",
+  labels: Partial<CsvImportValidationLabels> = {},
 ): CsvImportRow[] {
   const seen = new Map<string, Map<string, number>>();
   return records.map((record, i) => {
@@ -146,7 +188,7 @@ export function validateCsvRows(
     const errors: Record<string, string> = {};
     for (const field of fields) {
       if (!mapping[field.id] && !field.required) continue;
-      const message = validateCsvValue(field, values[field.id]!, values, locale);
+      const message = validateCsvValue(field, values[field.id]!, values, locale, labels);
       if (message) {
         errors[field.id] = message;
         continue;
@@ -156,7 +198,7 @@ export function validateCsvRows(
         const map = seen.get(field.id) ?? new Map<string, number>();
         seen.set(field.id, map);
         const first = map.get(key);
-        if (first !== undefined) errors[field.id] = `${field.label} repeats row ${first}.`;
+        if (first !== undefined) errors[field.id] = (labels.repeats ?? defaultCsvImportValidationLabels.repeats)(field.label, first);
         else map.set(key, i + 1);
       }
     }
@@ -165,10 +207,16 @@ export function validateCsvRows(
 }
 
 /** The rows with problems as CSV, with a Row and a Problems column, ready to fix and upload again. */
-export function csvErrorReport(rows: readonly CsvImportRow[], fields: readonly CsvImportField[], delimiter: CsvDelimiter = ","): string {
+export function csvErrorReport(
+  rows: readonly CsvImportRow[],
+  fields: readonly CsvImportField[],
+  delimiter: CsvDelimiter = ",",
+  labels: Partial<Pick<CsvImportValidationLabels, "row" | "problems">> = {},
+): string {
   const bad = rows.filter((r) => Object.keys(r.errors).length > 0);
+  const t = { ...defaultCsvImportValidationLabels, ...labels };
   return toCsv(
-    [["Row", ...fields.map((f) => f.label), "Problems"], ...bad.map((r) => [r.row, ...fields.map((f) => r.values[f.id] ?? ""), Object.values(r.errors).join(" ")])],
+    [[t.row, ...fields.map((f) => f.label), t.problems], ...bad.map((r) => [r.row, ...fields.map((f) => r.values[f.id] ?? ""), Object.values(r.errors).join(" ")])],
     { delimiter, bom: true },
   );
 }
@@ -231,14 +279,152 @@ export interface CsvImportProps extends Omit<React.ComponentProps<"section">, "t
   onStepChange?: (step: CsvImportStep) => void;
   /** Called after "Done" on the result. */
   onDone?: () => void;
+  /** Every string, for translation (also the checks' messages). Defaults in defaultCsvImportLabels. */
+  labels?: Partial<Omit<CsvImportLabels, "steps">> & { steps?: Partial<CsvImportLabels["steps"]> };
 }
 
-const STEPS: { id: CsvImportStep; title: string }[] = [
-  { id: "upload", title: "Upload" },
-  { id: "map", title: "Match columns" },
-  { id: "review", title: "Review" },
-  { id: "import", title: "Import" },
-];
+export interface CsvImportLabels extends CsvImportValidationLabels {
+  title: string;
+  /** Singular and plural noun for rows; the `noun` prop wins. */
+  noun: readonly [string, string];
+  /** "128 contacts": `n` is already formatted. */
+  count: (n: string, noun: string) => string;
+  steps: Record<CsvImportStep, string>;
+  stepsLabel: string;
+  noRows: (fileName: string) => string;
+  noRowsAnnouncement: string;
+  unreadable: (fileName: string) => string;
+  /** `rows` is the count ("128 rows"). */
+  readAnnouncement: (rows: string, matched: number, total: number) => string;
+  cancelledAnnouncement: string;
+  /** `skipped` is undefined when nothing was skipped. */
+  importedAnnouncement: (imported: string, skipped: string | undefined) => string;
+  failedAnnouncement: (message: string) => string;
+  /** Used when onImport throws without a message. */
+  stoppedEarly: string;
+  ready: string;
+  empty: string;
+  uploadHeading: string;
+  downloadTemplate: string;
+  dropTitle: string;
+  /** `size` is already formatted ("10 MB"). */
+  dropHint: (size: string) => string;
+  requiredField: (label: string) => string;
+  /** `list` is the localised list of field names. */
+  columnsWeRead: (list: string) => string;
+  mapHeading: string;
+  requiredBadge: string;
+  /** `sample` is the styled value. */
+  sample: (sample: React.ReactNode) => React.ReactNode;
+  emptyInFile: string;
+  like: (example: string) => string;
+  notInFile: string;
+  dontImport: string;
+  matchedByName: string;
+  pickColumn: (label: string) => string;
+  notImported: (list: string) => string;
+  chooseAnotherFile: string;
+  matchRequired: (n: number) => string;
+  reviewRows: string;
+  reviewHeading: string;
+  rows: string;
+  rowsToShow: string;
+  /** `n` is already formatted. */
+  all: (n: string) => string;
+  withProblems: (n: string) => string;
+  downloadProblems: string;
+  fixHint: string;
+  tableLabel: string;
+  rowLabel: (row: number) => string;
+  back: string;
+  willSkip: (count: string) => string;
+  noneReady: string;
+  importCount: (count: string) => string;
+  importing: (count: string) => string;
+  imported: string;
+  /** Progress value text; numbers already formatted. */
+  progress: (done: string, total: string) => string;
+  cancelImport: string;
+  importedHeading: (count: string) => string;
+  skippedBody: (count: string) => string;
+  allImported: string;
+  downloadSkipped: string;
+  importAnother: string;
+  done: string;
+  failedHeading: string;
+  cancelledHeading: string;
+  savedBeforeCancel: (count: string) => string;
+  startOver: string;
+  backToReview: string;
+}
+
+export const defaultCsvImportLabels: CsvImportLabels = {
+  ...defaultCsvImportValidationLabels,
+  title: "Import from CSV",
+  noun: ["row", "rows"],
+  count: (n, noun) => `${n} ${noun}`,
+  steps: { upload: "Upload", map: "Match columns", review: "Review", import: "Import" },
+  stepsLabel: "Import steps",
+  noRows: (fileName) => `${fileName} has no rows under a header row. Check that the first line names the columns.`,
+  noRowsAnnouncement: "The file has no rows.",
+  unreadable: (fileName) => `${fileName} could not be read. Save it as CSV (UTF-8) and try again.`,
+  readAnnouncement: (rows, matched, total) => `${rows} read. ${matched} of ${total} columns matched.`,
+  cancelledAnnouncement: "Import cancelled.",
+  importedAnnouncement: (imported, skipped) => `${imported} imported.${skipped ? ` ${skipped} skipped.` : ""}`,
+  failedAnnouncement: (message) => `Import failed. ${message}`,
+  stoppedEarly: "The import stopped before it finished.",
+  ready: "Ready",
+  empty: "Empty",
+  uploadHeading: "Upload a CSV file",
+  downloadTemplate: "Download template",
+  dropTitle: "Drop a CSV file here or browse",
+  dropHint: (size) => `CSV or TSV, up to ${size}`,
+  requiredField: (label) => `${label} (required)`,
+  columnsWeRead: (list) => `Columns we read: ${list}. The first row must name the columns. Commas, semicolons and tabs all work.`,
+  mapHeading: "Match your columns",
+  requiredBadge: "Required",
+  sample: (sample) => <>e.g. {sample}</>,
+  emptyInFile: "Empty in the file",
+  like: (example) => `Like ${example}`,
+  notInFile: "Not in the file",
+  dontImport: "Don’t import",
+  matchedByName: "Matched by name",
+  pickColumn: (label) => `Pick the column with ${label.toLowerCase()}`,
+  notImported: (list) => `Not imported: ${list}.`,
+  chooseAnotherFile: "Choose another file",
+  matchRequired: (n) => `Match ${n} required ${n === 1 ? "column" : "columns"}`,
+  reviewRows: "Review rows",
+  reviewHeading: "Review before importing",
+  rows: "Rows",
+  rowsToShow: "Rows to show",
+  all: (n) => `All ${n}`,
+  withProblems: (n) => `With problems ${n}`,
+  downloadProblems: "Download rows with problems",
+  fixHint: "Select a cell to fix it here, or fix the file and upload it again.",
+  tableLabel: "Rows to import",
+  rowLabel: (row) => `Row ${row}`,
+  back: "Back",
+  willSkip: (count) => `${count} with problems will be skipped.`,
+  noneReady: "No rows ready to import",
+  importCount: (count) => `Import ${count}`,
+  importing: (count) => `Importing ${count}`,
+  imported: "Imported",
+  progress: (done, total) => `${done} of ${total}`,
+  cancelImport: "Cancel import",
+  importedHeading: (count) => `${count} imported`,
+  skippedBody: (count) => `${count} with problems were skipped. Download them, fix them and import them again.`,
+  allImported: "Every row in the file was imported.",
+  downloadSkipped: "Download skipped rows",
+  importAnother: "Import another file",
+  done: "Done",
+  failedHeading: "The import did not finish",
+  cancelledHeading: "Import cancelled",
+  savedBeforeCancel: (count) => `${count} were saved before you cancelled.`,
+  startOver: "Start over",
+  backToReview: "Back to review",
+};
+
+const STEP_IDS: CsvImportStep[] = ["upload", "map", "review", "import"];
 
 type Phase = { kind: "idle" } | { kind: "running"; done: number | null } | { kind: "done"; imported: number; message?: React.ReactNode } | { kind: "failed"; message: string } | { kind: "cancelled"; done: number };
 
@@ -254,8 +440,8 @@ const NONE = "__none__";
 export function CsvImport({
   fields,
   onImport,
-  title = "Import from CSV",
-  noun = ["row", "rows"],
+  title: titleProp,
+  noun: nounProp,
   maxSize = 10_000_000,
   templateFilename = "template.csv",
   errorsFilename = "rows-with-problems.csv",
@@ -263,10 +449,14 @@ export function CsvImport({
   defaultFileName = "pasted.csv",
   onStepChange,
   onDone,
+  labels: labelsProp,
   className,
   ...props
 }: CsvImportProps) {
   const { locale } = useLocale();
+  const t: CsvImportLabels = { ...defaultCsvImportLabels, ...labelsProp, steps: { ...defaultCsvImportLabels.steps, ...labelsProp?.steps } };
+  const title = titleProp ?? t.title;
+  const noun = nounProp ?? t.noun;
   const id = React.useId();
   const [file, setFile] = React.useState<{ name: string; parsed: CsvParseResult } | null>(() =>
     defaultCsv ? { name: defaultFileName, parsed: parseCsv(defaultCsv) } : null,
@@ -282,7 +472,7 @@ export function CsvImport({
   const headingRef = React.useRef<HTMLHeadingElement>(null);
   const moved = React.useRef(false);
 
-  const count = (n: number) => `${formatNumber(n, locale)} ${n === 1 ? noun[0] : noun[1]}`;
+  const count = (n: number) => t.count(formatNumber(n, locale), n === 1 ? noun[0] : noun[1]);
   const setStep = (next: CsvImportStep) => {
     moved.current = true;
     setStepState(next);
@@ -293,7 +483,8 @@ export function CsvImport({
     if (moved.current) headingRef.current?.focus({ preventScroll: false });
   }, [step]);
 
-  const rows = React.useMemo(() => validateCsvRows(records, mapping, fields, locale), [records, mapping, fields, locale]);
+  // The checks' messages: keyed on the prop so the merged object, new each render, does not re-validate.
+  const rows = React.useMemo(() => validateCsvRows(records, mapping, fields, locale, labelsProp), [records, mapping, fields, locale, labelsProp]);
   const valid = rows.filter((r) => Object.keys(r.errors).length === 0);
   const invalid = rows.length - valid.length;
   const missingRequired = fields.filter((f) => f.required && !mapping[f.id]);
@@ -301,8 +492,8 @@ export function CsvImport({
   const readText = (name: string, text: string) => {
     const parsed = parseCsv(text);
     if (parsed.headers.length === 0 || parsed.records.length === 0) {
-      setFileError(`${name} has no rows under a header row. Check that the first line names the columns.`);
-      announce("The file has no rows.", "assertive");
+      setFileError(t.noRows(name));
+      announce(t.noRowsAnnouncement, "assertive");
       return;
     }
     const auto = autoMapColumns(parsed.headers, fields);
@@ -313,7 +504,7 @@ export function CsvImport({
     setFileError(null);
     setFilter("all");
     const matched = Object.values(auto).filter(Boolean).length;
-    announce(`${count(parsed.records.length)} read. ${matched} of ${fields.length} columns matched.`);
+    announce(t.readAnnouncement(count(parsed.records.length), matched, fields.length));
     setStep("map");
   };
 
@@ -323,7 +514,7 @@ export function CsvImport({
     try {
       readText(f.name, await f.text());
     } catch {
-      setFileError(`${f.name} could not be read. Save it as CSV (UTF-8) and try again.`);
+      setFileError(t.unreadable(f.name));
     }
   };
 
@@ -348,21 +539,21 @@ export function CsvImport({
       });
       if (controller.signal.aborted) {
         setPhase({ kind: "cancelled", done: done ?? 0 });
-        announce("Import cancelled.");
+        announce(t.cancelledAnnouncement);
         return;
       }
       const imported = result?.imported ?? payload.length;
       setPhase({ kind: "done", imported, message: result?.message });
-      announce(`${count(imported)} imported.${invalid ? ` ${count(invalid)} skipped.` : ""}`);
+      announce(t.importedAnnouncement(count(imported), invalid ? count(invalid) : undefined));
     } catch (error) {
       if (controller.signal.aborted) {
         setPhase({ kind: "cancelled", done: done ?? 0 });
-        announce("Import cancelled.");
+        announce(t.cancelledAnnouncement);
         return;
       }
-      const message = error instanceof Error && error.message ? error.message : "The import stopped before it finished.";
+      const message = error instanceof Error && error.message ? error.message : t.stoppedEarly;
       setPhase({ kind: "failed", message });
-      announce(`Import failed. ${message}`, "assertive");
+      announce(t.failedAnnouncement(message), "assertive");
     } finally {
       abortRef.current = null;
     }
@@ -376,7 +567,7 @@ export function CsvImport({
     setStep("upload");
   };
 
-  const stepIndex = STEPS.findIndex((s) => s.id === step) + 1;
+  const stepIndex = STEP_IDS.indexOf(step) + 1;
   const running = phase.kind === "running";
   const finished = phase.kind === "done";
   const headingId = `${id}-step`;
@@ -393,8 +584,8 @@ export function CsvImport({
   const columns: DataTableColumn<CsvImportRow>[] = [
     {
       id: "row",
-      header: "Row",
-      label: "Row",
+      header: t.row,
+      label: t.row,
       accessor: (r) => r.row,
       type: "number",
       width: 92,
@@ -414,8 +605,8 @@ export function CsvImport({
     },
     {
       id: "problems",
-      header: "Problems",
-      label: "Problems",
+      header: t.problems,
+      label: t.problems,
       accessor: (r) => Object.values(r.errors).join(" "),
       sortable: true,
       priority: 1,
@@ -425,7 +616,7 @@ export function CsvImport({
         return list.length ? (
           <span className="block text-body-sm whitespace-normal text-destructive">{list.join(" ")}</span>
         ) : (
-          <span className="text-muted-foreground">Ready</span>
+          <span className="text-muted-foreground">{t.ready}</span>
         );
       },
     },
@@ -445,7 +636,7 @@ export function CsvImport({
             return (
               <span className={cn("inline-flex min-w-0 items-center gap-1.5", error && "font-medium text-destructive")} title={error}>
                 {error && <OctagonAlertIcon aria-hidden className="size-3.5 shrink-0" />}
-                <span className={cn("truncate", !value && "text-muted-foreground")}>{value || "Empty"}</span>
+                <span className={cn("truncate", !value && "text-muted-foreground")}>{value || t.empty}</span>
                 {error && <span className="sr-only">{error}</span>}
               </span>
             );
@@ -468,19 +659,19 @@ export function CsvImport({
         </h2>
         <Stepper
           value={stepIndex}
-          aria-label="Import steps"
+          aria-label={t.stepsLabel}
           onValueChange={(n) => {
-            const target = STEPS[n - 1]?.id;
+            const target = STEP_IDS[n - 1];
             if (target && n < stepIndex && !running && !finished && target !== "import") setStep(target);
           }}
           className="max-sm:[&_[data-slot=stepper-text]]:sr-only"
         >
-          {STEPS.map((s, i) => (
-            <StepperItem key={s.id} step={i + 1} disabled={i + 1 >= stepIndex || running || finished}>
+          {STEP_IDS.map((s, i) => (
+            <StepperItem key={s} step={i + 1} disabled={i + 1 >= stepIndex || running || finished}>
               <StepperTrigger>
                 <StepperIndicator />
                 <StepperText>
-                  <StepperTitle>{s.title}</StepperTitle>
+                  <StepperTitle>{t.steps[s]}</StepperTitle>
                 </StepperText>
               </StepperTrigger>
               <StepperSeparator />
@@ -492,10 +683,10 @@ export function CsvImport({
       {step === "upload" && (
         <div data-slot="csv-import-upload" className="grid gap-4 animate-enter-content">
           {stepHeading(
-            "Upload a CSV file",
+            t.uploadHeading,
             templateFilename ? (
               <Button type="button" variant="link" size="sm" onClick={() => download(templateFilename, csvTemplate(fields))} startIcon={<DownloadIcon />}>
-                Download template
+                {t.downloadTemplate}
               </Button>
             ) : null,
           )}
@@ -504,8 +695,8 @@ export function CsvImport({
             multiple={false}
             maxFiles={1}
             maxSize={maxSize}
-            title="Drop a CSV file here or browse"
-            hint={`CSV or TSV, up to ${formatBytes(maxSize, locale)}`}
+            title={t.dropTitle}
+            hint={t.dropHint(formatBytes(maxSize, locale))}
             icon={<FileSheetIcon />}
             onFilesAccepted={onFiles}
             aria-describedby={`${id}-columns`}
@@ -517,8 +708,7 @@ export function CsvImport({
             </p>
           )}
           <p id={`${id}-columns`} className="text-body-sm text-pretty text-muted-foreground">
-            Columns we read: {formatList(fields.map((f) => (f.required ? `${f.label} (required)` : f.label)), locale)}. The first row must name the columns.
-            Commas, semicolons and tabs all work.
+            {t.columnsWeRead(formatList(fields.map((f) => (f.required ? t.requiredField(f.label) : f.label)), locale))}
           </p>
         </div>
       )}
@@ -526,7 +716,7 @@ export function CsvImport({
       {step === "map" && file && (
         <div data-slot="csv-import-map" className="grid gap-4 animate-enter-content">
           {stepHeading(
-            "Match your columns",
+            t.mapHeading,
             <p className="flex min-w-0 items-center gap-1.5 text-caption text-muted-foreground">
               <FileSheetIcon aria-hidden className="size-3.5 shrink-0" />
               <span className="truncate font-mono">{file.name}</span>
@@ -544,20 +734,10 @@ export function CsvImport({
                   <div className="grid min-w-0 gap-0.5">
                     <span id={labelId} className="flex items-center gap-2 text-label">
                       {f.label}
-                      {f.required && <span className="text-caption font-normal text-muted-foreground">Required</span>}
+                      {f.required && <span className="text-caption font-normal text-muted-foreground">{t.requiredBadge}</span>}
                     </span>
                     <span className="truncate text-caption text-muted-foreground">
-                      {sample ? (
-                        <>
-                          e.g. <span className="text-foreground">{sample}</span>
-                        </>
-                      ) : source ? (
-                        "Empty in the file"
-                      ) : f.example ? (
-                        `Like ${f.example}`
-                      ) : (
-                        "Not in the file"
-                      )}
+                      {sample ? t.sample(<span className="text-foreground">{sample}</span>) : source ? t.emptyInFile : f.example ? t.like(f.example) : t.notInFile}
                     </span>
                   </div>
                   <div className="grid min-w-0 gap-1">
@@ -566,7 +746,7 @@ export function CsvImport({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={NONE}>Don’t import</SelectItem>
+                        <SelectItem value={NONE}>{t.dontImport}</SelectItem>
                         {file.parsed.headers.map((h) => (
                           <SelectItem key={h} value={h}>
                             {h}
@@ -576,11 +756,11 @@ export function CsvImport({
                     </Select>
                     {source && autoMapped[f.id] === source ? (
                       <span className="flex items-center gap-1 text-caption text-muted-foreground">
-                        <CheckIcon aria-hidden className="size-3" /> Matched by name
+                        <CheckIcon aria-hidden className="size-3" /> {t.matchedByName}
                       </span>
                     ) : missing ? (
                       <span className="flex items-center gap-1 text-caption font-medium text-destructive">
-                        <OctagonAlertIcon aria-hidden className="size-3" /> Pick the column with {f.label.toLowerCase()}
+                        <OctagonAlertIcon aria-hidden className="size-3" /> {t.pickColumn(f.label)}
                       </span>
                     ) : null}
                   </div>
@@ -592,15 +772,15 @@ export function CsvImport({
             const usedHeaders = new Set(Object.values(mapping).filter(Boolean));
             const ignored = file.parsed.headers.filter((h) => !usedHeaders.has(h));
             return ignored.length ? (
-              <p className="text-caption text-pretty text-muted-foreground">Not imported: {formatList(ignored, locale)}.</p>
+              <p className="text-caption text-pretty text-muted-foreground">{t.notImported(formatList(ignored, locale))}</p>
             ) : null;
           })()}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
             <Button type="button" variant="ghost" onClick={reset}>
-              Choose another file
+              {t.chooseAnotherFile}
             </Button>
             <Button type="button" disabled={missingRequired.length > 0} onClick={() => setStep("review")}>
-              {missingRequired.length > 0 ? `Match ${missingRequired.length} required ${missingRequired.length === 1 ? "column" : "columns"}` : "Review rows"}
+              {missingRequired.length > 0 ? t.matchRequired(missingRequired.length) : t.reviewRows}
             </Button>
           </div>
         </div>
@@ -608,39 +788,39 @@ export function CsvImport({
 
       {step === "review" && (
         <div data-slot="csv-import-review" className="grid min-w-0 gap-4 animate-enter-content">
-          {stepHeading("Review before importing")}
+          {stepHeading(t.reviewHeading)}
           <dl data-slot="csv-import-summary" className="grid grid-cols-3 gap-2">
             {[
-              { label: "Rows", value: rows.length, tone: "" },
-              { label: "Ready", value: valid.length, tone: "" },
-              { label: "Problems", value: invalid, tone: invalid ? "text-destructive" : "" },
+              { id: "rows", text: t.rows, value: rows.length, tone: "" },
+              { id: "ready", text: t.ready, value: valid.length, tone: "" },
+              { id: "problems", text: t.problems, value: invalid, tone: invalid ? "text-destructive" : "" },
             ].map((s) => (
-              <div key={s.label} className="grid gap-0.5 rounded-xl border border-border px-3 py-2">
-                <dt className="text-caption text-muted-foreground">{s.label}</dt>
+              <div key={s.id} className="grid gap-0.5 rounded-xl border border-border px-3 py-2">
+                <dt className="text-caption text-muted-foreground">{s.text}</dt>
                 <dd className={cn("font-display text-heading-4 tabular-nums", s.tone)}>{formatNumber(s.value, locale)}</dd>
               </div>
             ))}
           </dl>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <SegmentedControl value={filter} onValueChange={(v) => setFilter(v as "all" | "problems")} aria-label="Rows to show" size="sm">
-              <SegmentedControlItem value="all">All {formatNumber(rows.length, locale)}</SegmentedControlItem>
+            <SegmentedControl value={filter} onValueChange={(v) => setFilter(v as "all" | "problems")} aria-label={t.rowsToShow} size="sm">
+              <SegmentedControlItem value="all">{t.all(formatNumber(rows.length, locale))}</SegmentedControlItem>
               <SegmentedControlItem value="problems" disabled={invalid === 0}>
-                With problems {formatNumber(invalid, locale)}
+                {t.withProblems(formatNumber(invalid, locale))}
               </SegmentedControlItem>
             </SegmentedControl>
             {invalid > 0 && (
-              <Button type="button" variant="outline" size="sm" startIcon={<DownloadIcon />} onClick={() => download(errorsFilename, csvErrorReport(rows, fields, file?.parsed.delimiter))}>
-                Download rows with problems
+              <Button type="button" variant="outline" size="sm" startIcon={<DownloadIcon />} onClick={() => download(errorsFilename, csvErrorReport(rows, fields, file?.parsed.delimiter, t))}>
+                {t.downloadProblems}
               </Button>
             )}
           </div>
-          {invalid > 0 && <p className="text-caption text-pretty text-muted-foreground">Select a cell to fix it here, or fix the file and upload it again.</p>}
+          {invalid > 0 && <p className="text-caption text-pretty text-muted-foreground">{t.fixHint}</p>}
           <DataTable<CsvImportRow>
-            label="Rows to import"
+            label={t.tableLabel}
             columns={columns}
             data={filter === "problems" ? rows.filter((r) => Object.keys(r.errors).length) : rows}
             getRowId={(r) => String(r.row)}
-            getRowLabel={(r) => `Row ${r.row}`}
+            getRowLabel={(r) => t.rowLabel(r.row)}
             toolbar={false}
             responsive="stack"
             stackBelow={520}
@@ -653,15 +833,15 @@ export function CsvImport({
           />
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
             <Button type="button" variant="ghost" onClick={() => setStep("map")}>
-              Back
+              {t.back}
             </Button>
             {invalid > 0 && valid.length > 0 && (
               <p className="text-caption text-muted-foreground sm:me-2 max-sm:text-center">
-                {count(invalid)} with problems will be skipped.
+                {t.willSkip(count(invalid))}
               </p>
             )}
             <Button type="button" disabled={valid.length === 0} onClick={startImport}>
-              {valid.length === 0 ? "No rows ready to import" : `Import ${count(valid.length)}`}
+              {valid.length === 0 ? t.noneReady : t.importCount(count(valid.length))}
             </Button>
           </div>
         </div>
@@ -671,16 +851,16 @@ export function CsvImport({
         <div data-slot="csv-import-result" data-state={phase.kind} className="grid gap-4 animate-enter-content" aria-busy={running || undefined}>
           {phase.kind === "running" && (
             <>
-              {stepHeading(`Importing ${count(valid.length)}`)}
+              {stepHeading(t.importing(count(valid.length)))}
               <Progress
                 value={phase.done}
                 max={Math.max(1, valid.length)}
-                label="Imported"
-                valueText={phase.done === null ? undefined : `${formatNumber(phase.done, locale)} of ${formatNumber(valid.length, locale)}`}
+                label={t.imported}
+                valueText={phase.done === null ? undefined : t.progress(formatNumber(phase.done, locale), formatNumber(valid.length, locale))}
               />
               <div className="flex justify-end">
                 <Button type="button" variant="outline" onClick={() => abortRef.current?.abort()}>
-                  Cancel import
+                  {t.cancelImport}
                 </Button>
               </div>
             </>
@@ -690,25 +870,25 @@ export function CsvImport({
               <div className="flex items-start gap-3">
                 <CircleCheckIcon aria-hidden className="mt-1 size-5 shrink-0 animate-snap-in text-success" />
                 <div className="grid gap-1">
-                  {stepHeading(`${count(phase.imported)} imported`)}
+                  {stepHeading(t.importedHeading(count(phase.imported)))}
                   <p className="text-body-sm text-pretty text-muted-foreground">
-                    {invalid > 0 ? `${count(invalid)} with problems were skipped. Download them, fix them and import them again.` : "Every row in the file was imported."}
+                    {invalid > 0 ? t.skippedBody(count(invalid)) : t.allImported}
                   </p>
                   {phase.message && <div className="text-body-sm">{phase.message}</div>}
                 </div>
               </div>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
                 {invalid > 0 && (
-                  <Button type="button" variant="outline" startIcon={<DownloadIcon />} onClick={() => download(errorsFilename, csvErrorReport(rows, fields, file?.parsed.delimiter))}>
-                    Download skipped rows
+                  <Button type="button" variant="outline" startIcon={<DownloadIcon />} onClick={() => download(errorsFilename, csvErrorReport(rows, fields, file?.parsed.delimiter, t))}>
+                    {t.downloadSkipped}
                   </Button>
                 )}
                 <Button type="button" variant="ghost" onClick={reset}>
-                  Import another file
+                  {t.importAnother}
                 </Button>
                 {onDone && (
                   <Button type="button" onClick={onDone}>
-                    Done
+                    {t.done}
                   </Button>
                 )}
               </div>
@@ -719,15 +899,15 @@ export function CsvImport({
               <div className="flex items-start gap-3">
                 <OctagonAlertIcon aria-hidden className={cn("mt-1 size-5 shrink-0", phase.kind === "failed" ? "text-destructive" : "text-muted-foreground")} />
                 <div className="grid gap-1">
-                  {stepHeading(phase.kind === "failed" ? "The import did not finish" : "Import cancelled")}
+                  {stepHeading(phase.kind === "failed" ? t.failedHeading : t.cancelledHeading)}
                   <p className="text-body-sm text-pretty text-muted-foreground">
-                    {phase.kind === "failed" ? phase.message : `${count(phase.done)} were saved before you cancelled.`}
+                    {phase.kind === "failed" ? phase.message : t.savedBeforeCancel(count(phase.done))}
                   </p>
                 </div>
               </div>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button type="button" variant="ghost" onClick={reset}>
-                  Start over
+                  {t.startOver}
                 </Button>
                 <Button
                   type="button"
@@ -736,7 +916,7 @@ export function CsvImport({
                     setStep("review");
                   }}
                 >
-                  Back to review
+                  {t.backToReview}
                 </Button>
               </div>
             </>

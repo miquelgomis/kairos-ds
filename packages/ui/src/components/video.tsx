@@ -26,6 +26,37 @@ export interface VideoTrack {
   default?: boolean;
 }
 
+export interface VideoLabels {
+  /** Name of the player group; title is the title prop when given. */
+  player: (title?: string) => string;
+  play: string;
+  pause: string;
+  seek: string;
+  /** Spoken scrubber value; durations come from `duration`. */
+  position: (current: string, total: string) => string;
+  /** A duration in words, for assistive tech. Default describeDuration (English). */
+  duration: (ms: number) => string;
+  captions: string;
+  mute: string;
+  unmute: string;
+  fullScreen: string;
+  exitFullScreen: string;
+}
+
+export const defaultVideoLabels: VideoLabels = {
+  player: (title) => (title ? `Video: ${title}` : "Video player"),
+  play: "Play",
+  pause: "Pause",
+  seek: "Seek",
+  position: (current, total) => `${current} of ${total}`,
+  duration: describeDuration,
+  captions: "Captions",
+  mute: "Mute",
+  unmute: "Unmute",
+  fullScreen: "Full screen",
+  exitFullScreen: "Exit full screen",
+};
+
 export interface VideoProps extends Omit<React.ComponentProps<"video">, "controls" | "src" | "title"> {
   /** One source. Use `sources` to offer several formats. */
   src?: string;
@@ -43,6 +74,8 @@ export interface VideoProps extends Omit<React.ComponentProps<"video">, "control
   rounded?: "none" | "md" | "lg" | "xl" | "2xl" | "3xl";
   /** Classes for the outer element. `className` goes to the <video>. */
   frameClassName?: string;
+  /** Every string of the custom controls, for translation. Defaults in defaultVideoLabels. */
+  labels?: Partial<VideoLabels>;
 }
 
 const roundedClass = { none: "rounded-none", md: "rounded-md", lg: "rounded-lg", xl: "rounded-xl", "2xl": "rounded-2xl", "3xl": "rounded-3xl" } as const;
@@ -96,8 +129,10 @@ export function Video({
   onVolumeChange,
   onEnded,
   ref,
+  labels: labelsProp,
   ...props
 }: VideoProps) {
+  const t = { ...defaultVideoLabels, ...labelsProp };
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   const [playing, setPlaying] = React.useState(false);
@@ -175,7 +210,7 @@ export function Video({
     <div
       ref={rootRef}
       role={custom ? "group" : undefined}
-      aria-label={custom ? (title ? `Video: ${title}` : "Video player") : undefined}
+      aria-label={custom ? t.player(title || undefined) : undefined}
       data-slot="video"
       data-state={playing ? "playing" : "paused"}
       data-controls={controls}
@@ -260,7 +295,7 @@ export function Video({
             type="button"
             data-slot="video-play-overlay"
             onClick={toggle}
-            aria-label="Play"
+            aria-label={t.play}
             className="absolute inset-0 m-auto grid size-14 place-content-center rounded-full border border-border bg-popover text-foreground shadow-md pressable hover:bg-raised focus-ring"
           >
             <PlayIcon className="size-5 translate-x-px" />
@@ -270,7 +305,7 @@ export function Video({
 
       {custom ? (
         <div data-slot="video-controls" className="flex items-center gap-1.5 border-t border-border px-2 py-1.5">
-          <VideoButton label={playing ? "Pause" : "Play"} onClick={toggle}>
+          <VideoButton label={playing ? t.pause : t.play} onClick={toggle}>
             {playing ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
           </VideoButton>
           <span data-slot="video-time" className="shrink-0 px-1 font-mono text-caption text-muted-foreground tabular-nums" aria-hidden="true">
@@ -279,8 +314,8 @@ export function Video({
           <input
             type="range"
             data-slot="video-scrubber"
-            aria-label="Seek"
-            aria-valuetext={`${describeDuration(time * 1000)} of ${describeDuration(duration * 1000)}`}
+            aria-label={t.seek}
+            aria-valuetext={t.position(t.duration(time * 1000), t.duration(duration * 1000))}
             min={0}
             max={duration || 0}
             step={0.1}
@@ -302,14 +337,15 @@ export function Video({
             }
           />
           {hasCaptions ? (
-            <VideoButton label="Captions" pressed={captionsOn} onClick={() => setCaptionsOn((on) => !on)}>
+            <VideoButton label={t.captions} pressed={captionsOn} onClick={() => setCaptionsOn((on) => !on)}>
               <CaptionsIcon className="size-4" />
             </VideoButton>
           ) : null}
-          <VideoButton label={muted ? "Unmute" : "Mute"} onClick={toggleMute}>
+          <VideoButton label={muted ? t.unmute : t.mute} onClick={toggleMute}>
             {muted ? <VolumeOffIcon className="size-4" /> : <VolumeIcon className="size-4" />}
           </VideoButton>
-          <VideoButton label={fullscreen ? "Exit full screen" : "Full screen"} onClick={toggleFullscreen}>
+          <VideoButton label={fullscreen ? t.exitFullScreen : t.fullScreen} onClick={toggleFullscreen}>
+
             {fullscreen ? <MinimizeIcon className="size-4" /> : <MaximizeIcon className="size-4" />}
           </VideoButton>
         </div>

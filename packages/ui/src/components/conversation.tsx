@@ -2,7 +2,30 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { ArrowDownIcon } from "../lib/icons.tsx";
+import { useLocale } from "./locale-provider.tsx";
+
+type Fmt = (n: number) => string;
+
+/** Every string of Conversation's parts. Part props (`label`, `title`) still win. */
+export interface ConversationLabels {
+  /** Name of the log. */
+  log: string;
+  emptyTitle: string;
+  jumpToLatest: string;
+  /** The scroll button's name with new messages. `fmt` formats a number in the locale. */
+  jumpWithUnread: (label: string, unread: number, fmt: Fmt) => string;
+}
+
+export const defaultConversationLabels: ConversationLabels = {
+  log: "Conversation",
+  emptyTitle: "Nothing here yet",
+  jumpToLatest: "Jump to latest",
+  jumpWithUnread: (label, n, f) => `${label}, ${f(n)} new ${n === 1 ? "message" : "messages"}`,
+};
+
+const ConversationLabelsContext = React.createContext<ConversationLabels>(defaultConversationLabels);
 
 interface ConversationContextValue {
   /** True while the view follows the newest content. */
@@ -40,6 +63,8 @@ export interface ConversationProps extends React.ComponentProps<"div"> {
   threshold?: number;
   /** Called when the view starts or stops following new content. */
   onFollowingChange?: (following: boolean) => void;
+  /** Every string of the parts, for translation. Defaults in defaultConversationLabels. */
+  labels?: Partial<ConversationLabels>;
 }
 
 /**
@@ -51,10 +76,12 @@ export function Conversation({
   streaming = false,
   threshold = 64,
   onFollowingChange,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: ConversationProps) {
+  const labels = React.useMemo(() => ({ ...defaultConversationLabels, ...labelsProp }), [labelsProp]);
   const viewportRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
   const [following, setFollowingState] = React.useState(true);
@@ -148,6 +175,7 @@ export function Conversation({
 
   return (
     <ConversationContext value={ctx}>
+      <ConversationLabelsContext value={labels}>
       <div
         data-slot="conversation"
         data-state={following ? "following" : "released"}
@@ -164,6 +192,7 @@ export function Conversation({
       >
         {children}
       </div>
+      </ConversationLabelsContext>
     </ConversationContext>
   );
 }
@@ -181,13 +210,15 @@ export interface ConversationContentProps extends React.ComponentProps<"div"> {
  * and page keys.
  */
 export function ConversationContent({
-  label = "Conversation",
+  label: labelProp,
   contentClassName,
   className,
   children,
   ...props
 }: ConversationContentProps) {
   const { viewportRef, contentRef, streaming } = useConversation();
+  const t = React.useContext(ConversationLabelsContext);
+  const label = labelProp ?? t.log;
   return (
     <div
       ref={viewportRef}
@@ -220,7 +251,9 @@ export interface ConversationEmptyProps extends Omit<React.ComponentProps<"div">
 }
 
 /** What an empty transcript says before the first prompt. */
-export function ConversationEmpty({ title = "Nothing here yet", description, icon, className, children, ...props }: ConversationEmptyProps) {
+export function ConversationEmpty({ title: titleProp, description, icon, className, children, ...props }: ConversationEmptyProps) {
+  const t = React.useContext(ConversationLabelsContext);
+  const title = titleProp ?? t.emptyTitle;
   return (
     <div data-slot="conversation-empty" className={cn("grid place-items-center gap-2 py-16 text-center", className)} {...props}>
       {icon ? (
@@ -252,15 +285,19 @@ export interface ConversationScrollButtonProps extends React.ComponentProps<"but
  * bottom and resumes following; focus moves to the transcript so it is
  * never lost when the button leaves.
  */
-export function ConversationScrollButton({ label = "Jump to latest", icon, className, onClick, ...props }: ConversationScrollButtonProps) {
+export function ConversationScrollButton({ label: labelProp, icon, className, onClick, ...props }: ConversationScrollButtonProps) {
   const { following, unread, scrollToLatest, viewportRef } = useConversation();
+  const t = React.useContext(ConversationLabelsContext);
+  const { locale } = useLocale();
+  const fmt: Fmt = (n) => formatNumber(n, locale);
+  const label = labelProp ?? t.jumpToLatest;
   if (following) return null;
   return (
     <button
       type="button"
       data-slot="conversation-scroll-button"
       data-unread={unread || undefined}
-      aria-label={unread ? `${label}, ${unread} new ${unread === 1 ? "message" : "messages"}` : label}
+      aria-label={unread ? t.jumpWithUnread(label, unread, fmt) : label}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
@@ -280,7 +317,7 @@ export function ConversationScrollButton({ label = "Jump to latest", icon, class
       <span>{label}</span>
       {unread ? (
         <span aria-hidden="true" className="grid h-5 min-w-5 place-content-center rounded-full bg-ai px-1.5 text-caption font-semibold text-ai-foreground tabular-nums animate-snap-in">
-          {unread}
+          {fmt(unread)}
         </span>
       ) : null}
     </button>

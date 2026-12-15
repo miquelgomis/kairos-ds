@@ -51,8 +51,46 @@ export function keyLabel(key: string, apple = isApple()): { text: string; spoken
   return { text, spoken: text };
 }
 
+/** Every string of KeyboardShortcuts and ShortcutKeys. */
+export interface KeyboardShortcutsLabels {
+  title: string;
+  /** Between the steps of a sequence: "G then I". */
+  then: string;
+  /**
+   * Spoken names of keys, by lower-case key: { mod: "Comando", arrowup: "Flecha arriba" }.
+   * `mod` is read as `ctrl` off Apple. Keys left out keep their English names.
+   */
+  keyNames: Partial<Record<string, string>>;
+  filter: string;
+  filterPlaceholder: string;
+  noMatch: (query: string) => string;
+}
+
+export const defaultKeyboardShortcutsLabels: KeyboardShortcutsLabels = {
+  title: "Keyboard shortcuts",
+  then: "then",
+  keyNames: {},
+  filter: "Filter shortcuts",
+  filterPlaceholder: "Filter, e.g. search",
+  noMatch: (query) => `No shortcut matches “${query}”.`,
+};
+
+const ShortcutLabelsContext = React.createContext<KeyboardShortcutsLabels>(defaultKeyboardShortcutsLabels);
+
 /** Render a shortcut as keycaps: "mod+k" → ⌘ K; "g i" → G then I. */
-export function ShortcutKeys({ keys, className }: { keys: string; className?: string }) {
+export function ShortcutKeys({
+  keys,
+  className,
+  labels,
+}: {
+  keys: string;
+  className?: string;
+  /** Defaults to the surrounding KeyboardShortcuts' labels. */
+  labels?: Partial<Pick<KeyboardShortcutsLabels, "then" | "keyNames">>;
+}) {
+  const inherited = React.useContext(ShortcutLabelsContext);
+  const then = labels?.then ?? inherited.then;
+  const keyNames = { ...inherited.keyNames, ...labels?.keyNames };
   // The platform is read after hydration, so server and client agree.
   const apple = React.useSyncExternalStore(noopSubscribe, isApple, () => false);
   const steps = keys.trim().split(/\s+/);
@@ -60,12 +98,14 @@ export function ShortcutKeys({ keys, className }: { keys: string; className?: st
     <span data-slot="shortcut-keys" className={cn("inline-flex flex-wrap items-center gap-1.5", className)}>
       {steps.map((step, i) => (
         <React.Fragment key={i}>
-          {i > 0 ? <span className="text-caption text-muted-foreground">then</span> : null}
+          {i > 0 ? <span className="text-caption text-muted-foreground">{then}</span> : null}
           <KbdGroup>
             {step.split("+").map((k, j) => {
               const label = keyLabel(k, apple);
+              const lower = k.toLowerCase();
+              const spoken = keyNames[lower === "mod" && !apple ? "ctrl" : lower] ?? label.spoken;
               return (
-                <Kbd key={j} aria-label={label.spoken !== label.text ? label.spoken : undefined}>
+                <Kbd key={j} aria-label={spoken !== label.text ? spoken : undefined}>
                   {label.text}
                 </Kbd>
               );
@@ -199,6 +239,8 @@ export interface KeyboardShortcutsProps {
   description?: React.ReactNode;
   /** Show a filter field. Default true when there are more than 8 shortcuts. */
   searchable?: boolean;
+  /** Every string, for translation. Defaults in defaultKeyboardShortcutsLabels. */
+  labels?: Partial<KeyboardShortcutsLabels>;
 }
 
 function plain(node: React.ReactNode): string {
@@ -215,10 +257,13 @@ export function KeyboardShortcuts({
   defaultOpen = false,
   onOpenChange,
   hotkey = "shift+?",
-  title = "Keyboard shortcuts",
+  title: titleProp,
   description,
   searchable,
+  labels: labelsProp,
 }: KeyboardShortcutsProps) {
+  const labels = React.useMemo(() => ({ ...defaultKeyboardShortcutsLabels, ...labelsProp }), [labelsProp]);
+  const title = titleProp ?? labels.title;
   const [openState, setOpenState] = React.useState(defaultOpen);
   const open = openProp ?? openState;
   const setOpen = (v: boolean) => {
@@ -244,6 +289,7 @@ export function KeyboardShortcuts({
       }}
     >
       <DialogContent data-slot="keyboard-shortcuts" className="max-w-2xl">
+        <ShortcutLabelsContext value={labels}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
@@ -251,8 +297,8 @@ export function KeyboardShortcuts({
         {showSearch ? (
           <Input
             type="search"
-            aria-label="Filter shortcuts"
-            placeholder="Filter, e.g. search"
+            aria-label={labels.filter}
+            placeholder={labels.filterPlaceholder}
             startIcon={<SearchIcon />}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -276,8 +322,9 @@ export function KeyboardShortcuts({
               </dl>
             </section>
           ))}
-          {filtered.length === 0 ? <p className="text-body-sm text-muted-foreground sm:col-span-2">No shortcut matches “{query}”.</p> : null}
+          {filtered.length === 0 ? <p className="text-body-sm text-muted-foreground sm:col-span-2">{labels.noMatch(query)}</p> : null}
         </div>
+        </ShortcutLabelsContext>
       </DialogContent>
     </Dialog>
   );

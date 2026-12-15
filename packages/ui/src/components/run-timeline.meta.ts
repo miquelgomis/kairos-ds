@@ -33,6 +33,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "RunTimelineLabelsInput", description: "Every string, for translation: title, kinds (filter chips), lanes, status, eventCount(n, fmt), duration/spokenDuration (defaults formatDuration/describeDuration), took, live controls and announcements. Nested records merge with the defaults. Defaults in defaultRunTimelineLabels." },
     { name: "events", type: "RunEvent[]", description: "{ id, kind: \"message\" | \"thinking\" | \"tool\" | \"approval\" | \"error\" | \"checkpoint\", label, target?, at, duration?, status?, detail? }. `at` and `duration` are ms from run start." },
     { name: "duration", type: "number", description: "Length of the run so far, in ms; the scale for every bar." },
     { name: "live", type: "boolean", default: "false", description: "The run is ongoing: the playhead follows the end until the person scrubs, and new decisions or failures are announced." },

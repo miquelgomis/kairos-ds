@@ -69,6 +69,7 @@ export default defineMeta({
       type: "EmbedResolver",
       description: "Your server lookup for link previews.",
     },
+    { name: "labels", type: "Partial<EmbedBlockLabels>", description: "Every string, for translation: link form, remove, frameTitle(provider, title), consent(provider, kind), load(kind), alwaysLoad(provider), loaded announcement, loading preview. Also an option of EmbedExtension. Defaults in defaultEmbedBlockLabels." },
   ],
   states: ["data-provider", "data-state", "aria-busy"],
   tokens: [

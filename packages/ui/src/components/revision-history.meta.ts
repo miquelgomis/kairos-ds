@@ -81,6 +81,7 @@ export default defineMeta({
       type: "(before, after) => DiffPart[][]",
       description: "Paragraph then word diff.",
     },
+    { name: "labels", type: "Partial<RevisionHistoryLabels>", description: "Every string, for translation: kind names, Today/Yesterday, buttons, compare modes, added(count, n)/removed(count, n) with numbers in the locale, diff prefixes for screen readers, the restore dialog with restoreDescription({ label, when }). Defaults in defaultRevisionHistoryLabels." },
   ],
   states: ["data-view", "aria-current"],
   tokens: [

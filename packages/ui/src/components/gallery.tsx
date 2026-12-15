@@ -8,6 +8,8 @@ import type { Responsive, Space } from "./box.tsx";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "./dialog.tsx";
 import { Grid, type GridColumns } from "./grid.tsx";
 import { Image } from "./image.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 export interface GalleryImage {
   src: string;
@@ -26,6 +28,35 @@ export interface GalleryRenderContext {
   variant: "thumbnail" | "lightbox";
   index: number;
 }
+
+/** Numbers come formatted in the locale. */
+export interface GalleryLabels {
+  /** Name of the list. The label prop wins. */
+  list: string;
+  /** "Image 2 of 5". */
+  position: (current: string, total: string) => string;
+  /** Spoken on moving to an image. */
+  moved: (position: string, alt: string) => string;
+  /** Lightbox title for an image without alt text. */
+  image: string;
+  /** Lightbox description; position is null when closed. */
+  description: (position: string | null) => string;
+  previous: string;
+  next: string;
+  close: string;
+}
+
+export const defaultGalleryLabels: GalleryLabels = {
+  list: "Gallery",
+  position: (current, total) => `Image ${current} of ${total}`,
+  moved: (position, alt) => `${position}: ${alt}`,
+  image: "Image",
+  description: (position) =>
+    `${position ? `${position}.` : ""} Use the left and right arrow keys to move between images.`,
+  previous: "Previous image",
+  next: "Next image",
+  close: "Close",
+};
 
 export interface GalleryProps extends Omit<React.ComponentProps<"div">, "children"> {
   images: readonly GalleryImage[];
@@ -51,6 +82,8 @@ export interface GalleryProps extends Omit<React.ComponentProps<"div">, "childre
   renderImage?: (image: GalleryImage, context: GalleryRenderContext) => React.ReactElement;
   /** Accessible name for the list of images. Default "Gallery". */
   label?: string;
+  /** Every string, for translation; label still wins. Defaults in defaultGalleryLabels. */
+  labels?: Partial<GalleryLabels>;
 }
 
 /**
@@ -69,10 +102,20 @@ export function Gallery({
   activeIndex: activeProp,
   onActiveIndexChange,
   renderImage,
-  label = "Gallery",
+  label: labelProp,
+  labels,
   className,
   ...props
 }: GalleryProps) {
+  const { locale } = useLocale();
+  const t = { ...defaultGalleryLabels, ...labels };
+  const label = labelProp ?? t.list;
+  const position = (i: number) => t.position(formatNumber(i + 1, locale), formatNumber(images.length, locale));
+  // Read in go() without making it change every render.
+  const wording = React.useRef({ t, position });
+  React.useLayoutEffect(() => {
+    wording.current = { t, position };
+  });
   const [uncontrolled, setUncontrolled] = React.useState<number | null>(null);
   const active = activeProp !== undefined ? activeProp : uncontrolled;
   const [announcement, setAnnouncement] = React.useState("");
@@ -92,7 +135,8 @@ export function Gallery({
       const next = loop ? (index + count) % count : Math.min(Math.max(index, 0), count - 1);
       if (next === active) return;
       setActive(next);
-      setAnnouncement(`Image ${next + 1} of ${count}: ${images[next]?.alt ?? ""}`);
+      const w = wording.current;
+      setAnnouncement(w.t.moved(w.position(next), images[next]?.alt ?? ""));
     },
     [active, count, images, loop, setActive],
   );
@@ -172,9 +216,9 @@ export function Gallery({
               event.preventDefault();
             }}
           >
-            <DialogTitle className="sr-only">{current?.alt ?? "Image"}</DialogTitle>
+            <DialogTitle className="sr-only">{current?.alt ?? t.image}</DialogTitle>
             <DialogDescription className="sr-only">
-              {active !== null ? `Image ${active + 1} of ${count}.` : ""} Use the left and right arrow keys to move between images.
+              {t.description(active !== null ? position(active) : null)}
             </DialogDescription>
             <div
               data-slot="gallery-stage"
@@ -203,15 +247,16 @@ export function Gallery({
                 {current?.caption}
               </div>
               <div className="flex shrink-0 gap-1">
-                <GalleryNav label="Previous image" disabled={!hasPrev} onClick={() => active !== null && go(active - 1)}>
+                <GalleryNav label={t.previous} disabled={!hasPrev} onClick={() => active !== null && go(active - 1)}>
                   <ChevronLeftIcon className="size-4" />
                 </GalleryNav>
-                <GalleryNav label="Next image" disabled={!hasNext} onClick={() => active !== null && go(active + 1)}>
+                <GalleryNav label={t.next} disabled={!hasNext} onClick={() => active !== null && go(active + 1)}>
                   <ChevronRightIcon className="size-4" />
                 </GalleryNav>
                 <span aria-hidden="true" className="mx-1 my-2 w-px bg-border" />
                 <DialogClose asChild>
-                  <GalleryNav label="Close">
+                  <GalleryNav label={t.close}>
+
                     <CloseIcon className="size-4" />
                   </GalleryNav>
                 </DialogClose>

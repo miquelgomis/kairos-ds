@@ -15,9 +15,11 @@ export interface SaveBarProps extends Omit<React.ComponentProps<"div">, "onSubmi
   saving?: boolean;
   /** A save error, shown in the bar. */
   error?: React.ReactNode;
-  /** Default "Unsaved changes". */
+  /** Default labels.message, "Unsaved changes". */
   message?: React.ReactNode;
+  /** Wins over labels.save. */
   saveLabel?: string;
+  /** Wins over labels.discard. */
   discardLabel?: string;
   /**
    * Keep people from losing changes. "unload" asks before closing or
@@ -31,7 +33,29 @@ export interface SaveBarProps extends Omit<React.ComponentProps<"div">, "onSubmi
   position?: "fixed" | "sticky";
   /** The id of the <form> the Save button submits, instead of calling onSave. */
   form?: string;
+  /** Every string, for translation. Defaults in defaultSaveBarLabels. */
+  labels?: Partial<SaveBarLabels>;
 }
+
+export interface SaveBarLabels {
+  message: string;
+  save: string;
+  discard: string;
+  saving: string;
+  /** Announced when the bar opens; `message` is the bar's text. */
+  opened: (message: string) => string;
+  /** Announced when a link is blocked. */
+  leaving: string;
+}
+
+export const defaultSaveBarLabels: SaveBarLabels = {
+  message: "Unsaved changes",
+  save: "Save",
+  discard: "Discard",
+  saving: "Saving…",
+  opened: (message) => `${message}. Save or discard.`,
+  leaving: "Save or discard your changes before leaving.",
+};
 
 /**
  * The contextual save bar: appears when a form becomes dirty with Discard and
@@ -44,22 +68,30 @@ export function SaveBar({
   onDiscard,
   saving = false,
   error,
-  message = "Unsaved changes",
-  saveLabel = "Save",
-  discardLabel = "Discard",
+  message: messageProp,
+  saveLabel: saveLabelProp,
+  discardLabel: discardLabelProp,
   guard = "unload",
   saveShortcut = true,
   position = "fixed",
   form,
+  labels: labelsProp,
   className,
   ...props
 }: SaveBarProps) {
+  const l = { ...defaultSaveBarLabels, ...labelsProp };
+  const message = messageProp ?? l.message;
+  const saveLabel = saveLabelProp ?? l.save;
+  const discardLabel = discardLabelProp ?? l.discard;
   const barRef = React.useRef<HTMLDivElement>(null);
   const [nudge, setNudge] = React.useState(0);
+  // Strings, so a new labels object each render doesn't announce again.
+  const openedText = l.opened(typeof message === "string" ? message : l.message);
+  const leavingText = l.leaving;
 
   React.useEffect(() => {
-    if (open) announce(typeof message === "string" ? `${message}. Save or discard.` : "Unsaved changes. Save or discard.");
-  }, [open, message]);
+    if (open) announce(openedText);
+  }, [open, openedText]);
 
   React.useEffect(() => {
     if (!open || guard === "none") return;
@@ -76,7 +108,7 @@ export function SaveBar({
       event.preventDefault();
       event.stopPropagation();
       setNudge((n) => n + 1);
-      announce("Save or discard your changes before leaving.", "assertive");
+      announce(leavingText, "assertive");
       barRef.current?.querySelector<HTMLElement>("[data-slot=save-bar-save]")?.focus();
     };
     window.addEventListener("beforeunload", onBeforeUnload);
@@ -85,7 +117,7 @@ export function SaveBar({
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onClick, true);
     };
-  }, [open, guard]);
+  }, [open, guard, leavingText]);
 
   React.useEffect(() => {
     if (!open || !saveShortcut || (!onSave && !form)) return;
@@ -106,7 +138,7 @@ export function SaveBar({
     <div
       ref={barRef}
       role="region"
-      aria-label={typeof message === "string" ? message : "Unsaved changes"}
+      aria-label={typeof message === "string" ? message : l.message}
       data-slot="save-bar"
       data-state={saving ? "saving" : error ? "error" : "dirty"}
       className={cn(
@@ -152,7 +184,7 @@ export function SaveBar({
             pending={saving}
             onClick={form ? undefined : onSave}
           >
-            {saving ? "Saving…" : saveLabel}
+            {saving ? l.saving : saveLabel}
           </Button>
         </div>
       </div>

@@ -26,7 +26,7 @@ export default defineMeta({
     { name: "onFinish", type: "() => void", description: "" },
     { name: "storageKey", type: "string", description: "Remember completion in localStorage." },
     { name: "spotlight", type: "boolean", default: "true", description: "" },
-    { name: "labels", type: "object", description: "next, back, done, skip, progress(current, total)." },
+    { name: "labels", type: "Partial<TourLabels>", description: "Every string, for translation: next, back, done, skip, progress(current, total, fmt) with numbers in the locale. Defaults in defaultTourLabels." },
   ],
   states: ["data-state", "data-side"],
   tokens: ["popover", "border", "ink", "ring", "foreground"],

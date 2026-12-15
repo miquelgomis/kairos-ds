@@ -11,49 +11,130 @@ import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 import {
   isConditionActive,
   useDataTable,
+  useDataTableLabels,
   type DataTableFilterCondition,
   type DataTableFilterOperator,
   type DataTableResolvedColumn,
+  type DataTableLabelsInput,
 } from "./data-table-core.tsx";
 
 const pill = "rounded-full bg-highlight px-2 py-0.5 text-caption font-semibold text-highlight-foreground";
 
-/** Short text for an active column filter: "Running, Failed", "1k–5k", "after Dec 3". */
-export function describeCondition<T>(column: DataTableResolvedColumn<T>, c: DataTableFilterCondition, format: (v: unknown) => string): string {
+/** The words describeCondition uses. */
+export interface DataTableDescribeLabels {
+  yes: string;
+  no: string;
+  /** More than two options picked. */
+  selectedCount: (n: number) => string;
+  /** "not Running, Failed", "not “draft”". */
+  negated: (text: string) => string;
+  emptyValue: string;
+  notEmptyValue: string;
+  quoted: (text: string) => string;
+  startsWithValue: (quoted: string) => string;
+  beforeValue: (value: string) => string;
+  afterValue: (value: string) => string;
+}
+
+/** Strings of the column filter editor and the faceted filter button. */
+export interface DataTableFacetedFilterLabels extends DataTableDescribeLabels {
+  searchOptions: (column: string) => string;
+  searchOptionsPlaceholder: (column: string) => string;
+  noOptions: string;
+  any: string;
+  /** Boolean filter buttons with their counts (formatted). */
+  yesCount: (count: string) => string;
+  noCount: (count: string) => string;
+  range: (column: string) => string;
+  min: string;
+  max: string;
+  from: string;
+  to: string;
+  textMatch: (column: string) => string;
+  textOperators: Record<"contains" | "notContains" | "equals" | "startsWith", string>;
+  textValue: (column: string) => string;
+  textPlaceholder: string;
+  clearFilter: (column: string) => string;
+}
+
+export const defaultDataTableFacetedFilterLabels: DataTableFacetedFilterLabels = {
+  yes: "Yes",
+  no: "No",
+  selectedCount: (n) => `${n} selected`,
+  negated: (text) => `not ${text}`,
+  emptyValue: "empty",
+  notEmptyValue: "not empty",
+  quoted: (text) => `“${text}”`,
+  startsWithValue: (quoted) => `starts ${quoted}`,
+  beforeValue: (value) => `before ${value}`,
+  afterValue: (value) => `after ${value}`,
+  searchOptions: (column) => `Search ${column} options`,
+  searchOptionsPlaceholder: (column) => `Search ${column.toLowerCase()}…`,
+  noOptions: "No options.",
+  any: "Any",
+  yesCount: (count) => `Yes ${count}`,
+  noCount: (count) => `No ${count}`,
+  range: (column) => `${column} range`,
+  min: "Min",
+  max: "Max",
+  from: "From",
+  to: "To",
+  textMatch: (column) => `${column} match`,
+  textOperators: { contains: "contains", notContains: "does not contain", equals: "is exactly", startsWith: "starts with" },
+  textValue: (column) => `${column} text`,
+  textPlaceholder: "Text…",
+  clearFilter: (column) => `Clear ${column.toLowerCase()} filter`,
+};
+
+/**
+ * Short text for an active column filter: "Running, Failed", "1k–5k", "after Dec 3".
+ * `bare` drops what the operator already says ("= 5" → "5"), for "Price is 5".
+ */
+export function describeCondition<T>(
+  column: DataTableResolvedColumn<T>,
+  c: DataTableFilterCondition,
+  format: (v: unknown) => string,
+  labels: Partial<DataTableDescribeLabels> = {},
+  bare = false,
+): string {
+  const t = { ...defaultDataTableFacetedFilterLabels, ...labels };
   const v = c.value;
   switch (c.operator) {
     case "in":
     case "notIn": {
-      const labels = (v as string[]).map((x) => column.resolvedOptions.find((o) => o.value === x)?.label ?? x);
-      const text = labels.length > 2 ? `${labels.length} selected` : labels.join(", ");
-      return c.operator === "notIn" ? `not ${text}` : text;
+      const names = (v as string[]).map((x) => column.resolvedOptions.find((o) => o.value === x)?.label ?? x);
+      const text = names.length > 2 ? t.selectedCount(names.length) : names.join(", ");
+      return c.operator === "notIn" && !bare ? t.negated(text) : text;
     }
     case "between": {
       const [a, b] = (v as unknown[]) ?? [];
       if (a != null && a !== "" && b != null && b !== "") return `${format(a)}–${format(b)}`;
+      if (bare) return a != null && a !== "" ? format(a) : format(b);
       return a != null && a !== "" ? `≥ ${format(a)}` : `≤ ${format(b)}`;
     }
-    case "isTrue": return "Yes";
-    case "isFalse": return "No";
-    case "isEmpty": return "empty";
-    case "isNotEmpty": return "not empty";
-    case "contains": return `“${String(v)}”`;
-    case "notContains": return `not “${String(v)}”`;
-    case "startsWith": return `starts “${String(v)}”`;
-    case "equals": return `= ${format(v)}`;
-    case "notEquals": return `≠ ${format(v)}`;
-    case "gt": return `> ${format(v)}`;
-    case "gte": return `≥ ${format(v)}`;
-    case "lt": return `< ${format(v)}`;
-    case "lte": return `≤ ${format(v)}`;
-    case "before": return `before ${format(v)}`;
-    case "after": return `after ${format(v)}`;
+    case "isTrue": return t.yes;
+    case "isFalse": return t.no;
+    case "isEmpty": return t.emptyValue;
+    case "isNotEmpty": return t.notEmptyValue;
+    case "contains": return t.quoted(String(v));
+    case "notContains": return bare ? t.quoted(String(v)) : t.negated(t.quoted(String(v)));
+    case "startsWith": return bare ? t.quoted(String(v)) : t.startsWithValue(t.quoted(String(v)));
+    case "equals": return bare ? format(v) : `= ${format(v)}`;
+    case "notEquals": return bare ? format(v) : `≠ ${format(v)}`;
+    case "gt": return bare ? format(v) : `> ${format(v)}`;
+    case "gte": return bare ? format(v) : `≥ ${format(v)}`;
+    case "lt": return bare ? format(v) : `< ${format(v)}`;
+    case "lte": return bare ? format(v) : `≤ ${format(v)}`;
+    case "before": return bare ? format(v) : t.beforeValue(format(v));
+    case "after": return bare ? format(v) : t.afterValue(format(v));
   }
 }
 
 export interface DataTableFilterEditorProps extends React.ComponentProps<"div"> {
   /** The column id. */
   column: string;
+  /** Strings, for translation; the table's `labels` apply too. */
+  labels?: DataTableLabelsInput<DataTableFacetedFilterLabels>;
 }
 
 /**
@@ -62,8 +143,9 @@ export interface DataTableFilterEditorProps extends React.ComponentProps<"div"> 
  * text matching for the rest. Used inside the faceted filter, the header
  * menu and the mobile filter sheet.
  */
-export function DataTableFilterEditor({ column: columnId, className, ...props }: DataTableFilterEditorProps) {
+export function DataTableFilterEditor({ column: columnId, labels, className, ...props }: DataTableFilterEditorProps) {
   const table = useDataTable();
+  const t = useDataTableLabels(defaultDataTableFacetedFilterLabels, labels);
   const column = table.getColumn(columnId);
   const condition = table.getColumnFilter(columnId);
   const [query, setQuery] = React.useState("");
@@ -91,8 +173,8 @@ export function DataTableFilterEditor({ column: columnId, className, ...props }:
         {column.resolvedOptions.length > 7 ? (
           <Input
             type="search"
-            aria-label={`Search ${name} options`}
-            placeholder={`Search ${name.toLowerCase()}…`}
+            aria-label={t.searchOptions(name)}
+            placeholder={t.searchOptionsPlaceholder(name)}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="h-8"
@@ -116,7 +198,7 @@ export function DataTableFilterEditor({ column: columnId, className, ...props }:
               </label>
             );
           })}
-          {options.length === 0 ? <p className="px-1.5 py-2 text-body-sm text-muted-foreground">No options.</p> : null}
+          {options.length === 0 ? <p className="px-1.5 py-2 text-body-sm text-muted-foreground">{t.noOptions}</p> : null}
         </div>
       </>
     );
@@ -138,7 +220,7 @@ export function DataTableFilterEditor({ column: columnId, className, ...props }:
               "pressable focus-ring",
             )}
           >
-            {v === "any" ? "Any" : v === "yes" ? `Yes ${facets.get("true") ?? 0}` : `No ${facets.get("false") ?? 0}`}
+            {v === "any" ? t.any : v === "yes" ? t.yesCount(formatNumber(facets.get("true") ?? 0, table.locale)) : t.noCount(formatNumber(facets.get("false") ?? 0, table.locale))}
           </button>
         ))}
       </div>
@@ -154,13 +236,13 @@ export function DataTableFilterEditor({ column: columnId, className, ...props }:
     const type = column.type === "number" ? "number" : "date";
     body = (
       <fieldset className="grid grid-cols-2 gap-2">
-        <legend className="sr-only">{name} range</legend>
+        <legend className="sr-only">{t.range(name)}</legend>
         <label className="grid gap-1 text-caption text-muted-foreground">
-          {column.type === "number" ? "Min" : "From"}
+          {column.type === "number" ? t.min : t.from}
           <Input type={type} inputMode={type === "number" ? "decimal" : undefined} value={lo == null ? "" : String(lo)} onChange={(e) => update(parse(e.target.value), hi)} className="h-8 pointer-coarse:h-11" />
         </label>
         <label className="grid gap-1 text-caption text-muted-foreground">
-          {column.type === "number" ? "Max" : "To"}
+          {column.type === "number" ? t.max : t.to}
           <Input type={type} inputMode={type === "number" ? "decimal" : undefined} value={hi == null ? "" : String(hi)} onChange={(e) => update(lo, parse(e.target.value))} className="h-8 pointer-coarse:h-11" />
         </label>
       </fieldset>
@@ -171,7 +253,7 @@ export function DataTableFilterEditor({ column: columnId, className, ...props }:
     body = (
       <div className="grid gap-2">
         <select
-          aria-label={`${name} match`}
+          aria-label={t.textMatch(name)}
           value={op}
           onChange={(e) => {
             const next = e.target.value as DataTableFilterOperator;
@@ -180,14 +262,15 @@ export function DataTableFilterEditor({ column: columnId, className, ...props }:
           }}
           className={cn(controlClasses, "h-8 px-2 pointer-coarse:h-11")}
         >
-          <option value="contains">contains</option>
-          <option value="notContains">does not contain</option>
-          <option value="equals">is exactly</option>
-          <option value="startsWith">starts with</option>
+          {(["contains", "notContains", "equals", "startsWith"] as const).map((o) => (
+            <option key={o} value={o}>
+              {t.textOperators[o]}
+            </option>
+          ))}
         </select>
         <Input
-          aria-label={`${name} text`}
-          placeholder="Text…"
+          aria-label={t.textValue(name)}
+          placeholder={t.textPlaceholder}
           value={value}
           onChange={(e) => (e.target.value ? set(op, e.target.value) : clear())}
           className="h-8 pointer-coarse:h-11"
@@ -201,7 +284,7 @@ export function DataTableFilterEditor({ column: columnId, className, ...props }:
       {body}
       {condition ? (
         <Button variant="ghost" size="sm" onClick={clear} className="justify-self-start">
-          Clear {name.toLowerCase()} filter
+          {t.clearFilter(name)}
         </Button>
       ) : null}
     </div>
@@ -213,16 +296,19 @@ export interface DataTableFacetedFilterProps extends Omit<React.ComponentProps<t
   column: string;
   /** Button text. Default: the column label. */
   title?: string;
+  /** Strings, for translation; the table's `labels` apply too. */
+  labels?: DataTableLabelsInput<DataTableFacetedFilterLabels>;
 }
 
 /** A dashed button that opens one column's filter and shows what it is set to. */
-export function DataTableFacetedFilter({ column: columnId, title, className, ...props }: DataTableFacetedFilterProps) {
+export function DataTableFacetedFilter({ column: columnId, title, labels, className, ...props }: DataTableFacetedFilterProps) {
   const table = useDataTable();
+  const t = useDataTableLabels(defaultDataTableFacetedFilterLabels, labels);
   const column = table.getColumn(columnId);
   const condition = table.getColumnFilter(columnId);
   if (!column) return null;
   const active = condition && isConditionActive(condition);
-  const summary = active ? describeCondition(column, condition, (v) => (v == null ? "" : column.type === "date" ? String(v) : table.formatValue(column, v as number))) : null;
+  const summary = active ? describeCondition(column, condition, (v) => (v == null ? "" : column.type === "date" ? String(v) : table.formatValue(column, v as number)), t) : null;
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -245,7 +331,7 @@ export function DataTableFacetedFilter({ column: columnId, title, className, ...
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-64 p-2">
-        <DataTableFilterEditor column={columnId} />
+        <DataTableFilterEditor column={columnId} labels={labels} />
       </PopoverContent>
     </Popover>
   );

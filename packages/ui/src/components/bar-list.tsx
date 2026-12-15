@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { formatPercent } from "../lib/format.ts";
+import { formatNumber, formatPercent } from "../lib/format.ts";
 import { Slot } from "../lib/slot.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { chartTones, useChartFormatter, type ChartFormat, type ChartTone, type ChartValueFormatter } from "../lib/chart-core.tsx";
@@ -39,7 +39,20 @@ export interface BarListProps extends Omit<React.ComponentProps<"ul">, "children
   "aria-label"?: string;
   /** Render a row link with your router's component: return the link element wrapping `children`. */
   renderLink?: (item: BarListItem, children: React.ReactNode) => React.ReactNode;
+  /** Every string, for translation (showAllLabel wins). Defaults in defaultBarListLabels. */
+  labels?: Partial<BarListLabels>;
 }
+
+export interface BarListLabels {
+  /** Count formatted in the locale. */
+  showAll: (count: string) => string;
+  showFewer: string;
+}
+
+export const defaultBarListLabels: BarListLabels = {
+  showAll: (count) => `Show all ${count}`,
+  showFewer: "Show fewer",
+};
 
 /**
  * Ranked rows with a bar behind each name and the value at the end: top
@@ -57,9 +70,11 @@ export function BarList({
   showAllLabel,
   onItemSelect,
   renderLink,
+  labels: labelsProp,
   className,
   ...props
 }: BarListProps) {
+  const labels = { ...defaultBarListLabels, ...labelsProp };
   const { locale } = useLocale();
   const fmt = useChartFormatter(valueFormatter, format);
   const [expanded, setExpanded] = React.useState(false);
@@ -134,7 +149,7 @@ export function BarList({
           onClick={() => setExpanded((e) => !e)}
           className="inline-flex h-8 items-center justify-self-start rounded-full px-3 text-label text-muted-foreground transition-colors motion-hover pressable focus-ring hover:bg-accent hover:text-accent-foreground"
         >
-          {expanded ? "Show fewer" : (showAllLabel ?? `Show all ${sorted.length}`)}
+          {expanded ? labels.showFewer : (showAllLabel ?? labels.showAll(formatNumber(sorted.length, locale)))}
         </button>
       ) : null}
     </div>

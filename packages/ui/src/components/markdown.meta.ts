@@ -15,6 +15,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<MarkdownLabels>", description: "Every string, for translation: newTab (after external links), done/todo (task items), table (scroll region name) and codeBlock (labels for fenced CodeBlocks). Defaults in defaultMarkdownLabels." },
     { name: "children", type: "string", description: "Markdown source." },
     { name: "streaming", type: "boolean", default: "false", description: "Close unfinished fences, code spans, emphasis, links and table rows before rendering." },
     { name: "components", type: "Components", description: "Override any element's renderer." },

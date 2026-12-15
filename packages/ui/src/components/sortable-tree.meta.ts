@@ -21,6 +21,7 @@ export default defineMeta({
     { name: "maxDepth", type: "number", default: "4", description: "Deepest level, 0-based." },
     { name: "indent", type: "number", default: "24", description: "Pixels per level, and the sideways drag distance per level." },
     { name: "defaultCollapsed", type: "Id[]", description: "Collapsed at first." },
+    { name: "labels", type: "Partial<SortableTreeLabels>", description: "Every spoken string and button name, for translation: instructions, place, lift / move / drop / cancel and pointer-drag announcements, grip and expand names; numbers arrive formatted in the locale. Defaults in defaultSortableTreeLabels." },
   ],
   states: ["data-state=idle|dragging|lifted", "data-depth on rows", "aria-level, aria-posinset, aria-setsize"],
   tokens: ["foreground", "raised", "muted-foreground", "accent", "rule", "primary", "card"],

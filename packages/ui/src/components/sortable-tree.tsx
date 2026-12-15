@@ -15,8 +15,10 @@ import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { ChevronRightIcon } from "../lib/icons.tsx";
 import { DragHandle } from "./drag-handle.tsx";
+import { useLocale } from "./locale-provider.tsx";
 import {
   DndInstructions,
   SortableOverlay,
@@ -132,7 +134,58 @@ export interface SortableTreeProps<T extends SortableTreeNode> extends Omit<Reac
   indent?: number;
   /** Ids collapsed at first. */
   defaultCollapsed?: SortableId[];
+  /** Every spoken string and button name, for translation; numbers arrive formatted in the locale. Defaults in defaultSortableTreeLabels. */
+  labels?: Partial<SortableTreeLabels>;
 }
+
+/** Words SortableTree speaks. `item` is a node's label; `place` comes from `place()`. */
+export interface SortableTreeLabels {
+  instructions: string;
+  /** Where an item sits: parent label (null at the top level), level and position, numbers formatted. */
+  place: (parent: string | null, level: string, index: string, total: string) => string;
+  pickedUp: (item: string, place: string) => string;
+  alreadyEdge: (item: string, edge: "first" | "last") => string;
+  noParent: (item: string) => string;
+  tooDeep: (item: string) => string;
+  atTop: (item: string) => string;
+  moved: (item: string, place: string) => string;
+  dropped: (item: string, place: string) => string;
+  cancelled: (item: string, place: string) => string;
+  /** Pointer drags. */
+  dragStart: (item: string) => string;
+  wouldLand: (item: string, parent: string | null, level: string) => string;
+  dragOver: (item: string, over?: string) => string;
+  /** `moved` is false when dropped outside the list. */
+  dragEnd: (item: string, moved: boolean) => string;
+  dragCancel: (item: string) => string;
+  handle: (item: string) => string;
+  toggle: (item: string, collapsed: boolean) => string;
+  /** After the "+3" badge of a lifted item, for screen readers. */
+  nestedMove: string;
+}
+
+export const defaultSortableTreeLabels: SortableTreeLabels = {
+  instructions:
+    "To move this item, press Space or Enter. Up and Down move it, Right nests it under the item above, Left moves it out a level. Press Space or Enter to drop it, or Escape to cancel.",
+  place: (parent, level, i, n) => `${parent === null ? "at the top level" : `under ${parent}`}, level ${level}, position ${i} of ${n}`,
+  pickedUp: (item, place) =>
+    `Picked up ${item}, ${place}. Up and Down move it, Right nests it under the item above, Left moves it out a level. Space drops it, Escape cancels.`,
+  alreadyEdge: (item, edge) => `${item} is already ${edge}.`,
+  noParent: (item) => `${item} has no item above to nest under.`,
+  tooDeep: (item) => `${item} cannot nest deeper.`,
+  atTop: (item) => `${item} is already at the top level.`,
+  moved: (item, place) => `${item}, ${place}.`,
+  dropped: (item, place) => `${item} dropped ${place}.`,
+  cancelled: (item, place) => `Move cancelled. ${item} is back ${place}.`,
+  dragStart: (item) => `Picked up ${item}.`,
+  wouldLand: (item, parent, level) => `${item} would land ${parent === null ? "at the top level" : `under ${parent}`}, level ${level}.`,
+  dragOver: (item, over) => (over ? `${item} is over ${over}.` : `${item} is outside the list.`),
+  dragEnd: (item, moved) => (moved ? `${item} dropped.` : `${item} dropped outside the list. Nothing moved.`),
+  dragCancel: (item) => `Move cancelled. ${item} is back where it was.`,
+  handle: (item) => `Move ${item}`,
+  toggle: (item, collapsed) => `${collapsed ? "Expand" : "Collapse"} ${item}`,
+  nestedMove: " nested items move with it",
+};
 
 /**
  * A nested list to reorder, for navigation menus, page trees, outlines.
@@ -148,10 +201,14 @@ export function SortableTree<T extends SortableTreeNode>({
   maxDepth = 4,
   indent = 24,
   defaultCollapsed = [],
+  labels: labelsProp,
   className,
   style,
   ...props
 }: SortableTreeProps<T>) {
+  const { locale } = useLocale();
+  const labels = { ...defaultSortableTreeLabels, ...labelsProp };
+  const n = (value: number) => formatNumber(value, locale);
   const [collapsed, setCollapsed] = React.useState(() => new Set<SortableId>(defaultCollapsed));
   const [draft, setDraft] = React.useState<T[] | null>(null);
   const [lifted, setLifted] = React.useState<SortableId | null>(null);
@@ -180,8 +237,7 @@ export function SortableTree<T extends SortableTreeNode>({
     const item = f.find((i) => i.id === id);
     if (!item) return "";
     const siblings = f.filter((i) => i.parentId === item.parentId);
-    const where = item.parentId === null ? "at the top level" : `under ${labelOf(item.parentId, f)}`;
-    return `${where}, level ${item.depth + 1}, position ${siblings.indexOf(item) + 1} of ${siblings.length}`;
+    return labels.place(item.parentId === null ? null : labelOf(item.parentId, f), n(item.depth + 1), n(siblings.indexOf(item) + 1), n(siblings.length));
   };
   const detailOf = (id: SortableId, t: T[], source: TreeMoveDetail["source"]): TreeMoveDetail => {
     const f = flattenTree(t);
@@ -213,7 +269,7 @@ export function SortableTree<T extends SortableTreeNode>({
       origin.current = { id, parentId: d.parentId, index: d.index };
       setDraft(items);
       setLifted(id);
-      announce(`Picked up ${labelOf(id)}, ${describe(id, items)}. Up and Down move it, Right nests it under the item above, Left moves it out a level. Space drops it, Escape cancels.`);
+      announce(labels.pickedUp(labelOf(id), describe(id, items)));
       return;
     }
     if (lifted !== id) return;
@@ -237,7 +293,7 @@ export function SortableTree<T extends SortableTreeNode>({
       event.preventDefault();
       const over = visible[index + (key === "ArrowUp" ? -1 : 1)];
       if (!over) {
-        announce(`${labelOf(id)} is already ${key === "ArrowUp" ? "first" : "last"}.`);
+        announce(labels.alreadyEdge(labelOf(id), key === "ArrowUp" ? "first" : "last"));
         return;
       }
       const p = project(visible, id, over.id, item.depth, maxDepth);
@@ -246,14 +302,14 @@ export function SortableTree<T extends SortableTreeNode>({
       event.preventDefault();
       const p = project(visible, id, id, item.depth + 1, maxDepth);
       if (p.depth === item.depth) {
-        announce(index === 0 ? `${labelOf(id)} has no item above to nest under.` : `${labelOf(id)} cannot nest deeper.`);
+        announce(index === 0 ? labels.noParent(labelOf(id)) : labels.tooDeep(labelOf(id)));
         return;
       }
       next = applyMove(tree, id, id, p.depth, p.parentId);
     } else if (key === back) {
       event.preventDefault();
       if (item.depth === 0) {
-        announce(`${labelOf(id)} is already at the top level.`);
+        announce(labels.atTop(labelOf(id)));
         return;
       }
       const p = project(visible, id, id, item.depth - 1, maxDepth);
@@ -277,7 +333,7 @@ export function SortableTree<T extends SortableTreeNode>({
     }
     if (next) {
       setDraft(next);
-      announce(`${labelOf(id)}, ${describe(id, next)}.`);
+      announce(labels.moved(labelOf(id), describe(id, next)));
     }
   };
 
@@ -289,7 +345,7 @@ export function SortableTree<T extends SortableTreeNode>({
     setLifted(null);
     setDraft(null);
     if (changed(t, o.id)) onChange(t, detailOf(o.id, t, "keyboard"));
-    announce(`${labelOf(o.id)} dropped ${describe(o.id, t)}.`);
+    announce(labels.dropped(labelOf(o.id), describe(o.id, t)));
   };
 
   const cancel = () => {
@@ -298,7 +354,7 @@ export function SortableTree<T extends SortableTreeNode>({
     origin.current = null;
     setLifted(null);
     setDraft(null);
-    announce(`Move cancelled. ${labelOf(o.id)} is back ${describe(o.id, items)}.`);
+    announce(labels.cancelled(labelOf(o.id), describe(o.id, items)));
   };
 
   const blur = (id: SortableId) => {
@@ -338,14 +394,14 @@ export function SortableTree<T extends SortableTreeNode>({
   };
 
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${labelOf(active.id)}.`,
+    onDragStart: ({ active }) => labels.dragStart(labelOf(active.id)),
     onDragMove: ({ active, over }) =>
       over && projection
-        ? `${labelOf(active.id)} would land ${projection.parentId === null ? "at the top level" : `under ${labelOf(projection.parentId)}`}, level ${projection.depth + 1}.`
+        ? labels.wouldLand(labelOf(active.id), projection.parentId === null ? null : labelOf(projection.parentId), n(projection.depth + 1))
         : undefined,
-    onDragOver: ({ active, over }) => (over ? `${labelOf(active.id)} is over ${labelOf(over.id as SortableId)}.` : `${labelOf(active.id)} is outside the list.`),
-    onDragEnd: ({ active, over }) => (over ? `${labelOf(active.id)} dropped.` : `${labelOf(active.id)} dropped outside the list. Nothing moved.`),
-    onDragCancel: ({ active }) => `Move cancelled. ${labelOf(active.id)} is back where it was.`,
+    onDragOver: ({ active, over }) => labels.dragOver(labelOf(active.id), over ? labelOf(over.id as SortableId) : undefined),
+    onDragEnd: ({ active, over }) => labels.dragEnd(labelOf(active.id), !!over),
+    onDragCancel: ({ active }) => labels.dragCancel(labelOf(active.id)),
   };
 
   const activeNode = drag ? flat.find((i) => i.id === drag.activeId) : undefined;
@@ -376,9 +432,14 @@ export function SortableTree<T extends SortableTreeNode>({
         setDrag(null);
         origin.current = null;
       }}
-      accessibility={{ announcements, screenReaderInstructions: { draggable: treeInstructions } }}
+      accessibility={{
+        announcements,
+        screenReaderInstructions: {
+          draggable: labels.instructions,
+        },
+      }}
     >
-      <DndInstructions id={`${dndId}-instructions`} instructions={treeInstructions}>
+      <DndInstructions id={`${dndId}-instructions`} instructions={labels.instructions}>
       <SortableContext items={visible.map((i) => i.id)} strategy={verticalListSortingStrategy}>
         <ul
           ref={listRef}
@@ -404,6 +465,7 @@ export function SortableTree<T extends SortableTreeNode>({
                 lifted={lifted === item.id}
                 childCount={lifted === item.id ? descendantCount(item.id) : 0}
                 renderItem={renderItem}
+                labels={labels}
                 onToggle={() => toggle(item.id)}
                 onKeyDown={(event) => keyDown(item.id, event)}
                 onBlur={() => blur(item.id)}
@@ -434,9 +496,6 @@ export function SortableTree<T extends SortableTreeNode>({
   );
 }
 
-const treeInstructions =
-  "To move this item, press Space or Enter. Up and Down move it, Right nests it under the item above, Left moves it out a level. Press Space or Enter to drop it, or Escape to cancel.";
-
 const rowClasses =
   "relative flex min-h-10 items-center gap-1 rounded-lg py-1 pe-2 text-body-sm text-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0";
 
@@ -450,6 +509,7 @@ function SortableTreeRow<T extends SortableTreeNode>({
   lifted,
   childCount,
   renderItem,
+  labels,
   onToggle,
   onKeyDown,
   onBlur,
@@ -465,6 +525,7 @@ function SortableTreeRow<T extends SortableTreeNode>({
   lifted: boolean;
   childCount: number;
   renderItem?: SortableTreeProps<T>["renderItem"];
+  labels: SortableTreeLabels;
   onToggle: () => void;
   onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => void;
   onBlur: () => void;
@@ -505,7 +566,7 @@ function SortableTreeRow<T extends SortableTreeNode>({
           registerHandle(el);
         }}
         size="sm"
-        label={`Move ${label}`}
+        label={labels.handle(label)}
         {...attributes}
         {...sortable.listeners}
         aria-pressed={lifted}
@@ -518,7 +579,7 @@ function SortableTreeRow<T extends SortableTreeNode>({
           type="button"
           data-slot="sortable-tree-toggle"
           aria-expanded={!collapsed}
-          aria-label={`${collapsed ? "Expand" : "Collapse"} ${label}`}
+          aria-label={labels.toggle(label, collapsed)}
           onClick={onToggle}
           className="grid size-6 shrink-0 place-content-center rounded-full text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground pointer-coarse:size-9"
         >
@@ -531,7 +592,7 @@ function SortableTreeRow<T extends SortableTreeNode>({
       {lifted && childCount > 0 && (
         <span className="grid h-5 min-w-5 place-content-center rounded-full bg-foreground/10 px-1.5 text-caption font-semibold text-foreground tabular-nums">
           +{childCount}
-          <span className="sr-only"> nested items move with it</span>
+          <span className="sr-only">{labels.nestedMove}</span>
         </span>
       )}
     </li>

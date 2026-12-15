@@ -31,6 +31,7 @@ export default defineMeta({
   ],
   variants: [{ name: "status", values: ["generating", "ready", "failed"], default: "ready" }],
   props: [
+    { name: "labels", type: "Partial<ArtifactLabels>", description: "On Artifact. Every string of the parts, for translation: status words, version stepper (versionOf(version, count, fmt), versionShort), copy, download(filename), open and the ready/failed announcements. Part label props still win. Defaults in defaultArtifactLabels." },
     { name: "status", type: "\"generating\" | \"ready\" | \"failed\"", default: "\"ready\"", description: "Artifact state." },
     { name: "startedAt", type: "Date | number", description: "Generation start; ArtifactMeta shows the elapsed time." },
     { name: "count / value / onValueChange", type: "number / number / (v: number) => void", description: "ArtifactVersions: number of versions and the 1-based one shown." },

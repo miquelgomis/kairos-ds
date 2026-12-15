@@ -41,11 +41,61 @@ export interface PasskeyManagerProps extends Omit<React.ComponentProps<"div">, "
   onRemove?: (id: string) => void | Promise<void>;
   /** Removing the last passkey would leave no way in: pass false to block it. Default true. */
   canRemoveLast?: boolean;
+  /** Every string, for translation. Defaults in defaultPasskeyManagerLabels. */
+  labels?: Partial<PasskeyManagerLabels>;
 }
 
+export interface PasskeyManagerLabels {
+  emptyTitle: string;
+  emptyBody: string;
+  addFailed: string;
+  renamed: (name: string) => string;
+  nameField: string;
+  save: string;
+  cancel: string;
+  /** Dates arrive formatted in the locale; `when` is relative ("2 days ago") or a date. */
+  added: (date: string) => string;
+  lastUsed: (when: string) => string;
+  neverUsed: string;
+  rename: string;
+  renameKey: (name: string) => string;
+  remove: string;
+  removeKey: (name: string) => string;
+  lastKey: string;
+  add: string;
+  confirmTitle: (name: string) => string;
+  confirmBody: string;
+  confirm: string;
+  removed: (name: string) => string;
+}
+
+export const defaultPasskeyManagerLabels: PasskeyManagerLabels = {
+  emptyTitle: "No passkeys yet",
+  emptyBody: "Sign in with your fingerprint, face or screen lock instead of a password. Passkeys can't be phished.",
+  addFailed: "Couldn't add the passkey. Try again.",
+  renamed: (name) => `Renamed to ${name}.`,
+  nameField: "Passkey name",
+  save: "Save",
+  cancel: "Cancel",
+  added: (date) => `Added ${date}`,
+  lastUsed: (when) => `last used ${when}`,
+  neverUsed: "never used",
+  rename: "Rename",
+  renameKey: (name) => `Rename ${name}`,
+  remove: "Remove",
+  removeKey: (name) => `Remove ${name}`,
+  lastKey: "Add another passkey or a password before removing this one.",
+  add: "Add a passkey",
+  confirmTitle: (name) => `Remove ${name}?`,
+  confirmBody: "You won't be able to sign in with it. The passkey stays on the device until you delete it there too.",
+  confirm: "Remove passkey",
+  removed: (name) => `${name} removed.`,
+};
+
 /** Passkeys and security keys on an account: add, rename, remove, with created and last-used dates. */
-export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveLast = true, className, ...props }: PasskeyManagerProps) {
+export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveLast = true, labels: labelsProp, className, ...props }: PasskeyManagerProps) {
   const { locale } = useLocale();
+  const l = { ...defaultPasskeyManagerLabels, ...labelsProp };
   const timeZone = useHydrationSafeTimeZone();
   // "last used 2 days ago" needs the clock: the date until hydration, so the server render reads none.
   const now = useHydratedNow();
@@ -66,7 +116,7 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
         announce(result, "assertive");
       }
     } catch (cause) {
-      if (!(cause instanceof DOMException && cause.name === "NotAllowedError")) setError("Couldn't add the passkey. Try again.");
+      if (!(cause instanceof DOMException && cause.name === "NotAllowedError")) setError(l.addFailed);
     } finally {
       setAdding(false);
     }
@@ -77,7 +127,7 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
     setEditing(null);
     if (save && name && name !== key.name) {
       await onRename?.(key.id, name);
-      announce(`Renamed to ${name}.`);
+      announce(l.renamed(name));
     }
     requestAnimationFrame(() => renameRefs.current.get(key.id)?.focus());
   };
@@ -87,9 +137,9 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
       {passkeys.length === 0 ? (
         <div className="grid justify-items-center gap-2 rounded-2xl border-2 border-dashed border-border p-6 text-center">
           <PasskeyIcon className="size-6 text-muted-foreground" />
-          <p className="text-label">No passkeys yet</p>
+          <p className="text-label">{l.emptyTitle}</p>
           <p className="max-w-sm text-body-sm text-pretty text-muted-foreground">
-            Sign in with your fingerprint, face or screen lock instead of a password. Passkeys can&apos;t be phished.
+            {l.emptyBody}
           </p>
         </div>
       ) : (
@@ -110,7 +160,7 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
                     }}
                   >
                     <Input
-                      aria-label="Passkey name"
+                      aria-label={l.nameField}
                       autoFocus
                       value={draft}
                       maxLength={64}
@@ -123,8 +173,8 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
                       }}
                       className="min-w-40 flex-1"
                     />
-                    <Button type="submit" size="sm">Save</Button>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => void finishRename(key, false)}>Cancel</Button>
+                    <Button type="submit" size="sm">{l.save}</Button>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => void finishRename(key, false)}>{l.cancel}</Button>
                   </form>
                 ) : (
                   <>
@@ -133,8 +183,8 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
                       <span className="text-caption text-muted-foreground" suppressHydrationWarning>
                         {[
                           key.syncedVia,
-                          `Added ${formatDate(key.createdAt, locale, { timeZone })}`,
-                          key.lastUsedAt ? `last used ${now === null ? formatHydrationSafeDate(key.lastUsedAt, locale, timeZone) : formatRelativeTime(key.lastUsedAt, locale, { now })}` : "never used",
+                          l.added(formatDate(key.createdAt, locale, { timeZone })),
+                          key.lastUsedAt ? l.lastUsed(now === null ? formatHydrationSafeDate(key.lastUsedAt, locale, timeZone) : formatRelativeTime(key.lastUsedAt, locale, { now })) : l.neverUsed,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -149,13 +199,13 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
                           type="button"
                           variant="ghost"
                           size="sm"
-                          aria-label={`Rename ${key.name}`}
+                          aria-label={l.renameKey(key.name)}
                           onClick={() => {
                             setDraft(key.name);
                             setEditing(key.id);
                           }}
                         >
-                          Rename
+                          {l.rename}
                         </Button>
                       ) : null}
                       {onRemove ? (
@@ -164,11 +214,11 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
                           variant="ghost"
                           size="sm"
                           disabled={last}
-                          title={last ? "Add another passkey or a password before removing this one." : undefined}
-                          aria-label={`Remove ${key.name}`}
+                          title={last ? l.lastKey : undefined}
+                          aria-label={l.removeKey(key.name)}
                           onClick={() => setRemoving(key)}
                         >
-                          Remove
+                          {l.remove}
                         </Button>
                       ) : null}
                     </div>
@@ -184,29 +234,29 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
         <div>
           <Button type="button" variant="secondary" pending={adding} onClick={() => void add()}>
             <PlusIcon />
-            Add a passkey
+            {l.add}
           </Button>
         </div>
       ) : null}
       <AlertDialog open={removing !== null} onOpenChange={(open) => !open && setRemoving(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {removing?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>{l.confirmTitle(removing?.name ?? "")}</AlertDialogTitle>
             <AlertDialogDescription>
-              You won&apos;t be able to sign in with it. The passkey stays on the device until you delete it there too.
+              {l.confirmBody}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{l.cancel}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={async () => {
                 if (!removing) return;
                 await onRemove?.(removing.id);
-                announce(`${removing.name} removed.`);
+                announce(l.removed(removing.name));
               }}
             >
-              Remove passkey
+              {l.confirm}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

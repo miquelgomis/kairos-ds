@@ -19,7 +19,7 @@ export default defineMeta({
     { name: "series", type: "Record<group, { label?; tone? }>", description: "Labels and tones per group." },
     { name: "label / format / valueFormatter", type: "string / preset / function", description: "Summary and formatting." },
     { name: "height", type: "number", default: "300", description: "Plot height in px." },
-    { name: "labels", type: "Partial<ChartLabels>", description: "Frame strings (loading, keyboard hint, table toggle, empty), for translation. The generated summary is English: pass aria-label to replace it." },
+    { name: "labels", type: "Partial<TreemapLabels>", description: "Every string, for translation: the frame (loading, keyboard hint, table toggle, empty) and the generated summary (summary, part, point, columns). Defaults in defaultTreemapLabels." },
   ],
   states: ["data-state=ready|refreshing|loading|empty"],
   tokens: ["chart-2", "chart-4", "chart-5", "chart-3", "chart-1", "card", "foreground", "muted-foreground", "popover", "ring"],

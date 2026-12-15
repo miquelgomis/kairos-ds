@@ -28,6 +28,7 @@ export default defineMeta({
     { name: "submitOnBlur", type: "boolean", default: "true", description: "" },
     { name: "disabled", type: "boolean", default: "false", description: "" },
     { name: "savedMessage", type: "string", default: "\"Saved\"", description: "Spoken after saving." },
+    { name: "labels", type: "Partial<InlineEditLabels>", description: "Every string, for translation: placeholder, edit name, key hints, saved and save-failed messages. placeholder and savedMessage win. Defaults in defaultInlineEditLabels." },
   ],
   states: ["data-state=idle|editing|saving|error", "aria-busy"],
   tokens: ["accent", "input", "ring", "destructive", "muted-foreground"],

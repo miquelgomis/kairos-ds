@@ -28,6 +28,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "PublishPanelLabelsInput", description: "Every string, for translation: headings, fields, the summary sentences, buttons, announcements; visibility words go under their value ({ visibility: { paid: { label } } }). Defaults in defaultPublishPanelLabels." },
     {
       name: "value / defaultValue / onValueChange",
       type: "PublishSettings",

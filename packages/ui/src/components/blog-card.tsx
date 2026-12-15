@@ -120,13 +120,26 @@ export function BlogCardDate({ date, locale, className, children, ...props }: Bl
 
 export interface BlogCardReadingTimeProps extends React.ComponentProps<"span"> {
   minutes: number;
+  /** Every string, for translation. Defaults in defaultBlogCardReadingTimeLabels. */
+  labels?: Partial<BlogCardReadingTimeLabels>;
 }
 
-export function BlogCardReadingTime({ minutes, className, children, ...props }: BlogCardReadingTimeProps) {
+export interface BlogCardReadingTimeLabels {
+  /** "5 min read": minutes formatted in the locale. */
+  readingTime: (minutes: string, n: number) => string;
+}
+
+export const defaultBlogCardReadingTimeLabels: BlogCardReadingTimeLabels = {
+  readingTime: (minutes) => `${minutes} min read`,
+};
+
+export function BlogCardReadingTime({ minutes, labels, className, children, ...props }: BlogCardReadingTimeProps) {
   const { locale } = useLocale();
+  const readingTime = labels?.readingTime ?? defaultBlogCardReadingTimeLabels.readingTime;
+  const n = Math.max(1, Math.round(minutes));
   return (
     <span data-slot="blog-card-reading-time" className={className} {...props}>
-      {children ?? `${formatNumber(Math.max(1, Math.round(minutes)), locale)} min read`}
+      {children ?? readingTime(formatNumber(n, locale), n)}
     </span>
   );
 }

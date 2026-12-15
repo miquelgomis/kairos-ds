@@ -16,6 +16,7 @@ export default defineMeta({
   ],
   variants: [{ name: "status", values: ["idle", "recording", "transcribing"], default: "idle" }],
   props: [
+    { name: "labels", type: "Partial<VoiceInputLabels>", description: "Every string, for translation: dictate, stopAndTranscribe, transcribing, discard and the four announcements. Defaults in defaultVoiceInputLabels." },
     { name: "status", type: "\"idle\" | \"recording\" | \"transcribing\"", description: "Current state, owned by you." },
     { name: "level", type: "number", default: "0", description: "Live input level 0–1 from your analyser; sampled ~12 times a second." },
     { name: "startedAt", type: "Date | number", description: "Start of the current state; defaults to when it changed." },

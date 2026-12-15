@@ -55,6 +55,7 @@ export default defineMeta({
     }
   ],
   props: [
+    { name: "labels", type: "Partial<SocialLoginButtonsLabels>", description: "Every string, for translation: group name, Continue with {name}, Last used and the icon-only last-used name. label and aria-label win. Defaults in defaultSocialLoginButtonsLabels." },
     {
       "name": "providers",
       "type": "{ id, name, icon?, lastUsed?, disabled? }[]",

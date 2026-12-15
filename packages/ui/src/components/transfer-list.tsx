@@ -44,7 +44,66 @@ export interface TransferListProps<T extends TransferItem> extends Omit<React.Co
   filter?: (item: T, query: string) => boolean;
   /** Row content. Default: the label and description. */
   renderItem?: (item: T) => React.ReactNode;
+  /** Every string, for translation: titles, buttons, counts, search, empty states and announcements. Defaults in defaultTransferListLabels. */
+  labels?: Partial<TransferListLabels>;
 }
+
+export interface TransferListLabels {
+  /** Titles; sourceTitle and targetTitle win. */
+  sourceTitle: string;
+  targetTitle: string;
+  /** `first` is the label of the first item moved; `total` the size of `to` afterwards. */
+  moved: (count: number, first: string, to: string, total: number) => string;
+  /** `position` is 1-based. */
+  position: (item: string, position: number, total: number) => string;
+  pickedUp: (item: string) => string;
+  notOverList: (item: string) => string;
+  overList: (item: string, list: string) => string;
+  dropped: (item: string) => string;
+  droppedOutside: (item: string) => string;
+  dragCancelled: (item: string) => string;
+  dragInstructions: string;
+  /** `filtered` when a search narrows the list. */
+  moveAll: (to: string, filtered: boolean) => string;
+  /** `count` is 0 when nothing is selected. */
+  moveSelected: (count: number, to: string) => string;
+  moveItems: string;
+  /** Pane count while searching. */
+  shownOf: (shown: number, total: number) => string;
+  /** Screen reader word after the pane count. */
+  countSelected: string;
+  countItems: string;
+  searchPlaceholder: (list: string) => string;
+  search: (list: string) => string;
+  noMatch: (query: string) => string;
+  emptyTarget: string;
+  emptySource: string;
+}
+
+export const defaultTransferListLabels: TransferListLabels = {
+  sourceTitle: "Available",
+  targetTitle: "Selected",
+  moved: (count, first, to, total) => `${count === 1 ? first : `${count} items`} moved to ${to}. ${to} has ${total}.`,
+  position: (item, position, total) => `${item}, position ${position} of ${total}.`,
+  pickedUp: (item) => `Picked up ${item}.`,
+  notOverList: (item) => `${item} is not over a list.`,
+  overList: (item, list) => `${item} is over ${list}.`,
+  dropped: (item) => `${item} dropped.`,
+  droppedOutside: (item) => `${item} dropped outside the lists. Nothing moved.`,
+  dragCancelled: (item) => `Move cancelled. ${item} stayed where it was.`,
+  dragInstructions: "Press Space to select this item, then Enter or the move buttons to send it to the other list. Alt with Up or Down reorders it.",
+  moveAll: (to, filtered) => `Move all ${filtered ? "shown " : ""}to ${to}`,
+  moveSelected: (count, to) => (count ? `Move ${count} selected to ${to}` : `Move selected to ${to}`),
+  moveItems: "Move items",
+  shownOf: (shown, total) => `${shown} of ${total}`,
+  countSelected: " selected",
+  countItems: " items",
+  searchPlaceholder: (list) => `Search ${list.toLowerCase()}`,
+  search: (list) => `Search ${list}`,
+  noMatch: (query) => `Nothing matches “${query}”.`,
+  emptyTarget: "Nothing chosen yet. Drag items here or use the buttons.",
+  emptySource: "Everything has been moved.",
+};
 
 const defaultFilter = (item: TransferItem, query: string) =>
   `${item.label} ${item.description ?? ""}`.toLowerCase().includes(query.trim().toLowerCase());
@@ -61,14 +120,16 @@ export function TransferList<T extends TransferItem>({
   source,
   target,
   onChange,
-  sourceTitle = "Available",
-  targetTitle = "Selected",
+  sourceTitle,
+  targetTitle,
   searchable = true,
   filter = defaultFilter,
   renderItem,
+  labels,
   className,
   ...props
 }: TransferListProps<T>) {
+  const t: TransferListLabels = { ...defaultTransferListLabels, ...labels };
   const [selected, setSelected] = React.useState<Record<TransferSide, Set<SortableId>>>({ source: new Set(), target: new Set() });
   const [query, setQuery] = React.useState<Record<TransferSide, string>>({ source: "", target: "" });
   const [active, setActive] = React.useState<{ id: SortableId; side: TransferSide; count: number } | null>(null);
@@ -77,7 +138,7 @@ export function TransferList<T extends TransferItem>({
   const nodes = React.useRef(new Map<SortableId, HTMLElement>());
   const sensors = useDragSensors();
   const lists = { source, target };
-  const titles = { source: sourceTitle, target: targetTitle };
+  const titles = { source: sourceTitle ?? t.sourceTitle, target: targetTitle ?? t.targetTitle };
   const other = (side: TransferSide): TransferSide => (side === "source" ? "target" : "source");
   const visible = (side: TransferSide) => lists[side].filter((i) => !query[side] || filter(i, query[side]));
   const sideOf = (id: SortableId): TransferSide | null =>
@@ -95,9 +156,7 @@ export function TransferList<T extends TransferItem>({
     if (from === "source") onChange(remaining, destination, { ids: moving.map((i) => i.id), to: "target" });
     else onChange(destination, remaining, { ids: moving.map((i) => i.id), to: "source" });
     setSelected((s) => ({ ...s, [from]: new Set() }));
-    announce(
-      `${moving.length === 1 ? moving[0]!.label : `${moving.length} items`} moved to ${titles[other(from)]}. ${titles[other(from)]} has ${destination.length}.`,
-    );
+    announce(t.moved(moving.length, moving[0]!.label, titles[other(from)], destination.length));
   };
 
   const reorder = (side: TransferSide, id: SortableId, to: number, pointer = false) => {
@@ -108,7 +167,7 @@ export function TransferList<T extends TransferItem>({
     glide.current = !pointer;
     if (side === "source") onChange(next, target, { ids: [id], to: "source" });
     else onChange(source, next, { ids: [id], to: "target" });
-    announce(`${list[from]!.label}, position ${to + 1} of ${list.length}.`);
+    announce(t.position(list[from]!.label, to + 1, list.length));
   };
 
   const toggle = (side: TransferSide, id: SortableId, mode: "toggle" | "only" | "add" = "toggle") =>
@@ -157,15 +216,15 @@ export function TransferList<T extends TransferItem>({
     return [...source, ...target].find((i) => String(i.id) === id)?.label ?? id;
   };
   const announcements: Announcements = {
-    onDragStart: ({ active: a }) => `Picked up ${labelOf(a.id)}.`,
+    onDragStart: ({ active: a }) => t.pickedUp(labelOf(a.id)),
     onDragOver: ({ active: a, over }) => {
-      if (!over) return `${labelOf(a.id)} is not over a list.`;
+      if (!over) return t.notOverList(labelOf(a.id));
       const k = String(over.id);
       const side = k.startsWith("pane:") ? (k.slice(5) as TransferSide) : sideOf(over.data.current?.id as SortableId);
-      return side ? `${labelOf(a.id)} is over ${titles[side]}.` : undefined;
+      return side ? t.overList(labelOf(a.id), titles[side]) : undefined;
     },
-    onDragEnd: ({ active: a, over }) => (over ? `${labelOf(a.id)} dropped.` : `${labelOf(a.id)} dropped outside the lists. Nothing moved.`),
-    onDragCancel: ({ active: a }) => `Move cancelled. ${labelOf(a.id)} stayed where it was.`,
+    onDragEnd: ({ active: a, over }) => (over ? t.dropped(labelOf(a.id)) : t.droppedOutside(labelOf(a.id))),
+    onDragCancel: ({ active: a }) => t.dragCancelled(labelOf(a.id)),
   };
 
   const activeItem = active ? lists[active.side].find((i) => i.id === active.id) : undefined;
@@ -180,6 +239,7 @@ export function TransferList<T extends TransferItem>({
       query={query[side]}
       searchable={searchable}
       renderItem={renderItem}
+      t={t}
       onQuery={(q) => setQuery((s) => ({ ...s, [side]: q }))}
       onToggle={(id, mode) => toggle(side, id, mode)}
       onSelectAll={(ids) => setSelected((s) => ({ ...s, [side]: new Set(ids) }))}
@@ -199,7 +259,7 @@ export function TransferList<T extends TransferItem>({
         type="button"
         data-slot="transfer-list-move"
         aria-disabled={disabled || undefined}
-        aria-label={all ? `Move all ${query[from] ? "shown " : ""}to ${to}` : `Move ${ids.length || ""} selected to ${to}`.replace("  ", " ")}
+        aria-label={all ? t.moveAll(to, Boolean(query[from])) : t.moveSelected(ids.length, to)}
         onClick={() => !disabled && transfer(from, ids)}
         className={cn(
           "grid h-9 min-w-10 place-content-center rounded-full border border-input px-3 text-muted-foreground pressable focus-ring pointer-coarse:h-11",
@@ -227,7 +287,7 @@ export function TransferList<T extends TransferItem>({
       accessibility={{
         announcements,
         screenReaderInstructions: {
-          draggable: "Press Space to select this item, then Enter or the move buttons to send it to the other list. Alt with Up or Down reorders it.",
+          draggable: t.dragInstructions,
         },
       }}
     >
@@ -238,7 +298,7 @@ export function TransferList<T extends TransferItem>({
         {...props}
       >
         {pane("source")}
-        <div data-slot="transfer-list-actions" role="group" aria-label="Move items" className="flex items-center justify-center gap-2 md:flex-col">
+        <div data-slot="transfer-list-actions" role="group" aria-label={t.moveItems} className="flex items-center justify-center gap-2 md:flex-col">
           {moveButton("source", false)}
           {moveButton("source", true)}
           {moveButton("target", false)}
@@ -273,6 +333,7 @@ interface PaneProps<T extends TransferItem> {
   query: string;
   searchable: boolean;
   renderItem?: (item: T) => React.ReactNode;
+  t: TransferListLabels;
   onQuery: (q: string) => void;
   onToggle: (id: SortableId, mode?: "toggle" | "only" | "add") => void;
   onSelectAll: (ids: SortableId[]) => void;
@@ -290,6 +351,7 @@ function TransferPane<T extends TransferItem>({
   query,
   searchable,
   renderItem,
+  t,
   onQuery,
   onToggle,
   onSelectAll,
@@ -358,8 +420,8 @@ function TransferPane<T extends TransferItem>({
         </h3>
         <span data-slot="transfer-list-count" className="text-caption font-medium text-muted-foreground tabular-nums">
           {selected.size > 0 ? `${selected.size}/` : ""}
-          {query ? `${shown} of ${total}` : total}
-          <span className="sr-only">{selected.size > 0 ? " selected" : " items"}</span>
+          {query ? t.shownOf(shown, total) : total}
+          <span className="sr-only">{selected.size > 0 ? t.countSelected : t.countItems}</span>
         </span>
       </header>
       {searchable && (
@@ -377,8 +439,8 @@ function TransferPane<T extends TransferItem>({
                   onQuery("");
                 }
               }}
-              placeholder={`Search ${title.toLowerCase()}`}
-              aria-label={`Search ${title}`}
+              placeholder={t.searchPlaceholder(title)}
+              aria-label={t.search(title)}
               autoComplete="off"
               className="h-9 rounded-full ps-9"
             />
@@ -427,7 +489,7 @@ function TransferPane<T extends TransferItem>({
           ))}
           {visible.length === 0 && (
             <li role="presentation" className="grid flex-1 place-content-center px-3 py-6 text-center text-caption text-muted-foreground">
-              {query ? `Nothing matches “${query}”.` : side === "target" ? "Nothing chosen yet. Drag items here or use the buttons." : "Everything has been moved."}
+              {query ? t.noMatch(query) : side === "target" ? t.emptyTarget : t.emptySource}
             </li>
           )}
         </ul>

@@ -149,7 +149,7 @@ export default defineMeta({
     {
       name: "labels",
       type: "Partial<RichTextEditorLabels>",
-      description: "Every string, for translation: editor (the default name), toolbar, toolbarGroups, moreFormatting, blockType(current), turnInto, selectionFormatting, insertBlock, slashGroups, noBlocks(query), blocksFound(count), headingPlaceholder(level), slashHint, linkPrompt, commands (label and description of each built-in command by id: bold, heading2, table…) and wordCount. EditorRoot takes the same prop for your own layouts; the toolbar, bubble menu and slash menu read it from there.",
+      description: "Every string, for translation: editor (the default name), toolbar, toolbarGroups, moreFormatting, blockType(current), turnInto, selectionFormatting, insertBlock, slashGroups, noBlocks(query), blocksFound(count), headingPlaceholder(level), slashHint, linkPrompt, commands (label and description of each built-in command by id: bold, heading2, table…; English in defaultEditorCommandLabels), wordCount, longestBlockType (sizes the block type button), table (EditorTableMenuLabels: the table menu in the bubble menu), imageBlock and embedBlock (the image and embed node views; ImageBlockExtension and EmbedExtension labels options win). EditorRoot takes the same prop for your own layouts; the toolbar, bubble menu and slash menu read it from there.",
     },
     {
       name: "extensions",

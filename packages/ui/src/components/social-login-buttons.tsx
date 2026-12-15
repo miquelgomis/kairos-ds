@@ -113,10 +113,28 @@ export interface SocialLoginButtonsProps extends Omit<React.ComponentProps<"div"
   pendingId?: string | null;
   /** "stack": full-width rows. "grid": two columns from `sm`. "row": icon-only buttons in one row. */
   layout?: "stack" | "grid" | "row";
-  /** The button text. Default "Continue with {name}". */
+  /** The button text. Default labels.continueWith, "Continue with {name}". Wins over labels. */
   label?: (provider: SocialProvider) => string;
   size?: "md" | "lg";
+  /** Every string, for translation. Defaults in defaultSocialLoginButtonsLabels. */
+  labels?: Partial<SocialLoginButtonsLabels>;
 }
+
+export interface SocialLoginButtonsLabels {
+  /** Name of the group, unless aria-label is given. */
+  group: string;
+  continueWith: (name: string) => string;
+  lastUsed: string;
+  /** Name of an icon-only button for the last-used provider. */
+  withLastUsed: (text: string) => string;
+}
+
+export const defaultSocialLoginButtonsLabels: SocialLoginButtonsLabels = {
+  group: "Sign in with a provider",
+  continueWith: (name) => `Continue with ${name}`,
+  lastUsed: "Last used",
+  withLastUsed: (text) => `${text} (last used)`,
+};
 
 /**
  * Sign-in provider buttons from a list of data. Each shows its mark, a
@@ -127,11 +145,14 @@ export function SocialLoginButtons({
   onSelect,
   pendingId: pendingProp,
   layout = "stack",
-  label = (p) => `Continue with ${p.name}`,
+  label: labelProp,
   size = "lg",
+  labels: labelsProp,
   className,
   ...props
 }: SocialLoginButtonsProps) {
+  const l = { ...defaultSocialLoginButtonsLabels, ...labelsProp };
+  const label = labelProp ?? ((p: SocialProvider) => l.continueWith(p.name));
   const [pendingState, setPendingState] = React.useState<string | null>(null);
   const baseId = React.useId();
   const pendingId = pendingProp !== undefined ? pendingProp : pendingState;
@@ -153,7 +174,7 @@ export function SocialLoginButtons({
       data-slot="social-login-buttons"
       data-layout={layout}
       role="group"
-      aria-label={props["aria-label"] ?? "Sign in with a provider"}
+      aria-label={props["aria-label"] ?? l.group}
       className={cn(
         layout === "stack" && "grid gap-2.5",
         layout === "grid" && "grid gap-2.5 sm:grid-cols-2",
@@ -176,7 +197,7 @@ export function SocialLoginButtons({
               data-slot="social-login-button"
               data-provider={provider.id}
               data-last-used={provider.lastUsed || undefined}
-              aria-label={provider.lastUsed ? `${text} (last used)` : text}
+              aria-label={provider.lastUsed ? l.withLastUsed(text) : text}
               title={text}
               pending={busy}
               disabled={provider.disabled || (pendingId != null && !busy)}
@@ -215,7 +236,7 @@ export function SocialLoginButtons({
                 data-slot="social-login-last-used"
                 className="pointer-events-none absolute -top-2.5 end-4 animate-snap-in rounded-full bg-highlight px-2 text-caption leading-5 font-semibold text-highlight-foreground"
               >
-                Last used
+                {l.lastUsed}
               </span>
             ) : null}
           </div>

@@ -8,6 +8,28 @@ import { Elapsed } from "./elapsed.tsx";
 
 export type VoiceInputStatus = "idle" | "recording" | "transcribing";
 
+export interface VoiceInputLabels {
+  dictate: string;
+  stopAndTranscribe: string;
+  transcribing: string;
+  discard: string;
+  announceRecording: string;
+  announceTranscribing: string;
+  announceReady: string;
+  announceDiscarded: string;
+}
+
+export const defaultVoiceInputLabels: VoiceInputLabels = {
+  dictate: "Dictate",
+  stopAndTranscribe: "Stop and transcribe",
+  transcribing: "Transcribing",
+  discard: "Discard recording",
+  announceRecording: "Recording. Press Escape to discard.",
+  announceTranscribing: "Recording stopped. Transcribing.",
+  announceReady: "Transcription ready",
+  announceDiscarded: "Recording discarded",
+};
+
 export interface VoiceInputProps extends Omit<React.ComponentProps<"div">, "children"> {
   status: VoiceInputStatus;
   /** Input level, 0–1, from your audio analyser. Drawn as a short history, newest on the right. */
@@ -26,6 +48,8 @@ export interface VoiceInputProps extends Omit<React.ComponentProps<"div">, "chil
   micIcon?: React.ReactNode;
   /** Replaces the stop glyph shown while recording. */
   stopIcon?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultVoiceInputLabels. */
+  labels?: Partial<VoiceInputLabels>;
 }
 
 const noopSubscribe = () => () => {};
@@ -62,10 +86,14 @@ export function VoiceInput({
   disabled,
   micIcon,
   stopIcon,
+  labels: labelsProp,
   className,
   onKeyDown,
   ...props
 }: VoiceInputProps) {
+  const t = { ...defaultVoiceInputLabels, ...labelsProp };
+  const wording = React.useRef(t);
+  wording.current = t;
   const [history, setHistory] = React.useState<number[]>(() => Array(bars).fill(0));
   // When the status last changed: the timer counts from there.
   const since = useChangedAt(status);
@@ -78,10 +106,11 @@ export function VoiceInput({
   const previous = React.useRef(status);
   React.useEffect(() => {
     if (previous.current === status) return;
-    if (status === "recording") announce("Recording. Press Escape to discard.");
-    else if (status === "transcribing") announce("Recording stopped. Transcribing.");
-    else if (previous.current === "transcribing") announce("Transcription ready");
-    else if (previous.current === "recording") announce("Recording discarded");
+    const w = wording.current;
+    if (status === "recording") announce(w.announceRecording);
+    else if (status === "transcribing") announce(w.announceTranscribing);
+    else if (previous.current === "transcribing") announce(w.announceReady);
+    else if (previous.current === "recording") announce(w.announceDiscarded);
     previous.current = status;
   }, [status, bars]);
 
@@ -130,7 +159,7 @@ export function VoiceInput({
           </span>
           {onCancel ? (
             <VoiceButton
-              label="Discard recording"
+              label={t.discard}
               onClick={() => {
                 onCancel();
                 // The discard button leaves with the recording; keep focus on the record control.
@@ -144,14 +173,14 @@ export function VoiceInput({
       ) : null}
       {transcribing ? (
         <span data-slot="voice-input-transcribing" className="inline-flex items-center gap-2 pl-2 text-body-sm text-muted-foreground">
-          Transcribing
+          {t.transcribing}
           <Elapsed since={begin} className="text-inherit" />
         </span>
       ) : null}
       {/* One control throughout, so focus stays put as the state changes. */}
       <VoiceButton
         ref={mainRef}
-        label="Dictate"
+        label={t.dictate}
         aria-pressed={recording}
         aria-disabled={transcribing || undefined}
         disabled={disabled}
@@ -161,7 +190,7 @@ export function VoiceInput({
           if (recording) onStop?.();
           else onStart?.();
         }}
-        title={recording ? "Stop and transcribe" : transcribing ? "Transcribing" : "Dictate"}
+        title={recording ? t.stopAndTranscribe : transcribing ? t.transcribing : t.dictate}
       >
         {recording ? (stopIcon ?? <StopIcon />) : (micIcon ?? <MicIcon />)}
       </VoiceButton>

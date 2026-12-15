@@ -10,7 +10,20 @@ export interface CalibratedValue {
   basis: string;
 }
 
-const levelText: Record<ConfidenceLevel, string> = { low: "Low confidence", medium: "Medium confidence", high: "High confidence" };
+export interface ConfidenceLabels {
+  /** Words per level. The label prop still wins. */
+  level: Record<ConfidenceLevel, string>;
+  /** The calibrated probability, 0–100. This component has no hooks: format it here for your locale. */
+  percent: (percent: number) => string;
+  /** Between the percentage and its basis: "82% calibrated on 1,204 past answers". */
+  calibrated: string;
+}
+
+export const defaultConfidenceLabels: ConfidenceLabels = {
+  level: { low: "Low confidence", medium: "Medium confidence", high: "High confidence" },
+  percent: (p) => `${p}%`,
+  calibrated: "calibrated",
+};
 const filled: Record<ConfidenceLevel, number> = { low: 1, medium: 2, high: 3 };
 
 export interface ConfidenceProps extends Omit<React.ComponentProps<"div">, "children"> {
@@ -23,13 +36,17 @@ export interface ConfidenceProps extends Omit<React.ComponentProps<"div">, "chil
   variant?: "inline" | "block";
   /** Override "Low confidence" etc. */
   label?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultConfidenceLabels. */
+  labels?: Partial<Omit<ConfidenceLabels, "level">> & { level?: Partial<ConfidenceLabels["level"]> };
 }
 
 /**
  * How sure the agent is, said honestly: a level and a reason, and a number
  * only when that number was calibrated against real outcomes.
  */
-export function Confidence({ level, reason, calibrated, variant = "inline", label, className, ...props }: ConfidenceProps) {
+export function Confidence({ level, reason, calibrated, variant = "inline", label, labels: labelsProp, className, ...props }: ConfidenceProps) {
+  const t = { ...defaultConfidenceLabels, ...labelsProp, level: { ...defaultConfidenceLabels.level, ...labelsProp?.level } };
+  const levelText = t.level;
   const meter = (
     <span aria-hidden="true" data-slot="confidence-meter" className="inline-flex h-3.5 shrink-0 items-end gap-0.5">
       {[0, 1, 2].map((i) => (
@@ -52,7 +69,7 @@ export function Confidence({ level, reason, calibrated, variant = "inline", labe
       <div data-slot="confidence" data-level={level} data-variant="inline" className={cn("inline-flex max-w-full items-center gap-1.5 text-caption", className)} {...props}>
         {meter}
         <span className="shrink-0 font-semibold">{label ?? levelText[level]}</span>
-        {pct !== undefined ? <span className="shrink-0 font-mono tabular-nums text-muted-foreground">{pct}%</span> : null}
+        {pct !== undefined ? <span className="shrink-0 font-mono tabular-nums text-muted-foreground">{t.percent(pct)}</span> : null}
         {reason ? <span data-slot="confidence-reason" title={typeof reason === "string" ? reason : undefined} className="min-w-0 truncate text-muted-foreground">· {reason}</span> : null}
       </div>
     );
@@ -73,7 +90,7 @@ export function Confidence({ level, reason, calibrated, variant = "inline", labe
       {reason ? <p data-slot="confidence-reason" className="max-w-prose text-body-sm text-pretty text-muted-foreground">{reason}</p> : null}
       {calibrated && pct !== undefined ? (
         <p data-slot="confidence-calibration" className="text-caption text-muted-foreground">
-          <span className="font-mono font-medium text-foreground tabular-nums">{pct}%</span> calibrated {calibrated.basis}
+          <span className="font-mono font-medium text-foreground tabular-nums">{t.percent(pct)}</span> {t.calibrated} {calibrated.basis}
         </p>
       ) : null}
     </div>
