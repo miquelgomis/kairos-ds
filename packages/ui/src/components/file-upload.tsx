@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAccept } from "../lib/files.ts";
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
@@ -23,20 +24,6 @@ export function formatFileSize(bytes: number, locale = "en"): string {
   return formatBytes(bytes, locale);
 }
 
-function matchesAccept(file: File, accept: string | undefined) {
-  if (!accept) return true;
-  const name = file.name.toLowerCase();
-  const type = file.type.toLowerCase();
-  return accept
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean)
-    .some((rule) => {
-      if (rule.startsWith(".")) return name.endsWith(rule);
-      if (rule.endsWith("/*")) return type.startsWith(rule.slice(0, -1));
-      return type === rule;
-    });
-}
 
 /** Sizes and durations come formatted; counts as text (nText) and raw (n) for plurals. */
 export interface FileUploadLabels {

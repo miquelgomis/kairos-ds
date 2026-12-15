@@ -56,6 +56,9 @@ function escapeIcs(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
 }
 
+/** A value that can't be escaped (UID, URL, an address): control characters removed, so a line break can't start a new property. */
+const oneLine = (text: string) => text.replace(/[\u0000-\u001f\u007f]+/g, "").trim();
+
 /** Fold lines at 75 octets, as RFC 5545 asks. */
 function fold(line: string): string {
   const bytes = new TextEncoder().encode(line);
@@ -87,7 +90,7 @@ export function buildIcs(event: CalendarEvent, now: Date = new Date()): string {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${event.uid ?? `${utcStamp(start)}-${Math.abs(hash(event.title))}@kairos`}`,
+    `UID:${oneLine(event.uid ?? `${utcStamp(start)}-${Math.abs(hash(event.title))}@kairos`)}`,
     `DTSTAMP:${utcStamp(now)}`,
     ...(event.allDay
       ? [`DTSTART;VALUE=DATE:${dateStamp(start)}`, `DTEND;VALUE=DATE:${dateStamp(nextDay(end))}`]
@@ -95,8 +98,8 @@ export function buildIcs(event: CalendarEvent, now: Date = new Date()): string {
     `SUMMARY:${escapeIcs(event.title)}`,
     ...(event.description ? [`DESCRIPTION:${escapeIcs(event.description + (event.url ? `\n\n${event.url}` : ""))}`] : event.url ? [`DESCRIPTION:${escapeIcs(event.url)}`] : []),
     ...(event.location ? [`LOCATION:${escapeIcs(event.location)}`] : []),
-    ...(event.url ? [`URL:${event.url}`] : []),
-    ...(event.organizer ? [`ORGANIZER:${organizer(event.organizer)}`] : []),
+    ...(event.url && oneLine(event.url) ? [`URL:${oneLine(event.url)}`] : []),
+    ...(event.organizer ? [`ORGANIZER${organizer(event.organizer)}`] : []),
     "END:VEVENT",
     "END:VCALENDAR",
   ];
@@ -104,8 +107,9 @@ export function buildIcs(event: CalendarEvent, now: Date = new Date()): string {
 }
 
 function organizer(value: string): string {
-  const m = value.match(/^(.*)<(.+)>$/);
-  return m ? `CN=${escapeIcs(m[1]!.trim())}:mailto:${m[2]!.trim()}` : `mailto:${value.trim()}`;
+  const m = oneLine(value).match(/^(.*)<(.+)>$/);
+  // CN is a parameter: quoted, and a quote can't appear inside it.
+  return m ? `;CN="${oneLine(m[1]!).replace(/"/g, "")}":mailto:${oneLine(m[2]!)}` : `:mailto:${oneLine(value)}`;
 }
 
 function hash(s: string): number {

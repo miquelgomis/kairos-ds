@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesAccept } from "../lib/files.ts";
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
@@ -61,16 +62,6 @@ export interface UploadContext {
 /* Helpers                                                                    */
 /* -------------------------------------------------------------------------- */
 
-function matchesAccept(file: File, accept: string | undefined) {
-  if (!accept) return true;
-  const name = file.name.toLowerCase();
-  const type = file.type.toLowerCase();
-  return accept
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean)
-    .some((rule) => (rule.startsWith(".") ? name.endsWith(rule) : rule.endsWith("/*") ? type.startsWith(rule.slice(0, -1)) : type === rule));
-}
 
 const kindNames: Record<string, string> = { "image/*": "images", "video/*": "videos", "audio/*": "audio", "text/*": "text files" };
 

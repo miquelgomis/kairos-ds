@@ -1,5 +1,6 @@
 "use client";
 
+import { acceptRules as rules, EXT_MIME, matchesAccept } from "../lib/files.ts";
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
@@ -27,47 +28,7 @@ export interface FileRules {
   multiple?: boolean;
 }
 
-const EXT_MIME: Record<string, string> = {
-  pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp",
-  avif: "image/avif", svg: "image/svg+xml", heic: "image/heic", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm",
-  mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", csv: "text/csv", txt: "text/plain", md: "text/markdown",
-  json: "application/json", zip: "application/zip", doc: "application/msword", xls: "application/vnd.ms-excel",
-  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-};
-
-function rules(accept: string | undefined) {
-  return (accept ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-/**
- * Does a file (or a dragged item, which only has a MIME type) match the
- * accept string? `null` means it cannot be told yet: an extension rule
- * and a dragged item of unknown type. Drop decides.
- */
-export function matchesAccept(file: { name?: string; type: string }, accept: string | undefined): boolean | null {
-  const list = rules(accept);
-  if (list.length === 0) return true;
-  const type = file.type.toLowerCase();
-  const name = file.name?.toLowerCase();
-  let unknown = false;
-  for (const rule of list) {
-    if (rule.startsWith(".")) {
-      if (name !== undefined) {
-        if (name.endsWith(rule)) return true;
-      } else if (type) {
-        if (EXT_MIME[rule.slice(1)] === type) return true;
-      } else unknown = true;
-    } else if (rule.endsWith("/*")) {
-      if (type.startsWith(rule.slice(0, -1))) return true;
-    } else if (type === rule) return true;
-  }
-  return unknown || (name === undefined && !type) ? null : false;
-}
+export { matchesAccept };
 
 /** "PDF, CSV and images": the accept string the way a person says it. */
 export function describeAcceptedTypes(accept: string | undefined, locale = "en"): string {

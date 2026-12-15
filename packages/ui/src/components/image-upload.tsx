@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_IMAGE_MAX_SIZE, RASTER_IMAGE_TYPES } from "../lib/files.ts";
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
@@ -85,8 +86,12 @@ export const defaultImageUploadLabels: ImageUploadLabels = {
 export interface ImageUploadProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {
   value: ImageUploadItem[];
   onChange: (items: ImageUploadItem[]) => void;
-  /** Default "image/*". */
+  /**
+   * Default: raster images (PNG, JPEG, WebP, GIF, AVIF). SVG is opt-in: it can
+   * carry script. The check helps the person choosing; check again on the server.
+   */
   accept?: string;
+  /** In bytes. Default 20 MB. */
   maxSize?: number;
   /** Most images. Default 12. */
   maxFiles?: number;
@@ -117,8 +122,8 @@ const defaultId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto
 export function ImageUpload({
   value,
   onChange,
-  accept = "image/*",
-  maxSize,
+  accept = RASTER_IMAGE_TYPES,
+  maxSize = DEFAULT_IMAGE_MAX_SIZE,
   maxFiles = 12,
   onFilesRejected,
   altText = true,
