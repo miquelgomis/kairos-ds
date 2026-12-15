@@ -22,6 +22,9 @@
     "tailwindcss",
     "dtcg"
   ],
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"

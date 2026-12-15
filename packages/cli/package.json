@@ -19,8 +19,7 @@
     "design-system",
     "cli",
     "shadcn",
-    "nextjs",
-    "design-system"
+    "nextjs"
   ],
   "type": "module",
   "bin": {

@@ -25,6 +25,9 @@
     "ai",
     "agents"
   ],
+  "engines": {
+    "node": ">=20"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -66,7 +69,7 @@
   },
   "files": [
     "dist",
-    "src",
+    "!dist/registry/shadcn",
     "styles.css"
   ],
   "scripts": {
