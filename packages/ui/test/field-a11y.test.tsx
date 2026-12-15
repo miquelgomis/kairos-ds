@@ -13,6 +13,7 @@ import { SearchAutocomplete } from "../src/components/search-autocomplete.tsx";
 import { Kanban, KanbanCardTitle } from "../src/components/kanban.tsx";
 import { SortableHandle, SortableItem, SortableList } from "../src/components/sortable.tsx";
 import { SortableTree } from "../src/components/sortable-tree.tsx";
+import { Approval, ApprovalTitle } from "../src/components/approval.tsx";
 
 /** Every id an aria-labelledby, aria-describedby or label[for] in `html` points at, and those missing from it. */
 export function idrefs(html: string) {
@@ -269,4 +270,25 @@ describe("drag and drop instructions in the server HTML", () => {
       expect(live).toHaveAccessibleDescription(/Space/);
     });
   }
+});
+
+describe("ApprovalTitle level", () => {
+  it("is an h3 by default and takes another level with asChild", () => {
+    const { rerender } = render(
+      <Approval status="approved" announceRequest={false}>
+        <ApprovalTitle>Deploy to production?</ApprovalTitle>
+      </Approval>,
+    );
+    expect(screen.getByRole("heading", { level: 3, name: "Deploy to production?" })).toBeTruthy();
+    rerender(
+      <Approval status="approved" announceRequest={false}>
+        <ApprovalTitle asChild>
+          <h2>Deploy to production?</h2>
+        </ApprovalTitle>
+      </Approval>,
+    );
+    const heading = screen.getByRole("heading", { level: 2, name: "Deploy to production?" });
+    expect(heading.getAttribute("data-slot")).toBe("approval-title");
+    expect(screen.getByRole("region", { name: "Deploy to production?" })).toBeTruthy();
+  });
 });
