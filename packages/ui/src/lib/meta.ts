@@ -93,6 +93,8 @@ export interface ComponentMeta {
    * by the manifest build from src/<entry>.ts; leave it out of .meta.ts files.
    */
   importPath?: string;
+  /** Set by the build: what the component's module exports from its entry, parts first. The import line comes from here. */
+  exports?: readonly string[];
 }
 
 export function defineMeta<const T extends ComponentMeta>(meta: T): T {

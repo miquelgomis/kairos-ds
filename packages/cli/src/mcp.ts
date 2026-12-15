@@ -5,6 +5,7 @@ import { createRadius, motion, semanticDescriptions, semanticGroups, shadows, ty
 import {
   componentMarkdown,
   entryOf,
+  componentsExporting,
   findComponent,
   loadManifest,
   normalize,
@@ -88,6 +89,10 @@ export const tools: Tool[] = [
       const name = str(args.name);
       const c = findComponent(manifest.components, name);
       if (c) return componentMarkdown(c);
+      const owners = componentsExporting(manifest.components, name);
+      if (owners.length > 1) {
+        throw new ToolError(`"${name}" is a part of several components: ${owners.map((o) => o.slug).join(", ")}. Ask for one of them.`);
+      }
       const near = searchComponents(manifest.components, name, 5);
       throw new ToolError(
         near.length ? `No component called "${name}". Closest: ${near.map((r) => r.component.slug).join(", ")}.` : `No component called "${name}". Use search_components.`,

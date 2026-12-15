@@ -56,7 +56,7 @@ export default function Installation() {
         </p>
         <CodeBlock code={`npx kairos-ds init\nnpx kairos-ds add approval tool-call prompt-input`} />
         <p>
-          Already on shadcn/ui? The registry is compatible: <Code>npx shadcn add https://kairos.miquelgomis.es/r/approval.json</Code>.
+          Already on shadcn/ui? The registry is compatible: <Code>npx shadcn add https://kairos.miquelgomis.es/r/shadcn/approval.json</Code>.
         </p>
       </Section>
 

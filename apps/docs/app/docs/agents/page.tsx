@@ -49,7 +49,7 @@ export default function ForAgents() {
             [<Link key="l" className="link-fill text-foreground" href="/llms-full.txt">/llms-full.txt</Link>, "The complete component reference in one Markdown file, about 1 MB. Prefer the area files when context is tight."],
             [<Code key="c">/docs/components/&lt;name&gt;.md</Code>, "Each component page as Markdown: when to use it, anatomy, props, keyboard, tokens."],
             [<Link key="l" className="link-fill text-foreground" href="/kairos.manifest.json">/kairos.manifest.json</Link>, "Structured metadata for every component: parts, variants, states, tokens, accessibility."],
-            [<Link key="l" className="link-fill text-foreground" href="/r/index.json">/r/index.json</Link>, "A shadcn-compatible registry. Each item carries its source, dependencies and helpers."],
+            [<Link key="l" className="link-fill text-foreground" href="/r/index.json">/r/index.json</Link>, "The registry kairos-ds add reads. Each item carries its source, dependencies and helpers; the shadcn CLI uses the copy at /r/shadcn/<item>.json."],
             [<Link key="l" className="link-fill text-foreground" href="/docs/foundations/tokens">Design tokens</Link>, "DTCG 2025.10 JSON with CSS variable names, Tailwind utilities and Figma scopes."],
           ]}
         />

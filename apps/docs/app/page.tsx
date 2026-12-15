@@ -205,7 +205,7 @@ export default function Home() {
               <Endpoint path="/llms-full.txt" note="All the docs in one file" />
               <Endpoint path="/docs/components/approval.md" note="Any component page, as Markdown" />
               <Endpoint path="/kairos.manifest.json" note="Props, parts, states, tokens and keyboard map of every component" />
-              <Endpoint path="/r/button.json" note="shadcn-compatible registry item" />
+              <Endpoint path="/r/shadcn/button.json" note="shadcn-compatible registry item" />
             </ul>
           </div>
         </section>

@@ -50,7 +50,8 @@ export async function resolveItems(registry: string, names: string[]): Promise<R
     // so a cycle just means the item is already on its way in.
     if (trail.includes(name)) return;
     const item = await fetchRegistry<RegistryItem>(registry, name);
-    for (const dep of item.registryDependencies ?? []) await visit(dep, [...trail, name]);
+    // A shadcn-style dependency may be a URL to another item: its name is the file name.
+    for (const dep of item.registryDependencies ?? []) await visit(/([\w-]+)\.json$/.exec(dep)?.[1] ?? dep, [...trail, name]);
     if (!seen.has(name)) {
       seen.set(name, item);
       order.push(item);

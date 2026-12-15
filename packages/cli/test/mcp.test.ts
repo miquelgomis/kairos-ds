@@ -38,6 +38,31 @@ describe("data", () => {
     expect(searchComponents(components, "")).toEqual([]);
   });
 
+  it("imports only names the entry really exports", () => {
+    for (const c of components) {
+      expect(c.exports?.length, c.slug).toBeGreaterThan(0);
+      for (const name of c.exports!) expect(exportsIndex.entries[c.importPath ?? "@kairos-ds/ui"], `${c.slug}: ${name}`).toContain(name);
+    }
+    expect(findComponent(components, "toast")!.exports).toContain("toast");
+  });
+
+  it("declares the registry dependencies the registry installs", () => {
+    for (const c of components) {
+      const item = JSON.parse(readFileSync(join(import.meta.dirname, `../../ui/dist/registry/${c.slug}.json`), "utf8")) as { registryDependencies: string[] };
+      expect([...(c.registryDependencies ?? [])].sort(), c.slug).toEqual([...item.registryDependencies].sort());
+    }
+  });
+
+  it("gives the shadcn CLI absolute dependency URLs, except its own utils", () => {
+    const item = JSON.parse(readFileSync(join(import.meta.dirname, "../../ui/dist/registry/shadcn/button.json"), "utf8")) as { registryDependencies: string[] };
+    expect(item.registryDependencies).toContain("utils");
+    for (const d of item.registryDependencies.filter((d) => d !== "utils")) expect(d).toMatch(/^https:\/\/kairos\.miquelgomis\.es\/r\/shadcn\/[\w-]+\.json$/);
+  });
+
+  it("does not pick a component for a part name several export", () => {
+    expect(findComponent(components, "Trigger")).toBeUndefined();
+  });
+
   it("writes a component's docs with its entry and peers", () => {
     const md = componentMarkdown(findComponent(components, "bar-chart")!);
     expect(md).toContain('from "@kairos-ds/ui/charts"');

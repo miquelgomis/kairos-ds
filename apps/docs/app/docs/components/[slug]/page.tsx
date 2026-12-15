@@ -94,7 +94,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
   const c = getComponent(slug);
   if (!c) notFound();
   const href = `/docs/components/${slug}`;
-  const exports = c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n));
+  const exports = c.exports ?? [];
   const group = groupOf(c);
   const familyTitle = componentFamilies.find((f) => (f.groups as string[]).includes(group))?.title ?? (c.kind === "agent" ? "Agent components" : "Core components");
   const family: Family = familyOf[familyTitle] ?? "core";
@@ -167,7 +167,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
           <p>Copy the source into your app, where you own it:</p>
           <CodeBlock code={`npx kairos-ds add ${slug}`} label="Copy the install command" />
           <p>
-            The shadcn CLI reads the same registry: <Code>{`npx shadcn add ${SITE}/r/${slug}.json`}</Code>. Or use the
+            The shadcn CLI reads the same registry: <Code>{`npx shadcn add ${SITE}/r/shadcn/${slug}.json`}</Code>. Or use the
             package as a dependency:
           </p>
           <CodeBlock code={`import { ${exports.join(", ")} } from "${importOf(c).from}";`} label="Copy the import" />

@@ -22,6 +22,8 @@ export interface ManifestComponent {
   dependencies?: string[];
   example: string;
   importPath?: string;
+  /** What the module exports from its entry, parts first. From 0.4.3; older manifests fall back to part names. */
+  exports?: string[];
 }
 
 export interface Manifest {
@@ -136,17 +138,25 @@ const stem = (w: string) => {
 };
 
 /** Exported PascalCase names a component documents (its parts), e.g. Combobox, BarChart. */
-export const exportNames = (c: ManifestComponent) => [...new Set(c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n)))];
+export const exportNames = (c: ManifestComponent) => c.exports ?? [...new Set(c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n)))];
 
 /** Find a component by slug, name or exported part name, ignoring case and separators. */
 export function findComponent(components: ManifestComponent[], query: string): ManifestComponent | undefined {
   const q = normalize(query).replace(/ /g, "");
   if (!q) return undefined;
   const key = (s: string) => normalize(s).replace(/ /g, "");
-  return (
-    components.find((c) => key(c.slug) === q || key(c.name) === q) ??
-    components.find((c) => exportNames(c).some((n) => key(n) === q))
-  );
+  const exact = components.find((c) => key(c.slug) === q || key(c.name) === q);
+  if (exact) return exact;
+  // A part name only names a component when one component exports it: "Trigger" is ambiguous.
+  const owners = componentsExporting(components, query);
+  return owners.length === 1 ? owners[0] : undefined;
+}
+
+/** Components whose module exports this name (ignoring case and separators). */
+export function componentsExporting(components: ManifestComponent[], name: string): ManifestComponent[] {
+  const key = (s: string) => normalize(s).replace(/ /g, "");
+  const q = key(name);
+  return q ? components.filter((c) => exportNames(c).some((n) => key(n) === q)) : [];
 }
 
 /** Rank components for a need written in plain words ("searchable country select"). */

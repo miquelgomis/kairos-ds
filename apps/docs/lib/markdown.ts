@@ -11,9 +11,9 @@ export function componentMarkdown(c: ComponentMeta): string {
   const out: string[] = [];
   out.push(`# ${c.name}`, "", c.summary, "");
   out.push(`- Kind: ${c.kind === "agent" ? "agent component" : "core component"}`);
-  out.push(`- Install: \`npx kairos-ds add ${c.slug}\` or \`npx shadcn add ${SITE}/r/${c.slug}.json\``);
+  out.push(`- Install: \`npx kairos-ds add ${c.slug}\` or \`npx shadcn add ${SITE}/r/shadcn/${c.slug}.json\``);
   const entry = importOf(c);
-  out.push(`- Import: \`import { ${[...new Set(c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n)))].join(", ")} } from "${entry.from}"\``);
+  out.push(`- Import: \`import { ${(c.exports ?? []).join(", ")} } from "${entry.from}"\``);
   if (entry.peers.length) out.push(`- Optional entry: first \`npm i ${entry.peers.join(" ")}\``);
   out.push(`- Docs: ${SITE}/docs/components/${c.slug}`, "");
   out.push("## Use it for", "", ...c.use.map((u) => `- ${u}`), "");

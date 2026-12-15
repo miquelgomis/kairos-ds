@@ -105,25 +105,19 @@ for (const meta of components) {
  * Rewrite package-relative imports to the aliases shadcn-style projects use,
  * so the copied source compiles in an app: @/lib/utils, @/lib/kairos/<name>, @/components/ui/<name>.
  */
-export function toAppImports(source: string): string {
-  return source
+export function toAppImports(source: string, from: "lib" | "components"): string {
+  const out = source
     .replace(/from "\.\.\/lib\/cn\.ts"/g, 'from "@/lib/utils"')
-    .replace(/from "\.\.\/lib\/([\w-]+)\.tsx?"/g, 'from "@/lib/kairos/$1"')
-    .replace(/from "\.\/lib\/([\w-]+)\.tsx?"/g, 'from "@/lib/kairos/$1"')
     .replace(/from "\.\/cn\.ts"/g, 'from "@/lib/utils"')
+    .replace(/from "\.\.\/lib\/([\w-]+)\.tsx?"/g, 'from "@/lib/kairos/$1"')
     .replace(/from "\.\.\/components\/([\w-]+)\.tsx?"/g, 'from "@/components/ui/$1"')
-    .replace(/from "\.\/([\w-]+)\.tsx?"/g, 'from "@/components/ui/$1"');
+    // "./x" is a sibling: another lib file for lib/, another component for components/.
+    .replace(/from "\.\/([\w-]+)\.tsx?"/g, from === "lib" ? 'from "@/lib/kairos/$1"' : 'from "@/components/ui/$1"');
+  if (/from "\.\.?\//.test(out)) throw new Error(`relative import left after rewriting: ${/from "\.\.?\/[^"]*"/.exec(out)![0]}`);
+  return out;
 }
 
-const manifest = {
-  $schema: "https://kairos.miquelgomis.es/schema/manifest.json",
-  name: "@kairos-ds/ui",
-  version: pkg.version,
-  components,
-};
-
 await mkdir(join(dist, "registry"), { recursive: true });
-await writeFile(join(dist, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
 /**
  * What each entry really exports, read from the built JavaScript, plus every exported type name.
@@ -151,12 +145,27 @@ await collectTypes(dist);
 typeNames.delete("");
 await writeFile(join(dist, "exports.json"), `${JSON.stringify({ version: pkg.version, entries: entryExports, types: [...typeNames].sort() })}\n`);
 
+/**
+ * What a component's module really exports from its entry, in reading order: the parts the meta
+ * documents first, then the rest (toast(), hooks). The import line in the docs and the MCP comes
+ * from this, never from parts[] alone, which also names anatomy that is not an export.
+ */
+for (const meta of components) {
+  const mod = (await import(pathToFileURL(join(dist, "components", `${meta.slug}.js`)).href)) as Record<string, unknown>;
+  const entry = new Set(entryExports[meta.importPath ?? "@kairos-ds/ui"] ?? []);
+  const runtime = Object.keys(mod).filter((k) => k !== "default" && entry.has(k));
+  const documented = meta.parts.map((p) => p.name).filter((n) => runtime.includes(n));
+  const exports = [...new Set([...documented, ...runtime])];
+  if (!exports.length) throw new Error(`${meta.slug}: its module exports nothing from ${meta.importPath}`);
+  (meta as ComponentMeta & { exports: string[] }).exports = exports;
+}
+
 const registryItems = [];
 for (const lib of libItems) {
   const raw = await readFile(join(root, "src", lib.file), "utf8");
   const found = detectImports(raw, "lib");
   found.registry.delete(lib.name);
-  const content = toAppImports(raw);
+  const content = toAppImports(raw, "lib");
   const item = {
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: lib.name,
@@ -172,7 +181,7 @@ for (const meta of components) {
   const raw = await readFile(join(root, "src", path), "utf8");
   const found = detectImports(raw, "components");
   found.registry.delete(meta.slug);
-  const content = toAppImports(raw);
+  const content = toAppImports(raw, "components");
   registryItems.push({
     $schema: "https://ui.shadcn.com/schema/registry-item.json",
     name: meta.slug,
@@ -185,6 +194,41 @@ for (const meta of components) {
     meta: { kind: meta.kind, importPath: entryOf.get(meta.slug) ?? "@kairos-ds/ui" },
   });
 }
+// Every @/ import an item copies must resolve to a file that the item or its registry dependencies install.
+{
+  const byName = new Map(registryItems.map((i) => [i.name, i]));
+  const provider = new Map<string, string>([["@/lib/utils", "utils"]]);
+  for (const lib of libItems) provider.set(`@/${lib.target.replace(/\.tsx?$/, "")}`, lib.name);
+  for (const meta of components) provider.set(`@/components/ui/${meta.slug}`, meta.slug);
+  const closure = (name: string, acc = new Set<string>()) => {
+    if (acc.has(name)) return acc;
+    acc.add(name);
+    for (const d of byName.get(name)?.registryDependencies ?? []) closure(d, acc);
+    return acc;
+  };
+  for (const item of registryItems) {
+    const installed = closure(item.name);
+    for (const [, spec] of item.files[0]!.content.matchAll(/from "(@\/[^"]+)"/g)) {
+      const owner = provider.get(spec!);
+      if (!owner) throw new Error(`${item.name}: imports ${spec}, which no registry item installs`);
+      if (!installed.has(owner)) throw new Error(`${item.name}: imports ${spec} but does not depend on "${owner}"`);
+    }
+  }
+}
+
+// The manifest declares what the registry installs: one parse of the imports for both.
+const registryDepsOf = new Map(registryItems.map((i) => [i.name, i.registryDependencies]));
+for (const meta of components) {
+  (meta as { registryDependencies: readonly string[] }).registryDependencies = registryDepsOf.get(meta.slug) ?? meta.registryDependencies;
+}
+const manifest = {
+  $schema: "https://kairos.miquelgomis.es/schema/manifest.json",
+  name: "@kairos-ds/ui",
+  version: pkg.version,
+  components,
+};
+await writeFile(join(dist, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+
 // One registry file per name: a lib and a component sharing a name would overwrite each other's JSON.
 const seen = new Set<string>();
 for (const item of registryItems) {
@@ -209,10 +253,27 @@ await writeFile(
   )}\n`,
 );
 
+/**
+ * The shadcn CLI resolves a bare registryDependencies name against its own registry (ui.shadcn.com),
+ * so `shadcn add` gets a copy of every item under /r/shadcn/ whose dependencies are absolute URLs.
+ * "utils" stays bare: it is the same cn() shadcn installs. /r/<name>.json keeps bare names, which
+ * every released kairos-ds CLI resolves against the registry it was pointed at.
+ */
+const shadcnBase = `${(process.env.KAIROS_SITE ?? "https://kairos.miquelgomis.es").replace(/\/$/, "")}/r/shadcn`;
+const toShadcn = <T extends { registryDependencies: string[] }>(item: T): T => ({
+  ...item,
+  registryDependencies: item.registryDependencies.map((d) => (d === "utils" ? d : `${shadcnBase}/${d}.json`)),
+});
+await rm(join(dist, "registry", "shadcn"), { recursive: true, force: true });
+await mkdir(join(dist, "registry", "shadcn"));
+for (const item of registryItems) {
+  await writeFile(join(dist, "registry", "shadcn", `${item.name}.json`), `${JSON.stringify(toShadcn(item), null, 2)}\n`);
+}
+
 // Drop registry items for components that no longer exist (dist is rebuilt in place, not wiped).
 const keep = new Set([...registryItems.map((i) => `${i.name}.json`), "index.json"]);
 for (const file of await readdir(join(dist, "registry"))) {
-  if (!keep.has(file)) await rm(join(dist, "registry", file));
+  if (file !== "shadcn" && !keep.has(file)) await rm(join(dist, "registry", file));
 }
 
 console.log(`manifest: ${components.length} components; registry: ${registryItems.length} items`);
