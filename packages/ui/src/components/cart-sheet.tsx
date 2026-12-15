@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ShoppingBagIcon } from "lucide-react";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import {
   Sheet,
   SheetBody,
@@ -15,10 +16,36 @@ import {
   SheetTrigger,
   type SheetContentProps,
 } from "./sheet.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 /** The cart in a side panel. Same props as Sheet (open, onOpenChange). */
 export const CartSheet = Sheet;
 export const CartSheetClose = SheetClose;
+
+export interface CartSheetLabels {
+  /** "3 items": count formatted in the locale. */
+  items: (count: string, n: number) => string;
+  /** Trigger name with a visible label: "Cart 3 items". */
+  named: (label: string, items: string) => string;
+  /** Trigger name without one: "3 items in cart". */
+  unnamed: (items: string) => string;
+  title: string;
+  description: string;
+  /** After the count beside the title, for screen readers. */
+  itemsAfter: (n: number) => string;
+  /** Name of the panel's close button. */
+  close: string;
+}
+
+export const defaultCartSheetLabels: CartSheetLabels = {
+  items: (count, n) => `${count} ${n === 1 ? "item" : "items"}`,
+  named: (label, items) => `${label} ${items}`,
+  unnamed: (items) => `${items} in cart`,
+  title: "Cart",
+  description: "Review items before checkout.",
+  itemsAfter: (n) => (n === 1 ? " item" : " items"),
+  close: "Close",
+};
 
 export interface CartSheetTriggerProps extends React.ComponentProps<"button"> {
   /** Items in the cart. Shown as a small count and included in the button's name. */
@@ -27,16 +54,20 @@ export interface CartSheetTriggerProps extends React.ComponentProps<"button"> {
   label?: React.ReactNode;
   /** Replace the bag with any icon (lucide, inline SVG, a [data-icon] span, an <img>). `children` still works as an alias. */
   icon?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultCartSheetLabels. */
+  labels?: Partial<CartSheetLabels>;
 }
 
 /**
  * The header's cart button. Its accessible name carries the count ("3 items
  * in cart"); the count itself is a figure, not a pulsing badge.
  */
-export function CartSheetTrigger({ count = 0, label, icon, className, children, ...props }: CartSheetTriggerProps) {
+export function CartSheetTrigger({ count = 0, label, icon, labels: labelsProp, className, children, ...props }: CartSheetTriggerProps) {
+  const { locale } = useLocale();
+  const labels = { ...defaultCartSheetLabels, ...labelsProp };
   // The name starts with the visible text (WCAG 2.5.3): "Cart 3 items" with a label, "3 items in cart" without.
-  const items = `${count} ${count === 1 ? "item" : "items"}`;
-  const name = typeof label === "string" || typeof label === "number" ? `${label} ${items}` : `${items} in cart`;
+  const items = labels.items(formatNumber(count, locale), count);
+  const name = typeof label === "string" || typeof label === "number" ? labels.named(String(label), items) : labels.unnamed(items);
   return (
     <SheetTrigger asChild>
       <button
@@ -62,20 +93,22 @@ export function CartSheetTrigger({ count = 0, label, icon, className, children, 
             count === 0 ? "bg-foreground/10 text-muted-foreground" : "animate-snap-in bg-foreground text-background",
           )}
         >
-          {count}
+          {formatNumber(count, locale)}
         </span>
       </button>
     </SheetTrigger>
   );
 }
 
-export interface CartSheetContentProps extends Omit<SheetContentProps, "title"> {
+export interface CartSheetContentProps extends Omit<SheetContentProps, "title" | "labels"> {
   /** Heading. Default "Cart". */
   title?: React.ReactNode;
   /** Items in the cart, printed beside the title. */
   count?: number;
   /** Visually hidden description for screen readers. Default "Review items before checkout." */
   description?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultCartSheetLabels. */
+  labels?: Partial<CartSheetLabels>;
 }
 
 /**
@@ -83,23 +116,28 @@ export interface CartSheetContentProps extends Omit<SheetContentProps, "title"> 
  * and a footer that stays in view with the subtotal and checkout button.
  */
 export function CartSheetContent({
-  title = "Cart",
+  title: titleProp,
   count,
-  description = "Review items before checkout.",
+  description: descriptionProp,
   side = "right",
+  labels: labelsProp,
   className,
   children,
   ...props
 }: CartSheetContentProps) {
+  const { locale } = useLocale();
+  const labels = { ...defaultCartSheetLabels, ...labelsProp };
+  const title = titleProp ?? labels.title;
+  const description = descriptionProp ?? labels.description;
   return (
-    <SheetContent data-slot="cart-sheet-content" side={side} className={cn("gap-0 sm:w-[min(28rem,calc(100%-3rem))]", className)} {...props}>
+    <SheetContent data-slot="cart-sheet-content" side={side} labels={{ close: labels.close }} className={cn("gap-0 sm:w-[min(28rem,calc(100%-3rem))]", className)} {...props}>
       <SheetHeader className="border-b border-border pb-4">
         <SheetTitle className="flex items-baseline gap-2">
           {title}
           {count !== undefined ? (
             <span className="font-sans text-body-sm font-normal text-muted-foreground tabular-nums">
-              {count}
-              <span className="sr-only">{count === 1 ? " item" : " items"}</span>
+              {formatNumber(count, locale)}
+              <span className="sr-only">{labels.itemsAfter(count)}</span>
             </span>
           ) : null}
         </SheetTitle>

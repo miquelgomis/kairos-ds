@@ -30,6 +30,7 @@ export default defineMeta({
     { name: "renderColumnActions", type: "(column) => ReactNode", description: "Header actions." },
     { name: "reorderColumns", type: "boolean", default: "true", description: "Columns get a grip and can move." },
     { name: "emptyText", type: "ReactNode", default: '"No cards"', description: "Empty column text." },
+    { name: "labels", type: "Partial<KanbanLabels>", description: "Every spoken string and button name, for translation: instructions, board name, empty column, lift / move / drop / cancel and pointer-drag announcements, count, grips and Add card; numbers arrive formatted in the locale. Defaults in defaultKanbanLabels." },
   ],
   states: ["data-state=idle|dragging|lifted (board)", "data-state=idle|lifted|placeholder|overlay (cards, columns)", "data-over-limit (count)"],
   tokens: ["raised", "card", "border", "warning", "rule", "primary", "muted-foreground", "accent"],

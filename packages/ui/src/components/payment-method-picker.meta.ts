@@ -23,6 +23,7 @@ export default defineMeta({
     { name: "PaymentMethodOption.title / description / icon", type: "ReactNode", description: "Row content." },
     { name: "PaymentMethodOption.children", type: "ReactNode", description: "Details shown when chosen." },
     { name: "PaymentMethodCardOption.onCardChange", type: "(change: CardChange) => void", description: "Card status (never the data)." },
+    { name: "labels", type: "PaymentMethodCardOption: Partial<PaymentMethodCardOptionLabels>", description: "On PaymentMethodCardOption, every string, for translation: title, description and the card fields' label (props win). Defaults in defaultPaymentMethodCardOptionLabels." },
   ],
   states: ["data-state=checked|unchecked", "data-disabled"],
   tokens: ["card", "border", "foreground", "raised", "primary", "primary-foreground", "muted-foreground", "input", "ring"],

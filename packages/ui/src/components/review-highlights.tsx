@@ -34,7 +34,38 @@ export interface ReviewHighlightsProps extends Omit<React.ComponentProps<"sectio
   onSelectedChange?: (selected: string[]) => void;
   /** Chips shown before "Show all". Default 8. */
   max?: number;
+  /** Every string, for translation; counts arrive formatted in the locale. Defaults in defaultReviewHighlightsLabels. */
+  labels?: Partial<ReviewHighlightsLabels>;
 }
+
+export interface ReviewHighlightsLabels {
+  title: string;
+  aiSummary: string;
+  summary: string;
+  /** After the summary credit: " from 42 reviews". */
+  basedOn: (count: string, n: number) => string;
+  aiDisclaimer: string;
+  topics: string;
+  /** Spoken after a chip: "mentioned in 42 reviews", or with `noun` "mentioned by 42 guests". */
+  mentioned: (count: string, n: number, noun?: string) => string;
+  /** Spoken after a chip with a sentiment: ", mostly positive". */
+  sentiment: (sentiment: "positive" | "negative" | "mixed") => string;
+  showFewer: string;
+  showAll: (count: string) => string;
+}
+
+export const defaultReviewHighlightsLabels: ReviewHighlightsLabels = {
+  title: "What people mention",
+  aiSummary: "Summarised by AI",
+  summary: "Summary",
+  basedOn: (count, n) => ` from ${count} ${n === 1 ? "review" : "reviews"}`,
+  aiDisclaimer: ". It can miss things; read the reviews for detail.",
+  topics: "Topics",
+  mentioned: (count, n, noun) => (noun ? `mentioned by ${count} ${noun}` : `mentioned in ${count} ${n === 1 ? "review" : "reviews"}`),
+  sentiment: (sentiment) => `, mostly ${sentiment}`,
+  showFewer: "Show fewer",
+  showAll: (count) => `Show all ${count}`,
+};
 
 /**
  * What reviews talk about, at a glance: a short summary and topic chips with
@@ -45,16 +76,19 @@ export function ReviewHighlights({
   summary,
   summaryBy = "editorial",
   basedOn,
-  title = "What people mention",
+  title: titleProp,
   headingLevel = 3,
   noun,
   selected,
   onSelectedChange,
   max = 8,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewHighlightsProps) {
   const { locale } = useLocale();
+  const l = { ...defaultReviewHighlightsLabels, ...labelsProp };
+  const title = titleProp ?? l.title;
   const Heading = `h${headingLevel}` as "h3";
   const [all, setAll] = React.useState(false);
   const shown = all ? topics : topics.slice(0, max);
@@ -63,7 +97,7 @@ export function ReviewHighlights({
     const list = selected ?? [];
     onSelectedChange?.(list.includes(label) ? list.filter((l) => l !== label) : [...list, label]);
   };
-  const mentionText = (n: number) => (noun ? `mentioned by ${formatNumber(n, locale)} ${noun}` : `mentioned in ${formatNumber(n, locale)} ${n === 1 ? "review" : "reviews"}`);
+  const mentionText = (n: number) => l.mentioned(formatNumber(n, locale), n, noun);
 
   return (
     <section data-slot="review-highlights" aria-labelledby={headingId} className={cn("grid gap-4", className)} {...props}>
@@ -79,14 +113,14 @@ export function ReviewHighlights({
           <div className="max-w-prose">{summary}</div>
           {summaryBy === "ai" || basedOn !== undefined ? (
             <p className={cn("text-caption", summaryBy === "ai" ? "text-ai" : "text-muted-foreground")}>
-              {summaryBy === "ai" ? "Summarised by AI" : "Summary"}
-              {basedOn !== undefined ? ` from ${formatNumber(basedOn, locale)} ${basedOn === 1 ? "review" : "reviews"}` : null}
-              {summaryBy === "ai" ? ". It can miss things; read the reviews for detail." : null}
+              {summaryBy === "ai" ? l.aiSummary : l.summary}
+              {basedOn !== undefined ? l.basedOn(formatNumber(basedOn, locale), basedOn) : null}
+              {summaryBy === "ai" ? l.aiDisclaimer : null}
             </p>
           ) : null}
         </div>
       ) : null}
-      <ul aria-label="Topics" className="flex flex-wrap gap-2">
+      <ul aria-label={l.topics} className="flex flex-wrap gap-2">
         {shown.map((t) => {
           const mark =
             t.sentiment === "positive" ? (
@@ -101,7 +135,7 @@ export function ReviewHighlights({
               <span aria-hidden="true" className="font-mono text-caption tabular-nums opacity-70">{formatNumber(t.count, locale)}</span>
               <span className="sr-only">
                 {`, ${mentionText(t.count)}`}
-                {t.sentiment ? `, mostly ${t.sentiment === "mixed" ? "mixed" : t.sentiment}` : ""}
+                {t.sentiment ? l.sentiment(t.sentiment) : ""}
               </span>
             </>
           );
@@ -125,7 +159,7 @@ export function ReviewHighlights({
               onClick={() => setAll((v) => !v)}
               className="pressable focus-ring inline-flex h-8 items-center rounded-full px-3 text-label text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-[3px]"
             >
-              {all ? "Show fewer" : `Show all ${formatNumber(topics.length, locale)}`}
+              {all ? l.showFewer : l.showAll(formatNumber(topics.length, locale))}
             </button>
           </li>
         ) : null}

@@ -39,7 +39,7 @@ export default defineMeta({
     { name: "colors", type: "string[]", default: "highlight, sun, ai, primary (party); the confetti defaults otherwise", description: "Token names or CSS colours for confetti, rain and the party palette. Raw colours get ink or paper text, whichever reads." },
     { name: "shapes", type: "ConfettiShape[]", default: "🎉 ✨ 💖 ⭐ for rain", description: "Confetti shapes for celebration and rain: built-in names, { path } or { text }." },
     { name: "message", type: "string", default: "\"Secret code unlocked\"", description: "Spoken through the shared live region on unlock, in every motion tier." },
-    { name: "takeover", type: "{ eyebrow?, title?, description?, code?, codeLabel?, action?, closeLabel? }", default: "title \"You found it\"", description: "Content of the takeover effect. code shows a ticket with a copy button; action is your call to action." },
+    { name: "takeover", type: "{ eyebrow?, title?, description?, code?, codeLabel?, action?, closeLabel?, copyLabel?, closeHint? }", default: "title \"You found it\"", description: "Content of the takeover effect, every string translatable. code shows a ticket with a copy button; action is your call to action." },
     { name: "sound", type: "string | () => void", description: "Off by default. A URL played with Audio, or your own function, called from the key press (a user gesture)." },
     { name: "onMatch", type: "({ source, count }) => void", description: "source is keyboard, touch, feed or trigger." },
     { name: "onProgress", type: "(step, total) => void", description: "Called when the matched steps change, including back to 0." },

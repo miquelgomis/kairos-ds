@@ -20,6 +20,7 @@ export default defineMeta({
     { name: "external", type: "boolean", default: "true for absolute http(s) URLs", description: "New tab, rel=\"noopener noreferrer\", arrow and announcement." },
     { name: "showExternalIcon", type: "boolean", default: "true", description: "Show the arrow on external links." },
     { name: "asChild", type: "boolean", default: "false", description: "Style your router's link; the arrow is not added." },
+    { name: "labels", type: "Partial<LinkLabels>", description: "Every string, for translation: the spoken new-tab note. Defaults in defaultLinkLabels." },
   ],
   states: ["data-variant", "data-external", ":hover", ":focus-visible"],
   tokens: ["foreground", "muted-foreground", "rule", "ring", "radius-xs"],

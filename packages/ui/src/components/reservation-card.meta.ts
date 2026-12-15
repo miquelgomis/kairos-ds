@@ -82,6 +82,11 @@ export default defineMeta({
       "name": "actions / tracker",
       "type": "ReactNode",
       "description": "Slots."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<ReservationCardLabels>",
+      "description": "Every string, for translation: statuses, Code, Dates, Guests, Hosted by, Payout, Total. Defaults in defaultReservationLabels."
     }
   ],
   "states": [

@@ -23,6 +23,7 @@ export default defineMeta({
     { name: "shortcut", type: "string", description: "Key focusing the field with ⌘ / Ctrl from anywhere, e.g. \"k\"." },
     { name: "loading", type: "boolean", default: "false", description: "Sets aria-busy and shows the loading line." },
     { name: "groupClassName", type: "string", description: "Class for the group; className goes to the input." },
+    { name: "labels", type: "Partial<SearchInputLabels>", description: "Every string, for translation: placeholder, clear button, Ctrl hint (placeholder and clearLabel win). Defaults in defaultSearchInputLabels." },
   ],
   states: ["data-state (empty | filled | loading)", "aria-busy"],
   tokens: ["input", "card", "ring", "foreground", "muted-foreground", "accent", "shadow-xs", "radius-lg", "radius-full"],

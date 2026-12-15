@@ -24,6 +24,7 @@ export default defineMeta({
     { name: "useReducedMotion(ref?)", type: "boolean", description: "Hook: true under data-motion=\"reduced|off\" on an ancestor or the OS setting; data-motion=\"full\" overrides." },
     { name: "stopOnFocus", type: "boolean", default: "true", description: "useAutoplay: keyboard focus inside stops rotation for good." },
     { name: "pauseOnHover", type: "boolean", default: "true", description: "useAutoplay: a resting mouse pointer suspends rotation." },
+    { name: "labels", type: "Partial<AutoplayToggleLabels>", description: "On AutoplayToggle and CarouselAutoplay: the Play/Pause names and visible words, for translation (pauseLabel / playLabel win). Defaults in defaultAutoplayToggleLabels." },
   ],
   states: ["data-state=running|suspended|paused", "data-autoplay=playing|paused (on the carousel)", "--kairos-autoplay (0–1)"],
   tokens: ["foreground", "border", "accent", "ring"],

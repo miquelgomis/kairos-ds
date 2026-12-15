@@ -31,8 +31,10 @@ import { restrictToHorizontalAxis, restrictToVerticalAxis, restrictToWindowEdges
 import { CSS } from "@dnd-kit/utilities";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { Slot } from "../lib/slot.tsx";
 import { DragHandle, type DragHandleProps } from "./drag-handle.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 export { arrayMove };
 export type SortableId = UniqueIdentifier;
@@ -153,6 +155,51 @@ export const overlayClasses = cn(liftedClasses, "pointer-events-none cursor-grab
 export const sortableInstructions =
   "To pick this item up, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel.";
 
+/**
+ * Words SortableList speaks. `item` is the item's label; positions arrive
+ * formatted in the locale (`index` counts from 1).
+ */
+export interface SortableLabels {
+  /** Spoken once when a handle gets focus, when `instructions` is not given. */
+  instructions: string;
+  pickedUp: (item: string, index: string, total: string) => string;
+  /** A keyboard step. */
+  moved: (item: string, index: string, total: string) => string;
+  /** A keyboard step that hit the start or the end. */
+  atEdge: (item: string, edge: "start" | "end", index: string, total: string) => string;
+  dropped: (item: string, index: string, total: string) => string;
+  cancelled: (item: string, index: string, total: string) => string;
+  /** A move from useSortableList().move (buttons such as "Move up"). */
+  movedTo: (item: string, index: string, total: string) => string;
+  /** Pointer drags. `index` is undefined when the pointer is outside the list. */
+  dragStart: (item: string, index: string, total: string) => string;
+  dragOver: (item: string, index: string | undefined, total: string) => string;
+  dragEnd: (item: string, index: string | undefined, total: string) => string;
+  dragCancel: (item: string, index: string, total: string) => string;
+  /** Name of a SortableHandle. */
+  handle: (item: string) => string;
+  /** Names of ReorderItemMoveButtons. */
+  moveUp: (item: string) => string;
+  moveDown: (item: string) => string;
+}
+
+export const defaultSortableLabels: SortableLabels = {
+  instructions: sortableInstructions,
+  pickedUp: (item, i, n) => `Picked up ${item}, position ${i} of ${n}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`,
+  moved: (item, i, n) => `${item}, position ${i} of ${n}.`,
+  atEdge: (item, edge, i, n) => `${item} is already at the ${edge}, position ${i} of ${n}.`,
+  dropped: (item, i, n) => `${item} dropped at position ${i} of ${n}.`,
+  cancelled: (item, i, n) => `Move cancelled. ${item} is back at position ${i} of ${n}.`,
+  movedTo: (item, i, n) => `${item} moved to position ${i} of ${n}.`,
+  dragStart: (item, i, n) => `Picked up ${item}, position ${i} of ${n}.`,
+  dragOver: (item, i, n) => (i ? `${item} is over position ${i} of ${n}.` : `${item} is outside the list.`),
+  dragEnd: (item, i, n) => (i ? `${item} dropped at position ${i} of ${n}.` : `${item} dropped. Its position did not change.`),
+  dragCancel: (item, i, n) => `Move cancelled. ${item} is back at position ${i} of ${n}.`,
+  handle: (item) => `Reorder ${item}`,
+  moveUp: (item) => `Move ${item} up`,
+  moveDown: (item) => `Move ${item} down`,
+};
+
 const noopSubscribe = () => () => {};
 
 /** False on the server and while hydrating, true after: gate anything that needs document. */
@@ -241,6 +288,7 @@ interface SortableListContextValue {
   onActivatorKeyDown: (id: SortableId, event: React.KeyboardEvent<HTMLElement>) => void;
   onActivatorBlur: (id: SortableId) => void;
   move: (id: SortableId, to: number) => void;
+  labels: SortableLabels;
 }
 
 const SortableListContext = React.createContext<SortableListContextValue | null>(null);
@@ -261,6 +309,8 @@ export function useSortableList() {
     /** Moves an item to an index and announces where it landed. */
     move: ctx.move,
     indexOf: (id: SortableId) => ctx.ids.indexOf(id),
+    /** The list's words, for custom controls. */
+    labels: ctx.labels,
   };
 }
 
@@ -283,6 +333,8 @@ export interface SortableListProps<T extends SortableKey> extends Omit<React.Com
   disabled?: boolean;
   /** Spoken once when a handle gets focus. */
   instructions?: string;
+  /** Every spoken string and the handle names, for translation. Defaults in defaultSortableLabels. */
+  labels?: Partial<SortableLabels>;
   asChild?: boolean;
   children?: React.ReactNode;
 }
@@ -299,12 +351,17 @@ export function SortableList<T extends SortableKey>({
   lockAxis,
   columns,
   disabled = false,
-  instructions = sortableInstructions,
+  instructions: instructionsProp,
+  labels: labelsProp,
   asChild = false,
   className,
   children,
   ...props
 }: SortableListProps<T>) {
+  const { locale } = useLocale();
+  const labels = React.useMemo(() => ({ ...defaultSortableLabels, ...labelsProp }), [labelsProp]);
+  const instructions = instructionsProp ?? labels.instructions;
+  const n = (value: number) => formatNumber(value, locale);
   const ids = React.useMemo(() => items.map(getSortableId), [items]);
   const registry = React.useRef(new Map<SortableId, ItemInfo>());
   const listRef = React.useRef<HTMLUListElement>(null);
@@ -316,7 +373,8 @@ export function SortableList<T extends SortableKey>({
   const flipNext = React.useRef(false);
 
   const label = (id: SortableId) => registry.current.get(id)?.label ?? String(id);
-  const position = (id: SortableId, order: SortableId[] = ids) => `position ${order.indexOf(id) + 1} of ${order.length}`;
+  const at = (id: SortableId) => n(ids.indexOf(id) + 1);
+  const total = n(ids.length);
 
   const reorder = (to: number, id: SortableId, phase: ReorderDetail["phase"], source: ReorderDetail["source"]) => {
     const from = ids.indexOf(id);
@@ -332,7 +390,7 @@ export function SortableList<T extends SortableKey>({
     setLiftedId(null);
     const to = ids.indexOf(current.id);
     onReorder([...items], { id: current.id, from: current.from, to, phase: "drop", source: "keyboard" });
-    announce(`${label(current.id)} dropped at ${position(current.id)}.`);
+    announce(labels.dropped(label(current.id), at(current.id), total));
   };
 
   const cancel = () => {
@@ -341,7 +399,7 @@ export function SortableList<T extends SortableKey>({
     lift.current = null;
     setLiftedId(null);
     onReorder([...current.original], { id: current.id, from: ids.indexOf(current.id), to: current.from, phase: "cancel", source: "keyboard" });
-    announce(`Move cancelled. ${label(current.id)} is back at position ${current.from + 1} of ${ids.length}.`);
+    announce(labels.cancelled(label(current.id), n(current.from + 1), total));
   };
 
   const onActivatorKeyDown = (id: SortableId, event: React.KeyboardEvent<HTMLElement>) => {
@@ -352,7 +410,7 @@ export function SortableList<T extends SortableKey>({
         event.preventDefault();
         lift.current = { id, from: ids.indexOf(id), original: items };
         setLiftedId(id);
-        announce(`Picked up ${label(id)}, ${position(id)}. Use the arrow keys to move it, Space to drop it, Escape to cancel.`);
+        announce(labels.pickedUp(label(id), at(id), total));
       }
       return;
     }
@@ -375,11 +433,11 @@ export function SortableList<T extends SortableKey>({
     if (to === null) return;
     event.preventDefault();
     if (to === index) {
-      announce(`${label(id)} is already at ${to === 0 ? "the start" : "the end"}, ${position(id)}.`);
+      announce(labels.atEdge(label(id), to === 0 ? "start" : "end", at(id), total));
       return;
     }
     reorder(to, id, "move", "keyboard");
-    announce(`${label(id)}, position ${to + 1} of ${ids.length}.`);
+    announce(labels.moved(label(id), n(to + 1), total));
   };
 
   const onActivatorBlur = (id: SortableId) => {
@@ -408,16 +466,14 @@ export function SortableList<T extends SortableKey>({
     flipNext.current = true;
     requestAnimationFrame(() => (flipNext.current = false));
     reorder(target, id, "drop", "keyboard");
-    announce(`${label(id)} moved to position ${target + 1} of ${ids.length}.`);
+    announce(labels.movedTo(label(id), n(target + 1), total));
   };
 
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${label(active.id)}, ${position(active.id)}.`,
-    onDragOver: ({ active, over }) =>
-      over ? `${label(active.id)} is over position ${ids.indexOf(over.id) + 1} of ${ids.length}.` : `${label(active.id)} is outside the list.`,
-    onDragEnd: ({ active, over }) =>
-      over ? `${label(active.id)} dropped at position ${ids.indexOf(over.id) + 1} of ${ids.length}.` : `${label(active.id)} dropped. Its position did not change.`,
-    onDragCancel: ({ active }) => `Move cancelled. ${label(active.id)} is back at ${position(active.id)}.`,
+    onDragStart: ({ active }) => labels.dragStart(label(active.id), at(active.id), total),
+    onDragOver: ({ active, over }) => labels.dragOver(label(active.id), over ? at(over.id) : undefined, total),
+    onDragEnd: ({ active, over }) => labels.dragEnd(label(active.id), over ? at(over.id) : undefined, total),
+    onDragCancel: ({ active }) => labels.dragCancel(label(active.id), at(active.id), total),
   };
 
   // The overlay draws the item as it was when the drag started.
@@ -450,6 +506,7 @@ export function SortableList<T extends SortableKey>({
     onActivatorKeyDown,
     onActivatorBlur,
     move,
+    labels,
   };
 
   const active = activeId !== null ? activeInfo : undefined;
@@ -659,13 +716,14 @@ export type SortableHandleProps = DragHandleProps;
  */
 export function SortableHandle({ label, onKeyDown, onBlur, ...props }: SortableHandleProps) {
   const { setActivator, ...item } = useSortableItem();
+  const words = React.useContext(SortableListContext)?.labels ?? defaultSortableLabels;
   if (item.overlay) {
-    return <DragHandle label={label ?? `Reorder ${item.label}`} tabIndex={-1} aria-pressed data-state="lifted" {...props} />;
+    return <DragHandle label={label ?? words.handle(item.label)} tabIndex={-1} aria-pressed data-state="lifted" {...props} />;
   }
   return (
     <DragHandle
       ref={setActivator as React.Ref<HTMLButtonElement>}
-      label={label ?? `Reorder ${item.label}`}
+      label={label ?? words.handle(item.label)}
       {...item.attributes}
       {...(item.listeners as React.DOMAttributes<HTMLButtonElement>)}
       aria-pressed={item.lifted}

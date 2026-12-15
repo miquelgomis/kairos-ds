@@ -47,6 +47,7 @@ export default defineMeta({
     { name: "loading / empty", type: "boolean / ReactNode", description: "Skeleton rows; message when there is nobody yet." },
     { name: "renderLink", type: "(entry, children) => ReactNode", description: "Wrap names in your router's link." },
     { name: "rankEntries(entries, ranking, order)", type: "RankedEntry[]", description: "The ranking on its own, with rank and tied." },
+    { name: "labels", type: "Partial<LeaderboardLabels>", description: "Every string, for translation: title, score unit, You, empty, rank caption and spoken rank, change (New, Up n, Down n, No change); numbers arrive formatted in the locale. Defaults in defaultLeaderboardLabels." },
   ],
   states: ["data-state", "data-current", "data-pinned", "data-medal", "data-direction"],
   tokens: ["card", "border", "foreground", "background", "muted-foreground", "accent", "sun", "sun-foreground", "success", "destructive", "font-display"],

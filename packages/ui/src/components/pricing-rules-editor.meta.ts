@@ -58,6 +58,11 @@ export default defineMeta({
       "type": "string",
       "default": "LocaleProvider",
       "description": "Money formatting."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<PricingRulesEditorLabels>",
+      "description": "Every string, for translation: field labels and hints, preview lines, and the names of the default preview stays (stays). Defaults in defaultPricingLabels."
     }
   ],
   "states": [

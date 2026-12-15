@@ -25,6 +25,7 @@ export default defineMeta({
     { name: "onItemSelect", type: "(item) => void", description: "Rows without href become buttons." },
     { name: "renderLink", type: "(item, children) => ReactElement", description: "Render row links with your router's Link." },
     { name: "aria-label", type: "string", description: "Name of the list: \"Top pages\"." },
+    { name: "labels", type: "Partial<BarListLabels>", description: "Every string, for translation: Show all n / Show fewer (showAllLabel wins). Defaults in defaultBarListLabels." },
   ],
   states: ["aria-expanded on the toggle"],
   tokens: ["chart-2", "foreground", "muted-foreground", "accent", "accent-foreground", "ring"],

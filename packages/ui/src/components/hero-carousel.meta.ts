@@ -35,6 +35,7 @@ export default defineMeta({
     { name: "index / defaultIndex / onIndexChange", type: "number", description: "Controlled or uncontrolled slide." },
     { name: "playing / onPlayingChange", type: "boolean", description: "Controlled rotation." },
     { name: "scrim", type: "\"none\" | \"start\" | \"bottom\" | \"full\"", default: "\"start\"", description: "HeroCarouselMedia: legibility scrim." },
+    { name: "labels", type: "Partial<HeroCarouselLabels>", description: "Words of the carousel and its parts, for translation: role descriptions, slide names, Previous / Next, tab names, Play/Pause (autoplay); numbers arrive formatted in the locale. Defaults in defaultHeroCarouselLabels." },
   ],
   states: ["data-transition=slide|fade", "data-autoplay=playing|paused", "data-state=active|inactive (slide)", "data-state=active|past|future (indicator)"],
   tokens: ["raised", "card", "background", "foreground", "border", "ring", "radius-3xl"],

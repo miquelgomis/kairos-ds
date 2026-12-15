@@ -17,15 +17,73 @@ export interface ReportReason {
   description?: string;
 }
 
-export const defaultReportReasons: readonly ReportReason[] = [
-  { value: "spam", label: "Spam or advertising", description: "Links, promotions or the same text posted many times." },
-  { value: "offensive", label: "Offensive or hateful", description: "Insults, threats, harassment or discrimination." },
-  { value: "fake", label: "Fake or paid", description: "Not a real experience, or written in exchange for something." },
-  { value: "conflict", label: "Conflict of interest", description: "Written by the owner, staff or a competitor." },
-  { value: "private", label: "Private information", description: "Names, phone numbers, addresses or booking details." },
-  { value: "off-topic", label: "Not about this", description: "About something else, or not an experience at all." },
-  { value: "other", label: "Something else" },
-];
+export type DefaultReportReason = "spam" | "offensive" | "fake" | "conflict" | "private" | "off-topic" | "other";
+
+export interface ReportContentDialogLabels {
+  /** Words of the default reasons (ignored when `reasons` is given). */
+  reasons: Record<DefaultReportReason, { label: string; description?: string }>;
+  /** What is reported, when `subject` is not given. */
+  subject: string;
+  title: (subject: string) => string;
+  description: string;
+  reason: string;
+  reasonMissing: string;
+  details: string;
+  detailsOptional: string;
+  detailsHint: string;
+  detailsMissing: string;
+  alsoBlock: (name: string) => string;
+  /** Under the reasons and on the confirmation, when `nextSteps` is not given. */
+  nextSteps: string;
+  cancel: string;
+  submit: string;
+  sent: string;
+  failed: string;
+  doneTitle: string;
+  /** After blocking: "You won't see posts from Ana any more." */
+  blocked: (name: string) => React.ReactNode;
+  done: string;
+}
+
+export const defaultReportContentDialogLabels: ReportContentDialogLabels = {
+  reasons: {
+    spam: { label: "Spam or advertising", description: "Links, promotions or the same text posted many times." },
+    offensive: { label: "Offensive or hateful", description: "Insults, threats, harassment or discrimination." },
+    fake: { label: "Fake or paid", description: "Not a real experience, or written in exchange for something." },
+    conflict: { label: "Conflict of interest", description: "Written by the owner, staff or a competitor." },
+    private: { label: "Private information", description: "Names, phone numbers, addresses or booking details." },
+    "off-topic": { label: "Not about this", description: "About something else, or not an experience at all." },
+    other: { label: "Something else" },
+  },
+  subject: "review",
+  title: (subject) => `Report this ${subject}`,
+  description: "Tell us what is wrong. Disagreeing with an opinion is not a reason to remove it.",
+  reason: "Reason",
+  reasonMissing: "Pick a reason.",
+  details: "Details",
+  detailsOptional: "Details (optional)",
+  detailsHint: "Quote the part that breaks the rules, or say what you know.",
+  detailsMissing: "Tell us what is wrong.",
+  alsoBlock: (name) => `Also block ${name}`,
+  nextSteps:
+    "We check reports within 24 hours. If it breaks our rules we remove it and email you the decision. Reporting is anonymous: the author is not told who reported.",
+  cancel: "Cancel",
+  submit: "Send report",
+  sent: "Report sent.",
+  failed: "The report was not sent. Try again.",
+  doneTitle: "Thanks, we got your report",
+  blocked: (name) => `You won't see posts from ${name} any more.`,
+  done: "Done",
+};
+
+const reasonsFrom = (words: ReportContentDialogLabels["reasons"]): ReportReason[] =>
+  (Object.keys(words) as DefaultReportReason[]).map((value) => ({ value, ...words[value] }));
+
+export const defaultReportReasons: readonly ReportReason[] = reasonsFrom(defaultReportContentDialogLabels.reasons);
+
+export type ReportContentDialogLabelsInput = Partial<Omit<ReportContentDialogLabels, "reasons">> & {
+  reasons?: Partial<ReportContentDialogLabels["reasons"]>;
+};
 
 export interface ReportSubmission {
   reason: string;
@@ -50,6 +108,8 @@ export interface ReportContentDialogProps {
   onSubmit: (report: ReportSubmission) => void | Promise<void>;
   /** What happens after reporting. Shown under the reasons and on the confirmation. */
   nextSteps?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultReportContentDialogLabels. */
+  labels?: ReportContentDialogLabelsInput;
 }
 
 /**
@@ -62,13 +122,18 @@ export function ReportContentDialog({
   open: openProp,
   defaultOpen = false,
   onOpenChange,
-  subject = "review",
-  reasons = defaultReportReasons,
+  subject: subjectProp,
+  reasons: reasonsProp,
   detailsRequiredFor = ["other"],
   blockAuthor,
   onSubmit,
-  nextSteps = "We check reports within 24 hours. If it breaks our rules we remove it and email you the decision. Reporting is anonymous: the author is not told who reported.",
+  nextSteps: nextStepsProp,
+  labels: labelsProp,
 }: ReportContentDialogProps) {
+  const l = { ...defaultReportContentDialogLabels, ...labelsProp };
+  const reasons = reasonsProp ?? (labelsProp?.reasons ? reasonsFrom({ ...defaultReportContentDialogLabels.reasons, ...labelsProp.reasons }) : defaultReportReasons);
+  const subject = subjectProp ?? l.subject;
+  const nextSteps = nextStepsProp ?? l.nextSteps;
   const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
   const open = openProp ?? internalOpen;
   const [reason, setReason] = React.useState("");
@@ -108,10 +173,10 @@ export function ReportContentDialog({
     try {
       await onSubmit({ reason, details: details.trim(), block });
       setStep("done");
-      announce("Report sent.");
+      announce(l.sent);
     } catch (err) {
       setStep("form");
-      setError(err instanceof Error ? err.message : "The report was not sent. Try again.");
+      setError(err instanceof Error ? err.message : l.failed);
     }
   };
 
@@ -125,25 +190,25 @@ export function ReportContentDialog({
               <CircleCheckIcon />
             </span>
             <DialogHeader>
-              <DialogTitle>Thanks, we got your report</DialogTitle>
+              <DialogTitle>{l.doneTitle}</DialogTitle>
               <DialogDescription>{nextSteps}</DialogDescription>
             </DialogHeader>
-            {block && blockAuthor ? <p className="text-body-sm">You won&apos;t see posts from {blockAuthor} any more.</p> : null}
+            {block && blockAuthor ? <p className="text-body-sm">{l.blocked(blockAuthor)}</p> : null}
             <DialogFooter>
               <DialogClose asChild>
-                <Button variant="secondary">Done</Button>
+                <Button variant="secondary">{l.done}</Button>
               </DialogClose>
             </DialogFooter>
           </div>
         ) : (
           <form noValidate onSubmit={submit} className="grid gap-5" aria-busy={step === "submitting" || undefined}>
             <DialogHeader>
-              <DialogTitle>{`Report this ${subject}`}</DialogTitle>
-              <DialogDescription>Tell us what is wrong. Disagreeing with an opinion is not a reason to remove it.</DialogDescription>
+              <DialogTitle>{l.title(subject)}</DialogTitle>
+              <DialogDescription>{l.description}</DialogDescription>
             </DialogHeader>
             <Field invalid={reasonMissing}>
               <span id={reasonsId} className="text-label">
-                Reason
+                {l.reason}
               </span>
               <RadioGroup value={reason} onValueChange={setReason} aria-labelledby={reasonsId} aria-invalid={reasonMissing || undefined} className="gap-1.5">
                 {reasons.map((r) => {
@@ -166,18 +231,18 @@ export function ReportContentDialog({
                   );
                 })}
               </RadioGroup>
-              <FieldError>{reasonMissing ? "Pick a reason." : null}</FieldError>
+              <FieldError>{reasonMissing ? l.reasonMissing : null}</FieldError>
             </Field>
             <Field invalid={detailsMissing}>
-              <FieldLabel>{needsDetails ? "Details" : "Details (optional)"}</FieldLabel>
+              <FieldLabel>{needsDetails ? l.details : l.detailsOptional}</FieldLabel>
               <Textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} maxLength={1000} />
-              <FieldDescription>Quote the part that breaks the rules, or say what you know.</FieldDescription>
-              <FieldError>{detailsMissing ? "Tell us what is wrong." : null}</FieldError>
+              <FieldDescription>{l.detailsHint}</FieldDescription>
+              <FieldError>{detailsMissing ? l.detailsMissing : null}</FieldError>
             </Field>
             {blockAuthor ? (
               <Label className="items-start font-normal">
                 <Checkbox checked={block} onCheckedChange={(v) => setBlock(v === true)} className="mt-0.5" />
-                <span className="text-body-sm">{`Also block ${blockAuthor}`}</span>
+                <span className="text-body-sm">{l.alsoBlock(blockAuthor)}</span>
               </Label>
             ) : null}
             <p className="text-caption text-muted-foreground text-pretty">{nextSteps}</p>
@@ -189,11 +254,11 @@ export function ReportContentDialog({
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="ghost">
-                  Cancel
+                  {l.cancel}
                 </Button>
               </DialogClose>
               <Button type="submit" pending={step === "submitting"}>
-                Send report
+                {l.submit}
               </Button>
             </DialogFooter>
           </form>

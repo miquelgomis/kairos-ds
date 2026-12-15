@@ -25,6 +25,7 @@ export default defineMeta({
     { name: "direction", type: "\"ltr\" | \"rtl\"", description: "Reading direction. Default: opts.direction, then the dir prop, then the closest dir attribute (ancestor or <html>), read after mount. Exposed as data-direction." },
     { name: "setApi", type: "(api) => void", description: "Receive the Embla API." },
     { name: "index", type: "number", description: "CarouselItem: zero-based position." },
+    { name: "labels", type: "Partial<CarouselLabels>", description: "Words of the carousel and its parts, for translation: role descriptions, slide names, Previous / Next and the counter; numbers arrive formatted in the locale. Defaults in defaultCarouselLabels." },
   ],
   states: ["data-orientation", "data-direction", "data-state=active|inactive (item)", "aria-disabled (buttons at the ends)"],
   tokens: ["border", "accent", "foreground", "muted-foreground", "ring"],

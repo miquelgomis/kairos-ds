@@ -46,6 +46,7 @@ export default defineMeta({
     { name: "showIn", type: "DirectoryListingLayout[]", default: "[\"card\"]", description: "Excerpt and Features: layouts they render in." },
     { name: "DirectoryListingList.ordered / layout / columns", type: "boolean / layout / 1-4", description: "Ranking semantics, default layout for items, card grid columns." },
     { name: "sentenceExcerpt(text, max, locale)", type: "function", description: "Shortens text to whole sentences (Intl.Segmenter), else whole words with an ellipsis." },
+    { name: "labels", type: "Partial<DirectoryListingCardLabels>", description: "Every string, for translation: Sponsored and the spoken Rank (sponsoredLabel wins). Defaults in defaultDirectoryListingCardLabels." },
   ],
   states: ["data-layout", "data-sponsored", "data-interactive", ":hover", ":focus-visible (on the stretched link)"],
   tokens: ["card", "border", "foreground", "muted-foreground", "accent", "input", "ring"],

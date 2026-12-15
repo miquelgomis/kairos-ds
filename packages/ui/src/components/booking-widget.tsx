@@ -23,6 +23,8 @@ export interface BookingFee {
 
 export interface BookingWidgetLabels {
   night: string;
+  /** Spoken before the earlier, struck-through price. */
+  was: string;
   nights: (n: number) => string;
   checkIn: string;
   checkOut: string;
@@ -44,6 +46,7 @@ export interface BookingWidgetLabels {
 
 export const defaultBookingWidgetLabels: BookingWidgetLabels = {
   night: "night",
+  was: "Was",
   nights: (n) => `${n} ${n === 1 ? "night" : "nights"}`,
   checkIn: "Check-in",
   checkOut: "Checkout",
@@ -164,7 +167,7 @@ export function BookingWidget({
         <h2 id={titleId} className="flex flex-wrap items-baseline gap-x-1.5">
           {compareAtPrice !== undefined && compareAtPrice > nightlyPrice ? (
             <s className="text-body text-muted-foreground">
-              <span className="sr-only">Was </span>
+              <span className="sr-only">{labels.was} </span>
               {money(compareAtPrice)}
             </s>
           ) : null}

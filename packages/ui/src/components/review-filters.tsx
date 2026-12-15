@@ -26,13 +26,46 @@ export interface ReviewFilterValue {
   sort?: string;
 }
 
-export const reviewSortOptions: readonly SortOption[] = [
-  { value: "relevant", label: "Most relevant" },
-  { value: "newest", label: "Newest" },
-  { value: "highest", label: "Highest rated" },
-  { value: "lowest", label: "Lowest rated" },
-  { value: "helpful", label: "Most helpful" },
-];
+export type ReviewSort = "relevant" | "newest" | "highest" | "lowest" | "helpful";
+
+export interface ReviewFiltersLabels {
+  /** Names of the default sort options (ignored when `sortOptions` is given). */
+  sort: Record<ReviewSort, string>;
+  search: string;
+  language: string;
+  allLanguages: string;
+  filter: string;
+  withPhotos: string;
+  verified: string;
+  /** "24 reviews": count formatted in the locale. */
+  reviews: (count: string, n: number) => string;
+  /** With filters on: "24 reviews match these filters". */
+  matching: (count: string, n: number) => string;
+  /** Spoken name of a star chip: "4 stars, 12 reviews" (`reviews` already worded, when counts are given). */
+  starChip: (stars: string, n: number, reviews?: string) => string;
+  clear: string;
+}
+
+export const defaultReviewFiltersLabels: ReviewFiltersLabels = {
+  sort: { relevant: "Most relevant", newest: "Newest", highest: "Highest rated", lowest: "Lowest rated", helpful: "Most helpful" },
+  search: "Search reviews",
+  language: "Language",
+  allLanguages: "All languages",
+  filter: "Filter reviews",
+  withPhotos: "With photos",
+  verified: "Verified",
+  reviews: (count, n) => `${count} ${n === 1 ? "review" : "reviews"}`,
+  matching: (count, n) => `${count} ${n === 1 ? "review" : "reviews"} match${n === 1 ? "es" : ""} these filters`,
+  starChip: (stars, n, reviews) => `${stars} ${n === 1 ? "star" : "stars"}${reviews ? `, ${reviews}` : ""}`,
+  clear: "Clear filters",
+};
+
+export type ReviewFiltersLabelsInput = Partial<Omit<ReviewFiltersLabels, "sort">> & { sort?: Partial<ReviewFiltersLabels["sort"]> };
+
+const sortOptionsFrom = (words: ReviewFiltersLabels["sort"]): SortOption[] =>
+  (Object.keys(words) as ReviewSort[]).map((value) => ({ value, label: words[value] }));
+
+export const reviewSortOptions: readonly SortOption[] = sortOptionsFrom(defaultReviewFiltersLabels.sort);
 
 /** Applies a filter value to reviews as data: query, stars, photos, verified, topics, language, then sort. */
 export function filterReviews<T extends ReviewData>(reviews: readonly T[], value: ReviewFilterValue): T[] {
@@ -85,6 +118,8 @@ export interface ReviewFiltersProps extends Omit<React.ComponentProps<"div">, "d
   resultCount?: number;
   /** Placeholder of the search box. Default "Search reviews". */
   searchPlaceholder?: string;
+  /** Every string, for translation; counts arrive formatted in the locale. Defaults in defaultReviewFiltersLabels. */
+  labels?: ReviewFiltersLabelsInput;
 }
 
 const empty: ReviewFilterValue = {};
@@ -101,17 +136,24 @@ export function ReviewFilters({
   ratingCounts,
   topics,
   languages,
-  sortOptions = reviewSortOptions,
+  sortOptions: sortOptionsProp,
   search = true,
   photosFilter = true,
   verifiedFilter = true,
-  verifiedLabel = "Verified",
+  verifiedLabel: verifiedLabelProp,
   resultCount,
-  searchPlaceholder = "Search reviews",
+  searchPlaceholder: searchPlaceholderProp,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewFiltersProps) {
   const { locale } = useLocale();
+  const l = { ...defaultReviewFiltersLabels, ...labelsProp, sort: { ...defaultReviewFiltersLabels.sort, ...labelsProp?.sort } };
+  const sortOptions = sortOptionsProp ?? (labelsProp?.sort ? sortOptionsFrom(l.sort) : reviewSortOptions);
+  const verifiedLabel = verifiedLabelProp ?? l.verified;
+  const searchPlaceholder = searchPlaceholderProp ?? l.search;
+  const wording = React.useRef(l);
+  wording.current = l;
   const [internal, setInternal] = React.useState<ReviewFilterValue>(defaultValue);
   const value = valueProp ?? internal;
   const set = (patch: Partial<ReviewFilterValue>) => {
@@ -136,7 +178,7 @@ export function ReviewFilters({
       firstRun.current = false;
       return;
     }
-    if (resultCount !== undefined) announce(`${formatNumber(resultCount, locale)} ${resultCount === 1 ? "review" : "reviews"}`);
+    if (resultCount !== undefined) announce(wording.current.reviews(formatNumber(resultCount, locale), resultCount));
   }, [resultCount, locale]);
 
   return (
@@ -154,14 +196,14 @@ export function ReviewFilters({
         <div className="flex flex-wrap items-center gap-1 sm:ms-auto">
           {languages && languages.length > 1 ? (
             <Select value={value.language ?? "all"} onValueChange={(language) => set({ language })}>
-              <SelectTrigger aria-label="Language" className="h-9 w-auto gap-1.5 border-transparent pr-2 pl-2.5 hover:border-input">
+              <SelectTrigger aria-label={l.language} className="h-9 w-auto gap-1.5 border-transparent pr-2 pl-2.5 hover:border-input">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent align="end">
-                <SelectItem value="all">All languages</SelectItem>
-                {languages.map((l) => (
-                  <SelectItem key={l.value} value={l.value}>
-                    {l.label}
+                <SelectItem value="all">{l.allLanguages}</SelectItem>
+                {languages.map((lang) => (
+                  <SelectItem key={lang.value} value={lang.value}>
+                    {lang.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -170,7 +212,7 @@ export function ReviewFilters({
           <SortSelect options={sortOptions} value={value.sort ?? sortOptions[0]?.value} onValueChange={(sort) => set({ sort })} />
         </div>
       </div>
-      <div role="group" aria-label="Filter reviews" className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label={l.filter} className="flex flex-wrap items-center gap-2">
         {[5, 4, 3, 2, 1].map((star) => {
           const n = ratingCounts?.[star];
           const pressed = value.ratings?.includes(star) ?? false;
@@ -186,14 +228,14 @@ export function ReviewFilters({
               <StarIcon aria-hidden="true" className="size-3.5 fill-current" />
               <span aria-hidden="true">{formatNumber(star, locale)}</span>
               {n !== undefined ? <span aria-hidden="true" className="font-mono text-caption tabular-nums opacity-70">{formatNumber(n, locale)}</span> : null}
-              <span className="sr-only">{`${formatNumber(star, locale)} ${star === 1 ? "star" : "stars"}${n !== undefined ? `, ${formatNumber(n, locale)} ${n === 1 ? "review" : "reviews"}` : ""}`}</span>
+              <span className="sr-only">{l.starChip(formatNumber(star, locale), star, n === undefined ? undefined : l.reviews(formatNumber(n, locale), n))}</span>
             </button>
           );
         })}
         {photosFilter ? (
           <button type="button" aria-pressed={!!value.withPhotos} onClick={() => set({ withPhotos: !value.withPhotos })} className={reviewChipClass}>
             <ImageIcon aria-hidden="true" />
-            With photos
+            {l.withPhotos}
           </button>
         ) : null}
         {verifiedFilter ? (
@@ -215,7 +257,7 @@ export function ReviewFilters({
             {t.count !== undefined ? (
               <>
                 <span aria-hidden="true" className="font-mono text-caption tabular-nums opacity-70">{formatNumber(t.count, locale)}</span>
-                <span className="sr-only">{`, ${formatNumber(t.count, locale)} ${t.count === 1 ? "review" : "reviews"}`}</span>
+                <span className="sr-only">{`, ${l.reviews(formatNumber(t.count, locale), t.count)}`}</span>
               </>
             ) : null}
           </button>
@@ -225,8 +267,7 @@ export function ReviewFilters({
         <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
           {resultCount !== undefined ? (
             <p data-slot="review-filters-count">
-              {`${formatNumber(resultCount, locale)} ${resultCount === 1 ? "review" : "reviews"}`}
-              {active > 0 ? " match" + (resultCount === 1 ? "es" : "") + " these filters" : null}
+              {active > 0 ? l.matching(formatNumber(resultCount, locale), resultCount) : l.reviews(formatNumber(resultCount, locale), resultCount)}
             </p>
           ) : (
             <span />
@@ -238,7 +279,7 @@ export function ReviewFilters({
               className="pressable focus-ring inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 font-semibold text-foreground hover:bg-accent [&_svg]:size-3.5"
             >
               <CloseIcon aria-hidden="true" />
-              Clear filters
+              {l.clear}
             </button>
           ) : null}
         </div>

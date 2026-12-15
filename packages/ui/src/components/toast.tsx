@@ -57,8 +57,28 @@ const toneClasses: Record<ToastTone, string> = {
   ai: "[--toast-tone:var(--ai)]",
 };
 
+export interface ToasterLabels {
+  /** Name of the region; {hotkey} is replaced with the shortcut. */
+  region: string;
+  /** Name of each toast's close button. */
+  dismiss: string;
+}
+
+export const defaultToasterLabels: ToasterLabels = {
+  region: "Notifications ({hotkey})",
+  dismiss: "Dismiss",
+};
+
 /** Mount once, near the root. Toasts stack in the bottom-right corner (bottom on small screens). */
-export function Toaster({ label = "Notifications ({hotkey})", ...props }: React.ComponentProps<typeof ToastPrimitive.Viewport>) {
+export function Toaster({
+  label,
+  labels: labelsProp,
+  ...props
+}: React.ComponentProps<typeof ToastPrimitive.Viewport> & {
+  /** Every string, for translation (label wins). Defaults in defaultToasterLabels. */
+  labels?: Partial<ToasterLabels>;
+}) {
+  const labels = { ...defaultToasterLabels, ...labelsProp };
   const list = React.useSyncExternalStore(subscribe, () => records, () => records);
   return (
     <ToastPrimitive.Provider swipeDirection="right">
@@ -125,7 +145,7 @@ export function Toaster({ label = "Notifications ({hotkey})", ...props }: React.
           ) : null}
           <ToastPrimitive.Close
             data-slot="toast-close"
-            aria-label="Dismiss"
+            aria-label={labels.dismiss}
             className="absolute top-3 right-3 grid size-7 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring"
           >
             <CloseIcon className="size-3.5" />
@@ -134,7 +154,7 @@ export function Toaster({ label = "Notifications ({hotkey})", ...props }: React.
       ))}
       <ToastPrimitive.Viewport
         data-slot="toast-viewport"
-        label={label}
+        label={label ?? labels.region}
         className="fixed right-0 bottom-0 z-[100] flex max-h-dvh w-full flex-col gap-2 p-4 outline-none sm:max-w-sm"
         {...props}
       />

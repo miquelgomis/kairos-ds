@@ -31,6 +31,7 @@ export default defineMeta({
     { name: "dragFree", type: "boolean", description: "Momentum scrolling instead of settling. Default true with variableWidth." },
     { name: "direction", type: "\"ltr\" | \"rtl\"", description: "Reading direction; detected from the DOM when omitted." },
     { name: "opts", type: "EmblaOptionsType", description: "Extra Embla options." },
+    { name: "labels", type: "Partial<CarouselLabels>", description: "Words of the carousel, for translation (passed to Carousel): role descriptions, card names \"3 of 12\", Previous / Next; numbers arrive formatted in the locale. Defaults in defaultCarouselLabels." },
   ],
   states: ["data-align", "data-variable-width", "data-state=in-view|out-of-view (item)", "data-state=fits|scrollable (nav)"],
   tokens: ["border", "foreground", "accent", "ring", "font-display", "text-heading-3"],

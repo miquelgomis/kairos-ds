@@ -214,6 +214,23 @@ export function useAutoplay({
 /* Play / Pause                                                               */
 /* -------------------------------------------------------------------------- */
 
+export interface AutoplayToggleLabels {
+  /** Name while playing. */
+  pause: string;
+  /** Name while paused. */
+  play: string;
+  /** Visible words with showLabel. */
+  pauseShort: string;
+  playShort: string;
+}
+
+export const defaultAutoplayToggleLabels: AutoplayToggleLabels = {
+  pause: "Pause slideshow",
+  play: "Play slideshow",
+  pauseShort: "Pause",
+  playShort: "Play",
+};
+
 export interface AutoplayToggleProps extends Omit<React.ComponentProps<typeof Button>, "onClick" | "children"> {
   playing: boolean;
   onPlayingChange: (playing: boolean) => void;
@@ -227,6 +244,8 @@ export interface AutoplayToggleProps extends Omit<React.ComponentProps<typeof Bu
   pauseIcon?: React.ReactNode;
   /** Replace the play glyph. */
   playIcon?: React.ReactNode;
+  /** Every string, for translation (pauseLabel / playLabel win). Defaults in defaultAutoplayToggleLabels. */
+  labels?: Partial<AutoplayToggleLabels>;
 }
 
 /**
@@ -236,17 +255,19 @@ export interface AutoplayToggleProps extends Omit<React.ComponentProps<typeof Bu
 export function AutoplayToggle({
   playing,
   onPlayingChange,
-  pauseLabel = "Pause slideshow",
-  playLabel = "Play slideshow",
+  pauseLabel,
+  playLabel,
   showLabel = false,
   pauseIcon,
   playIcon,
+  labels: labelsProp,
   variant = "outline",
   size,
   className,
   ...props
 }: AutoplayToggleProps) {
-  const label = playing ? pauseLabel : playLabel;
+  const labels = { ...defaultAutoplayToggleLabels, ...labelsProp };
+  const label = playing ? (pauseLabel ?? labels.pause) : (playLabel ?? labels.play);
   return (
     <Button
       type="button"
@@ -261,7 +282,7 @@ export function AutoplayToggle({
       {...props}
     >
       {playing ? (pauseIcon ?? <PauseIcon />) : (playIcon ?? <PlayIcon />)}
-      {showLabel ? <span>{playing ? "Pause" : "Play"}</span> : null}
+      {showLabel ? <span>{playing ? labels.pauseShort : labels.playShort}</span> : null}
     </Button>
   );
 }
@@ -278,6 +299,8 @@ export interface CarouselAutoplayProps extends React.ComponentProps<"div"> {
   onPlayingChange?: (playing: boolean) => void;
   /** Draw the time left on the slide as a thin track under the button. Default true. */
   showProgress?: boolean;
+  /** Words of the Play/Pause button, for translation. Defaults in defaultAutoplayToggleLabels. */
+  labels?: Partial<AutoplayToggleLabels>;
 }
 
 /**
@@ -292,6 +315,7 @@ export function CarouselAutoplay({
   playing: playingProp,
   onPlayingChange,
   showProgress = true,
+  labels,
   className,
   ...props
 }: CarouselAutoplayProps) {
@@ -358,7 +382,7 @@ export function CarouselAutoplay({
       className={cn("relative inline-flex", className)}
       {...props}
     >
-      <AutoplayToggle playing={playing} onPlayingChange={(next) => (next === playing ? undefined : autoplay.toggle())} />
+      <AutoplayToggle playing={playing} labels={labels} onPlayingChange={(next) => (next === playing ? undefined : autoplay.toggle())} />
       {showProgress ? (
         <span
           aria-hidden="true"

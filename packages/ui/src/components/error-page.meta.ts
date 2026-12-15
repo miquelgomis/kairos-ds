@@ -21,6 +21,7 @@ export default defineMeta({
     { name: "code", type: "number", description: "HTTP status; 400, 401, 403, 404, 410, 429, 500, 502 and 503 get default copy." },
     { name: "as", type: "\"main\" | \"section\" | \"div\"", default: "\"main\"", description: "Landmark element." },
     { name: "errorPageCopy", type: "Record<code, { title; description }>", description: "The default copy, to reuse or translate." },
+    { name: "labels", type: "ErrorPageLabelsInput", description: "Every string, for translation: title and description per known code, and the fallback for other codes. Defaults in defaultErrorPageLabels." },
   ],
   states: ["data-code"],
   tokens: ["foreground", "muted-foreground", "muted", "border", "font-mono", "text-display", "text-heading-2"],

@@ -201,27 +201,48 @@ export function ListingCardTitle({ href, className, children, ...props }: Listin
 export interface ListingCardRatingProps extends React.ComponentProps<"p"> {
   value?: number;
   count?: number;
-  /** Shown instead of a score for listings without reviews. Default "New". */
+  /** Shown instead of a score for listings without reviews. Default labels.new ("New"). */
   newLabel?: string;
   locale?: string;
+  /** Every string, for translation. Defaults in defaultListingCardRatingLabels. */
+  labels?: Partial<ListingCardRatingLabels>;
 }
 
+/** Words of ListingCardRating. The spoken parts sit around the visible score and count. */
+export interface ListingCardRatingLabels {
+  new: string;
+  /** Spoken before the score. */
+  rated: string;
+  /** Spoken after the score. */
+  outOf: string;
+  /** Spoken after the review count. */
+  reviews: (n: number) => string;
+}
+
+export const defaultListingCardRatingLabels: ListingCardRatingLabels = {
+  new: "New",
+  rated: "Rated ",
+  outOf: " out of 5",
+  reviews: () => " reviews",
+};
+
 /** "★ 4.92 (128)". New listings say "New". */
-export function ListingCardRating({ value, count, newLabel = "New", locale, className, ...props }: ListingCardRatingProps) {
+export function ListingCardRating({ value, count, newLabel, locale, labels, className, ...props }: ListingCardRatingProps) {
   const loc = useLocale(locale).locale;
+  const l = { ...defaultListingCardRatingLabels, ...labels };
   return (
     <p data-slot="listing-card-rating" className={cn("flex items-center gap-1 text-body-sm", className)} {...props}>
       <StarIcon className="size-3.5 fill-current" />
       {value === undefined ? (
-        <span>{newLabel}</span>
+        <span>{newLabel ?? l.new}</span>
       ) : (
         <>
           <span className="tabular-nums">
-            <span className="sr-only">Rated </span>
+            <span className="sr-only">{l.rated}</span>
             {formatNumber(value, loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            <span className="sr-only"> out of 5</span>
+            <span className="sr-only">{l.outOf}</span>
           </span>
-          {count !== undefined ? <span className="text-muted-foreground tabular-nums">({formatNumber(count, loc)}<span className="sr-only"> reviews</span>)</span> : null}
+          {count !== undefined ? <span className="text-muted-foreground tabular-nums">({formatNumber(count, loc)}<span className="sr-only">{l.reviews(count)}</span>)</span> : null}
         </>
       )}
     </p>

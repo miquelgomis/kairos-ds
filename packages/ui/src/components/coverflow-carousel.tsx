@@ -119,12 +119,12 @@ export interface CoverflowCarouselItemProps extends React.ComponentProps<"div"> 
  */
 export function CoverflowCarouselItem({ index, className, children, ...props }: CoverflowCarouselItemProps) {
   const { depth } = React.use(CoverflowContext);
-  const { api } = useCarousel();
+  const { api, labels, format } = useCarousel();
   const total = api?.slideNodes().length ?? 0;
   return (
     <CarouselItem
       index={index}
-      aria-label={total ? `${index + 1} of ${total}` : undefined}
+      aria-label={total ? labels.slidePosition(format(index + 1), format(total)) : undefined}
       data-slot="coverflow-carousel-item"
       className={cn("basis-[72%] sm:basis-[52%] lg:basis-[40%]", className)}
       {...props}

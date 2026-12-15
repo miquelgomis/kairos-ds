@@ -13,7 +13,7 @@ import {
   type CountryRegion,
 } from "../lib/countries.ts";
 import { drawFlag, FLAG_GRID, getFlagDrawing, type FlagDrawing, type FlagNode } from "../lib/flags.ts";
-import { formatList } from "../lib/format.ts";
+import { formatList, formatNumber } from "../lib/format.ts";
 import type { ComboboxOption } from "./combobox.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
@@ -336,21 +336,36 @@ export interface FlagGroupProps extends Omit<React.ComponentProps<"div">, "child
   /** BCP 47 locale. Default: the nearest LocaleProvider. */
   locale?: string;
   flagSize?: CountryFlagProps["size"];
+  /** Every string, for translation. Defaults in defaultFlagGroupLabels. */
+  labels?: Partial<FlagGroupLabels>;
 }
+
+export interface FlagGroupLabels {
+  /** Name of the list when `label` is not a string. */
+  countries: string;
+  /** Name of the "+N" button: count formatted in the locale, then the localized list of names. */
+  more: (count: string, names: string) => string;
+}
+
+export const defaultFlagGroupLabels: FlagGroupLabels = {
+  countries: "Countries",
+  more: (count, names) => `${count} more: ${names}`,
+};
 
 /**
  * A short run of countries ("Hosted in DE, FI, +2"). The overflow is a
  * button that opens the full, localized list; screen readers hear every
  * name, not the codes.
  */
-export function FlagGroup({ codes, max = 3, label, display = "code", locale: localeProp, flagSize = "sm", className, ...props }: FlagGroupProps) {
+export function FlagGroup({ codes, max = 3, label, display = "code", locale: localeProp, flagSize = "sm", labels: labelsProp, className, ...props }: FlagGroupProps) {
+  const labels = { ...defaultFlagGroupLabels, ...labelsProp };
   const { locale } = useLocale(localeProp);
   const definitions = useFlagDefinitions();
   const list = [...new Set(codes.map((c) => c.toUpperCase()))];
   const visible = list.length > max + 1 ? list.slice(0, max) : list;
   const hidden = list.slice(visible.length);
   const names = list.map((c) => getFlagName(c, locale, definitions));
-  const labelText = typeof label === "string" ? label : "Countries";
+  const labelText = typeof label === "string" ? label : labels.countries;
   return (
     <div data-slot="flag-group" data-count={list.length} className={cn("inline-flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-body-sm", className)} {...props}>
       {label ? <span data-slot="flag-group-label" className="text-muted-foreground">{label}</span> : null}
@@ -371,15 +386,15 @@ export function FlagGroup({ codes, max = 3, label, display = "code", locale: loc
                 <button
                   type="button"
                   data-slot="flag-group-more"
-                  aria-label={`${hidden.length} more: ${formatList(hidden.map((c) => getFlagName(c, locale, definitions)), locale)}`}
+                  aria-label={labels.more(formatNumber(hidden.length, locale), formatList(hidden.map((c) => getFlagName(c, locale, definitions)), locale))}
                   className="inline-flex h-6 items-center rounded-full border border-border px-2 text-caption font-semibold tabular-nums pressable focus-ring hover:border-foreground pointer-coarse:h-8"
                 >
-                  +{hidden.length}
+                  +{formatNumber(hidden.length, locale)}
                 </button>
               </PopoverTrigger>
               <PopoverContent data-slot="flag-group-popover" align="start" className="w-64 p-3">
                 <p className="pb-2 text-caption font-semibold text-muted-foreground">
-                  {label ?? "Countries"} · {list.length}
+                  {label ?? labels.countries} · {formatNumber(list.length, locale)}
                 </p>
                 <ul className="grid max-h-64 gap-1.5 overflow-y-auto overscroll-contain text-body-sm">
                   {list.map((code) => (

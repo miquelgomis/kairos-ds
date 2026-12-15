@@ -23,6 +23,7 @@ export default defineMeta({
   props: [
     { name: "icon", type: "ReactNode", description: "Decorative icon before the message. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>." },
     { name: "label", type: "string", default: "\"Promotion\"", description: "Landmark name." },
+    { name: "labels", type: "PromoBannerCode: Partial<PromoBannerCodeLabels>", description: "On PromoBannerCode, every string, for translation: the button name and the copied announcement. PromoBannerDismiss takes aria-label. Defaults in defaultPromoBannerCodeLabels." },
   ],
   states: ["data-variant", "data-tone", "data-state=idle|copied (code)"],
   tokens: ["raised", "border", "foreground", "ink", "ink-foreground", "highlight", "highlight-foreground"],

@@ -31,6 +31,7 @@ export default defineMeta({
     { name: "ProductCardImage.layer", type: "\"primary\" | \"secondary\"", default: "\"primary\"", description: "Secondary is the hover alternate (decorative, alt=\"\")." },
     { name: "ProductCardTitle.href", type: "string", description: "Product URL; use asChild for router links." },
     { name: "ProductCardActions.overlay", type: "boolean", default: "false", description: "Float over the image foot, revealed on hover or focus; always visible on touch." },
+    { name: "labels", type: "ProductCardSwatches: Partial<ProductCardSwatchesLabels>", description: "On ProductCardSwatches, the list name (n colours), for translation. Defaults in defaultProductCardSwatchesLabels." },
   ],
   states: ["data-variant", "data-layer", "data-kind", "data-overlay"],
   tokens: ["foreground", "background", "muted-foreground", "border", "ring", "warning", "sun", "sun-foreground", "radius-2xl", "font-display"],

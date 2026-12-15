@@ -20,6 +20,7 @@ export default defineMeta({
     { name: "depth", type: "\"subtle\" | \"deep\"", default: "\"subtle\"", description: "Strength of the effect." },
     { name: "loop", type: "boolean", default: "false", description: "Wrap around." },
     { name: "direction", type: "\"ltr\" | \"rtl\"", description: "Reading direction; detected when omitted." },
+    { name: "labels", type: "Partial<CarouselLabels>", description: "Words of the carousel, for translation (passed to Carousel): role descriptions, card names \"3 of 12\", Previous / Next; numbers arrive formatted in the locale. Defaults in defaultCarouselLabels." },
   ],
   states: ["data-depth", "data-effect=on|off (slide)", "--cf-d / --cf-a (signed / absolute distance from centre)", "data-state=active|inactive"],
   tokens: ["foreground", "border", "accent", "ring"],

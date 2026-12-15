@@ -16,6 +16,7 @@ export default defineMeta({
     { name: "label", type: "string", description: "\"Excellent\"." },
     { name: "href / external", type: "string / boolean", description: "Make it a link; absolute links open in a new tab." },
     { name: "asChild", type: "boolean", default: "false", description: "Your own element (e.g. Next.js Link) with the badge styles." },
+    { name: "labels", type: "Partial<RatingBadgeLabels>", description: "Every string, for translation: review count, the spoken sentence, on, and the new-tab note; numbers arrive formatted in the locale. Defaults in defaultRatingBadgeLabels." },
   ],
   states: ["data-size"],
   tokens: ["card", "border", "foreground", "muted-foreground", "ring"],

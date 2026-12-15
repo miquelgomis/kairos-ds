@@ -22,6 +22,7 @@ export default defineMeta({
     { name: "items / onReorder", type: "see SortableList", description: "Order in, order out; persist when detail.phase is \"drop\"." },
     { name: "numbered", type: "boolean", default: "false", description: "Shows each row's position (1, 2…), updated live while moving." },
     { name: "ReorderItem.handle", type: "boolean", default: "true", description: "Render the grip; turn off to place a SortableHandle yourself." },
+    { name: "labels", type: "Partial<SortableLabels>", description: "Every spoken string, the grip name and the Move up / Move down names, for translation (passed to SortableList). Defaults in defaultSortableLabels." },
   ],
   states: ["data-state on rows: idle | lifted | placeholder | overlay", "data-variant"],
   tokens: ["card", "border", "muted-foreground", "foreground", "accent", "rule", "primary"],

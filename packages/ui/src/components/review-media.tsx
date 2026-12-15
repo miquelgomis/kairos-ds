@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
-import { LightboxCarousel, LightboxCarouselTrigger, type LightboxImage } from "./lightbox-carousel.tsx";
+import { LightboxCarousel, LightboxCarouselTrigger, type LightboxCarouselLabels, type LightboxImage } from "./lightbox-carousel.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface ReviewMediaItem extends LightboxImage {
@@ -24,7 +24,23 @@ export interface ReviewMediaProps extends Omit<React.ComponentProps<"section">, 
   total?: number;
   /** Called by the last tile when `total` is larger than what is loaded (load the rest, or go to a gallery page). */
   onShowAll?: () => void;
+  /** Every string, for translation; numbers arrive formatted in the locale. Defaults in defaultReviewMediaLabels. */
+  labels?: Partial<ReviewMediaLabels>;
 }
+
+export interface ReviewMediaLabels {
+  title: string;
+  showAll: (count: string) => string;
+  openPhoto: (index: string, total: string, alt: string) => string;
+  /** Words of the full-screen viewer. */
+  viewer?: Partial<LightboxCarouselLabels>;
+}
+
+export const defaultReviewMediaLabels: ReviewMediaLabels = {
+  title: "Photos from reviews",
+  showAll: (count) => `Show all ${count} photos`,
+  openPhoto: (index, total, alt) => `Open photo ${index} of ${total}: ${alt}`,
+};
 
 /**
  * Photos people attached to their reviews, as a strip at the top of the
@@ -32,16 +48,19 @@ export interface ReviewMediaProps extends Omit<React.ComponentProps<"section">, 
  */
 export function ReviewMedia({
   photos,
-  title = "Photos from reviews",
+  title: titleProp,
   headingLevel = 3,
   max = 6,
   layout = "strip",
   total,
   onShowAll,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewMediaProps) {
   const { locale } = useLocale();
+  const l = { ...defaultReviewMediaLabels, ...labelsProp };
+  const title = titleProp ?? l.title;
   const Heading = `h${headingLevel}` as "h3";
   const headingId = React.useId();
   const images = React.useMemo(
@@ -61,7 +80,7 @@ export function ReviewMedia({
         </Heading>
         <span className="font-mono text-caption text-muted-foreground tabular-nums">{formatNumber(count, locale)}</span>
       </div>
-      <LightboxCarousel images={images} label={typeof title === "string" ? title : "Photos from reviews"}>
+      <LightboxCarousel images={images} label={typeof title === "string" ? title : l.title} labels={l.viewer}>
         <ul
           className={cn(
             "gap-2",
@@ -77,7 +96,7 @@ export function ReviewMedia({
               <li key={`${p.src}-${i}`} className={cn("relative snap-start", layout === "strip" && "shrink-0")}>
                 <LightboxCarouselTrigger
                   index={i}
-                  aria-label={last ? `Show all ${formatNumber(count, locale)} photos` : `Open photo ${i + 1} of ${formatNumber(count, locale)}: ${p.alt}`}
+                  aria-label={last ? l.showAll(formatNumber(count, locale)) : l.openPhoto(formatNumber(i + 1, locale), formatNumber(count, locale), p.alt)}
                   onClick={goElsewhere ? (e) => { e.preventDefault(); onShowAll(); } : undefined}
                   className={cn(
                     "rounded-xl border border-border bg-card",

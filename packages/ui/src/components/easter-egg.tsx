@@ -492,6 +492,10 @@ export interface SecretCodeTakeover {
   action?: React.ReactNode;
   /** Label of the button that closes it. Default "Back to the page". */
   closeLabel?: string;
+  /** Name of the copy button. Default "Copy code". */
+  copyLabel?: string;
+  /** Hint under the takeover. Default "Press Esc or click anywhere to close". */
+  closeHint?: React.ReactNode;
 }
 
 export interface SecretCodeState extends KeySequenceState {
@@ -702,6 +706,8 @@ function SecretCodeTakeoverDialog({
   codeLabel = "Your code",
   action,
   closeLabel = "Back to the page",
+  copyLabel = "Copy code",
+  closeHint = "Press Esc or click anywhere to close",
 }: SecretCodeTakeover & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -771,7 +777,7 @@ function SecretCodeTakeoverDialog({
           >
             <span className="sr-only">{codeLabel}: </span>
             <code className="truncate font-mono text-heading-3 tabular-nums">{code}</code>
-            <CopyButton value={code} label="Copy code" className="bg-highlight text-highlight-foreground hover:bg-highlight/90 data-[state=copied]:text-highlight-foreground" />
+            <CopyButton value={code} label={copyLabel} className="bg-highlight text-highlight-foreground hover:bg-highlight/90 data-[state=copied]:text-highlight-foreground" />
           </div>
         ) : null}
         <div className="relative flex animate-snap-in flex-wrap items-center justify-center gap-2" style={snap(4)}>
@@ -780,7 +786,7 @@ function SecretCodeTakeoverDialog({
             <Button variant={action ? "ghost" : "primary"}>{closeLabel}</Button>
           </DialogClose>
         </div>
-        <p className="relative text-caption text-ink-foreground/60">Press Esc or click anywhere to close</p>
+        <p className="relative text-caption text-ink-foreground/60">{closeHint}</p>
       </DialogContent>
     </Dialog>
   );

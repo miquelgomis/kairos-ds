@@ -85,7 +85,20 @@ export interface DirectoryListingCardProps extends React.ComponentProps<"article
   /** Extra rel tokens for the title link. */
   rel?: string;
   asChild?: boolean;
+  /** Every string, for translation (sponsoredLabel wins). Defaults in defaultDirectoryListingCardLabels. */
+  labels?: Partial<DirectoryListingCardLabels>;
 }
+
+export interface DirectoryListingCardLabels {
+  sponsored: string;
+  /** Spoken before the rank number. */
+  rank: string;
+}
+
+export const defaultDirectoryListingCardLabels: DirectoryListingCardLabels = {
+  sponsored: "Sponsored",
+  rank: "Rank",
+};
 
 /**
  * One listing in a directory or marketplace: logo, name, trust marks, a
@@ -99,14 +112,17 @@ export function DirectoryListingCard({
   linkAs = "a",
   rank,
   sponsored = false,
-  sponsoredLabel = "Sponsored",
+  sponsoredLabel: sponsoredLabelProp,
   rel,
   asChild,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: DirectoryListingCardProps) {
   const list = React.useContext(ListContext);
+  const labels = { ...defaultDirectoryListingCardLabels, ...labelsProp };
+  const sponsoredLabel = sponsoredLabelProp ?? labels.sponsored;
   const layout = layoutProp ?? list.layout ?? "row";
   const Comp = asChild ? Slot : "article";
   const showRank = rank !== undefined && !sponsored;
@@ -138,7 +154,7 @@ export function DirectoryListingCard({
                 layout === "row" && "pt-3.5",
               )}
             >
-              <span className="sr-only">Rank </span>
+              <span className="sr-only">{labels.rank} </span>
               {rank}
             </span>
           ) : null}

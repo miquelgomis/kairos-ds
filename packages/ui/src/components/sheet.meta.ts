@@ -30,6 +30,7 @@ export default defineMeta({
     { name: "onOpenChange", type: "(open: boolean) => void", description: "Open state handler." },
     { name: "showClose", type: "boolean", default: "true", description: "On SheetContent: corner close button." },
     { name: "swipeToClose", type: "boolean", default: "true", description: "On SheetContent, bottom only: show a drag handle; pulling down past 30% of the height (or flicking) closes." },
+    { name: "labels", type: "Partial<SheetLabels>", description: "On SheetContent, every string, for translation: the close button's name. Defaults in defaultSheetLabels." },
   ],
   states: ["data-state=open|closed", "data-side=top|right|bottom|left", "data-dragging"],
   tokens: ["popover", "popover-foreground", "ink", "border", "foreground", "muted-foreground", "accent", "font-display", "text-heading-3", "shadow-lg", "radius-3xl"],

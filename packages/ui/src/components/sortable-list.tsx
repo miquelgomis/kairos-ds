@@ -123,10 +123,10 @@ export function ReorderItemMoveButtons({ className, ...props }: React.ComponentP
   const last = list.ids.length - 1;
   return (
     <div data-slot="reorder-item-move" className={cn("flex gap-0.5", className)} {...props}>
-      <button type="button" className={moveButton} aria-label={`Move ${item.label} up`} disabled={index <= 0 || item.disabled} onClick={() => list.move(item.id, index - 1)}>
+      <button type="button" className={moveButton} aria-label={list.labels.moveUp(item.label)} disabled={index <= 0 || item.disabled} onClick={() => list.move(item.id, index - 1)}>
         <ArrowUpIcon />
       </button>
-      <button type="button" className={moveButton} aria-label={`Move ${item.label} down`} disabled={index >= last || item.disabled} onClick={() => list.move(item.id, index + 1)}>
+      <button type="button" className={moveButton} aria-label={list.labels.moveDown(item.label)} disabled={index >= last || item.disabled} onClick={() => list.move(item.id, index + 1)}>
         <ArrowDownIcon />
       </button>
     </div>

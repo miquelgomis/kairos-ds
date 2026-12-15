@@ -27,6 +27,7 @@ export default defineMeta({
     { name: "index / defaultIndex / onIndexChange", type: "number", description: "Shown image." },
     { name: "ratio", type: "number", default: "0.8", description: "Image ratio, width ÷ height." },
     { name: "label", type: "string", default: "\"Product images\"", description: "Accessible name." },
+    { name: "labels", type: "Partial<ProductGalleryLabels>", description: "Every string, for translation: gallery and slide names, role descriptions, arrows, counter and thumbnails; numbers arrive formatted in the locale. Defaults in defaultProductGalleryLabels." },
   ],
   states: ["data-state=active|inactive (slides, thumbnails)", "data-state=on|off (zoom)", "aria-current"],
   tokens: ["foreground", "card", "border", "raised", "ring", "radius-2xl"],

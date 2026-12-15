@@ -83,7 +83,38 @@ export interface LeaderboardProps extends Omit<React.ComponentProps<"section">, 
   /** Render a name link with your router's component. */
   renderLink?: (entry: LeaderboardEntry, children: React.ReactNode) => React.ReactNode;
   locale?: string;
+  /** Every string, for translation; numbers arrive formatted in the locale. Defaults in defaultLeaderboardLabels. */
+  labels?: Partial<LeaderboardLabels>;
 }
+
+export interface LeaderboardLabels {
+  title: string;
+  /** Unit of the score, when `scoreLabel` is not given. */
+  score: string;
+  you: string;
+  empty: string;
+  /** Caption over the ranks. */
+  rank: string;
+  /** Spoken rank of a row. */
+  rankOf: (rank: string, tied: boolean) => string;
+  new: string;
+  up: (n: string) => string;
+  down: (n: string) => string;
+  noChange: string;
+}
+
+export const defaultLeaderboardLabels: LeaderboardLabels = {
+  title: "Leaderboard",
+  score: "points",
+  you: "You",
+  empty: "No scores yet for this period.",
+  rank: "Rank",
+  rankOf: (rank, tied) => (tied ? `Rank ${rank}, tied` : `Rank ${rank}`),
+  new: "New",
+  up: (n) => `Up ${n}`,
+  down: (n) => `Down ${n}`,
+  noChange: "No change",
+};
 
 /**
  * A ranked table for a period: top sellers, most active members, best
@@ -95,24 +126,30 @@ export function Leaderboard({
   entries,
   currentId,
   limit = 10,
-  title = "Leaderboard",
+  title: titleProp,
   period,
   countdown,
-  scoreLabel = "points",
+  scoreLabel: scoreLabelProp,
   formatScore,
   ranking = "standard",
   order = "descending",
   medals = true,
   showChange = true,
-  youLabel = "You",
+  youLabel: youLabelProp,
   loading = false,
-  empty = "No scores yet for this period.",
+  empty: emptyProp,
   renderLink,
   locale: localeProp,
+  labels: labelsProp,
   className,
   ...props
 }: LeaderboardProps) {
   const { locale } = useLocale(localeProp);
+  const labels = { ...defaultLeaderboardLabels, ...labelsProp };
+  const title = titleProp ?? labels.title;
+  const scoreLabel = scoreLabelProp ?? labels.score;
+  const youLabel = youLabelProp ?? labels.you;
+  const empty = emptyProp ?? labels.empty;
   const titleId = `${React.useId()}-title`;
   const ranked = React.useMemo(() => rankEntries(entries, ranking, order), [entries, ranking, order]);
   const top = ranked.slice(0, limit);
@@ -131,6 +168,7 @@ export function Leaderboard({
       score={format(entry.score)}
       scoreLabel={scoreLabel}
       youLabel={youLabel}
+      labels={labels}
       locale={locale}
       renderLink={renderLink}
     />
@@ -180,7 +218,7 @@ export function Leaderboard({
       ) : (
         <div className="grid gap-1">
           <div aria-hidden="true" className="flex justify-between px-2 text-caption text-muted-foreground">
-            <span>Rank</span>
+            <span>{labels.rank}</span>
             <span>{scoreLabel.charAt(0).toLocaleUpperCase(locale) + scoreLabel.slice(1)}</span>
           </div>
           <ol data-slot="leaderboard-list" className={cn("grid gap-1", loading && "opacity-60 motion-hover")}>
@@ -213,6 +251,7 @@ function LeaderboardRow({
   score,
   scoreLabel,
   youLabel,
+  labels,
   locale,
   renderLink,
 }: {
@@ -224,6 +263,7 @@ function LeaderboardRow({
   score: string;
   scoreLabel: string;
   youLabel: string;
+  labels: LeaderboardLabels;
   locale: string;
   renderLink?: (entry: LeaderboardEntry, children: React.ReactNode) => React.ReactNode;
 }) {
@@ -263,7 +303,7 @@ function LeaderboardRow({
           medal ? "bg-sun font-display text-sun-foreground" : "text-muted-foreground",
         )}
       >
-        <span className="sr-only">{entry.tied ? `Rank ${rankText}, tied` : `Rank ${rankText}`}</span>
+        <span className="sr-only">{labels.rankOf(rankText, !!entry.tied)}</span>
         <span aria-hidden="true">{rankText}</span>
       </span>
       <Avatar size="md" className="shrink-0">
@@ -294,17 +334,17 @@ function LeaderboardRow({
           {score}
           <span className="sr-only"> {scoreLabel}</span>
         </span>
-        {showChange && movement !== undefined && <Movement value={movement} locale={locale} />}
+        {showChange && movement !== undefined && <Movement value={movement} locale={locale} labels={labels} />}
       </span>
     </li>
   );
 }
 
-function Movement({ value, locale }: { value: number | "new"; locale: string }) {
+function Movement({ value, locale, labels }: { value: number | "new"; locale: string; labels: LeaderboardLabels }) {
   if (value === "new") {
     return (
       <span data-slot="leaderboard-change" data-direction="new" className="inline-flex h-5 items-center rounded-full border border-border px-1.5 text-caption font-medium text-foreground sm:min-w-12 sm:justify-center">
-        New
+        {labels.new}
       </span>
     );
   }
@@ -323,7 +363,7 @@ function Movement({ value, locale }: { value: number | "new"; locale: string }) 
     >
       {direction === "up" ? <ArrowUpIcon aria-hidden /> : direction === "down" ? <ArrowDownIcon aria-hidden /> : null}
       <span aria-hidden="true">{direction === "same" ? "–" : n}</span>
-      <span className="sr-only">{direction === "up" ? `Up ${n}` : direction === "down" ? `Down ${n}` : "No change"}</span>
+      <span className="sr-only">{direction === "up" ? labels.up(n) : direction === "down" ? labels.down(n) : labels.noChange}</span>
     </span>
   );
 }

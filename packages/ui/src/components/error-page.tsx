@@ -3,17 +3,36 @@ import { cn } from "../lib/cn.ts";
 
 type KnownCode = 400 | 401 | 403 | 404 | 410 | 429 | 500 | 502 | 503;
 
+export interface ErrorPageLabels {
+  /** Plain-language title and description per known HTTP status. */
+  codes: Record<KnownCode, { title: string; description: string }>;
+  /** For codes without their own words. */
+  title: string;
+  description: string;
+}
+
 /** Plain-language defaults: say what happened and what the person can do. */
-export const errorPageCopy: Record<KnownCode, { title: string; description: string }> = {
-  400: { title: "That request could not be read", description: "Something in the link or form was malformed. Go back and try again." },
-  401: { title: "Sign in to continue", description: "This page is only available to signed-in accounts." },
-  403: { title: "You do not have access to this page", description: "Ask the owner for access, or sign in with a different account." },
-  404: { title: "This page does not exist", description: "The link may be broken, or the page may have moved. Check the address or start from the home page." },
-  410: { title: "This page has been removed", description: "It is not coming back. The home page has everything that is still here." },
-  429: { title: "Too many requests", description: "You have made a lot of requests in a short time. Wait a minute, then try again." },
-  500: { title: "Something went wrong on our side", description: "It is not something you did. Try again in a moment; if it keeps happening, contact support with the reference below." },
-  502: { title: "A service we depend on did not answer", description: "Try again in a moment. If it keeps happening, check the status page." },
-  503: { title: "We are briefly unavailable", description: "The site is under maintenance or under heavy load. Try again in a few minutes." },
+export const defaultErrorPageLabels: ErrorPageLabels = {
+  codes: {
+    400: { title: "That request could not be read", description: "Something in the link or form was malformed. Go back and try again." },
+    401: { title: "Sign in to continue", description: "This page is only available to signed-in accounts." },
+    403: { title: "You do not have access to this page", description: "Ask the owner for access, or sign in with a different account." },
+    404: { title: "This page does not exist", description: "The link may be broken, or the page may have moved. Check the address or start from the home page." },
+    410: { title: "This page has been removed", description: "It is not coming back. The home page has everything that is still here." },
+    429: { title: "Too many requests", description: "You have made a lot of requests in a short time. Wait a minute, then try again." },
+    500: { title: "Something went wrong on our side", description: "It is not something you did. Try again in a moment; if it keeps happening, contact support with the reference below." },
+    502: { title: "A service we depend on did not answer", description: "Try again in a moment. If it keeps happening, check the status page." },
+    503: { title: "We are briefly unavailable", description: "The site is under maintenance or under heavy load. Try again in a few minutes." },
+  },
+  title: "Something went wrong",
+  description: "Try again, or go back to the home page.",
+};
+
+/** Plain-language defaults per code (same as defaultErrorPageLabels.codes). */
+export const errorPageCopy: Record<KnownCode, { title: string; description: string }> = defaultErrorPageLabels.codes;
+
+export type ErrorPageLabelsInput = Partial<Omit<ErrorPageLabels, "codes">> & {
+  codes?: Partial<Record<KnownCode, { title: string; description: string }>>;
 };
 
 export interface ErrorPageProps extends React.ComponentProps<"main"> {
@@ -21,6 +40,8 @@ export interface ErrorPageProps extends React.ComponentProps<"main"> {
   code?: number;
   /** Render as a section instead of a main landmark, when the layout already has one. */
   as?: "main" | "section" | "div";
+  /** Every string, for translation. Defaults in defaultErrorPageLabels. */
+  labels?: ErrorPageLabelsInput;
 }
 
 /**
@@ -28,9 +49,10 @@ export interface ErrorPageProps extends React.ComponentProps<"main"> {
  * explanation is plain and says what to do next. No illustrations of broken
  * robots, no jokes at the visitor's expense.
  */
-export function ErrorPage({ code, as = "main", className, children, ...props }: ErrorPageProps) {
+export function ErrorPage({ code, as = "main", labels, className, children, ...props }: ErrorPageProps) {
   const Comp = as;
-  const copy = code !== undefined ? errorPageCopy[code as KnownCode] : undefined;
+  const l = { ...defaultErrorPageLabels, ...labels, codes: { ...defaultErrorPageLabels.codes, ...labels?.codes } };
+  const copy = code !== undefined ? (l.codes[code as KnownCode] as { title: string; description: string } | undefined) : undefined;
   return (
     <Comp
       data-slot="error-page"
@@ -42,8 +64,8 @@ export function ErrorPage({ code, as = "main", className, children, ...props }: 
         {children ?? (
           <>
             {code !== undefined ? <ErrorPageCode>{code}</ErrorPageCode> : null}
-            <ErrorPageTitle>{copy?.title ?? "Something went wrong"}</ErrorPageTitle>
-            <ErrorPageDescription>{copy?.description ?? "Try again, or go back to the home page."}</ErrorPageDescription>
+            <ErrorPageTitle>{copy?.title ?? l.title}</ErrorPageTitle>
+            <ErrorPageDescription>{copy?.description ?? l.description}</ErrorPageDescription>
           </>
         )}
       </div>

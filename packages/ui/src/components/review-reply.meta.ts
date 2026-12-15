@@ -21,6 +21,7 @@ export default defineMeta({
     { name: "ReviewReplyComposer.templates", type: "{ label, text }[]", description: "Saved replies that fill the box." },
     { name: "ReviewReplyComposer.maxLength / minLength", type: "number", default: "1000 / 1", description: "Counter and validation." },
     { name: "ReviewReplyComposer.replyingAs / guidance / autoFocus", type: "string / ReactNode / boolean", description: "Signature, public-reply guide, focus on open." },
+    { name: "labels", type: "Partial<ReviewReplyLabels>", description: "Every string of ReviewReply and ReviewReplyComposer, for translation: heading, same day / later, field, guidance, counter, errors, buttons and announcements. Defaults in defaultReviewReplyLabels." },
   ],
   states: ["data-state (composer)", "aria-busy (submit)"],
   tokens: ["raised", "foreground", "muted-foreground", "border", "input", "highlight", "highlight-foreground", "destructive", "primary"],

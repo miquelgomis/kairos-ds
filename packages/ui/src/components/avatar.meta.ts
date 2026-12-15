@@ -27,6 +27,7 @@ export default defineMeta({
     { name: "AvatarFallback.muted", type: "boolean", default: "false", description: "Grey fallback for a brand you may name but must not show." },
     { name: "monogramOf(name, letters?)", type: "(string, 1 | 2) => string", description: "One or two letters for a brand name, punctuation ignored." },
     { name: "hashSeed / monogramTone", type: "(seed: string) => number / string", description: "The hash and tone class behind seed." },
+    { name: "labels", type: "AvatarGroup: Partial<AvatarGroupLabels>", description: "On AvatarGroup (passed to AvatarGroupCount), every string, for translation: the +N count's name. Defaults in defaultAvatarGroupLabels." },
   ],
   states: ["data-kind", "data-size", "data-shape", "data-muted (fallback)"],
   tokens: ["raised", "foreground", "ai", "ai-foreground", "background", "card", "border", "ink", "ink-foreground", "secondary", "secondary-foreground", "muted", "muted-foreground"],

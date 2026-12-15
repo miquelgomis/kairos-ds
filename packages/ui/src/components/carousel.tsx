@@ -3,8 +3,10 @@
 import * as React from "react";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 export type CarouselApi = UseEmblaCarouselType[1];
 type CarouselOptions = Parameters<typeof useEmblaCarousel>[0];
@@ -23,7 +25,30 @@ export interface CarouselProps extends React.ComponentProps<"section"> {
    * prop, else the closest `dir` attribute (an ancestor or `<html>`).
    */
   direction?: "ltr" | "rtl";
+  /** Words of the carousel and its parts, for translation; numbers arrive formatted in the locale. Defaults in defaultCarouselLabels. */
+  labels?: Partial<CarouselLabels>;
 }
+
+export interface CarouselLabels {
+  /** aria-roledescription of the carousel and of each slide. */
+  carousel: string;
+  slide: string;
+  /** Name of a slide with an `index`: "2 of 5". */
+  slidePosition: (index: string, total: string) => string;
+  previous: string;
+  next: string;
+  /** Spoken by CarouselCounter: "Slide 2 of 5". */
+  position: (index: string, total: string) => string;
+}
+
+export const defaultCarouselLabels: CarouselLabels = {
+  carousel: "carousel",
+  slide: "slide",
+  slidePosition: (index, total) => `${index} of ${total}`,
+  previous: "Previous slide",
+  next: "Next slide",
+  position: (index, total) => `Slide ${index} of ${total}`,
+};
 
 interface CarouselContextValue {
   carouselRef: UseEmblaCarouselType[0];
@@ -35,6 +60,9 @@ interface CarouselContextValue {
   canScrollNext: boolean;
   selected: number;
   count: number;
+  labels: CarouselLabels;
+  /** Formats a number in the locale. */
+  format: (n: number) => string;
 }
 
 const CarouselContext = React.createContext<CarouselContextValue | null>(null);
@@ -58,12 +86,16 @@ export function Carousel({
   setApi,
   label,
   direction: directionProp,
+  labels: labelsProp,
   className,
   children,
   onKeyDown,
   ref,
   ...props
 }: CarouselProps) {
+  const { locale } = useLocale();
+  const labels = React.useMemo(() => ({ ...defaultCarouselLabels, ...labelsProp }), [labelsProp]);
+  const format = React.useCallback((n: number) => formatNumber(n, locale), [locale]);
   const sectionRef = React.useRef<HTMLElement>(null);
   const [inherited, setInherited] = React.useState<"ltr" | "rtl">("ltr");
   const explicit = directionProp ?? opts?.direction ?? (props.dir === "rtl" || props.dir === "ltr" ? props.dir : undefined);
@@ -131,12 +163,12 @@ export function Carousel({
   };
 
   return (
-    <CarouselContext value={{ carouselRef, api, orientation, scrollPrev, scrollNext, ...state }}>
+    <CarouselContext value={{ carouselRef, api, orientation, scrollPrev, scrollNext, ...state, labels, format }}>
       <section
         data-slot="carousel"
         data-orientation={orientation}
         data-direction={direction}
-        aria-roledescription="carousel"
+        aria-roledescription={labels.carousel}
         aria-label={label}
         onKeyDown={handleKeyDown}
         className={cn("relative min-w-0", className)}
@@ -172,13 +204,13 @@ export interface CarouselItemProps extends React.ComponentProps<"div"> {
 }
 
 export function CarouselItem({ index, className, ...props }: CarouselItemProps) {
-  const { orientation, selected, count } = useCarousel();
+  const { orientation, selected, count, labels, format } = useCarousel();
   const current = index !== undefined && index === selected;
   return (
     <div
       role="group"
-      aria-roledescription="slide"
-      aria-label={index !== undefined && count > 0 ? `${index + 1} of ${count}` : undefined}
+      aria-roledescription={labels.slide}
+      aria-label={index !== undefined && count > 0 ? labels.slidePosition(format(index + 1), format(count)) : undefined}
       data-slot="carousel-item"
       data-state={index === undefined ? undefined : current ? "active" : "inactive"}
       className={cn("min-w-0 shrink-0 grow-0 basis-full", orientation === "horizontal" ? "pl-4 rtl:pr-4 rtl:pl-0" : "pt-4", className)}
@@ -188,13 +220,13 @@ export function CarouselItem({ index, className, ...props }: CarouselItemProps) 
 }
 
 export function CarouselPrevious({ className, variant = "outline", size = "icon", ...props }: React.ComponentProps<typeof Button>) {
-  const { orientation, scrollPrev, canScrollPrev } = useCarousel();
+  const { orientation, scrollPrev, canScrollPrev, labels } = useCarousel();
   return (
     <Button
       data-slot="carousel-previous"
       variant={variant}
       size={size}
-      aria-label="Previous slide"
+      aria-label={labels.previous}
       aria-disabled={!canScrollPrev || undefined}
       onClick={() => canScrollPrev && scrollPrev()}
       className={cn("size-8 rounded-full aria-disabled:opacity-40 pointer-coarse:size-11", orientation === "vertical" && "[&_svg]:rotate-90", className)}
@@ -206,13 +238,13 @@ export function CarouselPrevious({ className, variant = "outline", size = "icon"
 }
 
 export function CarouselNext({ className, variant = "outline", size = "icon", ...props }: React.ComponentProps<typeof Button>) {
-  const { orientation, scrollNext, canScrollNext } = useCarousel();
+  const { orientation, scrollNext, canScrollNext, labels } = useCarousel();
   return (
     <Button
       data-slot="carousel-next"
       variant={variant}
       size={size}
-      aria-label="Next slide"
+      aria-label={labels.next}
       aria-disabled={!canScrollNext || undefined}
       onClick={() => canScrollNext && scrollNext()}
       className={cn("size-8 rounded-full aria-disabled:opacity-40 pointer-coarse:size-11", orientation === "vertical" && "[&_svg]:rotate-90", className)}
@@ -225,7 +257,7 @@ export function CarouselNext({ className, variant = "outline", size = "icon", ..
 
 /** "2 / 5" in the machine voice, announced politely as slides change. */
 export function CarouselCounter({ className, ...props }: React.ComponentProps<"span">) {
-  const { selected, count } = useCarousel();
+  const { selected, count, labels, format } = useCarousel();
   return (
     <span
       data-slot="carousel-counter"
@@ -236,11 +268,10 @@ export function CarouselCounter({ className, ...props }: React.ComponentProps<"s
     >
       {count > 0 ? (
         <>
-          <span className="sr-only">Slide </span>
-          <span className="text-foreground">{selected + 1}</span>
-          <span aria-hidden="true"> / </span>
-          <span className="sr-only"> of </span>
-          {count}
+          <span className="sr-only">{labels.position(format(selected + 1), format(count))}</span>
+          <span aria-hidden="true">
+            <span className="text-foreground">{format(selected + 1)}</span> / {format(count)}
+          </span>
         </>
       ) : null}
     </span>

@@ -24,7 +24,22 @@ export interface SearchInputProps
   clearLabel?: string;
   /** Replace the leading search glyph (any source: svg, icon font in a data-icon span, img). Pass null to hide it. */
   icon?: React.ReactNode;
+  /** Every string, for translation (placeholder and clearLabel win). Defaults in defaultSearchInputLabels. */
+  labels?: Partial<SearchInputLabels>;
 }
+
+export interface SearchInputLabels {
+  placeholder: string;
+  clear: string;
+  /** The modifier in the shortcut hint outside macOS, with its trailing space ("Strg " in German). */
+  ctrl: string;
+}
+
+export const defaultSearchInputLabels: SearchInputLabels = {
+  placeholder: "Search",
+  clear: "Clear search",
+  ctrl: "Ctrl ",
+};
 
 const noopSubscribe = () => () => {};
 
@@ -47,13 +62,17 @@ export function SearchInput({
   size = "md",
   className,
   groupClassName,
-  clearLabel = "Clear search",
+  clearLabel: clearLabelProp,
   icon,
-  placeholder = "Search",
+  placeholder: placeholderProp,
+  labels: labelsProp,
   onKeyDown,
   disabled,
   ...props
 }: SearchInputProps) {
+  const labels = { ...defaultSearchInputLabels, ...labelsProp };
+  const clearLabel = clearLabelProp ?? labels.clear;
+  const placeholder = placeholderProp ?? labels.placeholder;
   const [internal, setInternal] = React.useState(defaultValue);
   const value = valueProp ?? internal;
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -133,7 +152,7 @@ export function SearchInput({
           </InputGroupButton>
         ) : shortcut ? (
           <Kbd data-slot="search-input-shortcut" aria-hidden="true">
-            {mac ? "⌘" : "Ctrl "}
+            {mac ? "⌘" : labels.ctrl}
             {shortcut.toUpperCase()}
           </Kbd>
         ) : null}

@@ -32,9 +32,50 @@ export interface FeedbackProps extends Omit<React.ComponentProps<"div">, "onSubm
   upIcon?: React.ReactNode;
   /** Replaces the thumbs-down glyph. Any icon source. */
   downIcon?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultFeedbackLabels. */
+  labels?: Partial<FeedbackLabels>;
 }
 
-const defaultReasons = ["Incorrect", "Didn't follow instructions", "Too long", "Unsafe or harmful", "Something else"];
+export interface FeedbackLabels {
+  /** Reasons offered after a thumbs-down, when `reasons` is not given. */
+  reasons: readonly string[];
+  /** What the rated thing is called, when `subject` is not given. */
+  subject: string;
+  group: (subject: string) => string;
+  good: (subject: string) => string;
+  bad: (subject: string) => string;
+  removed: string;
+  /** Announced after rating; `hasForm` when the reason form follows. */
+  marked: (value: "up" | "down", hasForm: boolean) => string;
+  thanks: string;
+  wrong: string;
+  well: string;
+  note: string;
+  optional: string;
+  send: string;
+  sent: string;
+  skip: string;
+  skipped: string;
+}
+
+export const defaultFeedbackLabels: FeedbackLabels = {
+  reasons: ["Incorrect", "Didn't follow instructions", "Too long", "Unsafe or harmful", "Something else"],
+  subject: "response",
+  group: (subject) => `Rate this ${subject}`,
+  good: (subject) => `Good ${subject}`,
+  bad: (subject) => `Bad ${subject}`,
+  removed: "Rating removed",
+  marked: (value, hasForm) => `Marked as ${value === "up" ? "good" : "bad"}.${hasForm ? " You can add a reason below, or skip it." : ""}`,
+  thanks: "Thanks, noted.",
+  wrong: "What went wrong?",
+  well: "What went well?",
+  note: "Add a note",
+  optional: "(optional)",
+  send: "Send feedback",
+  sent: "Feedback sent. Thank you.",
+  skip: "Skip",
+  skipped: "Rating kept without a reason",
+};
 
 /**
  * Rate a response. One press records it; a thumbs-down then offers an
@@ -46,14 +87,18 @@ export function Feedback({
   defaultValue = null,
   onValueChange,
   onSubmit,
-  reasons = defaultReasons,
+  reasons: reasonsProp,
   positiveReasons = [],
-  subject = "response",
+  subject: subjectProp,
   upIcon,
   downIcon,
+  labels: labelsProp,
   className,
   ...props
 }: FeedbackProps) {
+  const l = { ...defaultFeedbackLabels, ...labelsProp };
+  const reasons = reasonsProp ?? l.reasons;
+  const subject = subjectProp ?? l.subject;
   const [uncontrolled, setUncontrolled] = React.useState<FeedbackValue>(defaultValue);
   const value = valueProp !== undefined ? valueProp : uncontrolled;
   const [stage, setStage] = React.useState<"rating" | "form" | "sent">("rating");
@@ -71,9 +116,7 @@ export function Feedback({
     const hasForm = result !== null && (result === "down" ? reasons : positiveReasons).length > 0;
     setStage(hasForm ? "form" : "rating");
     announce(
-      result === null
-        ? "Rating removed"
-        : `Marked as ${result === "up" ? "good" : "bad"}.${hasForm ? " You can add a reason below, or skip it." : ""}`,
+      result === null ? l.removed : l.marked(result, hasForm),
     );
   };
 
@@ -85,16 +128,16 @@ export function Feedback({
       className={cn("grid justify-items-start gap-2", className)}
       {...props}
     >
-      <div role="group" aria-label={`Rate this ${subject}`} className="flex items-center gap-0.5">
-        <FeedbackButton pressed={value === "up"} label={`Good ${subject}`} onClick={() => rate("up")}>
+      <div role="group" aria-label={l.group(subject)} className="flex items-center gap-0.5">
+        <FeedbackButton pressed={value === "up"} label={l.good(subject)} onClick={() => rate("up")}>
           {upIcon ?? <ThumbsUpIcon />}
         </FeedbackButton>
-        <FeedbackButton pressed={value === "down"} label={`Bad ${subject}`} onClick={() => rate("down")} aria-controls={stage === "form" ? formId : undefined}>
+        <FeedbackButton pressed={value === "down"} label={l.bad(subject)} onClick={() => rate("down")} aria-controls={stage === "form" ? formId : undefined}>
           {downIcon ?? <ThumbsDownIcon />}
         </FeedbackButton>
         {stage === "sent" ? (
           <span data-slot="feedback-thanks" className="ml-2 text-body-sm text-muted-foreground animate-fade-in">
-            Thanks, noted.
+            {l.thanks}
           </span>
         ) : null}
       </div>
@@ -102,17 +145,17 @@ export function Feedback({
         <form
           id={formId}
           data-slot="feedback-form"
-          aria-label={value === "down" ? "What went wrong?" : "What went well?"}
+          aria-label={value === "down" ? l.wrong : l.well}
           className="grid w-full max-w-md gap-4 rounded-2xl border border-border bg-card p-4 animate-enter-content"
           onSubmit={(event) => {
             event.preventDefault();
             onSubmit?.({ value, reasons: chosen, comment: comment.trim() });
             setStage("sent");
-            announce("Feedback sent. Thank you.");
+            announce(l.sent);
           }}
         >
           <fieldset className="grid gap-2">
-            <legend className="mb-2 text-label text-foreground">{value === "down" ? "What went wrong?" : "What went well?"}</legend>
+            <legend className="mb-2 text-label text-foreground">{value === "down" ? l.wrong : l.well}</legend>
             <div className="flex flex-wrap gap-2">
               {offered.map((reason) => {
                 const on = chosen.includes(reason);
@@ -137,7 +180,7 @@ export function Feedback({
           </fieldset>
           <label className="grid gap-1.5">
             <span className="text-label text-foreground">
-              Add a note <span className="font-normal text-muted-foreground">(optional)</span>
+              {l.note} <span className="font-normal text-muted-foreground">{l.optional}</span>
             </span>
             <textarea
               data-slot="feedback-comment"
@@ -149,7 +192,7 @@ export function Feedback({
           </label>
           <div className="flex items-center gap-2">
             <Button type="submit" size="sm" variant="secondary" disabled={!chosen.length && !comment.trim()}>
-              Send feedback
+              {l.send}
             </Button>
             <Button
               type="button"
@@ -157,10 +200,10 @@ export function Feedback({
               variant="ghost"
               onClick={() => {
                 setStage("rating");
-                announce("Rating kept without a reason");
+                announce(l.skipped);
               }}
             >
-              Skip
+              {l.skip}
             </Button>
           </div>
         </form>

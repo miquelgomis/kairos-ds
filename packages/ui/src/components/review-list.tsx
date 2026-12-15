@@ -26,26 +26,104 @@ export const reviewChipClass = cn(
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:inline-flex [&_[data-icon]]:size-4 [&_[data-icon]]:items-center",
 );
 
+// ── Words ────────────────────────────────────────────────────────────────
+
+export interface ReviewListLabels {
+  readMore: string;
+  showLess: string;
+  /** Shown instead of the name of an anonymous reviewer. */
+  anonymous: string;
+  verified: string;
+  /** Hidden heading of a review without a title (ReviewCard). */
+  reviewBy: (name: string) => string;
+  postedOn: (source: string) => string;
+  /** After a category score, for screen readers: " out of 5" (number formatted in the locale). */
+  outOf: (scale: string) => string;
+  /** Name of the photo strip and viewer. */
+  photos: string;
+  /** Thumbnail name: numbers formatted in the locale, then the photo's alt. */
+  openPhoto: (index: string, total: string, alt: string) => string;
+  showingOriginal: (from: string) => string;
+  showingTranslation: string;
+  originalIn: (from: string) => string;
+  translatedFrom: (from: string, provider?: string) => string;
+  showTranslation: string;
+  showOriginal: string;
+  status: Record<ReviewStatusValue, string>;
+  report: string;
+  helpful: string;
+  yes: string;
+  no: string;
+  voted: string;
+  voteRemoved: string;
+}
+
+export const defaultReviewListLabels: ReviewListLabels = {
+  readMore: "Read more",
+  showLess: "Show less",
+  anonymous: "Anonymous",
+  verified: "Verified purchase",
+  reviewBy: (name) => `Review by ${name}`,
+  postedOn: (source) => `Posted on ${source}`,
+  outOf: (scale) => ` out of ${scale}`,
+  photos: "Photos from this review",
+  openPhoto: (index, total, alt) => `Open photo ${index} of ${total}: ${alt}`,
+  showingOriginal: (from) => `Showing the original in ${from}.`,
+  showingTranslation: "Showing the translation.",
+  originalIn: (from) => `Original in ${from}`,
+  translatedFrom: (from, provider) => `Translated from ${from}${provider ? ` · ${provider}` : ""}`,
+  showTranslation: "Show translation",
+  showOriginal: "Show original",
+  status: { published: "Published", pending: "Waiting for moderation", hidden: "Hidden", flagged: "Reported", rejected: "Not published" },
+  report: "Report",
+  helpful: "Helpful?",
+  yes: "Yes",
+  no: "No",
+  voted: "Thanks for your feedback.",
+  voteRemoved: "Vote removed.",
+};
+
+export type ReviewListLabelsInput = Partial<Omit<ReviewListLabels, "status">> & { status?: Partial<ReviewListLabels["status"]> };
+
+const ReviewLabelsContext = React.createContext<ReviewListLabels>(defaultReviewListLabels);
+
+/** The review words in effect: defaults, then the nearest ReviewList's labels, then the part's own. */
+export function useReviewLabels(own?: ReviewListLabelsInput): ReviewListLabels {
+  const inherited = React.useContext(ReviewLabelsContext);
+  return React.useMemo(() => (own ? { ...inherited, ...own, status: { ...inherited.status, ...own.status } } : inherited), [inherited, own]);
+}
+
+/** Gives review parts outside a ReviewList (a card, a carousel) their words. */
+export function ReviewLabelsProvider({ labels, children }: { labels?: ReviewListLabelsInput; children?: React.ReactNode }) {
+  const value = useReviewLabels(labels);
+  return <ReviewLabelsContext value={value}>{children}</ReviewLabelsContext>;
+}
+
 // ── List and item ────────────────────────────────────────────────────────
 
 export interface ReviewListProps extends React.ComponentProps<"ul"> {
   /** 1 (default): a divided list. 2: two columns from md up, as on stay pages; one column on phones. */
   columns?: 1 | 2;
+  /** Words for the parts inside, for translation. Defaults in defaultReviewListLabels. */
+  labels?: ReviewListLabelsInput;
 }
 
-export function ReviewList({ columns = 1, className, ...props }: ReviewListProps) {
+export function ReviewList({ columns = 1, labels: labelsProp, className, ...props }: ReviewListProps) {
+  const labels = useReviewLabels(labelsProp);
   return (
-    <ul
-      data-slot="review-list"
-      data-columns={columns}
-      role="list"
-      className={cn(
-        columns === 1 ? "divide-y divide-border" : "grid gap-x-12 gap-y-10 md:grid-cols-2",
-        "group/review-list",
-        className,
-      )}
-      {...props}
-    />
+    <ReviewLabelsContext value={labels}>
+      <ul
+        data-slot="review-list"
+        data-columns={columns}
+        role="list"
+        className={cn(
+          columns === 1 ? "divide-y divide-border" : "grid gap-x-12 gap-y-10 md:grid-cols-2",
+          "group/review-list",
+          className,
+        )}
+        {...props}
+      />
+    </ReviewLabelsContext>
   );
 }
 
@@ -101,9 +179,13 @@ export interface ReviewBodyProps extends React.ComponentProps<"div"> {
   clamp?: number;
   moreLabel?: string;
   lessLabel?: string;
+  labels?: ReviewListLabelsInput;
 }
 
-export function ReviewBody({ clamp, moreLabel = "Read more", lessLabel = "Show less", className, children, style, ...props }: ReviewBodyProps) {
+export function ReviewBody({ clamp, moreLabel: moreProp, lessLabel: lessProp, labels: labelsProp, className, children, style, ...props }: ReviewBodyProps) {
+  const labels = useReviewLabels(labelsProp);
+  const moreLabel = moreProp ?? labels.readMore;
+  const lessLabel = lessProp ?? labels.showLess;
   const ref = React.useRef<HTMLDivElement>(null);
   const id = React.useId();
   const [expanded, setExpanded] = React.useState(false);
@@ -181,11 +263,13 @@ export interface ReviewProfileProps extends Omit<React.ComponentProps<"div">, "c
   /** Shown as "Anonymous" with a neutral avatar. */
   anonymous?: boolean;
   size?: "md" | "lg";
+  labels?: ReviewListLabelsInput;
 }
 
 /** Avatar, name and a line about the reviewer: the Airbnb / Google header of a review. */
-export function ReviewProfile({ name, src, subtitle, avatar, anonymous = false, size = "lg", className, ...props }: ReviewProfileProps) {
-  const shownName = anonymous ? "Anonymous" : name;
+export function ReviewProfile({ name, src, subtitle, avatar, anonymous = false, size = "lg", labels: labelsProp, className, ...props }: ReviewProfileProps) {
+  const labels = useReviewLabels(labelsProp);
+  const shownName = anonymous ? labels.anonymous : name;
   return (
     <div data-slot="review-profile" className={cn("flex min-w-0 items-center gap-3", className)} {...props}>
       {avatar ?? (
@@ -222,14 +306,16 @@ export function ReviewDate({ date, locale: localeProp, format = "date", classNam
 export interface ReviewVerifiedProps extends React.ComponentProps<"span"> {
   /** Your own mark instead of the check. */
   icon?: React.ReactNode;
+  labels?: ReviewListLabelsInput;
 }
 
 /** "Verified purchase", "Verified stay": the platform confirmed it. Say only what was verified. */
-export function ReviewVerified({ icon, className, children = "Verified purchase", ...props }: ReviewVerifiedProps) {
+export function ReviewVerified({ icon, labels: labelsProp, className, children, ...props }: ReviewVerifiedProps) {
+  const labels = useReviewLabels(labelsProp);
   return (
     <span data-slot="review-verified" className={cn("inline-flex items-center gap-1 font-medium text-foreground", reviewIconHost, className)} {...props}>
       {icon ?? <CircleCheckIcon aria-hidden="true" className="size-3.5 text-success" />}
-      {children}
+      {children ?? labels.verified}
     </span>
   );
 }
@@ -253,14 +339,16 @@ export interface ReviewSourceProps extends React.ComponentProps<"span"> {
   source: string;
   icon?: React.ReactNode;
   href?: string;
+  labels?: ReviewListLabelsInput;
 }
 
 /** Where the review was first posted. Required wherever reviews are shown away from their source. */
-export function ReviewSource({ source, icon, href, className, ...props }: ReviewSourceProps) {
+export function ReviewSource({ source, icon, href, labels: labelsProp, className, ...props }: ReviewSourceProps) {
+  const labels = useReviewLabels(labelsProp);
   const text = (
     <>
       {icon ? <span aria-hidden="true" className="inline-flex">{icon}</span> : null}
-      {`Posted on ${source}`}
+      {labels.postedOn(source)}
     </>
   );
   return (
@@ -281,11 +369,13 @@ export interface ReviewCategoryScoresProps extends React.ComponentProps<"dl"> {
   /** 5 (default) or 10. */
   scale?: 5 | 10;
   locale?: string;
+  labels?: ReviewListLabelsInput;
 }
 
 /** The scores one reviewer gave per category, as a compact definition list. */
-export function ReviewCategoryScores({ scores, scale = 5, locale: localeProp, className, ...props }: ReviewCategoryScoresProps) {
+export function ReviewCategoryScores({ scores, scale = 5, locale: localeProp, labels: labelsProp, className, ...props }: ReviewCategoryScoresProps) {
   const { locale } = useLocale(localeProp);
+  const labels = useReviewLabels(labelsProp);
   return (
     <dl data-slot="review-category-scores" className={cn("flex flex-wrap gap-x-4 gap-y-1 text-caption", className)} {...props}>
       {scores.map((s) => (
@@ -293,7 +383,7 @@ export function ReviewCategoryScores({ scores, scale = 5, locale: localeProp, cl
           <dt className="text-muted-foreground">{s.label}</dt>
           <dd className="font-mono text-foreground tabular-nums">
             {formatNumber(s.value, locale, { maximumFractionDigits: 1 })}
-            <span className="sr-only"> out of {scale}</span>
+            <span className="sr-only">{labels.outOf(formatNumber(scale, locale))}</span>
           </dd>
         </div>
       ))}
@@ -307,10 +397,14 @@ export interface ReviewPhotosProps extends Omit<React.ComponentProps<"ul">, "chi
   label?: string;
   /** Thumbnails shown before a "+3" tile. Default 4. */
   max?: number;
+  labels?: ReviewListLabelsInput;
 }
 
 /** Thumbnails attached to one review; they open the full-screen viewer. */
-export function ReviewPhotos({ photos, label = "Photos from this review", max = 4, className, ...props }: ReviewPhotosProps) {
+export function ReviewPhotos({ photos, label: labelProp, max = 4, labels: labelsProp, className, ...props }: ReviewPhotosProps) {
+  const { locale } = useLocale();
+  const labels = useReviewLabels(labelsProp);
+  const label = labelProp ?? labels.photos;
   if (photos.length === 0) return null;
   const shown = photos.slice(0, max);
   const rest = photos.length - shown.length;
@@ -319,7 +413,7 @@ export function ReviewPhotos({ photos, label = "Photos from this review", max = 
       <ul data-slot="review-photos" aria-label={label} className={cn("flex flex-wrap gap-2", className)} {...props}>
         {shown.map((p, i) => (
           <li key={`${p.src}-${i}`} className="relative">
-            <LightboxCarouselTrigger index={i} aria-label={`Open photo ${i + 1} of ${photos.length}: ${p.alt}`} className="size-16 rounded-lg border border-border sm:size-20">
+            <LightboxCarouselTrigger index={i} aria-label={labels.openPhoto(formatNumber(i + 1, locale), formatNumber(photos.length, locale), p.alt)} className="size-16 rounded-lg border border-border sm:size-20">
               <img src={p.src} alt="" loading="lazy" />
             </LightboxCarouselTrigger>
             {i === shown.length - 1 && rest > 0 ? (
@@ -348,6 +442,7 @@ export interface ReviewTranslatedProps extends Omit<React.ComponentProps<"div">,
   provider?: string;
   /** Lang tag of the original, so screen readers switch voice. */
   originalLang?: string;
+  labels?: ReviewListLabelsInput;
 }
 
 /** A translated review with "Translated from Spanish · Show original". Keeps the person's own words one tap away. */
@@ -360,16 +455,18 @@ export function ReviewTranslated({
   onShowOriginalChange,
   provider,
   originalLang,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewTranslatedProps) {
+  const labels = useReviewLabels(labelsProp);
   const [internal, setInternal] = React.useState(defaultShowOriginal);
   const showOriginal = showProp ?? internal;
   const toggle = () => {
     const next = !showOriginal;
     if (showProp === undefined) setInternal(next);
     onShowOriginalChange?.(next);
-    announce(next ? `Showing the original in ${from}.` : "Showing the translation.");
+    announce(next ? labels.showingOriginal(from) : labels.showingTranslation);
   };
   return (
     <div data-slot="review-translated" data-state={showOriginal ? "original" : "translated"} className={cn("grid gap-2", className)} {...props}>
@@ -377,7 +474,7 @@ export function ReviewTranslated({
       <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground", reviewIconHost)}>
         <span className="inline-flex items-center gap-1.5">
           <LanguagesIcon aria-hidden="true" className="size-3.5 shrink-0" />
-          {showOriginal ? `Original in ${from}` : `Translated from ${from}${provider ? ` · ${provider}` : ""}`}
+          {showOriginal ? labels.originalIn(from) : labels.translatedFrom(from, provider)}
         </span>
         <button
           type="button"
@@ -385,27 +482,21 @@ export function ReviewTranslated({
           onClick={toggle}
           className="focus-ring rounded-xs font-semibold text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground"
         >
-          {showOriginal ? "Show translation" : "Show original"}
+          {showOriginal ? labels.showTranslation : labels.showOriginal}
         </button>
       </p>
     </div>
   );
 }
 
-const statusCopy: Record<ReviewStatusValue, string> = {
-  published: "Published",
-  pending: "Waiting for moderation",
-  hidden: "Hidden",
-  flagged: "Reported",
-  rejected: "Not published",
-};
-
 export interface ReviewStatusProps extends React.ComponentProps<"span"> {
   status: ReviewStatusValue;
+  labels?: ReviewListLabelsInput;
 }
 
 /** Where the review stands in moderation. Shape and words carry it, not colour alone. */
-export function ReviewStatus({ status, className, children, ...props }: ReviewStatusProps) {
+export function ReviewStatus({ status, labels: labelsProp, className, children, ...props }: ReviewStatusProps) {
+  const labels = useReviewLabels(labelsProp);
   return (
     <span
       data-slot="review-status"
@@ -422,7 +513,7 @@ export function ReviewStatus({ status, className, children, ...props }: ReviewSt
       {...props}
     >
       <span aria-hidden="true" className={cn("size-1.5 rounded-full bg-current", status === "pending" && "bg-transparent outline outline-1 outline-current outline-dashed")} />
-      {children ?? statusCopy[status]}
+      {children ?? labels.status[status]}
     </span>
   );
 }
@@ -435,10 +526,12 @@ export function ReviewActions({ className, ...props }: React.ComponentProps<"div
 export interface ReviewReportProps extends React.ComponentProps<"button"> {
   asChild?: boolean;
   icon?: React.ReactNode;
+  labels?: ReviewListLabelsInput;
 }
 
 /** "Report" as a quiet text button. Use it as the trigger of ReportContentDialog. */
-export function ReviewReport({ asChild = false, icon, className, children = "Report", ...props }: ReviewReportProps) {
+export function ReviewReport({ asChild = false, icon, labels: labelsProp, className, children, ...props }: ReviewReportProps) {
+  const labels = useReviewLabels(labelsProp);
   const Comp = asChild ? Slot : "button";
   return (
     <Comp
@@ -456,7 +549,7 @@ export function ReviewReport({ asChild = false, icon, className, children = "Rep
       ) : (
         <>
           {icon ?? <FlagIcon aria-hidden="true" />}
-          {children}
+          {children ?? labels.report}
         </>
       )}
     </Comp>
@@ -477,6 +570,7 @@ export interface ReviewHelpfulProps extends Omit<React.ComponentProps<"div">, "o
   label?: string;
   /** Show thumbs icons in the buttons. Default true. */
   icons?: boolean;
+  labels?: ReviewListLabelsInput;
 }
 
 /**
@@ -490,19 +584,22 @@ export function ReviewHelpful({
   defaultVote = null,
   onVoteChange,
   allowNo = true,
-  label = "Helpful?",
+  label: labelProp,
   icons = true,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewHelpfulProps) {
   const { locale } = useLocale();
+  const labels = useReviewLabels(labelsProp);
+  const label = labelProp ?? labels.helpful;
   const [internal, setInternal] = React.useState(defaultVote);
   const vote = voteProp === undefined ? internal : voteProp;
   const set = (next: "yes" | "no") => {
     const value = vote === next ? null : next;
     if (voteProp === undefined) setInternal(value);
     onVoteChange?.(value);
-    announce(value ? "Thanks for your feedback." : "Vote removed.");
+    announce(value ? labels.voted : labels.voteRemoved);
   };
   const button = (kind: "yes" | "no", count: number) => (
     <button
@@ -512,7 +609,7 @@ export function ReviewHelpful({
       className={cn(reviewChipClass, "h-8 px-2.5 text-caption")}
     >
       {icons ? kind === "yes" ? <ThumbsUpIcon aria-hidden="true" className="size-3.5" /> : <ThumbsDownIcon aria-hidden="true" className="size-3.5" /> : null}
-      {kind === "yes" ? "Yes" : "No"}
+      {kind === "yes" ? labels.yes : labels.no}
       <span className="font-mono tabular-nums opacity-70">
         <span className="sr-only">, </span>
         {formatNumber(count + (vote === kind ? 1 : 0), locale)}

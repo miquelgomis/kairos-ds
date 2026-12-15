@@ -30,6 +30,7 @@ export default defineMeta({
     { name: "BlogCardDate.date", type: "Date | string | number", description: "Publication date." },
     { name: "BlogCardDate.locale", type: "string", description: "Formatting locale." },
     { name: "BlogCardReadingTime.minutes", type: "number", description: "Estimated minutes." },
+    { name: "labels", type: "BlogCardReadingTime: Partial<BlogCardReadingTimeLabels>", description: "On BlogCardReadingTime, the min read text, for translation. Defaults in defaultBlogCardReadingTimeLabels." },
   ],
   states: ["data-orientation"],
   tokens: ["foreground", "muted", "muted-foreground", "border", "ring", "font-mono", "text-heading-4"],

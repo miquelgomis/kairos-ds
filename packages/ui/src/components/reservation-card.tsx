@@ -17,6 +17,9 @@ export interface ReservationPerson {
 export interface ReservationCardLabels {
   status: Record<ReservationStatus, string>;
   code: string;
+  /** Terms for screen readers before the dates and the guests. */
+  dates: string;
+  guests: string;
   hostedBy: (name: string) => string;
   guest: string;
   payout: string;
@@ -33,6 +36,8 @@ export const defaultReservationLabels: ReservationCardLabels = {
     request: "Needs your answer",
   },
   code: "Code",
+  dates: "Dates",
+  guests: "Guests",
   hostedBy: (n) => `Hosted by ${n}`,
   guest: "Guest",
   payout: "Payout",
@@ -151,14 +156,14 @@ export function ReservationCard({
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-body-sm @lg:grid-cols-[auto_auto_1fr]">
             <div>
-              <dt className="sr-only">Dates</dt>
+              <dt className="sr-only">{labels.dates}</dt>
               <dd className={cn("font-semibold tabular-nums", status === "cancelled" && "line-through decoration-foreground/40")}>
                 <time dateTime={checkIn.toISOString()}>{formatDateRange(checkIn, checkOut, ctx.locale, { day: "numeric", month: "short" }).replace(/\s/g, " ")}</time>
               </dd>
             </div>
             {guests ? (
               <div>
-                <dt className="sr-only">Guests</dt>
+                <dt className="sr-only">{labels.guests}</dt>
                 <dd>{guests}</dd>
               </div>
             ) : null}

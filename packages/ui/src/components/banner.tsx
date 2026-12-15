@@ -39,7 +39,17 @@ export interface BannerProps extends React.ComponentProps<"section">, VariantPro
   onOpenChange?: (open: boolean) => void;
   /** Show a dismiss button. */
   dismissible?: boolean;
+  /** Every string, for translation (label wins). Defaults in defaultBannerLabels. */
+  labels?: Partial<BannerLabels>;
 }
+
+export interface BannerLabels {
+  /** Name of the region. */
+  label: string;
+  dismiss: string;
+}
+
+export const defaultBannerLabels: BannerLabels = { label: "Announcement", dismiss: "Dismiss" };
 
 /**
  * A page-level announcement across the top of the app: maintenance, a
@@ -47,16 +57,18 @@ export interface BannerProps extends React.ComponentProps<"section">, VariantPro
  */
 export function Banner({
   variant,
-  label = "Announcement",
+  label,
   icon,
   open: openProp,
   defaultOpen = true,
   onOpenChange,
   dismissible = false,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: BannerProps) {
+  const labels = { ...defaultBannerLabels, ...labelsProp };
   const [inner, setInner] = React.useState(defaultOpen);
   const open = openProp ?? inner;
   if (!open) return null;
@@ -67,7 +79,7 @@ export function Banner({
       data-slot="banner"
       data-variant={v}
       data-state="open"
-      aria-label={label}
+      aria-label={label ?? labels.label}
       className={cn(bannerVariants({ variant }), className)}
       {...props}
     >
@@ -79,7 +91,7 @@ export function Banner({
         <button
           type="button"
           data-slot="banner-close"
-          aria-label="Dismiss"
+          aria-label={labels.dismiss}
           onClick={() => {
             if (openProp === undefined) setInner(false);
             onOpenChange?.(false);

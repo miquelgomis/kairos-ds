@@ -70,7 +70,99 @@ export interface ReviewComposerProps extends Omit<React.ComponentProps<"form">, 
   /** Shown instead of the form once sent. Default: a thank-you with the moderation note. */
   submittedContent?: React.ReactNode;
   submitLabel?: string;
+  /** Every string, for translation. Defaults in defaultReviewComposerLabels. */
+  labels?: ReviewComposerLabelsInput;
 }
+
+export interface ReviewComposerLabels {
+  /** Words for each star, lowest first, when `ratingLabels` is not given. */
+  ratingWords: readonly string[];
+  overallRating: string;
+  rateDetails: string;
+  /** "(optional)" after a label. */
+  optional: string;
+  title: string;
+  titlePlaceholder: string;
+  body: string;
+  bodyPlaceholder: string;
+  /** Before the prompts: "Some ideas: …". */
+  ideas: (prompts: string) => string;
+  guidelines: string;
+  opensInNewTab: string;
+  photos: string;
+  /** "(optional, up to 6)": count formatted in the locale. */
+  photosOptional: (max: string) => string;
+  /** Badge on the first photo. */
+  cover: string;
+  recommend: string;
+  yes: string;
+  no: string;
+  anonymous: string;
+  anonymousHint: string;
+  moderationNote: string;
+  saveDraft: string;
+  draftSaved: string;
+  submit: string;
+  errors: {
+    rating: string;
+    title: string;
+    /** Numbers arrive formatted in the locale. */
+    tooShort: (min: string, toGo: string) => string;
+    tooLong: (max: string) => string;
+    submit: string;
+    draft: string;
+  };
+  /** Counter under the text: characters still needed. */
+  needed: (count: string, n: number) => string;
+  /** Counter once long enough: "120/2,000". */
+  count: (length: string, max: string) => string;
+  sent: string;
+  draftSavedAnnouncement: string;
+  thanks: string;
+  waiting: string;
+}
+
+export const defaultReviewComposerLabels: ReviewComposerLabels = {
+  ratingWords: ["Terrible", "Poor", "Okay", "Good", "Excellent"],
+  overallRating: "Overall rating",
+  rateDetails: "Rate the details",
+  optional: "(optional)",
+  title: "Title",
+  titlePlaceholder: "Quiet, bright and close to the tram",
+  body: "Your review",
+  bodyPlaceholder: "What did you like, what could be better, and who would enjoy it?",
+  ideas: (prompts) => `Some ideas: ${prompts}`,
+  guidelines: "Review guidelines",
+  opensInNewTab: "(opens in a new tab)",
+  photos: "Photos",
+  photosOptional: (max) => `(optional, up to ${max})`,
+  cover: "First",
+  recommend: "Would you recommend it?",
+  yes: "Yes",
+  no: "No",
+  anonymous: "Post without my name",
+  anonymousHint: "Shown as \"Anonymous\". We still know it's you, so we can contact you about it.",
+  moderationNote: "Reviews are checked before they go live, usually within 2 days. We'll email you when yours is published.",
+  saveDraft: "Save draft",
+  draftSaved: "Draft saved",
+  submit: "Submit review",
+  errors: {
+    rating: "Choose a star rating.",
+    title: "Add a title.",
+    tooShort: (min, toGo) => `Write at least ${min} characters (${toGo} to go).`,
+    tooLong: (max) => `Keep it under ${max} characters.`,
+    submit: "Your review was not sent. Your text is still here; try again.",
+    draft: "The draft was not saved.",
+  },
+  needed: (count, n) => `${count} more ${n === 1 ? "character" : "characters"} needed`,
+  count: (length, max) => `${length}/${max}`,
+  sent: "Review sent. It will appear once it is checked.",
+  draftSavedAnnouncement: "Draft saved.",
+  thanks: "Thanks for your review",
+  waiting: "Waiting for moderation",
+};
+
+export type ReviewComposerLabelsInput = Partial<Omit<ReviewComposerLabels, "errors">> & { errors?: Partial<ReviewComposerLabels["errors"]> };
 
 const blank: ReviewComposerValues = { rating: 0, categories: {}, title: "", body: "", photos: [], recommend: null, anonymous: false };
 
@@ -84,12 +176,12 @@ export function ReviewComposer({
   subject,
   defaultValues,
   categories,
-  ratingLabels = ["Terrible", "Poor", "Okay", "Good", "Excellent"],
+  ratingLabels: ratingLabelsProp,
   titleField = "optional",
   minLength = 50,
   maxLength = 2000,
   prompts,
-  bodyPlaceholder = "What did you like, what could be better, and who would enjoy it?",
+  bodyPlaceholder: bodyPlaceholderProp,
   maxPhotos = 6,
   recommend = true,
   anonymous = true,
@@ -98,13 +190,19 @@ export function ReviewComposer({
   onSaveDraft,
   onValuesChange,
   status: statusProp,
-  moderationNote = "Reviews are checked before they go live, usually within 2 days. We'll email you when yours is published.",
+  moderationNote: moderationNoteProp,
   submittedContent,
-  submitLabel = "Submit review",
+  submitLabel: submitLabelProp,
+  labels: labelsProp,
   className,
   ...props
 }: ReviewComposerProps) {
   const { locale } = useLocale();
+  const l = { ...defaultReviewComposerLabels, ...labelsProp, errors: { ...defaultReviewComposerLabels.errors, ...labelsProp?.errors } };
+  const ratingLabels = ratingLabelsProp ?? l.ratingWords;
+  const bodyPlaceholder = bodyPlaceholderProp ?? l.bodyPlaceholder;
+  const moderationNote = moderationNoteProp ?? l.moderationNote;
+  const submitLabel = submitLabelProp ?? l.submit;
   const [values, setValues] = React.useState<ReviewComposerValues>({ ...blank, ...defaultValues, categories: { ...defaultValues?.categories } });
   const [internalStatus, setInternalStatus] = React.useState<ReviewComposerStatus>("editing");
   const status = statusProp ?? internalStatus;
@@ -127,9 +225,14 @@ export function ReviewComposer({
 
   const length = values.body.trim().length;
   const errors = {
-    rating: values.rating <= 0 ? "Choose a star rating." : null,
-    title: titleField === "required" && !values.title.trim() ? "Add a title." : null,
-    body: length < minLength ? `Write at least ${formatNumber(minLength, locale)} characters (${formatNumber(minLength - length, locale)} to go).` : values.body.length > maxLength ? `Keep it under ${formatNumber(maxLength, locale)} characters.` : null,
+    rating: values.rating <= 0 ? l.errors.rating : null,
+    title: titleField === "required" && !values.title.trim() ? l.errors.title : null,
+    body:
+      length < minLength
+        ? l.errors.tooShort(formatNumber(minLength, locale), formatNumber(minLength - length, locale))
+        : values.body.length > maxLength
+          ? l.errors.tooLong(formatNumber(maxLength, locale))
+          : null,
   };
   const busy = status === "submitting" || status === "saving-draft";
 
@@ -139,10 +242,10 @@ export function ReviewComposer({
     try {
       await fn(values);
       if (statusProp === undefined) setInternalStatus(kind === "submit" ? "submitted" : "draft-saved");
-      announce(kind === "submit" ? "Review sent. It will appear once it is checked." : "Draft saved.");
+      announce(kind === "submit" ? l.sent : l.draftSavedAnnouncement);
     } catch (err) {
       if (statusProp === undefined) setInternalStatus("error");
-      setError(err instanceof Error ? err.message : kind === "submit" ? "Your review was not sent. Your text is still here; try again." : "The draft was not saved.");
+      setError(err instanceof Error ? err.message : kind === "submit" ? l.errors.submit : l.errors.draft);
     }
   };
 
@@ -173,9 +276,9 @@ export function ReviewComposer({
             <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-success text-success-foreground animate-snap-in [&_svg]:size-6">
               <CircleCheckIcon />
             </span>
-            <h2 className="font-display text-heading-3">Thanks for your review</h2>
+            <h2 className="font-display text-heading-3">{l.thanks}</h2>
             <p className="inline-flex h-6 items-center gap-1.5 rounded-full border border-dashed border-foreground/40 px-2.5 text-caption font-semibold">
-              Waiting for moderation
+              {l.waiting}
             </p>
             <p className="max-w-prose text-body-sm text-muted-foreground text-pretty">{moderationNote}</p>
           </>
@@ -186,8 +289,8 @@ export function ReviewComposer({
 
   const counter =
     length < minLength
-      ? `${formatNumber(minLength - length, locale)} more ${minLength - length === 1 ? "character" : "characters"} needed`
-      : `${formatNumber(values.body.length, locale)}/${formatNumber(maxLength, locale)}`;
+      ? l.needed(formatNumber(minLength - length, locale), minLength - length)
+      : l.count(formatNumber(values.body.length, locale), formatNumber(maxLength, locale));
 
   return (
     <form
@@ -210,7 +313,7 @@ export function ReviewComposer({
       ) : null}
 
       <Field invalid={tried && !!errors.rating}>
-        <FieldLabel>Overall rating</FieldLabel>
+        <FieldLabel>{l.overallRating}</FieldLabel>
         <div ref={ratingRef}>
           <Rating
             value={values.rating}
@@ -228,7 +331,7 @@ export function ReviewComposer({
       {categories?.length ? (
         <fieldset data-slot="review-composer-categories" className="grid gap-3">
           <legend className="mb-3 text-label">
-            Rate the details <span className="font-normal text-muted-foreground">(optional)</span>
+            {l.rateDetails} <span className="font-normal text-muted-foreground">{l.optional}</span>
           </legend>
           <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {categories.map((c) => (
@@ -253,18 +356,18 @@ export function ReviewComposer({
       {titleField ? (
         <Field invalid={tried && !!errors.title}>
           <FieldLabel>
-            Title {titleField === "optional" ? <span className="font-normal text-muted-foreground">(optional)</span> : null}
+            {l.title} {titleField === "optional" ? <span className="font-normal text-muted-foreground">{l.optional}</span> : null}
           </FieldLabel>
-          <Input ref={titleRef} value={values.title} maxLength={120} onChange={(e) => update("title", e.target.value)} placeholder="Quiet, bright and close to the tram" disabled={busy} />
+          <Input ref={titleRef} value={values.title} maxLength={120} onChange={(e) => update("title", e.target.value)} placeholder={l.titlePlaceholder} disabled={busy} />
           <FieldError>{tried ? errors.title : null}</FieldError>
         </Field>
       ) : null}
 
       <Field invalid={tried && !!errors.body}>
-        <FieldLabel>Your review</FieldLabel>
+        <FieldLabel>{l.body}</FieldLabel>
         {prompts?.length ? (
           <FieldDescription className="grid gap-1">
-            <span>Some ideas: {prompts.join(" · ")}</span>
+            <span>{l.ideas(prompts.join(" · "))}</span>
           </FieldDescription>
         ) : null}
         <Textarea
@@ -287,9 +390,9 @@ export function ReviewComposer({
               rel="noreferrer"
               className="focus-ring inline-flex items-center gap-1 rounded-xs text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground [&_svg]:size-3.5"
             >
-              {guidelines.label ?? "Review guidelines"}
+              {guidelines.label ?? l.guidelines}
               <ExternalLinkIcon aria-hidden="true" />
-              <span className="sr-only">(opens in a new tab)</span>
+              <span className="sr-only">{l.opensInNewTab}</span>
             </a>
           ) : null}
         </div>
@@ -299,16 +402,16 @@ export function ReviewComposer({
       {maxPhotos > 0 ? (
         <div className="grid gap-2">
           <p className="text-label">
-            Photos <span className="font-normal text-muted-foreground">(optional, up to {formatNumber(maxPhotos, locale)})</span>
+            {l.photos} <span className="font-normal text-muted-foreground">{l.photosOptional(formatNumber(maxPhotos, locale))}</span>
           </p>
-          <ImageUpload value={values.photos} onChange={(photos) => update("photos", photos)} maxFiles={maxPhotos} coverLabel="First" minItemWidth="7rem" disabled={busy} />
+          <ImageUpload value={values.photos} onChange={(photos) => update("photos", photos)} maxFiles={maxPhotos} coverLabel={l.cover} minItemWidth="7rem" disabled={busy} />
         </div>
       ) : null}
 
       {recommend ? (
         <Field>
           <span id={recommendId} className="text-label">
-            {typeof recommend === "string" ? recommend : "Would you recommend it?"}
+            {typeof recommend === "string" ? recommend : l.recommend}
           </span>
           <RadioGroup
             aria-labelledby={recommendId}
@@ -320,7 +423,7 @@ export function ReviewComposer({
             {(["yes", "no"] as const).map((v) => (
               <Label key={v} className="cursor-pointer font-normal">
                 <RadioGroupItem value={v} />
-                {v === "yes" ? "Yes" : "No"}
+                {v === "yes" ? l.yes : l.no}
               </Label>
             ))}
           </RadioGroup>
@@ -330,8 +433,8 @@ export function ReviewComposer({
       {anonymous ? (
         <Field className="flex items-start justify-between gap-4">
           <div className="grid gap-0.5">
-            <FieldLabel>Post without my name</FieldLabel>
-            <FieldDescription className="text-caption">Shown as &quot;Anonymous&quot;. We still know it&apos;s you, so we can contact you about it.</FieldDescription>
+            <FieldLabel>{l.anonymous}</FieldLabel>
+            <FieldDescription className="text-caption">{l.anonymousHint}</FieldDescription>
           </div>
           <Switch checked={values.anonymous} onCheckedChange={(v) => update("anonymous", v)} disabled={busy} />
         </Field>
@@ -346,10 +449,10 @@ export function ReviewComposer({
       ) : null}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-        {status === "draft-saved" ? <span className="text-caption text-muted-foreground sm:me-auto">Draft saved</span> : null}
+        {status === "draft-saved" ? <span className="text-caption text-muted-foreground sm:me-auto">{l.draftSaved}</span> : null}
         {onSaveDraft ? (
           <Button type="button" variant="secondary" pending={status === "saving-draft"} disabled={status === "submitting"} onClick={() => void run("draft", onSaveDraft)}>
-            Save draft
+            {l.saveDraft}
           </Button>
         ) : null}
         <Button type="submit" pending={status === "submitting"} disabled={status === "saving-draft"}>

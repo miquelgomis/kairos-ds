@@ -27,6 +27,7 @@ export default defineMeta({
     { name: "duration", type: "number", default: "5000", description: "ms before closing; pauses on hover and focus." },
     { name: "action", type: "{ label, altText, onClick }", description: "One action; altText describes the alternative path." },
     { name: "priority", type: "\"foreground\" | \"background\"", default: "\"background\"", description: "Assertive or polite announcement." },
+    { name: "labels", type: "Partial<ToasterLabels>", description: "On Toaster, every string, for translation: the region name and the close button (label wins). Defaults in defaultToasterLabels." },
   ],
   states: ["data-state=open|closed", "data-swipe", "data-tone"],
   tokens: ["popover", "popover-foreground", "border", "success", "destructive", "ai", "muted-foreground", "primary", "shadow-lg"],

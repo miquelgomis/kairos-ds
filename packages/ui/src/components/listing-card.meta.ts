@@ -96,6 +96,11 @@ export default defineMeta({
       "name": "value / count",
       "type": "number",
       "description": "Rating."
+    },
+    {
+      "name": "labels",
+      "type": "ListingCardMedia: { previous, next, photo } \u00b7 ListingCardRating: Partial<ListingCardRatingLabels> \u00b7 ListingCardPrice: { total, was }",
+      "description": "Every string of each part, for translation. ListingCardRating defaults in defaultListingCardRatingLabels."
     }
   ],
   "states": [
