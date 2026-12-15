@@ -71,7 +71,7 @@ export default defineMeta({
       "Older requests are aborted with AbortSignal, so late answers never replace newer ones.",
     ],
   },
-  registryDependencies: ["utils", "announce", "format", "icons", "surface", "highlight", "input-group", "locale-provider"],
+  registryDependencies: ["utils", "announce", "format", "icons", "surface", "field", "highlight", "input-group", "locale-provider"],
   dependencies: [],
   example: `<SearchAutocomplete
   action="/search"

@@ -31,7 +31,6 @@ import { restrictToHorizontalAxis, restrictToVerticalAxis, restrictToWindowEdges
 import { CSS } from "@dnd-kit/utilities";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { DndInstructions, useDndAttributes } from "../lib/dnd-instructions.tsx";
 import { Slot } from "../lib/slot.tsx";
 import { DragHandle, type DragHandleProps } from "./drag-handle.tsx";
 
@@ -149,6 +148,30 @@ export function placeholderClasses(axis: "x" | "y" | "both") {
 }
 
 export const overlayClasses = cn(liftedClasses, "pointer-events-none cursor-grabbing list-none");
+
+const DndInstructionsContext = React.createContext<string | undefined>(undefined);
+
+/**
+ * The keyboard instructions every draggable inside points at with aria-describedby,
+ * rendered by us on the server and the client. dnd-kit renders its own copy only
+ * after mount, so its aria-describedby would point at nothing in the server HTML.
+ */
+export function DndInstructions({ id, instructions, children }: { id: string; instructions: string; children?: React.ReactNode }) {
+  return (
+    <DndInstructionsContext value={id}>
+      {children}
+      <div id={id} hidden data-slot="dnd-instructions">
+        {instructions}
+      </div>
+    </DndInstructionsContext>
+  );
+}
+
+/** dnd-kit's draggable attributes, described by the nearest DndInstructions. */
+export function useDndAttributes<T extends { "aria-describedby"?: string }>(attributes: T): T {
+  const id = React.useContext(DndInstructionsContext);
+  return id ? { ...attributes, "aria-describedby": id } : attributes;
+}
 
 /** Default spoken instructions for anything that lifts with the keyboard. */
 export const sortableInstructions =

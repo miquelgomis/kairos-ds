@@ -19,10 +19,10 @@ import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { DndInstructions, useDndAttributes } from "../lib/dnd-instructions.tsx";
 import { PlusIcon } from "../lib/icons.tsx";
 import { DragHandle } from "./drag-handle.tsx";
 import {
+  DndInstructions,
   SortableOverlay,
   layoutTransition,
   liftedClasses,
@@ -30,6 +30,7 @@ import {
   placeholderClasses,
   sortableInstructions,
   useDragSensors,
+  useDndAttributes,
   useFlip,
   type SortableId,
 } from "./sortable.tsx";
