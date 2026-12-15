@@ -101,7 +101,6 @@ export const entryPeers: Record<string, readonly string[]> = {
     "@tiptap/extensions",
     "@tiptap/extension-list",
     "@tiptap/extension-table",
-    "@tiptap/extension-image",
     "@tiptap/extension-mention",
     "@tiptap/extension-bubble-menu",
     "@tiptap/extension-floating-menu",
