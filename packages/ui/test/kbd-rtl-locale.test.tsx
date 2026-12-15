@@ -1,0 +1,60 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import * as React from "react";
+import { describe, expect, it } from "vitest";
+import { Combobox } from "../src/index.ts";
+
+const fruits = [
+  { value: "apple", label: "Apple" },
+  { value: "banana", label: "Banana" },
+];
+
+describe("Combobox keyboard", () => {
+  it("opens from the trigger with ArrowDown and ArrowUp", async () => {
+    render(<Combobox aria-label="Fruit" options={fruits} />);
+    const trigger = screen.getByRole("combobox", { name: "Fruit" });
+    trigger.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
+    trigger.focus();
+    await userEvent.keyboard("{ArrowUp}");
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("Tab closes the list and moves on; Shift+Tab goes back to the trigger", async () => {
+    render(
+      <>
+        <Combobox aria-label="Fruit" options={fruits} />
+        <button type="button">After</button>
+      </>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Fruit" });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    const search = await screen.findByRole("combobox", { name: "Search…" });
+    await waitFor(() => expect(search).toHaveFocus());
+    await userEvent.keyboard("{Tab}");
+    await waitFor(() => expect(screen.getByRole("button", { name: "After" })).toHaveFocus());
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Search…" })).toHaveFocus());
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("marks the chosen value with aria-checked, apart from the highlighted option", async () => {
+    render(<Combobox aria-label="Fruit" options={fruits} defaultValue="banana" />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Fruit" }));
+    await screen.findByRole("listbox");
+    expect(screen.getByRole("option", { name: "Banana" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("option", { name: "Apple" })).toHaveAttribute("aria-checked", "false");
+    // It opens highlighted on the value, not on the first option.
+    await waitFor(() => expect(screen.getByRole("option", { name: "Banana" })).toHaveAttribute("aria-selected", "true"));
+    expect(screen.getByRole("option", { name: "Apple" })).toHaveAttribute("aria-selected", "false");
+  });
+});
