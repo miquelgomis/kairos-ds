@@ -17,10 +17,11 @@
 import { STEPS } from "./color.ts";
 import { toCss } from "./color.ts";
 import {
-  checkContrast, ContrastError, createPalettes, defaultColorSeed, paletteNames, semanticNames, themes,
+  checkContrast, ContrastError, createPalettes, validateColorSeed, validateRadius, defaultColorSeed, paletteNames, semanticNames, themes,
   type ColorRef, type ColorSeed, type PaletteName, type PaletteSeed, type SemanticMap,
 } from "./color-system.ts";
 import { createRadius } from "./foundations.ts";
+import { schemeModes, themeCondition } from "./theme-selectors.ts";
 
 export interface ThemePreset {
   description: string;
@@ -74,6 +75,11 @@ export interface ThemeOverrideOptions {
  * components follow automatically.
  */
 export function createThemeOverrides({ seed = {}, radius, selector = ":root", strict = true }: ThemeOverrideOptions = {}): string {
+  validateColorSeed(seed);
+  validateRadius(radius);
+  if (typeof selector !== "string" || !selector.trim() || /[{}]/.test(selector)) {
+    throw new TypeError('selector must be a non-empty CSS selector, such as ":root" or ".tenant".');
+  }
   const full: ColorSeed = { ...defaultColorSeed, ...seed };
   const palettes = createPalettes(full);
   if (strict) {
@@ -89,12 +95,19 @@ export function createThemeOverrides({ seed = {}, radius, selector = ":root", st
   const out = [`${selector} {\n${lines.join("\n")}\n}`];
   // Custom properties resolve where they are declared: a subtree must re-declare the semantic aliases
   // so they pick up its own primitives. At :root the theme's own declarations already do.
-  if (selector !== ":root") {
-    out.push(
-      `:where(:root, .dark, [data-theme="dark"]) ${selector} {\n${aliasLines(themes.dark)}\n}`,
-      `:where(.light, [data-theme="light"]) ${selector} {\n${aliasLines(themes.light)}\n}`,
-      `@media (prefers-color-scheme: light) {\n  :where([data-theme="system"]) ${selector} {\n${aliasLines(themes.light, "    ")}\n  }\n}`,
-    );
+  // The theme is the element's nearest one, its own data-theme or .light/.dark included, so
+  // <section class="light tenant"> and <section class="light"><div class="tenant"> agree.
+  if (selector.trim() !== ":root") {
+    const target = `:is(${selector})`;
+    for (const mode of schemeModes) {
+      out.push(
+        `@media (prefers-color-scheme: ${mode}) {\n` +
+          (["dark", "light"] as const)
+            .map((kind) => `  ${target}${themeCondition(kind, mode)} {\n    color-scheme: ${kind};\n${aliasLines(themes[kind], "    ")}\n  }`)
+            .join("\n") +
+          "\n}",
+      );
+    }
   }
   return out.join("\n\n") + "\n";
 }

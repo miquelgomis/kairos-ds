@@ -125,7 +125,7 @@ describe("theming", () => {
     expect(css).toContain("--kairos-kairos-500:");
     const own = css.slice(0, css.indexOf("}"));
     expect(own).not.toContain("--kairos-neutral-");
-    expect(css).toContain(':where(.light, [data-theme="light"]) .brand');
+    expect(css).toMatch(/:is\(\.brand\):where\(/);
     expect(own).toContain("--radius-lg: 0.5rem;");
   });
   it("emits the v2 intensity dials and utilities", () => {

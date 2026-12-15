@@ -158,7 +158,7 @@ export function PeriodGrid({
               "focus-ring",
               "data-current:font-semibold data-current:after:absolute data-current:after:bottom-1 data-current:after:inset-x-0 data-current:after:mx-auto data-current:after:h-0.5 data-current:after:w-3 data-current:after:rounded-full data-current:after:bg-foreground",
               // the picked period: the human's choice, as on the calendar
-              "aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:after:bg-primary-foreground",
+              "aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary-hover aria-pressed:after:bg-primary-foreground",
               "disabled:pointer-events-none disabled:opacity-40",
             )}
           >

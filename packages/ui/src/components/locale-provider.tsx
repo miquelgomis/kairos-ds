@@ -71,8 +71,23 @@ export interface LocaleProviderProps {
   children?: React.ReactNode;
 }
 
+/**
+ * A usable BCP 47 tag: "es_ES" becomes "es-ES"; a tag Intl can't read falls back to en-US
+ * (with a console warning) instead of throwing a RangeError in the first component that formats.
+ */
+function usableLocale(tag: string | undefined): string {
+  if (!tag) return "en-US";
+  const dashed = tag.replace(/_/g, "-");
+  try {
+    return Intl.getCanonicalLocales(dashed)[0] ?? "en-US";
+  } catch {
+    console.warn(`LocaleProvider: "${tag}" isn't a BCP 47 locale; using en-US.`);
+    return "en-US";
+  }
+}
+
 export function resolveLocale(options: Omit<LocaleProviderProps, "children"> = {}): LocaleContextValue {
-  const locale = options.locale ?? "en-US";
+  const locale = usableLocale(options.locale);
   const week = getWeekInfo(locale);
   return {
     locale,
@@ -116,7 +131,11 @@ export function useProvidedCurrency(): string | undefined {
   return provided ? currency : undefined;
 }
 
-/** The nearest LocaleProvider's settings, or en-US defaults. Pass a locale to override just the tag. */
+/**
+ * The nearest LocaleProvider's settings, or en-US defaults. Pass a locale to override just the tag:
+ * formats, week and direction follow it, while the currency and time zone stay the provider's
+ * (a price in euros is still in euros when shown in another language).
+ */
 export function useLocale(override?: string): LocaleContextValue {
   const context = React.useContext(LocaleContext);
   return React.useMemo(

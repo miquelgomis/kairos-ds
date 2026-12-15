@@ -22,7 +22,7 @@ const fabClass = cn(
 
 const toneClass = {
   // the page's main human action: pink
-  primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+  primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
   secondary: "border border-border bg-popover text-popover-foreground hover:bg-raised",
 } as const;
 

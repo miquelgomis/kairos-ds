@@ -59,6 +59,36 @@ export const paletteNames = ["kairos", "chronos", "neutral", "danger", "success"
 export type PaletteName = (typeof paletteNames)[number];
 export type Palettes = Record<PaletteName, Scale>;
 
+const curves: readonly string[] = ["peak", "flat", "tinted"];
+
+/**
+ * Throws a TypeError naming the first problem in a (partial) seed: an unknown palette,
+ * a hue or chroma that isn't a finite number (chroma 0–0.4), or an unknown curve.
+ * Each palette you pass replaces Kairos's whole seed for it, so hue and chroma are both required.
+ */
+export function validateColorSeed(seed: unknown): asserts seed is Partial<ColorSeed> {
+  if (seed === undefined) return;
+  if (!seed || typeof seed !== "object" || Array.isArray(seed)) throw new TypeError("seed must be an object of palette seeds.");
+  for (const [name, value] of Object.entries(seed)) {
+    if (!(paletteNames as readonly string[]).includes(name)) {
+      throw new TypeError(`Unknown palette "${name}" in seed. Palettes: ${paletteNames.join(", ")}.`);
+    }
+    const v = value as Partial<PaletteSeed> | null;
+    if (!v || typeof v !== "object") throw new TypeError(`seed.${name} must be { hue, chroma, curve? }.`);
+    if (typeof v.hue !== "number" || !Number.isFinite(v.hue)) throw new TypeError(`seed.${name}.hue must be a finite number (degrees).`);
+    if (typeof v.chroma !== "number" || !Number.isFinite(v.chroma) || v.chroma < 0 || v.chroma > 0.4) {
+      throw new TypeError(`seed.${name}.chroma must be a number from 0 to 0.4.`);
+    }
+    if (v.curve !== undefined && !curves.includes(v.curve)) throw new TypeError(`seed.${name}.curve must be one of ${curves.join(", ")}.`);
+  }
+}
+
+/** Throws a TypeError unless the base radius is a finite number of rem, 0 or more. */
+export function validateRadius(radius: unknown): asserts radius is number | undefined {
+  if (radius === undefined) return;
+  if (typeof radius !== "number" || !Number.isFinite(radius) || radius < 0) throw new TypeError("radius must be a finite number of rem, 0 or more.");
+}
+
 export function createPalettes(seed: ColorSeed = defaultColorSeed): Palettes {
   return Object.fromEntries(
     paletteNames.map((name) => [
@@ -78,7 +108,7 @@ export type ColorRef = `${PaletteName}.${Step}` | "white" | "black";
 export const semanticGroups = {
   base: ["background", "foreground", "card", "card-foreground", "popover", "popover-foreground"],
   action: [
-    "primary", "primary-foreground", "secondary", "secondary-foreground",
+    "primary", "primary-foreground", "primary-hover", "secondary", "secondary-foreground",
     "accent", "accent-foreground", "muted", "muted-foreground",
   ],
   status: [
@@ -114,6 +144,7 @@ export const semanticDescriptions: Record<SemanticName, string> = {
   "popover-foreground": "Text on popover.",
   primary: "Pink: the human's action. The single main action in a view, decisions, selection. Raspberry in light (holds 3:1 on paper), bubblegum in dark.",
   "primary-foreground": "Text and icons on primary.",
+  "primary-hover": "Primary under the pointer: a step further from primary-foreground, so the label keeps its contrast (a translucent primary would lose it).",
   secondary: "Low-emphasis actions.",
   "secondary-foreground": "Text on secondary.",
   accent: "Hover and selected backgrounds for ghost items, menu rows and list items (shadcn semantics).",
@@ -124,7 +155,7 @@ export const semanticDescriptions: Record<SemanticName, string> = {
   "destructive-foreground": "Text on destructive.",
   success: "Completed and confirmed states. Also usable as text on background.",
   "success-foreground": "Text on success.",
-  warning: "Caution states. FILL ONLY: never use as text or icon colour on background.",
+  warning: "Caution states: fills (with warning-foreground) and icons or dots (3:1 on background). Never text on background.",
   "warning-foreground": "Text on warning.",
   info: "Neutral notices and tips. Also usable as text on background.",
   "info-foreground": "Text on info.",
@@ -169,6 +200,7 @@ export const darkTheme: SemanticMap = {
   "popover-foreground": "neutral.100",
   primary: "kairos.400", // bubblegum
   "primary-foreground": "neutral.950",
+  "primary-hover": "kairos.300",
   secondary: "neutral.800",
   "secondary-foreground": "neutral.100",
   accent: "neutral.800",
@@ -224,6 +256,7 @@ export const lightTheme: SemanticMap = {
   "popover-foreground": "neutral.900",
   primary: "kairos.600", // raspberry: holds 3:1 on paper and carries white text
   "primary-foreground": "white",
+  "primary-hover": "kairos.700",
   secondary: "neutral.150",
   "secondary-foreground": "neutral.900",
   accent: "neutral.150",
@@ -234,7 +267,7 @@ export const lightTheme: SemanticMap = {
   "destructive-foreground": "white",
   success: "success.700",
   "success-foreground": "white",
-  warning: "warning.400",
+  warning: "warning.500", // 3:1 on paper as an icon or dot; warning-foreground still reads on it
   "warning-foreground": "warning.975",
   info: "info.600",
   "info-foreground": "white",
@@ -257,13 +290,13 @@ export const lightTheme: SemanticMap = {
   rule: "neutral.300",
   "chart-1": "kairos.500",
   "chart-2": "chronos.600",
-  "chart-3": "sun.400",
+  "chart-3": "sun.500", // 3:1 on paper, like the other series
   "chart-4": "info.500",
   "chart-5": "success.500",
   sidebar: "neutral.50",
   "sidebar-foreground": "neutral.900",
-  "sidebar-primary": "kairos.400",
-  "sidebar-primary-foreground": "neutral.950",
+  "sidebar-primary": "kairos.600", // as primary in light
+  "sidebar-primary-foreground": "white",
   "sidebar-accent": "neutral.150",
   "sidebar-accent-foreground": "neutral.900",
   "sidebar-border": "neutral.200",
@@ -300,6 +333,7 @@ export const contrastRules: readonly ContrastRule[] = [
   text("card-foreground", "card"),
   text("popover-foreground", "popover"),
   text("primary-foreground", "primary"),
+  text("primary-foreground", "primary-hover"),
   text("secondary-foreground", "secondary"),
   text("accent-foreground", "accent"),
   text("muted-foreground", "muted"),
@@ -331,6 +365,10 @@ export const contrastRules: readonly ContrastRule[] = [
   ui("ring", "popover"),
   ui("sidebar-ring", "sidebar"),
   ui("primary", "background"),
+  // Marks that carry meaning beside text: status icons and dots, chart series.
+  ui("warning", "background"),
+  ui("warning", "card"),
+  ...(["chart-1", "chart-2", "chart-3", "chart-4", "chart-5"] as const).flatMap((c) => [ui(c, "background"), ui(c, "card")]),
 ];
 
 export interface ContrastResult extends ContrastRule {

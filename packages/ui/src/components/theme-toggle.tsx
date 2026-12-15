@@ -49,11 +49,22 @@ function writeStored(storageKey: string | null, theme: ThemePreference, field?: 
  * With `storageField`, the theme is one field of a JSON object under `storageKey` (e.g. a display-settings blob).
  */
 export function setTheme(theme: ThemePreference, storageKey: string | null = DEFAULT_KEY, storageField?: string): void {
+  if (!isTheme(theme)) throw new TypeError(`setTheme: "${String(theme)}" isn't a theme. Use ${themes.join(", ")}.`);
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = theme;
   writeStored(storageKey, theme, storageField);
-  window.dispatchEvent(new CustomEvent<ThemePreference>(CHANGE_EVENT, { detail: theme }));
+  window.dispatchEvent(new CustomEvent<ThemeChange>(CHANGE_EVENT, { detail: { theme, storageKey, storageField } }));
 }
+
+/** What the change event carries: toggles listening to another storage key or field ignore it. */
+interface ThemeChange {
+  theme: ThemePreference;
+  storageKey: string | null;
+  storageField?: string;
+}
+
+/** JSON for an inline <script>: "<" escaped, so a value can't close the script element. */
+const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
 /**
  * An inline script for <head> that applies the stored theme before first
@@ -61,13 +72,20 @@ export function setTheme(theme: ThemePreference, storageKey: string | null = DEF
  */
 export function themeScript(storageKey: string = DEFAULT_KEY, fallback: ThemePreference = "system", storageField?: string): string {
   const read = storageField
-    ? `var t=(JSON.parse(localStorage.getItem(${JSON.stringify(storageKey)})||"{}")||{})[${JSON.stringify(storageField)}];`
-    : `var t=localStorage.getItem(${JSON.stringify(storageKey)});`;
-  return `try{${read}document.documentElement.dataset.theme=(t==="light"||t==="dark"||t==="system")?t:(document.documentElement.dataset.theme||${JSON.stringify(fallback)})}catch(e){}`;
+    ? `var t=(JSON.parse(localStorage.getItem(${scriptJson(storageKey)})||"{}")||{})[${scriptJson(storageField)}];`
+    : `var t=localStorage.getItem(${scriptJson(storageKey)});`;
+  // Storage that throws (blocked, private mode) or a corrupt JSON blob still gets the fallback.
+  return `var d=document.documentElement,f=d.dataset.theme||${scriptJson(fallback)};try{${read}d.dataset.theme=(t==="light"||t==="dark"||t==="system")?t:f}catch(e){d.dataset.theme=f}`;
 }
 
 /** The current preference, kept in sync with every ThemeToggle and other tabs. */
-export function useTheme(storageKey: string | null = DEFAULT_KEY, fallback: ThemePreference = "system", storageField?: string) {
+export function useTheme(
+  storageKey: string | null = DEFAULT_KEY,
+  fallback: ThemePreference = "system",
+  storageField?: string,
+  /** Write the preference to <html data-theme> on mount and on changes from other tabs. False when the app manages it. */
+  apply = true,
+) {
   const [theme, setState] = React.useState<ThemePreference>(fallback);
   // Read storage and <html> after hydration (the server renders the fallback), and again when the source changes.
   const hydrated = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
@@ -79,18 +97,23 @@ export function useTheme(storageKey: string | null = DEFAULT_KEY, fallback: Them
     const fromDom = document.documentElement.dataset.theme;
     setState(isTheme(stored) ? stored : isTheme(fromDom) ? fromDom : fallback);
   }
+  // The page follows the preference the toggle shows, even without themeScript in <head>.
+  React.useEffect(() => {
+    if (apply && readFrom !== null && document.documentElement.dataset.theme !== theme) document.documentElement.dataset.theme = theme;
+  }, [apply, readFrom, theme]);
   React.useEffect(() => {
     const onChange = (event: Event) => {
-      const next = (event as CustomEvent<ThemePreference>).detail;
-      if (isTheme(next)) setState(next);
+      const change = (event as CustomEvent<ThemeChange>).detail;
+      if (!change || change.storageKey !== storageKey || change.storageField !== storageField) return;
+      if (isTheme(change.theme)) setState(change.theme);
     };
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== storageKey) return;
-      const next = readStored(storageKey, storageField);
-      if (isTheme(next)) {
-        document.documentElement.dataset.theme = next;
-        setState(next);
-      }
+      // key null: another tab cleared storage.
+      if (event.key !== null && event.key !== storageKey) return;
+      const stored = readStored(storageKey, storageField);
+      const next = isTheme(stored) ? stored : fallback;
+      if (apply) document.documentElement.dataset.theme = next;
+      setState(next);
     };
     window.addEventListener(CHANGE_EVENT, onChange);
     window.addEventListener("storage", onStorage);
@@ -98,7 +121,7 @@ export function useTheme(storageKey: string | null = DEFAULT_KEY, fallback: Them
       window.removeEventListener(CHANGE_EVENT, onChange);
       window.removeEventListener("storage", onStorage);
     };
-  }, [storageKey, fallback, storageField]);
+  }, [storageKey, fallback, storageField, apply]);
   const update = React.useCallback((next: ThemePreference) => setTheme(next, storageKey, storageField), [storageKey, storageField]);
   return [theme, update] as const;
 }
@@ -165,7 +188,7 @@ export function ThemeToggle({
   className,
   ...props
 }: ThemeToggleProps) {
-  const [internal, setInternal] = useTheme(storageKey, defaultValue, storageField);
+  const [internal, setInternal] = useTheme(storageKey, defaultValue, storageField, value === undefined);
   const glyph = (option: ThemePreference, className: string) => {
     if (iconsProp?.[option]) {
       return (
