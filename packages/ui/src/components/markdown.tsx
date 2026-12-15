@@ -1,5 +1,6 @@
 "use client";
 
+import { isExternalUrl, sanitizeUrl } from "../lib/url.ts";
 import * as React from "react";
 import ReactMarkdown, { defaultUrlTransform, type Components, type ExtraProps } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -115,13 +116,15 @@ const SAFE_PROTOCOL = /^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/)/i;
 
 /** Allow web, mail and relative links; drop javascript:, data: and the rest. */
 export function safeUrl(url: string): string | undefined {
-  const value = defaultUrlTransform(url);
+  const clean = sanitizeUrl(url);
+  if (clean === null) return undefined;
+  const value = defaultUrlTransform(clean);
   if (!value) return undefined;
   if (SAFE_PROTOCOL.test(value) || !/^[a-z][a-z0-9+.-]*:/i.test(value)) return value;
   return undefined;
 }
 
-const isExternal = (href?: string) => !!href && /^(https?:)?\/\//i.test(href);
+const isExternal = (href?: string) => isExternalUrl(href);
 
 type El<T extends keyof React.JSX.IntrinsicElements> = React.ComponentProps<T> & ExtraProps;
 

@@ -1,0 +1,33 @@
+/**
+ * URL safety shared by every Kairos component that renders or follows a URL
+ * it did not write itself (markdown, the rich text editor, links, embeds).
+ */
+
+/**
+ * Allows http(s), mailto, tel, relative and fragment URLs; refuses
+ * javascript:, data:, vbscript: and any other scheme. Leading and trailing
+ * control characters and spaces, and tabs or line breaks anywhere, are
+ * removed first, as a browser's URL parser does: otherwise
+ * "\u0001javascript:" would hide its scheme from the check and still run.
+ */
+export function sanitizeUrl(url: string | null | undefined): string | null {
+  if (url == null) return null;
+  const value = url.replace(/[\t\n\r]/g, "").replace(/^[\u0000- ]+|[\u0000- ]+$/g, "");
+  if (!value) return null;
+  // A control character left inside is never part of a link someone meant.
+  if (/[\u0000-\u001f\u007f]/.test(value)) return null;
+  if (/^(https?:|mailto:|tel:)/i.test(value)) return value;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return null;
+  return value;
+}
+
+/**
+ * Whether a URL leaves the page's origin: an absolute http(s) URL, a
+ * protocol-relative "//host", or "/\host" and "\\host", which browsers also
+ * read as another host.
+ */
+export function isExternalUrl(href: string | null | undefined): boolean {
+  if (!href) return false;
+  const value = href.replace(/[\t\n\r]/g, "").trim();
+  return /^(https?:)?[/\\]{2}/i.test(value);
+}

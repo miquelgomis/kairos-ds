@@ -1,4 +1,5 @@
 import * as React from "react";
+import { sanitizeUrl } from "./url.ts";
 import { cn } from "./cn.ts";
 
 /**
@@ -17,13 +18,8 @@ export function BasicMarkdown({ children, className, ...props }: Omit<React.Comp
   );
 }
 
-/** Allow web, mail, phone and relative links; drop javascript:, data: and the rest. */
-function safeHref(url: string): string | undefined {
-  const value = url.trim();
-  if (/^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/)/i.test(value)) return value;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return undefined;
-  return value;
-}
+/** Allow web, mail, phone and relative links; drop javascript:, data: and the rest (lib/url). */
+const safeHref = (url: string): string | undefined => sanitizeUrl(url) ?? undefined;
 
 const LIST_ITEM = /^\s*(?:[-*+]|(\d+)[.)])\s+(.*)$/;
 

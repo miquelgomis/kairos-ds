@@ -55,15 +55,18 @@ export function setTheme(theme: ThemePreference, storageKey: string | null = DEF
   window.dispatchEvent(new CustomEvent<ThemePreference>(CHANGE_EVENT, { detail: theme }));
 }
 
+/** A JSON value safe inside an inline <script>: "<" is escaped, so "</script>" in a value can't close it. */
+const scriptValue = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+
 /**
  * An inline script for <head> that applies the stored theme before first
  * paint, so there is no flash: `<script dangerouslySetInnerHTML={{ __html: themeScript() }} />`.
  */
 export function themeScript(storageKey: string = DEFAULT_KEY, fallback: ThemePreference = "system", storageField?: string): string {
   const read = storageField
-    ? `var t=(JSON.parse(localStorage.getItem(${JSON.stringify(storageKey)})||"{}")||{})[${JSON.stringify(storageField)}];`
-    : `var t=localStorage.getItem(${JSON.stringify(storageKey)});`;
-  return `try{${read}document.documentElement.dataset.theme=(t==="light"||t==="dark"||t==="system")?t:(document.documentElement.dataset.theme||${JSON.stringify(fallback)})}catch(e){}`;
+    ? `var t=(JSON.parse(localStorage.getItem(${scriptValue(storageKey)})||"{}")||{})[${scriptValue(storageField)}];`
+    : `var t=localStorage.getItem(${scriptValue(storageKey)});`;
+  return `try{${read}document.documentElement.dataset.theme=(t==="light"||t==="dark"||t==="system")?t:(document.documentElement.dataset.theme||${scriptValue(fallback)})}catch(e){}`;
 }
 
 /** The current preference, kept in sync with every ThemeToggle and other tabs. */

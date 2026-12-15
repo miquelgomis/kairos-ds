@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeUrl } from "../lib/url.ts";
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
@@ -132,7 +133,11 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
             setDetection(result);
             setState("redirecting");
             announce(l.redirecting(result.provider));
-            if (redirect && result.redirectUrl && typeof window !== "undefined") window.location.assign(result.redirectUrl);
+            if (redirect && typeof window !== "undefined") {
+              // Never follow a javascript: or data: URL, whatever the lookup returned.
+              const target = sanitizeUrl(result.redirectUrl);
+              if (target) window.location.assign(target);
+            }
           } else {
             setState("idle");
           }
