@@ -81,6 +81,8 @@ export interface NotificationPreferencesProps extends Omit<React.ComponentProps<
   labels?: Partial<NotificationPreferencesLabels>;
 }
 
+const isRequired = (t: NotificationTopic, channel: string) => t.required === true || (Array.isArray(t.required) && t.required.includes(channel));
+
 /**
  * Which messages arrive on which channel: topics in groups × email, push and
  * SMS, with required topics locked and explained, a toggle per group, and a
@@ -113,7 +115,6 @@ export function NotificationPreferences({
     onValueChange?.(next);
   };
 
-  const isRequired = (t: NotificationTopic, channel: string) => t.required === true || (Array.isArray(t.required) && t.required.includes(channel));
 
   // Required cells are always on, whatever the stored value says.
   const effective = React.useMemo(() => {
@@ -124,7 +125,6 @@ export function NotificationPreferences({
       out[t.id] = [...on];
     }
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, topics, channels]);
 
   return (
