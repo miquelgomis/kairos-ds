@@ -265,6 +265,20 @@ describe("validate_code", () => {
     expect(rules('import { Button } from "kairos-ds";')).toEqual(["import-entry"]);
   });
 
+  it("checks the names a subpath module and @kairos-ds/tokens really export", () => {
+    const errors = (code: string) => validateCode(code, components, exportsIndex).filter((f) => f.severity === "error").map((f) => f.message);
+    expect(errors('import { ToastTitle } from "@kairos-ds/ui/toast";')[0]).toContain('"@kairos-ds/ui/toast" exports Toaster, toast');
+    expect(errors('import { Nope } from "@kairos-ds/ui/button";')).toHaveLength(1);
+    expect(errors('import { Button, buttonVariants } from "@kairos-ds/ui/button";\nimport { cn } from "@kairos-ds/ui/lib/cn";')).toEqual([]);
+    expect(errors('import { cn } from "@kairos-ds/ui/lib/utils";')[0]).toContain("cn() is in lib/cn");
+    expect(errors('import * as B from "@kairos-ds/ui/button";\nB.Nope; B.Button;')).toHaveLength(1);
+    expect(errors('import { Button, Foo } from "@kairos-ds/tokens";')).toHaveLength(2);
+    expect(errors('import { ThemeName, type Scale, semanticGroups } from "@kairos-ds/tokens";')).toEqual([]);
+    expect(errors('import * as T from "@kairos-ds/tokens";\nT.noExiste; T.semanticGroups;')).toHaveLength(1);
+    expect(errors('import tokens from "@kairos-ds/tokens";')).toHaveLength(1);
+    expect(errors('import "@kairos-ds/tokens/theme.css";\nimport "@kairos-ds/tokens/dtcg/light.json";\nimport "@kairos-ds/tokens/nope.css";')).toHaveLength(1);
+  });
+
   it("follows namespace imports, unknown subpaths and token imports", () => {
     expect(rules('import * as K from "@kairos-ds/ui";\n<K.Trigger />')).toEqual(["unknown-export"]);
     expect(rules('import * as K from "@kairos-ds/ui";\n<K.Button>Save</K.Button><K.Button>Publish</K.Button>')).toEqual(["one-primary"]);

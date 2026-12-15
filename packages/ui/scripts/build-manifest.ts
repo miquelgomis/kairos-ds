@@ -146,7 +146,33 @@ async function collectTypes(dir: string) {
 }
 await collectTypes(dist);
 typeNames.delete("");
-await writeFile(join(dist, "exports.json"), `${JSON.stringify({ version: pkg.version, entries: entryExports, types: [...typeNames].sort() })}\n`);
+// Every module a subpath reaches (@kairos-ds/ui/button, @kairos-ds/ui/lib/format) and what it exports:
+// the subpath an error message suggests must be checkable too.
+const moduleExports: Record<string, string[]> = {};
+for (const [dir, prefix] of [["components", "@kairos-ds/ui/"], ["lib", "@kairos-ds/ui/lib/"]] as const) {
+  for (const file of (await readdir(join(dist, dir))).filter((f) => f.endsWith(".js")).sort()) {
+    const mod = (await import(pathToFileURL(join(dist, dir, file)).href)) as Record<string, unknown>;
+    moduleExports[`${prefix}${file.slice(0, -3)}`] = Object.keys(mod).filter((k) => k !== "default").sort();
+  }
+}
+// @kairos-ds/tokens: its type names and subpaths, which the runtime module can't tell.
+const tokensDist = join(root, "../tokens/dist");
+const tokenTypes = new Set<string>();
+for (const file of (await readdir(tokensDist)).filter((f) => f.endsWith(".d.ts"))) {
+  const text = await readFile(join(tokensDist, file), "utf8");
+  for (const [, name] of text.matchAll(/export (?:declare )?(?:interface|type|enum) (\w+)/g)) tokenTypes.add(name!);
+}
+const tokensPkg = JSON.parse(await readFile(join(root, "../tokens/package.json"), "utf8")) as { exports: Record<string, unknown> };
+await writeFile(
+  join(dist, "exports.json"),
+  `${JSON.stringify({
+    version: pkg.version,
+    entries: entryExports,
+    types: [...typeNames].sort(),
+    modules: moduleExports,
+    tokens: { types: [...tokenTypes].sort(), subpaths: Object.keys(tokensPkg.exports).filter((k) => k !== ".").map((k) => k.slice(2)) },
+  })}\n`,
+);
 
 /**
  * What a component's module really exports from its entry, in reading order: the parts the meta

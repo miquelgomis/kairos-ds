@@ -34,21 +34,25 @@ export function validateCode(code: string, components: ManifestComponent[], expo
     if (own) ownEntry.set(own, entryOf(c));
   }
   const peersNote = (entry: string) => (entryPeers[entry] ? ` That entry needs its peers installed: npm i ${entryPeers[entry]!.join(" ")}.` : "");
+  // Subpath modules (@kairos-ds/ui/toast, @kairos-ds/ui/lib/format), from exports.json since 0.4.5.
+  const modules = exportsIndex?.modules ?? {};
+  const exportsOf = (from: string) => exportsIndex?.entries[from] ?? modules[from];
   for (const m of code.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
     const from = m[3]!;
-    if (m[1] || !kairosEntries.has(from)) continue;
+    if (m[1] || !(kairosEntries.has(from) || from in modules)) continue;
     for (const raw of m[2]!.split(",")) {
       const spec = raw.trim();
       if (!spec || spec.startsWith("type ")) continue;
       const name = spec.split(/\s+as\s+/)[0]!.trim();
       const line = lineAt(m.index!);
       if (exportsIndex) {
-        if (exportsIndex.entries[from]?.includes(name) || types.has(name)) continue;
+        if (exportsOf(from)?.includes(name) || types.has(name)) continue;
         const home = Object.keys(exportsIndex.entries).find((e) => exportsIndex.entries[e]!.includes(name));
+        const inModule = from in modules ? ` "${from}" exports ${modules[from]!.join(", ") || "nothing"}.` : "";
         findings.push(
           home
             ? { rule: "import-entry", severity: "error", line, message: `${name} is exported from "${home}", not "${from}".${peersNote(home)}` }
-            : { rule: "unknown-export", severity: "error", line, message: `Kairos doesn't export ${name}. Find the right component with search_components.` },
+            : { rule: "unknown-export", severity: "error", line, message: `Kairos doesn't export ${name}.${inModule} Find the right component with search_components.` },
         );
       } else {
         const home = ownEntry.get(name);
@@ -77,14 +81,14 @@ export function validateCode(code: string, components: ManifestComponent[], expo
   // import * as K from "@kairos-ds/ui": K.Name must be an export of that entry.
   const namespaces = new Map<string, string>();
   for (const m of code.matchAll(/import\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s*["']([^"']+)["']/g)) {
-    if (kairosEntries.has(m[2]!)) namespaces.set(m[1]!, m[2]!);
+    if (kairosEntries.has(m[2]!) || m[2]! in modules) namespaces.set(m[1]!, m[2]!);
   }
   if (exportsIndex) {
     for (const [ns, from] of namespaces) {
       const seenNames = new Set<string>();
       for (const m of source.matchAll(new RegExp(`(?<![\\w$.])${ns.replace(/\$/g, "\\$")}\\.([A-Za-z_$][\\w$]*)`, "g"))) {
         const name = m[1]!;
-        if (seenNames.has(name) || exportsIndex.entries[from]?.includes(name) || types.has(name)) continue;
+        if (seenNames.has(name) || exportsOf(from)?.includes(name) || types.has(name)) continue;
         seenNames.add(name);
         const home = Object.keys(exportsIndex.entries).find((e) => exportsIndex.entries[e]!.includes(name));
         findings.push(
@@ -99,26 +103,59 @@ export function validateCode(code: string, components: ManifestComponent[], expo
   const slugs = new Set(components.map((c) => c.slug));
   for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["']@kairos-ds\/ui\/([^"']+)["']/g)) {
     const sub = m[1]!;
-    if (kairosEntries.has(`@kairos-ds/ui/${sub}`) || slugs.has(sub) || /^(lib|registry)\/[\w./-]+$/.test(sub) || ["styles.css", "manifest.json", "exports.json"].includes(sub)) continue;
+    const isModule = exportsIndex?.modules ? `@kairos-ds/ui/${sub}` in modules : slugs.has(sub) || /^lib\/[\w./-]+$/.test(sub);
+    if (kairosEntries.has(`@kairos-ds/ui/${sub}`) || isModule || /^registry\/[\w./-]+$/.test(sub) || ["styles.css", "manifest.json", "exports.json"].includes(sub)) continue;
+    const libs = Object.keys(modules).filter((k) => k.startsWith("@kairos-ds/ui/lib/"));
     findings.push({
       rule: "unknown-export",
       severity: "error",
       line: lineAt(m.index!),
-      message: `@kairos-ds/ui/${sub} doesn't exist. Import from "@kairos-ds/ui", an optional entry (${Object.keys(entryPeers).join(", ")}) or a component module such as "@kairos-ds/ui/button".`,
+      message:
+        sub.startsWith("lib/") && libs.length
+          ? `@kairos-ds/ui/${sub} doesn't exist. The lib modules: ${libs.map((k) => k.slice("@kairos-ds/ui/".length)).join(", ")} (cn() is in lib/cn).`
+          : `@kairos-ds/ui/${sub} doesn't exist. Import from "@kairos-ds/ui", an optional entry (${Object.keys(entryPeers).join(", ")}) or a component module such as "@kairos-ds/ui/button".`,
     });
   }
   const tokenExports = new Set(Object.keys(tokensModule));
+  // Type names come from exports.json (0.4.5+); without it, capitalised names are given the benefit of the doubt.
+  const tokenTypes = exportsIndex?.tokens ? new Set(exportsIndex.tokens.types) : null;
+  const tokenKnown = (name: string) => tokenExports.has(name) || (tokenTypes ? tokenTypes.has(name) : /^[A-Z]/.test(name));
+  const tokenMiss = (name: string, index: number, how = name) =>
+    findings.push({
+      rule: "unknown-export",
+      severity: "error",
+      line: lineAt(index),
+      message: `@kairos-ds/tokens doesn't export ${how}. It exports ${[...tokenExports].sort().join(", ")}; in CSS, use the variables (var(--primary)) or classes instead.`,
+    });
   for (const m of code.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s*from\s*["']@kairos-ds\/tokens["']/g)) {
-    if (m[1]) continue;
     for (const raw of m[2]!.split(",")) {
-      const name = raw.trim().split(/\s+as\s+/)[0]!.trim();
-      // Type names (capitalised) aren't visible at runtime; only values are checked.
-      if (!name || name.startsWith("type ") || /^[A-Z]/.test(name) || tokenExports.has(name)) continue;
+      const spec = raw.trim().replace(/^type\s+/, "");
+      const name = spec.split(/\s+as\s+/)[0]!.trim();
+      if (!name || tokenKnown(name)) continue;
+      tokenMiss(name, m.index!);
+    }
+  }
+  for (const m of code.matchAll(/import\s+(?!type\b)([A-Za-z_$][\w$]*)\s*(?:,\s*\{[^}]*\})?\s*from\s*["']@kairos-ds\/tokens["']/g)) {
+    findings.push({ rule: "default-import", severity: "error", line: lineAt(m.index!), message: `@kairos-ds/tokens has no default export. Use named imports: import { ${m[1]} } from "@kairos-ds/tokens".` });
+  }
+  for (const m of code.matchAll(/import\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s*["']@kairos-ds\/tokens["']/g)) {
+    const ns = m[1]!;
+    const seenNames = new Set<string>();
+    for (const n of source.matchAll(new RegExp(`(?<![\\w$.])${ns.replace(/\$/g, "\\$")}\\.([A-Za-z_$][\\w$]*)`, "g"))) {
+      if (seenNames.has(n[1]!) || tokenKnown(n[1]!)) continue;
+      seenNames.add(n[1]!);
+      tokenMiss(n[1]!, n.index!, `${n[1]} (${ns}.${n[1]})`);
+    }
+  }
+  if (exportsIndex?.tokens) {
+    const subpaths = exportsIndex.tokens.subpaths.map((s) => new RegExp(`^${s.replace(/[.]/g, "\\.").replace(/\*/g, ".+")}$`));
+    for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["']@kairos-ds\/tokens\/([^"']+)["']/g)) {
+      if (subpaths.some((r) => r.test(m[1]!))) continue;
       findings.push({
         rule: "unknown-export",
         severity: "error",
         line: lineAt(m.index!),
-        message: `@kairos-ds/tokens doesn't export ${name}. It exports ${[...tokenExports].sort().join(", ")}; in CSS, use the variables (var(--primary)) or classes instead.`,
+        message: `@kairos-ds/tokens/${m[1]} doesn't exist. Its subpaths: ${exportsIndex.tokens.subpaths.join(", ")}.`,
       });
     }
   }

@@ -38,6 +38,10 @@ export interface ExportsIndex {
   version: string;
   entries: Record<string, string[]>;
   types: string[];
+  /** Since 0.4.5: each subpath module (@kairos-ds/ui/button, @kairos-ds/ui/lib/format) and its exports. */
+  modules?: Record<string, string[]>;
+  /** Since 0.4.5: @kairos-ds/tokens type names and subpaths (theme.css, dtcg/*...). */
+  tokens?: { types: string[]; subpaths: string[] };
 }
 
 export interface LoadedManifest {
