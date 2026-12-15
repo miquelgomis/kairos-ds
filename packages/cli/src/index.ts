@@ -54,8 +54,9 @@ function findUp(from: string, file: string): string | null {
 }
 
 async function main() {
-  const { values, positionals } = parseArgs({
+  const { values, positionals, tokens } = parseArgs({
     allowPositionals: true,
+    tokens: true,
     options: {
       overwrite: { type: "boolean", default: false },
       "dry-run": { type: "boolean", default: false },
@@ -81,6 +82,21 @@ async function main() {
     const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
     console.log(pkg.version);
     return;
+  }
+  // A flag another command reads would be silently ignored here (init --preset): say so instead.
+  const themeFlags = ["preset", "primary", "neutral", "radius", "font-sans", "font-mono", "density", "intensity", "force", "dry-run"];
+  const flagsOf: Record<string, string[]> = {
+    init: ["overwrite", "dry-run", "no-install", "registry"],
+    add: ["overwrite", "dry-run", "no-install", "registry"],
+    list: ["registry"],
+    diff: ["registry"],
+    theme: themeFlags,
+    mcp: ["manifest"],
+  };
+  if (command && command in flagsOf && !values.help && !values.version) {
+    const allowed = new Set([...flagsOf[command]!, "cwd", "help", "version"]);
+    const stray = [...new Set(tokens.flatMap((t) => (t.kind === "option" && !allowed.has(t.name) ? [`--${t.name}`] : [])))];
+    if (stray.length) throw new Error(`${command} doesn't take ${stray.join(", ")}. Run npx kairos-ds --help.`);
   }
   const takesNames = new Set(["add", "list", "diff"]);
   if (command && !takesNames.has(command) && rest.length) {

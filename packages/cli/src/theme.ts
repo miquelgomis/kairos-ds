@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { ContrastError, createThemeOverrides, themePresets, type ColorSeed, type ThemePresetName } from "@kairos-ds/tokens";
 import type { Options } from "./commands.ts";
@@ -242,7 +242,7 @@ export async function theme(input: ThemeChoices, options: Options & { interactiv
     );
   }
   const config = await readConfig(cwd);
-  if (config?.css && !existsSync(join(cwd, config.css))) {
+  if (config?.css && !existsSync(resolve(cwd, config.css))) {
     throw new Error(`kairos.json points "css" at ${config.css}, which doesn't exist. Fix the path (e.g. src/app/globals.css) and run again.`);
   }
   const css = config?.css ?? findCss(cwd);
@@ -251,7 +251,7 @@ export async function theme(input: ThemeChoices, options: Options & { interactiv
       log("! No global CSS file found. Paste this after the Kairos import:\n");
       log(block);
     } else {
-      const path = join(cwd, css);
+      const path = resolve(cwd, css);
       const before = await readFile(path, "utf8");
       if (!before.includes("@kairos-ds/")) log(`! ${css} doesn't import Kairos yet. Run npx kairos-ds init first.`);
       const after = upsertThemeBlock(before, block);
