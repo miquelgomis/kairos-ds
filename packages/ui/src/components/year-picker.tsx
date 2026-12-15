@@ -12,6 +12,21 @@ import { useHydratedNow } from "./relative-time.tsx";
 
 const PAGE = 12;
 
+export interface YearPickerLabels {
+  placeholder: string;
+  /** Name of the popover. */
+  panel: string;
+  previous: string;
+  next: string;
+}
+
+export const defaultYearPickerLabels: YearPickerLabels = {
+  placeholder: "Pick a year",
+  panel: "Choose a year",
+  previous: "Previous years",
+  next: "Next years",
+};
+
 export interface YearPickerProps extends Omit<React.ComponentProps<"button">, "value" | "defaultValue" | "onChange"> {
   value?: number | null;
   defaultValue?: number | null;
@@ -26,6 +41,8 @@ export interface YearPickerProps extends Omit<React.ComponentProps<"button">, "v
   name?: string;
   /** Replace the calendar glyph on the trigger (any source: svg, icon font in a data-icon span, img). */
   icon?: React.ReactNode;
+  /** Every string, for translation. placeholder wins over labels.placeholder. */
+  labels?: Partial<YearPickerLabels>;
 }
 
 /** Picks a year from pages of twelve: fiscal years, model cut-offs, birth years. */
@@ -37,7 +54,8 @@ export function YearPicker({
   maxValue,
   locale,
   variant = "popover",
-  placeholder = "Pick a year",
+  placeholder: placeholderProp,
+  labels: labelsProp,
   name,
   icon,
   className,
@@ -45,6 +63,8 @@ export function YearPicker({
   ...props
 }: YearPickerProps) {
   const ctx = useLocale(locale);
+  const labels = { ...defaultYearPickerLabels, ...labelsProp };
+  const placeholder = placeholderProp ?? labels.placeholder;
   const field = useFieldControl(props);
   const [internal, setInternal] = React.useState<number | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
@@ -65,8 +85,8 @@ export function YearPicker({
   const grid = (
     <PeriodGrid
       title={`${label(start)} – ${label(start + PAGE - 1)}`}
-      previousLabel="Previous years"
-      nextLabel="Next years"
+      previousLabel={labels.previous}
+      nextLabel={labels.next}
       canPrevious={minValue === undefined || start > minValue}
       canNext={maxValue === undefined || start + PAGE <= maxValue}
       onPrevious={() => setStart(start - PAGE)}
@@ -119,7 +139,7 @@ export function YearPicker({
         </button>
       </PopoverTrigger>
       {hidden}
-      <PopoverContent dir={ctx.dir} data-slot="year-picker-content" aria-label="Choose a year" align="start" className="w-auto p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <PopoverContent dir={ctx.dir} data-slot="year-picker-content" aria-label={labels.panel} align="start" className="w-auto p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
         {grid}
       </PopoverContent>
     </Popover>

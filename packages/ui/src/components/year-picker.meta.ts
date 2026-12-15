@@ -22,6 +22,7 @@ export default defineMeta({
     { name: "locale", type: "string", default: "LocaleProvider", description: "Digits (Arabic-Indic in ar-EG)." },
     { name: "placeholder", type: "string", default: "\"Pick a year\"", description: "Trigger text while empty." },
     { name: "name", type: "string", description: "Hidden input with the year." },
+    { name: "labels", type: "Partial<YearPickerLabels>", description: "placeholder, panel, previous and next (\"Previous years\"), for translation." },
   ],
   states: ["aria-pressed (cell)", "data-current (cell)", "aria-expanded", "data-placeholder", "disabled"],
   tokens: ["input", "popover", "popover-foreground", "primary", "primary-foreground", "accent", "accent-foreground", "foreground", "muted-foreground", "card", "ring", "font-display", "radius-full", "radius-2xl"],

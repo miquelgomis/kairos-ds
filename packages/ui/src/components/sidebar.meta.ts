@@ -49,6 +49,11 @@ export default defineMeta({
     { name: "tooltip", type: "string | TooltipContent props", description: "On SidebarMenuButton: label shown when collapsed to icons." },
     { name: "tone", type: '"default" | "moment"', default: '"default"', description: "On SidebarMenuBadge." },
     { name: "useSidebar()", type: "{ state, open, setOpen, openMobile, setOpenMobile, isMobile, toggleSidebar }", description: "Hook for custom parts." },
+    {
+      "name": "labels",
+      "type": "Partial<SidebarLabels>",
+      "description": "SidebarProvider: toggle (trigger and rail name), mobileTitle and mobileDescription, for translation."
+    }
   ],
   states: ["data-state=expanded|collapsed", "data-collapsible=offcanvas|icon|\"\"", "data-variant", "data-side", "data-active", "data-size", "data-tone", "data-mobile"],
   tokens: ["sidebar", "sidebar-foreground", "sidebar-accent", "sidebar-accent-foreground", "sidebar-border", "sidebar-ring", "moment-border", "moment-muted", "background", "border", "highlight", "highlight-foreground", "ring", "text-caption", "radius-full", "radius-2xl"],

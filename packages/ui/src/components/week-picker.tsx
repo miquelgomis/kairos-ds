@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatDateRange, formatNumber, getWeekNumber, type DayOfWeek } from "../lib/format.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
-import { Calendar } from "./calendar.tsx";
+import { Calendar, type CalendarProps } from "./calendar.tsx";
 import { useFieldControl } from "./field.tsx";
 import { controlClasses } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -30,6 +30,23 @@ export function getWeekOf(date: Date, weekStartsOn: DayOfWeek = 1, firstWeekCont
   return { year, week, from, to };
 }
 
+export interface WeekPickerLabels {
+  placeholder: string;
+  /** Calendar footer before a week is picked. */
+  empty: string;
+  /** Name of the popover. */
+  panel: string;
+  /** Passed to the Calendar (month navigation, day and week-number names). */
+  calendar: CalendarProps["labels"];
+}
+
+export const defaultWeekPickerLabels: WeekPickerLabels = {
+  placeholder: "Pick a week",
+  empty: "No week picked",
+  panel: "Choose a week",
+  calendar: {},
+};
+
 export interface WeekPickerProps extends Omit<React.ComponentProps<"button">, "value" | "defaultValue" | "onChange"> {
   value?: WeekValue | null;
   defaultValue?: WeekValue | null;
@@ -43,6 +60,8 @@ export interface WeekPickerProps extends Omit<React.ComponentProps<"button">, "v
   name?: string;
   /** Replace the calendar glyph on the trigger (any source: svg, icon font in a data-icon span, img). */
   icon?: React.ReactNode;
+  /** Every string, for translation. placeholder wins over labels.placeholder. */
+  labels?: Partial<WeekPickerLabels>;
 }
 
 /**
@@ -55,7 +74,8 @@ export function WeekPicker({
   onValueChange,
   locale,
   variant = "popover",
-  placeholder = "Pick a week",
+  placeholder: placeholderProp,
+  labels: labelsProp,
   name,
   icon,
   className,
@@ -63,6 +83,8 @@ export function WeekPicker({
   ...props
 }: WeekPickerProps) {
   const ctx = useLocale(locale);
+  const labels = { ...defaultWeekPickerLabels, ...labelsProp };
+  const placeholder = placeholderProp ?? labels.placeholder;
   const field = useFieldControl(props);
   const [internal, setInternal] = React.useState<WeekValue | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
@@ -75,6 +97,7 @@ export function WeekPicker({
       mode="range"
       locale={ctx.locale}
       showWeekNumber
+      labels={labels.calendar}
       selected={current ? { from: current.from, to: current.to } : undefined}
       defaultMonth={current?.from}
       autoFocus={variant === "popover"}
@@ -84,7 +107,7 @@ export function WeekPicker({
         onValueChange?.(w);
         setOpen(false);
       }}
-      footer={current ? label(current) : "No week picked"}
+      footer={current ? label(current) : labels.empty}
     />
   );
   const hidden = name && <input type="hidden" name={name} value={current ? `${current.year}-W${String(current.week).padStart(2, "0")}` : ""} />;
@@ -115,7 +138,7 @@ export function WeekPicker({
         </button>
       </PopoverTrigger>
       {hidden}
-      <PopoverContent dir={ctx.dir} data-slot="week-picker-content" aria-label="Choose a week" align="start" className="w-auto p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <PopoverContent dir={ctx.dir} data-slot="week-picker-content" aria-label={labels.panel} align="start" className="w-auto p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
         {calendar}
       </PopoverContent>
     </Popover>
