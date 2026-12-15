@@ -43,8 +43,13 @@ export interface RatingProps extends Omit<React.ComponentProps<"div">, "defaultV
   labels?: readonly string[];
   /** Print the label of the current (or hovered) value next to the control. */
   showLabel?: boolean;
-  /** Spoken value. Default "4.5 out of 5 stars" (plus the label when `labels` is set). */
+  /** Spoken value. Default messages.valueText: "4.5 out of 5 stars" (plus the label when `labels` is set). */
   getValueText?: (value: number, max: number) => string;
+  /**
+   * Every built-in string, for translation (`labels` is taken by the value words). Numbers arrive
+   * formatted in the locale.
+   */
+  messages?: Partial<Omit<RatingMessages, "pick">> & { pick?: Partial<RatingMessages["pick"]> };
   /** Name for a hidden input, for native form posts. */
   name?: string;
   /** A rating is needed before the form can be sent. Sets aria-required. */
@@ -118,8 +123,33 @@ const emojiSizes = {
   xl: "size-16 text-heading-1",
 } as const;
 
-const defaultValueText = (value: number, max: number) => `${value} out of ${max} ${max === 1 ? "star" : "stars"}`;
-const numericValueText = (value: number, max: number) => `${value} out of ${max}`;
+export interface RatingMessages {
+  /** Spoken value of the stars: "4.5 out of 5 stars". */
+  valueText: (value: string, max: string, maxCount: number) => string;
+  /** Spoken value of numeric and emoji scales: "7 out of 10". */
+  scoreText: (value: string, max: string) => string;
+  /** Spoken value plus its word: "4 out of 5 stars, Good". */
+  withWord: (text: string, word: string) => string;
+  /** Spoken before anything is chosen. */
+  noScore: string;
+  noRating: string;
+  noStars: (max: string, maxCount: number) => string;
+  /** Hint next to the control with showLabel, before a choice. */
+  pick: Record<"stars" | "numeric" | "emoji", string>;
+  /** Read with the description when `required`. */
+  required: string;
+}
+
+export const defaultRatingMessages: RatingMessages = {
+  valueText: (value, max, n) => `${value} out of ${max} ${n === 1 ? "star" : "stars"}`,
+  scoreText: (value, max) => `${value} out of ${max}`,
+  withWord: (text, word) => `${text}, ${word}`,
+  noScore: "No score",
+  noRating: "No rating",
+  noStars: (max) => `No rating, out of ${max} stars`,
+  pick: { stars: "Tap a star", numeric: "Pick a number", emoji: "Pick a face" },
+  required: "Required.",
+};
 
 /** The label for a value: labels[0] is the lowest whole value (1 star, or `min` on a numeric scale). */
 function labelFor(labels: readonly string[] | undefined, value: number, base: number) {
@@ -151,6 +181,7 @@ export function Rating({
   labels: labelsProp,
   showLabel = false,
   getValueText,
+  messages: messagesProp,
   name,
   required,
   icon,
@@ -197,9 +228,16 @@ export function Rating({
 
   const format = (n: number) =>
     formatNumber(n, locale, { minimumFractionDigits: numeric || step < 1 || !Number.isInteger(n) ? 1 : 0, maximumFractionDigits: 1 });
+  const m = { ...defaultRatingMessages, ...messagesProp, pick: { ...defaultRatingMessages.pick, ...messagesProp?.pick } };
+  const spoken = (n: number) => formatNumber(n, locale, { maximumFractionDigits: 1 });
   const word = labelFor(labels, value, numeric ? floor : 1);
-  const baseText = (getValueText ?? (numeric || isEmoji ? numericValueText : defaultValueText))(Math.max(value, 0), max);
-  const label = !hasValue && interactive ? (numeric ? "No score" : isEmoji ? "No rating" : `No rating, out of ${max} stars`) : word && !getValueText ? `${baseText}, ${word}` : baseText;
+  const shownValue = Math.max(value, 0);
+  const baseText = getValueText
+    ? getValueText(shownValue, max)
+    : numeric || isEmoji
+      ? m.scoreText(spoken(shownValue), spoken(max))
+      : m.valueText(spoken(shownValue), spoken(max), max);
+  const label = !hasValue && interactive ? (numeric ? m.noScore : isEmoji ? m.noRating : m.noStars(spoken(max), max)) : word && !getValueText ? m.withWord(baseText, word) : baseText;
   const shownWord = labelFor(labels, shown, numeric ? floor : 1);
 
   const onKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -385,10 +423,10 @@ export function Rating({
       )}
       {showLabel && (
         <span data-slot="rating-label" aria-hidden={interactive || undefined} className="text-label text-foreground">
-          {shownWord ?? (interactive ? <span className="text-muted-foreground">{numeric ? "Pick a number" : isEmoji ? "Pick a face" : "Tap a star"}</span> : null)}
+          {shownWord ?? (interactive ? <span className="text-muted-foreground">{m.pick[variant]}</span> : null)}
         </span>
       )}
-      {interactive && required ? <span id={requiredId} hidden>Required.</span> : null}
+      {interactive && required ? <span id={requiredId} hidden>{m.required}</span> : null}
       {name && <input type="hidden" name={name} value={hasValue ? value : ""} />}
     </Root>
   );

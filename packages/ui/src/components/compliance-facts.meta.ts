@@ -27,7 +27,7 @@ export default defineMeta({
     { name: "documents", type: "{ id?; label; value: string | false | null }[]", description: "URL = available, false = none published, null = unknown." },
     { name: "certifications", type: "{ name; source: \"declared\" | \"verified\"; href?; verifiedAt? }[] | null", description: "Each says who stands behind it. null = unknown, [] = none declared." },
     { name: "facts", type: "{ id?; label; value: boolean | null | ReactNode; source?; hint? }[]", description: "Any other facts. Booleans and null render as Yes / No / Unknown." },
-    { name: "labels", type: "Partial<{ headquarters; dataLocation; provider; documents; certifications; none; noneDeclared }>", description: "Rename or translate the built-in rows." },
+    { name: "labels", type: "Partial<ComplianceFactsLabels>", description: "Every string, for translation: row names, none, yes/no/unknown, verified/declared sources, list name. Defaults in defaultComplianceFactsLabels. FactSource also takes labels { verified, declared }." },
     { name: "label", type: "string", default: "\"Compliance facts\"", description: "Accessible name of the list." },
   ],
   states: ["data-fact", "data-state (fact-value, document)", "data-source"],

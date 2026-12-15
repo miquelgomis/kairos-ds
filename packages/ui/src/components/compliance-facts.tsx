@@ -61,10 +61,12 @@ export interface FactSourceProps extends Omit<React.ComponentProps<"span">, "chi
   verifiedAt?: Date;
   /** Who verified it: "by an accredited auditor". Optional. */
   by?: React.ReactNode;
+  /** Words for each source. Default "Verified" and "Declared by vendor". */
+  labels?: Partial<Record<FactSourceKind, string>>;
 }
 
 /** Who stands behind a claim: the vendor's own declaration, or a check by you or a third party. */
-export function FactSource({ source, verifiedAt, by, className, ...props }: FactSourceProps) {
+export function FactSource({ source, verifiedAt, by, labels, className, ...props }: FactSourceProps) {
   const { locale } = useLocale();
   const timeZone = useHydrationSafeTimeZone();
   return (
@@ -79,7 +81,7 @@ export function FactSource({ source, verifiedAt, by, className, ...props }: Fact
       {...props}
     >
       {source === "verified" ? <ShieldCheckIcon aria-hidden="true" /> : null}
-      {source === "verified" ? "Verified" : "Declared by vendor"}
+      {source === "verified" ? (labels?.verified ?? defaultComplianceFactsLabels.verified) : (labels?.declared ?? defaultComplianceFactsLabels.declared)}
       {source === "verified" && by ? <> {by}</> : null}
       {source === "verified" && verifiedAt ? <span className="text-muted-foreground">· {formatDate(verifiedAt, locale, { dateStyle: "medium", timeZone })}</span> : null}
     </span>
@@ -123,9 +125,16 @@ export interface ComplianceFactsLabels {
   certifications: string;
   none: string;
   noneDeclared: string;
+  yes: string;
+  no: string;
+  unknown: string;
+  verified: string;
+  declared: string;
+  /** Accessible name of the list; the `label` prop wins. */
+  list: string;
 }
 
-const defaultLabels: ComplianceFactsLabels = {
+export const defaultComplianceFactsLabels: ComplianceFactsLabels = {
   headquarters: "Headquarters",
   dataLocation: "Data location",
   provider: "Hosting provider",
@@ -133,6 +142,12 @@ const defaultLabels: ComplianceFactsLabels = {
   certifications: "Certifications",
   none: "None published",
   noneDeclared: "None declared",
+  yes: "Yes",
+  no: "No",
+  unknown: "Unknown",
+  verified: "Verified",
+  declared: "Declared by vendor",
+  list: "Compliance facts",
 };
 
 export interface ComplianceFactsProps extends React.ComponentProps<"div"> {
@@ -156,9 +171,6 @@ export interface ComplianceFactsProps extends React.ComponentProps<"div"> {
   children?: React.ReactNode;
 }
 
-function Unknown() {
-  return <FactValue value={null} />;
-}
 
 /**
  * Trust and compliance facts of any business (a vendor, seller, host or
@@ -175,22 +187,23 @@ export function ComplianceFacts({
   certifications,
   facts,
   labels: labelsProp,
-  label = "Compliance facts",
+  label,
   className,
   children,
   ...props
 }: ComplianceFactsProps) {
-  const labels = { ...defaultLabels, ...labelsProp };
+  const labels = { ...defaultComplianceFactsLabels, ...labelsProp };
+  const unknownValue = <FactValue value={null} unknown={labels.unknown} />;
   const isState = (v: unknown): v is FactState => v === true || v === false || v === null;
 
   return (
     <div data-slot="compliance-facts" className={cn("min-w-0", className)} {...props}>
-      <DescriptionList aria-label={label}>
+      <DescriptionList aria-label={label ?? labels.list}>
         {headquarters !== undefined ? (
           <DescriptionItem data-slot="compliance-facts-row" data-fact="headquarters">
             <DescriptionTerm>{labels.headquarters}</DescriptionTerm>
             <DescriptionDetails>
-              {headquarters === null ? <Unknown /> : (
+              {headquarters === null ? unknownValue : (
                 <span className="inline-flex flex-wrap items-center gap-x-1.5">
                   <CountryLabel code={headquarters} />
                   {headquartersDetail ? <span className="text-muted-foreground">{headquartersDetail}</span> : null}
@@ -204,7 +217,7 @@ export function ComplianceFacts({
             <DescriptionTerm>{labels.dataLocation}</DescriptionTerm>
             <DescriptionDetails>
               {dataLocation.countries === null || dataLocation.countries.length === 0 ? (
-                <Unknown />
+                unknownValue
               ) : dataLocation.countries.length === 1 ? (
                 <CountryLabel code={dataLocation.countries[0]!} />
               ) : (
@@ -216,7 +229,7 @@ export function ComplianceFacts({
         {dataLocation && dataLocation.provider !== undefined ? (
           <DescriptionItem data-slot="compliance-facts-row" data-fact="provider">
             <DescriptionTerm>{labels.provider}</DescriptionTerm>
-            <DescriptionDetails>{dataLocation.provider === null ? <Unknown /> : dataLocation.provider}</DescriptionDetails>
+            <DescriptionDetails>{dataLocation.provider === null ? unknownValue : dataLocation.provider}</DescriptionDetails>
           </DescriptionItem>
         ) : null}
         {documents && documents.length > 0 ? (
@@ -237,7 +250,7 @@ export function ComplianceFacts({
                     ) : (
                       <span className="inline-flex flex-wrap items-center gap-x-2">
                         <span className="text-muted-foreground">{doc.label}</span>
-                        <FactValue value={doc.value === false ? false : null} no={labels.none} className="text-caption" />
+                        <FactValue value={doc.value === false ? false : null} no={labels.none} unknown={labels.unknown} className="text-caption" />
                       </span>
                     )}
                   </li>
@@ -251,7 +264,7 @@ export function ComplianceFacts({
             <DescriptionTerm>{labels.certifications}</DescriptionTerm>
             <DescriptionDetails>
               {certifications === null ? (
-                <Unknown />
+                unknownValue
               ) : certifications.length === 0 ? (
                 <FactValue value={false} no={labels.noneDeclared} />
               ) : (
@@ -263,7 +276,7 @@ export function ComplianceFacts({
                       ) : (
                         <span className="font-medium">{c.name}</span>
                       )}
-                      <FactSource source={c.source} verifiedAt={c.verifiedAt} />
+                      <FactSource source={c.source} verifiedAt={c.verifiedAt} labels={labels} />
                     </li>
                   ))}
                 </ul>
@@ -276,8 +289,8 @@ export function ComplianceFacts({
             <DescriptionTerm>{fact.label}</DescriptionTerm>
             <DescriptionDetails>
               <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                {isState(fact.value) ? <FactValue value={fact.value} /> : fact.value}
-                {fact.source ? <FactSource source={fact.source} /> : null}
+                {isState(fact.value) ? <FactValue value={fact.value} yes={labels.yes} no={labels.no} unknown={labels.unknown} /> : fact.value}
+                {fact.source ? <FactSource source={fact.source} labels={labels} /> : null}
               </span>
               {fact.hint ? <span className="block text-caption text-muted-foreground">{fact.hint}</span> : null}
             </DescriptionDetails>

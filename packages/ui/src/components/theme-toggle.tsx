@@ -104,7 +104,20 @@ export function useTheme(storageKey: string | null = DEFAULT_KEY, fallback: Them
 }
 
 const icons: Record<ThemePreference, React.ComponentType<React.ComponentProps<"svg">>> = { light: SunIcon, dark: MoonIcon, system: MonitorIcon };
-const defaultLabels: Record<ThemePreference, string> = { light: "Light", dark: "Dark", system: "System" };
+export interface ThemeToggleLabels extends Record<ThemePreference, string> {
+  /** Name of the group, and of the single button. */
+  theme: string;
+  /** The single button's name: current and next, already worded. */
+  cycle: (current: string, next: string) => string;
+}
+
+export const defaultThemeToggleLabels: ThemeToggleLabels = {
+  light: "Light",
+  dark: "Dark",
+  system: "System",
+  theme: "Theme",
+  cycle: (current, next) => `Theme: ${current}. Switch to ${next}`,
+};
 
 export interface ThemeToggleProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {
   /**
@@ -130,7 +143,7 @@ export interface ThemeToggleProps extends Omit<React.ComponentProps<"div">, "onC
   /** Show text labels next to the icons (segmented). Default false. */
   showLabels?: boolean;
   /** Translated labels. */
-  labels?: Partial<Record<ThemePreference, string>>;
+  labels?: Partial<ThemeToggleLabels>;
   size?: "sm" | "md";
 }
 
@@ -165,7 +178,7 @@ export function ThemeToggle({
     return <Glyph className={cn("size-4", className)} />;
   };
   const theme = value ?? internal;
-  const labels = { ...defaultLabels, ...labelsProp };
+  const labels = { ...defaultThemeToggleLabels, ...labelsProp };
   const name = React.useId();
 
   const choose = (next: ThemePreference) => {
@@ -181,7 +194,7 @@ export function ThemeToggle({
           type="button"
           data-slot="theme-toggle-button"
           onClick={() => choose(next)}
-          aria-label={`Theme: ${labels[theme]}. Switch to ${labels[next]}`}
+          aria-label={labels.cycle(labels[theme], labels[next])}
           className={cn(
             "grid place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring",
             size === "sm" ? "size-8" : "size-9",
@@ -196,7 +209,7 @@ export function ThemeToggle({
   return (
     <div
       role="radiogroup"
-      aria-label="Theme"
+      aria-label={labels.theme}
       data-slot="theme-toggle"
       data-variant="segmented"
       data-theme-value={theme}

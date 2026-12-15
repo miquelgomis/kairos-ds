@@ -32,6 +32,7 @@ export default defineMeta({
     { name: "status", type: "\"pending\" | \"allowed\" | \"denied\" | \"expired\"", description: "Controlled state." },
     { name: "onDecision", type: "(d: { allowed: boolean; grant?: \"once\" | \"session\" | \"always\" }) => void", description: "Called by Allow and Deny." },
     { name: "grants", type: "PermissionGrant[]", default: "[\"once\", \"session\", \"always\"]", description: "Durations offered." },
+    { name: "labels", type: "Partial<PermissionRequestLabels>", description: "Every string of the parts, for translation: header, duration options and hint, Allow and Deny, and the record (outcome, by, after). Defaults in defaultPermissionRequestLabels." },
     { name: "grant / defaultGrant / onGrantChange", type: "PermissionGrant", description: "Chosen duration." },
     { name: "requestedAt / decidedAt / decidedBy", type: "Date | number / Date | number / string", description: "Timer and record, as in Approval." },
     { name: "labels", type: "Partial<Record<PermissionGrant, string>>", description: "PermissionDuration: custom option labels." },

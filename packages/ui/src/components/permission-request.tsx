@@ -37,6 +37,7 @@ interface PermissionContextValue {
   requestedAt?: number;
   decidedAt?: number;
   decidedBy?: string;
+  labels: PermissionRequestLabels;
 }
 
 const PermissionContext = React.createContext<PermissionContextValue | null>(null);
@@ -55,6 +56,42 @@ export const permissionGrantLabel: Record<PermissionGrant, string> = {
   always: "Always",
 };
 
+export interface PermissionRequestLabels {
+  /** Header while pending, and after. */
+  needed: string;
+  permission: string;
+  allowFor: string;
+  /** Duration options; PermissionDuration's own labels win. */
+  grants: Record<PermissionGrant, string>;
+  alwaysHint: string;
+  /** The record after the decision. */
+  outcome: Record<"once" | "session" | "always" | "denied" | "expired", string>;
+  by: (who: string) => string;
+  /** Receives the formatted wait ("8 s"). */
+  after: (duration: string) => string;
+  allow: string;
+  deny: string;
+}
+
+export const defaultPermissionRequestLabels: PermissionRequestLabels = {
+  needed: "Permission needed",
+  permission: "Permission",
+  allowFor: "Allow for",
+  grants: permissionGrantLabel,
+  alwaysHint: "The agent will not ask again. You can revoke this in settings.",
+  outcome: {
+    once: "Allowed once",
+    session: "Allowed for this session",
+    always: "Always allowed",
+    denied: "Denied",
+    expired: "Expired without an answer",
+  },
+  by: (who) => ` by ${who}`,
+  after: (duration) => `after ${duration}`,
+  allow: "Allow",
+  deny: "Deny",
+};
+
 export interface PermissionRequestProps extends Omit<React.ComponentProps<"section">, "onChange"> {
   status: PermissionStatus;
   onDecision?: (decision: PermissionDecision) => void;
@@ -68,6 +105,11 @@ export interface PermissionRequestProps extends Omit<React.ComponentProps<"secti
   decidedAt?: Date | number;
   decidedBy?: string;
   announceRequest?: boolean;
+  /** Every string of the parts inside, for translation. */
+  labels?: Partial<Omit<PermissionRequestLabels, "grants" | "outcome">> & {
+    grants?: Partial<PermissionRequestLabels["grants"]>;
+    outcome?: Partial<PermissionRequestLabels["outcome"]>;
+  };
 }
 
 /**
@@ -85,10 +127,20 @@ export function PermissionRequest({
   requestedAt,
   decidedAt,
   decidedBy,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: PermissionRequestProps) {
+  const labels = React.useMemo<PermissionRequestLabels>(
+    () => ({
+      ...defaultPermissionRequestLabels,
+      ...labelsProp,
+      grants: { ...defaultPermissionRequestLabels.grants, ...labelsProp?.grants },
+      outcome: { ...defaultPermissionRequestLabels.outcome, ...labelsProp?.outcome },
+    }),
+    [labelsProp],
+  );
   const [uncontrolled, setUncontrolled] = React.useState<PermissionGrant>(defaultGrant ?? grants[0] ?? "once");
   const grant = grantProp ?? uncontrolled;
   const value = React.useMemo<PermissionContextValue>(
@@ -103,8 +155,9 @@ export function PermissionRequest({
       requestedAt: toMs(requestedAt),
       decidedAt: toMs(decidedAt),
       decidedBy,
+      labels,
     }),
-    [status, grant, grants, onGrantChange, requestedAt, decidedAt, decidedBy],
+    [status, grant, grants, onGrantChange, requestedAt, decidedAt, decidedBy, labels],
   );
   const approvalStatus = status === "allowed" ? "approved" : status === "denied" ? "rejected" : status;
   return (
@@ -128,10 +181,10 @@ export function PermissionRequest({
 }
 
 export function PermissionRequestHeader({ children, ...props }: React.ComponentProps<typeof ApprovalHeader>) {
-  const { status } = usePermission("PermissionRequestHeader");
+  const { status, labels } = usePermission("PermissionRequestHeader");
   return (
     <ApprovalHeader data-slot="permission-request-header" {...props}>
-      {children ?? (status === "pending" ? "Permission needed" : "Permission")}
+      {children ?? (status === "pending" ? labels.needed : labels.permission)}
     </ApprovalHeader>
   );
 }
@@ -180,12 +233,12 @@ export interface PermissionDurationProps extends React.ComponentProps<"div"> {
 
 /** How long the grant lasts. Hidden once decided, and when only one duration is offered. */
 export function PermissionDuration({ labels, className, ...props }: PermissionDurationProps) {
-  const { status, grant, setGrant, grants } = usePermission("PermissionDuration");
+  const { status, grant, setGrant, grants, labels: text } = usePermission("PermissionDuration");
   const id = React.useId();
   if (status !== "pending" || grants.length < 2) return null;
   return (
     <div data-slot="permission-duration" className={cn("@container grid gap-1.5", className)} {...props}>
-      <span id={id} className="text-label text-foreground">Allow for</span>
+      <span id={id} className="text-label text-foreground">{text.allowFor}</span>
       <RadioGroupPrimitive.Root
         aria-labelledby={id}
         value={grant}
@@ -205,27 +258,19 @@ export function PermissionDuration({ labels, className, ...props }: PermissionDu
               "data-[state=checked]:bg-card data-[state=checked]:font-semibold data-[state=checked]:text-foreground data-[state=checked]:shadow-sm",
             )}
           >
-            {labels?.[g] ?? permissionGrantLabel[g]}
+            {labels?.[g] ?? text.grants[g]}
           </RadioGroupPrimitive.Item>
         ))}
       </RadioGroupPrimitive.Root>
       {grant === "always" ? (
-        <p className="text-caption text-muted-foreground">The agent will not ask again. You can revoke this in settings.</p>
+        <p className="text-caption text-muted-foreground">{text.alwaysHint}</p>
       ) : null}
     </div>
   );
 }
 
-const outcome = (status: PermissionStatus, grant: PermissionGrant) =>
-  status === "allowed"
-    ? grant === "once"
-      ? "Allowed once"
-      : grant === "session"
-        ? "Allowed for this session"
-        : "Always allowed"
-    : status === "denied"
-      ? "Denied"
-      : "Expired without an answer";
+const outcome = (status: PermissionStatus, grant: PermissionGrant, labels: PermissionRequestLabels) =>
+  status === "allowed" ? labels.outcome[grant] : status === "denied" ? labels.outcome.denied : labels.outcome.expired;
 
 export interface PermissionRequestActionsProps extends React.ComponentProps<"div"> {
   allowLabel?: React.ReactNode;
@@ -236,14 +281,14 @@ export interface PermissionRequestActionsProps extends React.ComponentProps<"div
 
 /** Allow and Deny while pending; the record ("Allowed for this session by you · 12:04 · after 8 s") afterwards. */
 export function PermissionRequestActions({
-  allowLabel = "Allow",
-  denyLabel = "Deny",
+  allowLabel,
+  denyLabel,
   allowProps,
   denyProps,
   className,
   ...props
 }: PermissionRequestActionsProps) {
-  const { status, grant, decidedAt, decidedBy, requestedAt } = usePermission("PermissionRequestActions");
+  const { status, grant, decidedAt, decidedBy, requestedAt, labels } = usePermission("PermissionRequestActions");
   const { locale } = useLocale();
   const timeZone = useHydrationSafeTimeZone();
   if (status !== "pending") {
@@ -252,22 +297,22 @@ export function PermissionRequestActions({
       <p data-slot="permission-request-record" className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground animate-morph", className)}>
         <StatusGlyph status={status === "allowed" ? "success" : status === "denied" ? "cancelled" : "error"} label="" />
         <span className="text-foreground">
-          {outcome(status, grant)}
-          {decidedBy && status !== "expired" ? ` by ${decidedBy}` : ""}
+          {outcome(status, grant, labels)}
+          {decidedBy && status !== "expired" ? labels.by(decidedBy) : ""}
         </span>
         {decidedAt !== undefined ? (
           <time dateTime={new Date(decidedAt).toISOString()} suppressHydrationWarning className="font-mono tabular-nums before:mr-2 before:font-sans before:content-['·']">
             {formatTime(decidedAt, locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone })}
           </time>
         ) : null}
-        {waited !== undefined ? <span className="before:mr-2 before:content-['·']">after {formatDuration(waited)}</span> : null}
+        {waited !== undefined ? <span className="before:mr-2 before:content-['·']">{labels.after(formatDuration(waited))}</span> : null}
       </p>
     );
   }
   return (
     <div data-slot="permission-request-actions" className={cn("flex flex-wrap items-center gap-2 pt-1 stagger [&>*]:animate-enter-content", className)} {...props}>
-      <ApprovalApprove {...allowProps}>{allowLabel}</ApprovalApprove>
-      <ApprovalReject {...denyProps}>{denyLabel}</ApprovalReject>
+      <ApprovalApprove {...allowProps}>{allowLabel ?? labels.allow}</ApprovalApprove>
+      <ApprovalReject {...denyProps}>{denyLabel ?? labels.deny}</ApprovalReject>
     </div>
   );
 }

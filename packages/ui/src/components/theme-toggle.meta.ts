@@ -25,7 +25,7 @@ export default defineMeta({
     { name: "storageField", type: "string", description: "Store the theme as one field of a JSON object under storageKey, e.g. storageKey=\"kairos-display\" storageField=\"theme\". themeScript and useTheme take the same argument." },
     { name: "icons", type: "Partial<Record<\"light\" | \"dark\" | \"system\", ReactNode>>", description: "Replace the built-in icons with your own set." },
     { name: "showLabels", type: "boolean", default: "false", description: "Text next to icons (segmented)." },
-    { name: "labels", type: "Partial<Record<ThemePreference, string>>", description: "Translations." },
+    { name: "labels", type: "Partial<ThemeToggleLabels>", description: "Every string, for translation: light, dark, system, theme (group name) and cycle(current, next) for the single button. Defaults in defaultThemeToggleLabels." },
   ],
   states: ["data-theme-value", "data-state"],
   tokens: ["border", "accent", "foreground", "muted-foreground", "ring", "radius-md", "radius-lg"],
