@@ -238,6 +238,24 @@ describe("validate_code", () => {
     expect(rules('import { Button } from "kairos-ds";')).toEqual(["import-entry"]);
   });
 
+  it("follows namespace imports, unknown subpaths and token imports", () => {
+    expect(rules('import * as K from "@kairos-ds/ui";\n<K.Trigger />')).toEqual(["unknown-export"]);
+    expect(rules('import * as K from "@kairos-ds/ui";\n<K.Button>Save</K.Button><K.Button>Publish</K.Button>')).toEqual(["one-primary"]);
+    expect(rules('import * as K from "@kairos-ds/ui";\n<K.Button size="icon"><X /></K.Button>')).toEqual(["icon-button-name"]);
+    expect(rules('import * as K from "@kairos-ds/ui";\n<K.Button>Save</K.Button>')).toEqual([]);
+    expect(rules('import { Button } from "@kairos-ds/ui/button";\nimport { BarChart } from "@kairos-ds/ui/charts";')).toEqual([]);
+    expect(rules('import { Button } from "@kairos-ds/ui/buttons";')).toEqual(["unknown-export"]);
+    expect(rules('import { semanticGroups, nope } from "@kairos-ds/tokens";')).toEqual(["unknown-export"]);
+  });
+
+  it("finds colours in gradients, and ignores Buttons in comments and strings", () => {
+    expect(rules('<div className="bg-[linear-gradient(red,blue)]" />')).toEqual(["semantic-colour"]);
+    expect(rules('<div style={{ background: "linear-gradient(#f00, #00f)" }} />')).toEqual(["semantic-colour"]);
+    expect(rules('<div style={{ background: "linear-gradient(var(--primary), var(--highlight))" }} />')).toEqual([]);
+    expect(rules('// <Button>Old</Button>\nconst doc = "<Button>Example</Button>";\n<Button>Save</Button>')).toEqual([]);
+    expect(rules("<p>Don't wait</p><Button>Save</Button><Button>Publish</Button>")).toEqual(["one-primary"]);
+  });
+
   it("reads JSX attributes that contain > and braces", () => {
     const [el] = jsxElements('<Button onClick={() => a > b && go({ x: 1 })} size="icon" />', "Button");
     expect(el!.attrs).toContain('size="icon"');

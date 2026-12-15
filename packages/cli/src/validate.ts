@@ -1,4 +1,6 @@
-import { semanticGroups } from "@kairos-ds/tokens";
+import * as tokensModule from "@kairos-ds/tokens";
+
+const { semanticGroups } = tokensModule;
 import { entryOf, entryPeers, exportNames, normalize, ROOT_ENTRY, type ExportsIndex, type ManifestComponent } from "./mcp-data.ts";
 
 export interface Finding {
@@ -72,6 +74,55 @@ export function validateCode(code: string, components: ManifestComponent[], expo
     });
   }
 
+  // import * as K from "@kairos-ds/ui": K.Name must be an export of that entry.
+  const namespaces = new Map<string, string>();
+  for (const m of code.matchAll(/import\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from\s*["']([^"']+)["']/g)) {
+    if (kairosEntries.has(m[2]!)) namespaces.set(m[1]!, m[2]!);
+  }
+  if (exportsIndex) {
+    for (const [ns, from] of namespaces) {
+      const seenNames = new Set<string>();
+      for (const m of source.matchAll(new RegExp(`(?<![\\w$.])${ns.replace(/\$/g, "\\$")}\\.([A-Za-z_$][\\w$]*)`, "g"))) {
+        const name = m[1]!;
+        if (seenNames.has(name) || exportsIndex.entries[from]?.includes(name) || types.has(name)) continue;
+        seenNames.add(name);
+        const home = Object.keys(exportsIndex.entries).find((e) => exportsIndex.entries[e]!.includes(name));
+        findings.push(
+          home
+            ? { rule: "import-entry", severity: "error", line: lineAt(m.index!), message: `${name} is exported from "${home}", not "${from}" (${ns}.${name}).${peersNote(home)}` }
+            : { rule: "unknown-export", severity: "error", line: lineAt(m.index!), message: `Kairos doesn't export ${name} (${ns}.${name}). Find the right component with search_components.` },
+        );
+      }
+    }
+  }
+  // Subpaths: an optional entry, a component module (@kairos-ds/ui/button), a lib module or a file the package exports.
+  const slugs = new Set(components.map((c) => c.slug));
+  for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["']@kairos-ds\/ui\/([^"']+)["']/g)) {
+    const sub = m[1]!;
+    if (kairosEntries.has(`@kairos-ds/ui/${sub}`) || slugs.has(sub) || /^(lib|registry)\/[\w./-]+$/.test(sub) || ["styles.css", "manifest.json", "exports.json"].includes(sub)) continue;
+    findings.push({
+      rule: "unknown-export",
+      severity: "error",
+      line: lineAt(m.index!),
+      message: `@kairos-ds/ui/${sub} doesn't exist. Import from "@kairos-ds/ui", an optional entry (${Object.keys(entryPeers).join(", ")}) or a component module such as "@kairos-ds/ui/button".`,
+    });
+  }
+  const tokenExports = new Set(Object.keys(tokensModule));
+  for (const m of code.matchAll(/import\s+(type\s+)?\{([^}]*)\}\s*from\s*["']@kairos-ds\/tokens["']/g)) {
+    if (m[1]) continue;
+    for (const raw of m[2]!.split(",")) {
+      const name = raw.trim().split(/\s+as\s+/)[0]!.trim();
+      // Type names (capitalised) aren't visible at runtime; only values are checked.
+      if (!name || name.startsWith("type ") || /^[A-Z]/.test(name) || tokenExports.has(name)) continue;
+      findings.push({
+        rule: "unknown-export",
+        severity: "error",
+        line: lineAt(m.index!),
+        message: `@kairos-ds/tokens doesn't export ${name}. It exports ${[...tokenExports].sort().join(", ")}; in CSS, use the variables (var(--primary)) or classes instead.`,
+      });
+    }
+  }
+
   // 2. Colours: semantic tokens only, so both themes and custom brands keep working.
   const palette =
     "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose";
@@ -100,6 +151,24 @@ export function validateCode(code: string, components: ManifestComponent[], expo
       severity: "warning",
       line: lineAt(m.index!),
       message: `${m[0]} hard-codes a colour. Use a semantic token instead.`,
+    });
+  }
+  // Colours inside gradients, in arbitrary classes and inline styles: linear-gradient(red, #00f).
+  for (const m of source.matchAll(/(?:repeating-)?(?:linear|radial|conic)-gradient\(/g)) {
+    let depth = 0;
+    let end = m.index! + m[0].length;
+    for (; end < source.length; end++) {
+      if (source[end] === "(") depth++;
+      else if (source[end] === ")" && depth-- === 0) break;
+    }
+    const args = source.slice(m.index! + m[0].length, end).replace(/var\([^)]*\)/g, "");
+    const colour = new RegExp(`#[0-9a-fA-F]{3,8}\\b|\\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\\(|(?<![\\w-])(?:${CSS_NAMED_COLOURS})(?![\\w-])`).exec(args);
+    if (!colour) continue;
+    once(`gradient@${m.index}`, {
+      rule: "semantic-colour",
+      severity: "warning",
+      line: lineAt(m.index!),
+      message: `A gradient with a hard-coded colour (${colour[0].replace(/\($/, "(...)")}). Use tokens: var(--primary), var(--highlight), or bg-linear-to-r from-primary to-highlight.`,
     });
   }
   for (const m of source.matchAll(/(?<![\w-])(?:[a-z-]+:)*(bg|text|border)-(white|black)(?![\w-])/g)) {
@@ -153,7 +222,16 @@ export function validateCode(code: string, components: ManifestComponent[], expo
       if (name === "Button" && local) buttonNames.add(local.trim());
     }
   }
-  const buttons = [...buttonNames].flatMap((n) => jsxElements(code, n)).sort((a, b) => a.index - b.index);
+  for (const ns of namespaces.keys()) buttonNames.add(`${ns}.Button`);
+  // Read JSX without comments, and skip tags inside string literals ("<Button>" in a doc string).
+  const inString = (index: number) => {
+    const before = source.slice(source.lastIndexOf("\n", index) + 1, index);
+    return [`"`, "`"].some((q) => (before.split(q).length - 1) % 2 === 1);
+  };
+  const buttons = [...buttonNames]
+    .flatMap((n) => jsxElements(source, n))
+    .filter((b) => !inString(b.index))
+    .sort((a, b) => a.index - b.index);
   const primaries = buttons.filter((b) => {
     const variant = /\bvariant\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["']([^"']*)["']\s*\})/.exec(b.attrs);
     if (/\bvariant\s*=\s*\{(?!\s*["'])/.test(b.attrs)) return false; // dynamic: can't tell
@@ -168,7 +246,7 @@ export function validateCode(code: string, components: ManifestComponent[], expo
     });
   }
   // Kairos Buttons and plain <button>s alike: icon size, or children that are only markup (an <svg/>, an icon).
-  for (const b of [...buttons, ...jsxElements(code, "button")].sort((x, y) => x.index - y.index)) {
+  for (const b of [...buttons, ...jsxElements(source, "button").filter((x) => !inString(x.index))].sort((x, y) => x.index - y.index)) {
     const iconSize = /\bsize\s*=\s*["'{]\s*["']?icon(?:-sm|-lg)?["']/.test(b.attrs);
     const onlyMarkup = /</.test(b.children) && !/\S/.test(b.children.replace(/<[^>]*>/g, ""));
     if (!iconSize && !onlyMarkup) continue;
@@ -209,7 +287,7 @@ function visibleText(children: string): boolean {
 /** JSX elements by tag name, with their attribute text and (when not self-closing) the text up to the closing tag. */
 export function jsxElements(code: string, tag: string): { index: number; attrs: string; children: string }[] {
   const out: { index: number; attrs: string; children: string }[] = [];
-  const open = new RegExp(`<${tag}(?=[\\s/>])`, "g");
+  const open = new RegExp(`<${tag.replace(/[.$]/g, "\\$&")}(?=[\\s/>])`, "g");
   for (const m of code.matchAll(open)) {
     const start = m.index! + m[0].length;
     let depth = 0;
