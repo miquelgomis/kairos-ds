@@ -98,6 +98,8 @@ describe("data", () => {
     expect(top("verificación en dos pasos")).toBe("two-factor-setup");
     expect(top("horario de apertura")).toBe("time-picker");
     expect(top("sesiones activas")).toBe("session-list");
+    expect(top("botón principal")).toBe("button");
+    expect(top("contraseña olvidada")).toBe("forgot-password-form");
     expect(searchComponents(components, "the")).toEqual([]);
     expect(searchComponents(components, "permiso").map((r) => r.component.slug)).toContain("permission-request");
   });

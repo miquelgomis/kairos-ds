@@ -243,7 +243,7 @@ const spanish: Record<string, string> = {
   confirmar: "confirm", borrar: "delete", eliminar: "delete", insignia: "badge", etiqueta: "badge", interruptor: "switch", casilla: "checkbox",
   deslizador: "slider", valoracion: "rating", estrellas: "rating", comentario: "comment", comentarios: "comment", correo: "email", email: "email",
   pais: "country", bandera: "flag", idioma: "language", moneda: "currency", direccion: "address", mapa: "map", accion: "action", acciones: "action",
-  irreversible: "irreversible", revisar: "review", plantilla: "template", horario: "hours", horarios: "hours", apertura: "opening", sesiones: "session", activa: "active", activas: "active", activo: "active", activos: "active",
+  irreversible: "irreversible", revisar: "review", plantilla: "template", olvidada: "forgot", olvidado: "forgot", olvide: "forgot", horario: "hours", horarios: "hours", apertura: "opening", sesiones: "session", activa: "active", activas: "active", activo: "active", activos: "active",
 };
 /** Spanish phrases that name one English idea; replaced before the word map. Accents already stripped. */
 const spanishPhrases: [RegExp, string][] = [
@@ -284,13 +284,15 @@ export function componentsExporting(components: ManifestComponent[], name: strin
 /** Rank components for a need written in plain words ("searchable country select"). */
 export function searchComponents(components: ManifestComponent[], query: string, limit = 8): { component: ManifestComponent; score: number }[] {
   const phrase = spanishPhrases.reduce((text, [pattern, english]) => text.replace(pattern, english), normalize(query));
-  const words = phrase
+  const english = phrase
     .split(" ")
     .filter((w) => w && !stopWords.has(w))
-    .map((w) => spanish[w] ?? w)
-    .map(stem);
+    .map((w) => spanish[w] ?? w);
+  const words = english.map(stem);
   // Only stop words ("a", "the"): nothing to look for, rather than every name starting with them.
   if (!phrase || words.length === 0) return [];
+  // The query in English, in both orders for two words ("contraseña olvidada" → forgot password).
+  const englishPhrases = [english.join(" "), ...(english.length === 2 ? [`${english[1]} ${english[0]}`] : [])];
   const results = components.map((c) => {
     const name = normalize(`${c.name} ${c.slug.replace(/-/g, " ")}`);
     const nameWords = name.split(" ").map(stem);
@@ -300,7 +302,11 @@ export function searchComponents(components: ManifestComponent[], query: string,
     const parts = normalize(exportNames(c).join(" ").replace(/([a-z])([A-Z])/g, "$1 $2"));
     let score = 0;
     if (normalize(c.slug.replace(/-/g, " ")) === phrase || normalize(c.name) === phrase) score += 100;
-    else if (name.includes(phrase)) score += 40;
+    else if (name.includes(phrase) || englishPhrases.some((p) => name.includes(p))) score += 40;
+    // A name the query covers completely ("button" for "primary button") beats a longer one that shares a word.
+    if (nameWords.every((n) => words.includes(n))) score += 12;
+    // The whole idea written out in what it's for ("opening hours" in TimePicker's uses).
+    if (english.length > 1 && englishPhrases.some((p) => use.includes(p) || summary.includes(p))) score += 20;
     for (const w of words) {
       if (nameWords.some((n) => n === w)) score += 14;
       else if (nameWords.some((n) => n.startsWith(w))) score += 8;
@@ -314,7 +320,7 @@ export function searchComponents(components: ManifestComponent[], query: string,
   });
   const ranked = results.filter((r) => r.score > 0).sort((a, b) => b.score - a.score || a.component.name.localeCompare(b.component.name));
   // Drop the long tail: a match a fifth as strong as the best is noise, not an alternative.
-  const floor = (ranked[0]?.score ?? 0) * 0.2;
+  const floor = (ranked[0]?.score ?? 0) * 0.3;
   return ranked.filter((r) => r.score >= floor).slice(0, limit);
 }
 

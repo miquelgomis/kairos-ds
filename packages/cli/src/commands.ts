@@ -263,7 +263,8 @@ export async function list(filters: string[], options: Options): Promise<void> {
       ).map((r) => items.find((i) => i.name === r.component.slug)!)
     : items;
   if (ui.length === 0) {
-    options.log(`No component matches "${filters.join(" ")}".`);
+    const near = closest(toItemName(filters.join(" ")), items.map((i) => i.name));
+    options.log(`No component matches "${filters.join(" ")}".${near.length ? ` Did you mean ${near.join(", ")}?` : ""}`);
     return;
   }
   for (const kind of ["agent", "core"]) {

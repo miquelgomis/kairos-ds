@@ -276,6 +276,12 @@ describe("init and add", () => {
     expect(existsSync(join(cwd, "src/src"))).toBe(false);
   });
 
+  it("list suggests a close name when nothing matches", async () => {
+    const { options, lines } = await project();
+    await list(["buton"], options);
+    expect(lines.join("\n")).toContain("Did you mean button");
+  });
+
   it("refuses flags of another command, and init respects the configured css", async () => {
     const cli = (...args: string[]) => spawnSync(process.execPath, [join(import.meta.dirname, "../src/index.ts"), ...args], { encoding: "utf8" });
     const init1 = cli("init", "--preset", "cobalt");
