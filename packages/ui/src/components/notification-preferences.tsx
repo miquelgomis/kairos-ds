@@ -99,11 +99,8 @@ export function NotificationPreferences({
 }: NotificationPreferencesProps) {
   const labels = { ...defaultNotificationPreferencesLabels, ...labelsProp };
   const channelNames = labels.channels;
-  const channels = React.useMemo(
-    () => channelsProp.map((c) => (channelNames[c.id] ? { ...c, label: channelNames[c.id]! } : c)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [channelsProp, JSON.stringify(channelNames)],
-  );
+  // A handful of channels: renamed on every render, no memo (labels objects are usually inline).
+  const channels = channelsProp.map((c) => (channelNames[c.id] ? { ...c, label: channelNames[c.id]! } : c));
   const [internal, setInternal] = React.useState<CheckboxMatrixValue>(defaultValue);
   const value = valueProp ?? internal;
   const topics = React.useMemo(() => new Map(groups.flatMap((g) => g.topics.map((t) => [t.id, t] as const))), [groups]);

@@ -8,6 +8,7 @@ import { formatDate } from "../lib/format.ts";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 export interface NotificationEntry {
   id: string;
@@ -256,6 +257,8 @@ function NotificationRow({
   locale: string;
   timeZone?: string;
 }) {
+  // Rows only render in the open popover, after hydration: the clock is read there, never on the server.
+  const now = useHydratedNow() ?? new Date(n.time).getTime();
   const state = n.read ? "read" : "unread";
   const body = (
     <>
@@ -268,7 +271,7 @@ function NotificationRow({
           suppressHydrationWarning
           className="text-caption tabular-nums text-muted-foreground"
         >
-          {relativeTime(n.time, Date.now(), locale, timeZone)}
+          {relativeTime(n.time, now, locale, timeZone)}
         </time>
       </span>
       <span className="mt-1.5 flex w-2 shrink-0 justify-center" aria-hidden={n.read ? true : undefined}>
