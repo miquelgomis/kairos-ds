@@ -233,8 +233,15 @@ const spanish: Record<string, string> = {
   confirmar: "confirm", borrar: "delete", eliminar: "delete", insignia: "badge", etiqueta: "badge", interruptor: "switch", casilla: "checkbox",
   deslizador: "slider", valoracion: "rating", estrellas: "rating", comentario: "comment", comentarios: "comment", correo: "email", email: "email",
   pais: "country", bandera: "flag", idioma: "language", moneda: "currency", direccion: "address", mapa: "map", accion: "action", acciones: "action",
-  irreversible: "irreversible", revisar: "review", plantilla: "template",
+  irreversible: "irreversible", revisar: "review", plantilla: "template", horario: "hours", horarios: "hours", apertura: "opening", sesiones: "session", activa: "active", activas: "active", activo: "active", activos: "active",
 };
+/** Spanish phrases that name one English idea; replaced before the word map. Accents already stripped. */
+const spanishPhrases: [RegExp, string][] = [
+  [/\b(?:iniciar|inicio de|abrir) sesion\b/g, "sign in"],
+  [/\bcerrar sesion\b/g, "sign out"],
+  [/\b(?:dos|2) (?:pasos|factores)\b|\b2fa\b|\bdoble factor\b/g, "two factor"],
+  [/\bcrear cuenta\b|\bregistrarse\b/g, "sign up"],
+];
 /** Light suffix stripping so "approve", "approval" and "approving" meet; keeps at least four letters. */
 const suffixes = ["ations", "ation", "ings", "ing", "ions", "ion", "als", "al", "ers", "er", "es", "ed", "s", "e"];
 const stem = (w: string) => {
@@ -266,13 +273,14 @@ export function componentsExporting(components: ManifestComponent[], name: strin
 
 /** Rank components for a need written in plain words ("searchable country select"). */
 export function searchComponents(components: ManifestComponent[], query: string, limit = 8): { component: ManifestComponent; score: number }[] {
-  const phrase = normalize(query);
+  const phrase = spanishPhrases.reduce((text, [pattern, english]) => text.replace(pattern, english), normalize(query));
   const words = phrase
     .split(" ")
     .filter((w) => w && !stopWords.has(w))
     .map((w) => spanish[w] ?? w)
     .map(stem);
-  if (!phrase) return [];
+  // Only stop words ("a", "the"): nothing to look for, rather than every name starting with them.
+  if (!phrase || words.length === 0) return [];
   const results = components.map((c) => {
     const name = normalize(`${c.name} ${c.slug.replace(/-/g, " ")}`);
     const nameWords = name.split(" ").map(stem);

@@ -16,7 +16,7 @@ import {
   readPaths,
   type KairosConfig,
 } from "./project.ts";
-import { bundledManifest, type Manifest } from "./mcp-data.ts";
+import { bundledManifest, searchComponents, type Manifest, type ManifestComponent } from "./mcp-data.ts";
 import { removeStarterCss } from "./starter-css.ts";
 import { fetchRegistry, resolveItems, type RegistryFile, type RegistryIndex } from "./registry.ts";
 
@@ -242,10 +242,15 @@ export async function list(filters: string[], options: Options): Promise<void> {
       items: manifest.components.map((c) => ({ name: c.slug, type: "registry:ui", description: c.summary, meta: { kind: c.kind } })),
     };
   }
-  const words = filters.map((f) => f.toLowerCase());
-  const ui = index.items.filter(
-    (i) => i.type === "registry:ui" && words.every((w) => i.name.includes(toItemName(w)) || (i.description ?? "").toLowerCase().includes(w)),
-  );
+  const items = index.items.filter((i) => i.type === "registry:ui");
+  // Words go through the MCP's search: accents, word forms and Spanish ("list botón") all work.
+  const ui = filters.length
+    ? searchComponents(
+        items.map((i) => ({ name: i.title ?? i.name, slug: i.name, kind: (i.meta?.kind ?? "core") as "core" | "agent", summary: i.description ?? "", use: [], avoid: [], parts: [] }) as unknown as ManifestComponent),
+        filters.join(" "),
+        items.length,
+      ).map((r) => items.find((i) => i.name === r.component.slug)!)
+    : items;
   if (ui.length === 0) {
     options.log(`No component matches "${filters.join(" ")}".`);
     return;

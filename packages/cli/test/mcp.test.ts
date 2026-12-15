@@ -89,6 +89,11 @@ describe("data", () => {
     expect(top("carrito")).toBe("cart");
     expect(top("subir archivos")).toBe("file-upload");
     expect(top("chat input with attachments")).toBe("prompt-input");
+    expect(top("iniciar sesión")).toBe("sign-in-form");
+    expect(top("verificación en dos pasos")).toBe("two-factor-setup");
+    expect(top("horario de apertura")).toBe("time-picker");
+    expect(top("sesiones activas")).toBe("session-list");
+    expect(searchComponents(components, "the")).toEqual([]);
     expect(searchComponents(components, "permiso").map((r) => r.component.slug)).toContain("permission-request");
   });
 
@@ -115,6 +120,14 @@ describe("data", () => {
     expect(validateCode(/`(import [^`]*)`/.exec(md)![1]!, loaded.manifest.components, exportsIndex)).toEqual([]);
     expect(staleNote("0.4.2")).toContain("0.4.2");
     expect(staleNote("99.0.0")).toBeNull();
+  });
+
+  it("suggests the component a typo meant", async () => {
+    const handle = createHandler({ cwd: process.cwd(), manifest: manifestPath });
+    const res = (await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_component", arguments: { name: "buton" } } })) as {
+      result: { content: { text: string }[] };
+    };
+    expect(res.result.content[0]!.text).toContain("Closest: button");
   });
 
   it("checks tool arguments against the schema", () => {

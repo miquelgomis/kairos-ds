@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import { createRadius, motion, semanticDescriptions, semanticGroups, shadows, typeScale } from "@kairos-ds/tokens";
+import { closest, toItemName } from "./commands.ts";
 import {
   componentMarkdown,
   entryOf,
@@ -93,10 +94,10 @@ export const tools: Tool[] = [
       if (owners.length > 1) {
         throw new ToolError(`"${name}" is a part of several components: ${owners.map((o) => o.slug).join(", ")}. Ask for one of them.`);
       }
-      const near = searchComponents(manifest.components, name, 5);
-      throw new ToolError(
-        near.length ? `No component called "${name}". Closest: ${near.map((r) => r.component.slug).join(", ")}.` : `No component called "${name}". Use search_components.`,
-      );
+      // Typos ("buton") first, then what the words point at.
+      const typo = closest(toItemName(name), manifest.components.map((c) => c.slug));
+      const near = [...new Set([...typo, ...searchComponents(manifest.components, name, 5).map((r) => r.component.slug)])].slice(0, 5);
+      throw new ToolError(near.length ? `No component called "${name}". Closest: ${near.join(", ")}.` : `No component called "${name}". Use search_components.`);
     },
   },
   {
