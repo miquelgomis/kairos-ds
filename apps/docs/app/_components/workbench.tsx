@@ -61,7 +61,7 @@ export function Workbench() {
       </TabsList>
       {scenes.map((s) => (
         <TabsContent key={s.id} value={s.id} className="mt-6">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
             <div className="min-w-0 rounded-2xl border border-border bg-card p-4 shadow-md sm:p-7">{s.render()}</div>
             <aside className="grid content-start gap-4 lg:pt-2">
               <p className="text-body text-pretty">{s.note}</p>
@@ -101,7 +101,7 @@ function AgentScene() {
   }, [phase]);
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       <Message from="user">
         <MessageContent>Refund order #4417. The parcel arrived damaged.</MessageContent>
       </Message>
@@ -148,7 +148,7 @@ function AgentScene() {
 function StoreScene() {
   const [size, setSize] = useState("m");
   return (
-    <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="relative grid aspect-square place-items-center overflow-hidden rounded-xl bg-muted">
         {/* An honest product drawing made of the same parts as the logo. */}
         <svg viewBox="0 0 200 200" className="w-3/4" aria-hidden="true">
@@ -198,7 +198,7 @@ const orders = [
 
 function DashboardScene() {
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
       <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
         <Stat>
           <StatLabel>Revenue, 7 days</StatLabel>
@@ -245,7 +245,7 @@ function DashboardScene() {
             </TableBody>
           </Table>
         </TabsContent>
-        <TabsContent value="limits" className="grid gap-5 pt-2">
+        <TabsContent value="limits" className="grid grid-cols-[minmax(0,1fr)] gap-5 pt-2">
           <UsageMeter label="Products" value={412} max={500} />
           <UsageMeter label="Storage" value={3.1} max={10} format={(n) => `${n} GB`} />
           <UsageMeter label="Team seats" value={5} max={5} />
@@ -257,7 +257,7 @@ function DashboardScene() {
 
 function SettingsScene() {
   return (
-    <form className="grid gap-5 sm:grid-cols-2 sm:gap-x-8" onSubmit={(e) => { e.preventDefault(); toast("Settings saved", { tone: "success" }); }}>
+    <form className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-[repeat(2,minmax(0,1fr))] sm:gap-x-8" onSubmit={(e) => { e.preventDefault(); toast("Settings saved", { tone: "success" }); }}>
       <Field>
         <FieldLabel>Store name</FieldLabel>
         <Input defaultValue="Paper & Pine" />

@@ -3,8 +3,8 @@
 import { Dialog, DialogContent, DialogTitle, Kbd, KbdGroup, cn } from "@kairos-ds/ui";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useState } from "react";
-import { allPages } from "../../lib/docs";
-import { searchDocs } from "../../lib/search";
+import { searchIn } from "../../lib/search-core";
+import { loadSearchIndex, useSearchIndex } from "./use-search-index";
 
 /** ⌘K / Ctrl+K page search. A combobox inside a dialog. */
 export function Search() {
@@ -30,9 +30,10 @@ export function Search() {
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const index = useSearchIndex(open);
   const results = useMemo(
-    () => (query.trim() ? searchDocs(query, 40) : allPages.slice(0, 12).map((p) => ({ ...p, section: "Start here" }))),
-    [query],
+    () => (!index ? [] : query.trim() ? searchIn(index, query, 40) : index.slice(0, 12).map((p) => ({ ...p, section: "Start here" }))),
+    [index, query],
   );
 
   const go = (href: string) => {
@@ -46,10 +47,13 @@ export function Search() {
       <button
         type="button"
         onClick={() => setOpen(true)}
+        // start fetching the index as the pointer or focus arrives, so it is usually there on open
+        onPointerEnter={() => void loadSearchIndex().catch(() => {})}
+        onFocus={() => void loadSearchIndex().catch(() => {})}
         // No aria-label: the name comes from the visible "Search" (plus a hidden " the docs"), so it
         // matches what people see and say (WCAG 2.5.3). The shortcut is announced, not read as text.
         aria-keyshortcuts="Meta+K Control+K"
-        className="flex h-9 items-center gap-3 rounded-full border border-border pr-2 pl-3.5 text-body-sm text-muted-foreground transition-colors motion-hover focus-ring hover:border-foreground hover:text-foreground"
+        className="flex h-9 items-center gap-3 rounded-full border border-border pr-2 pl-3.5 text-body-sm text-muted-foreground transition-colors motion-hover focus-ring hover:border-foreground hover:text-foreground max-sm:w-9 max-sm:justify-center max-sm:gap-0 max-sm:p-0"
       >
         <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
         <span className="max-sm:sr-only">
@@ -99,7 +103,9 @@ export function Search() {
           />
           <p className="sr-only" aria-live="polite">{query.trim() ? `${results.length} results` : ""}</p>
           <ul id={listId} role="listbox" aria-label="Pages" className="max-h-[50vh] overflow-y-auto p-2">
-            {results.length === 0 ? (
+            {!index ? (
+              <li className="px-3 py-6 text-center text-body-sm text-muted-foreground">Loading the index…</li>
+            ) : results.length === 0 ? (
               <li className="px-3 py-6 text-center text-body-sm text-muted-foreground">Nothing matches “{query}”.</li>
             ) : (
               results.map((r, i) => (

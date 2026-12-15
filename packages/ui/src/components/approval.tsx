@@ -99,7 +99,7 @@ export function Approval({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         className={cn(
-          "group/approval relative grid gap-3 rounded-2xl border",
+          "group/approval relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border",
           "transition-[background-color,border-color,box-shadow,padding] motion-morph",
           // pending: a pink-framed card that snaps into place; decided: it shrinks to a quiet record
           status === "pending"
@@ -121,14 +121,14 @@ export function ApprovalHeader({ className, children, ...props }: React.Componen
   return (
     <div
       data-slot="approval-header"
-      className={cn("flex items-center gap-2 text-overline text-muted-foreground", iconHostSm, className)}
+      className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-overline text-muted-foreground", iconHostSm, className)}
       {...props}
     >
       {status === "pending" ? <StatusGlyph status="waiting" label="" /> : null}
       <span className={cn(status === "pending" && "text-foreground")}>{children ?? (status === "pending" ? "Decision needed" : "Decision")}</span>
       {status === "pending" && requestedAt !== undefined ? (
         <>
-          <span className="ms-auto font-normal">
+          <span className="ms-auto font-normal whitespace-nowrap">
             waiting <Elapsed since={requestedAt} className="text-inherit text-foreground" />
           </span>
         </>

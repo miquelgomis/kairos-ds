@@ -3,7 +3,8 @@
 import { Button } from "@kairos-ds/ui";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState } from "react";
-import { searchDocs } from "../../lib/search";
+import { searchIn, type SearchEntry } from "../../lib/search-core";
+import { useSearchIndex } from "./use-search-index";
 
 /** "/docs/components/date-pickr" → "date pickr": the words worth searching for. */
 function queryFrom(pathname: string): string {
@@ -32,9 +33,9 @@ function distance(a: string, b: string): number {
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** Closest pages to the missing path: whole query first, then each word on its own. */
-function closest(query: string) {
+function closest(index: readonly SearchEntry[], query: string) {
   const q = squash(query);
-  const direct = searchDocs(query, 12)
+  const direct = searchIn(index, query, 12)
     .map((r) => ({ r, d: distance(q, squash(r.title)) }))
     .sort((a, b) => a.d - b.d || b.r.score - a.r.score)
     .slice(0, 5)
@@ -44,7 +45,7 @@ function closest(query: string) {
   return query
     .split(" ")
     .filter((w) => w.length >= 3)
-    .flatMap((w) => searchDocs(w, 3))
+    .flatMap((w) => searchIn(index, w, 3))
     .filter((r) => (seen.has(r.href) ? false : (seen.add(r.href), true)))
     .slice(0, 5);
 }
@@ -74,9 +75,10 @@ export function NotFoundHelp({ headingLevel = 1 }: { headingLevel?: 1 | 2 }) {
   const [pathname, setPathname] = useState("");
   useEffect(() => setPathname(window.location.pathname), []);
   const initial = useMemo(() => queryFrom(pathname), [pathname]);
-  const suggestions = useMemo(() => (initial ? closest(initial) : []), [initial]);
+  const index = useSearchIndex(true);
+  const suggestions = useMemo(() => (index && initial ? closest(index, initial) : []), [index, initial]);
   const [query, setQuery] = useState("");
-  const live = useMemo(() => (query.trim() ? searchDocs(query, 6) : []), [query]);
+  const live = useMemo(() => (index && query.trim() ? searchIn(index, query, 6) : []), [index, query]);
   const inputId = useId();
   const Heading = headingLevel === 1 ? "h1" : "h2";
   const list = suggestions.length ? suggestions : fallback;

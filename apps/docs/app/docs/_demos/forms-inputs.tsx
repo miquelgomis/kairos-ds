@@ -708,7 +708,7 @@ const LOCALES = ["en-US", "es-ES", "de-DE", "ja-JP", "ar-EG"] as const;
 function LocaleFrame({ children }: { children: ReactNode }) {
   const { locale, dir } = useLocale();
   return (
-    <div lang={locale} dir={dir} className="grid w-full justify-items-center">
+    <div lang={locale} dir={dir} className="grid w-full grid-cols-[minmax(0,1fr)] justify-items-center">
       {children}
     </div>
   );
@@ -718,7 +718,7 @@ function LocaleFrame({ children }: { children: ReactNode }) {
 function Localized({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<string>("en-US");
   return (
-    <div className="grid w-full justify-items-center gap-8">
+    <div className="grid w-full grid-cols-[minmax(0,1fr)] justify-items-center gap-8">
       <SegmentedControl value={locale} onValueChange={setLocale} size="sm" aria-label="Locale">
         {LOCALES.map((l) => (
           <SegmentedControlItem key={l} value={l} className="font-mono">

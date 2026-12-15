@@ -1,10 +1,11 @@
 "use client";
 
+import { MobileNav, MobileNavBody, MobileNavContent, MobileNavLink, MobileNavSection, MobileNavTrigger } from "@kairos-ds/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { REPO } from "../../lib/docs";
-import { DisplayMenu, STORAGE_KEY } from "./display-settings";
+import { REPO } from "../../lib/site";
+import { DisplayMenu, DisplaySettings, STORAGE_KEY } from "./display-settings";
 import { KMark } from "./parts";
 import { Search } from "./search";
 
@@ -49,7 +50,50 @@ const links = [
   { href: "/docs/components/button", label: "Components", match: (p: string) => p.startsWith("/docs/components") },
   { href: "/docs/foundations/color", label: "Foundations", match: (p: string) => p.startsWith("/docs/foundations") },
   { href: "/docs/agents", label: "For agents", match: (p: string) => p === "/docs/agents" },
+  { href: "/demo", label: "Demos", match: (p: string) => p.startsWith("/demo") },
 ];
+
+/** Phones and tablets get everything the desktop header has, behind one menu button. */
+const menuLinks = [
+  ...links,
+  { href: "/docs/blocks", label: "Blocks", match: (p: string) => p.startsWith("/docs/blocks") },
+  { href: "/changelog", label: "Changelog", match: (p: string) => p === "/changelog" },
+  { href: "/about", label: "About", match: (p: string) => p.startsWith("/about") },
+];
+
+const isCurrent = (l: (typeof menuLinks)[number], pathname: string) => l.match(pathname) && !(l.label === "Docs" && (pathname === "/docs/agents" || pathname.startsWith("/docs/blocks")));
+
+function Brand() {
+  return (
+    <Link href="/" className="k-wiggle -ml-1 inline-flex items-center gap-2 rounded-lg px-1 py-1 focus-ring" aria-label="Kairos home">
+      <KMark className="size-8" />
+      <span className="font-display text-[1.45rem] font-bold tracking-[-0.045em]">kairos</span>
+    </Link>
+  );
+}
+
+function SiteMenu({ pathname }: { pathname: string }) {
+  return (
+    <MobileNav closeKey={pathname}>
+      <MobileNavTrigger className="h-9 min-w-9 border border-border px-0 hover:border-foreground hover:bg-transparent lg:hidden" />
+      <MobileNavContent brand={<Brand />}>
+        <MobileNavBody>
+          {menuLinks.map((l) => (
+            <MobileNavLink key={l.href} asChild active={isCurrent(l, pathname)}>
+              <Link href={l.href}>{l.label}</Link>
+            </MobileNavLink>
+          ))}
+          <MobileNavLink href={REPO}>GitHub</MobileNavLink>
+          <MobileNavSection title="Display">
+            <div className="pt-2 pb-4">
+              <DisplaySettings compact />
+            </div>
+          </MobileNavSection>
+        </MobileNavBody>
+      </MobileNavContent>
+    </MobileNav>
+  );
+}
 
 export function SiteHeader() {
   const pathname = usePathname() ?? "/";
@@ -61,14 +105,11 @@ export function SiteHeader() {
         "before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-[100vw] before:-translate-x-1/2 before:border-b before:border-border before:bg-background"
       }
     >
-      <Link href="/" className="k-wiggle -ml-1 inline-flex items-center gap-2 rounded-lg px-1 py-1 focus-ring" aria-label="Kairos home">
-        <KMark className="size-8" />
-        <span className="font-display text-[1.45rem] font-bold tracking-[-0.045em]">kairos</span>
-      </Link>
+      <Brand />
       <nav aria-label="Main" className="max-lg:hidden">
         <ul className="flex items-center gap-1 text-body-sm font-medium">
           {links.map((l) => {
-            const current = l.match(pathname) && !(l.label === "Docs" && pathname === "/docs/agents");
+            const current = isCurrent(l, pathname);
             return (
               <li key={l.href}>
                 <Link
@@ -85,11 +126,14 @@ export function SiteHeader() {
       </nav>
       <div className="ml-auto flex items-center gap-2">
         <Search />
-        <a href={REPO} className="rounded-full px-3 py-1.5 text-body-sm font-medium transition-colors motion-hover focus-ring hover:bg-accent max-sm:hidden">
+        <a href={REPO} className="rounded-full px-3 py-1.5 text-body-sm font-medium transition-colors motion-hover focus-ring hover:bg-accent max-lg:hidden">
           GitHub
         </a>
-        <DisplayMenu />
-        <ThemeToggle />
+        <div className="flex items-center gap-2 max-lg:hidden">
+          <DisplayMenu />
+          <ThemeToggle />
+        </div>
+        <SiteMenu pathname={pathname} />
       </div>
     </header>
   );

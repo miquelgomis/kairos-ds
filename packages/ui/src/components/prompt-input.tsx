@@ -524,7 +524,7 @@ export function PromptInput({
           submit();
         }}
         className={cn(
-          "relative grid cursor-text gap-2 rounded-2xl border border-input bg-card p-3 shadow-sm",
+          "relative grid min-w-0 grid-cols-[minmax(0,1fr)] cursor-text gap-2 rounded-2xl border border-input bg-card p-3 shadow-sm",
           "transition-[border-color,box-shadow] motion-hover hover:border-foreground",
           "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring focus-within:border-ring",
           // while the agent answers, a hairline runs along the top edge (ambient only under expressive)

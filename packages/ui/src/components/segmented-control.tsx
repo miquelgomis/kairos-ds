@@ -69,6 +69,8 @@ export function SegmentedControl({
         aria-describedby={field["aria-describedby"]}
         className={cn(
           "relative isolate inline-flex max-w-full items-center gap-0.5 rounded-full bg-foreground/10 p-1",
+          // too many options for a narrow screen: scroll sideways rather than push the layout wider
+          "overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
           "data-disabled:opacity-50",
           fullWidth && "flex w-full *:data-[slot=segmented-control-item]:flex-1",
           className,

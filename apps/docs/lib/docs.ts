@@ -2,8 +2,7 @@ import type { ComponentMeta } from "@kairos-ds/ui";
 import manifestJson from "@kairos-ds/ui/manifest.json";
 import { blockCategories, blockHref, blocksIn } from "./blocks";
 
-export const SITE = "https://kairos.miquelgomis.es";
-export const REPO = "https://github.com/miquelgomis/kairos-ds";
+export { REPO, SITE } from "./site";
 
 export const manifest = manifestJson as unknown as { name: string; version: string; components: ComponentMeta[] };
 

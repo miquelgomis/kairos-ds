@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { SiteHeader } from "../_components/site-header";
-import { Sidebar } from "./_components/sidebar";
+import { nav } from "../../lib/docs";
+import { Sidebar, type SidebarNav } from "./_components/sidebar";
+
+// Titles and links only: summaries stay on the server, out of every page's payload.
+const sidebarNav: SidebarNav = nav.map((s) => ({ ...s, items: s.items.map(({ title, href }) => ({ title, href })) }));
 
 export default function DocsLayout({ children }: { children: ReactNode }) {
   return (
@@ -17,11 +21,11 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
               <span aria-hidden="true" className="text-[1.25rem] leading-none text-primary transition-transform motion-release group-open:rotate-45">+</span>
             </summary>
             <div className="pt-6 pb-4">
-              <Sidebar />
+              <Sidebar nav={sidebarNav} />
             </div>
           </details>
           <div className="max-lg:hidden">
-            <Sidebar />
+            <Sidebar nav={sidebarNav} />
           </div>
         </aside>
         <main id="content" className="min-w-0 py-8 lg:py-10">

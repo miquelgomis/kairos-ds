@@ -4,16 +4,22 @@ import { cn } from "@kairos-ds/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
-import { nav, type NavSection } from "../../../lib/docs";
-import { searchDocs } from "../../../lib/search";
+import type { NavSection } from "../../../lib/docs";
+import { searchIn } from "../../../lib/search-core";
 import { familyOf, Shape } from "../../_components/parts";
+import { useSearchIndex } from "../../_components/use-search-index";
 
-export function Sidebar() {
+/** The nav without summaries: what the sidebar draws, passed from the server layout. */
+export type SidebarNav = (Omit<NavSection, "items"> & { items: { title: string; href: string }[] })[];
+
+export function Sidebar({ nav }: { nav: SidebarNav }) {
   const pathname = usePathname();
   const ref = useRef<HTMLElement>(null);
   const [filter, setFilter] = useState("");
+  const [wantIndex, setWantIndex] = useState(false);
   const filterId = useId();
-  const matches = filter.trim() ? searchDocs(filter, 60) : null;
+  const index = useSearchIndex(wantIndex || filter.trim() !== "");
+  const matches = filter.trim() ? (index ? searchIn(index, filter, 60) : []) : null;
 
   // Keep the current page in view when the list is long (80+ components).
   useEffect(() => {
@@ -41,6 +47,7 @@ export function Sidebar() {
           type="search"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
+          onFocus={() => setWantIndex(true)}
           onKeyDown={(e) => {
             if (e.key === "Escape") setFilter("");
           }}
@@ -53,7 +60,7 @@ export function Sidebar() {
       {matches ? (
         <div>
           <p aria-live="polite" className="mb-1 px-3 text-caption font-semibold text-muted-foreground">
-            {matches.length === 0 ? `Nothing matches “${filter.trim()}”` : `${matches.length} ${matches.length === 1 ? "match" : "matches"}`}
+            {!index ? "Searching…" : matches.length === 0 ? `Nothing matches “${filter.trim()}”` : `${matches.length} ${matches.length === 1 ? "match" : "matches"}`}
           </p>
           <ul className="grid">
             {matches.map((m) => (
@@ -106,7 +113,7 @@ export function Sidebar() {
   );
 }
 
-function SidebarSection({ section, pathname }: { section: NavSection; pathname: string }) {
+function SidebarSection({ section, pathname }: { section: SidebarNav[number]; pathname: string }) {
   // useId, not a slug: the sidebar renders twice (phone drawer and desktop rail), so ids must differ.
   const id = useId();
   return (

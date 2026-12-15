@@ -85,6 +85,15 @@ export function ButtonDemo() {
       <Button size="icon" variant="ghost" aria-label="Close">
         <X />
       </Button>
+      <div className="flex basis-full flex-wrap items-center gap-3 border-t border-border pt-4">
+        <span className="w-full text-caption text-muted-foreground">Sizes: sm, md (default), lg, and the square icon sizes</span>
+        <Button size="sm" variant="outline">Small</Button>
+        <Button variant="outline">Medium</Button>
+        <Button size="lg" variant="outline">Large</Button>
+        <Button size="icon-sm" variant="outline" aria-label="Ship, small"><Rocket /></Button>
+        <Button size="icon" variant="outline" aria-label="Ship"><Rocket /></Button>
+        <Button size="icon-lg" variant="outline" aria-label="Ship, large"><Rocket /></Button>
+      </div>
     </div>
   );
 }

@@ -261,7 +261,8 @@ export function MobileNavLink({ asChild = false, active = false, nested = false,
         "transition-colors motion-hover hover:text-foreground aria-[current=page]:text-foreground",
         // the current page carries a pink tab at its leading edge: the selected-item mark
         "before:absolute before:top-1/2 before:-left-4 before:h-6 before:w-1.5 before:-translate-y-1/2 before:rounded-r-full before:bg-highlight before:opacity-0 aria-[current=page]:before:opacity-100",
-        nested ? "min-h-11 pl-4 text-body" : cn("border-b border-border font-medium text-foreground", linkSize[variant]),
+        // top-level links are rows divided by a rule: square ends, or the rule curls up at the corners
+        nested ? "min-h-11 pl-4 text-body" : cn("rounded-none border-b border-border font-medium text-foreground", linkSize[variant]),
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5 [&_[data-icon]]:shrink-0",
         className,
       )}

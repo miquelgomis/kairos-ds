@@ -57,7 +57,7 @@ export function ToolCall({ name, target, status, startedAt, duration, input, out
     <CollapsiblePrimitive.Root
       data-slot="tool-call"
       data-status={status}
-      className={cn("group/tool animate-stream", className)}
+      className={cn("group/tool min-w-0 animate-stream", className)}
       {...props}
     >
       {expandable ? (
