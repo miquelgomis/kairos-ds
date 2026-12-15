@@ -5,7 +5,7 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { BellIcon, MailIcon, MessageCircleIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
-import { CheckboxMatrix, type CheckboxMatrixValue, type MatrixColumn } from "./checkbox-matrix.tsx";
+import { CheckboxMatrix, type CheckboxMatrixLabels, type CheckboxMatrixValue, type MatrixColumn } from "./checkbox-matrix.tsx";
 
 export interface NotificationTopic {
   id: string;
@@ -35,6 +35,40 @@ export const defaultNotificationChannels: readonly MatrixColumn[] = [
   { id: "sms", label: "SMS", icon: <MessageCircleIcon /> },
 ];
 
+export interface NotificationPreferencesLabels {
+  /** Name of the table. */
+  caption: string;
+  /** Header over the topics. */
+  corner: string;
+  /** Names of the default channels, by id. */
+  channels: Partial<Record<string, string>>;
+  /** Why a locked cell is on, when the topic gives no requiredReason. */
+  required: string;
+  marketingTitle: string;
+  marketingOn: string;
+  marketingOff: string;
+  unsubscribe: string;
+  unsubscribed: string;
+  /** Announced after unsubscribing. */
+  unsubscribedAll: string;
+  /** Passed to the CheckboxMatrix (select-all names, locked, inherited). */
+  matrix: Partial<CheckboxMatrixLabels>;
+}
+
+export const defaultNotificationPreferencesLabels: NotificationPreferencesLabels = {
+  caption: "Notification preferences",
+  corner: "Notify me about",
+  channels: {},
+  required: "Required for your account",
+  marketingTitle: "Marketing emails and messages",
+  marketingOn: "Turn off every promotion, tip and newsletter at once. You'll still get messages about your account and bookings.",
+  marketingOff: "You're unsubscribed from marketing. Account and booking messages still arrive.",
+  unsubscribe: "Unsubscribe from marketing",
+  unsubscribed: "Unsubscribed",
+  unsubscribedAll: "Unsubscribed from all marketing.",
+  matrix: {},
+};
+
 export interface NotificationPreferencesProps extends Omit<React.ComponentProps<"div">, "defaultValue"> {
   groups: readonly NotificationGroup[];
   channels?: readonly MatrixColumn[];
@@ -43,6 +77,8 @@ export interface NotificationPreferencesProps extends Omit<React.ComponentProps<
   onValueChange?: (value: CheckboxMatrixValue) => void;
   /** Show "Unsubscribe from marketing". Default true when any topic is marketing. */
   unsubscribeAll?: boolean;
+  /** Every string, for translation; labels.channels renames the channels by id. */
+  labels?: Partial<NotificationPreferencesLabels>;
 }
 
 /**
@@ -52,14 +88,22 @@ export interface NotificationPreferencesProps extends Omit<React.ComponentProps<
  */
 export function NotificationPreferences({
   groups,
-  channels = defaultNotificationChannels,
+  channels: channelsProp = defaultNotificationChannels,
   value: valueProp,
   defaultValue = {},
   onValueChange,
   unsubscribeAll,
+  labels: labelsProp,
   className,
   ...props
 }: NotificationPreferencesProps) {
+  const labels = { ...defaultNotificationPreferencesLabels, ...labelsProp };
+  const channelNames = labels.channels;
+  const channels = React.useMemo(
+    () => channelsProp.map((c) => (channelNames[c.id] ? { ...c, label: channelNames[c.id]! } : c)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [channelsProp, JSON.stringify(channelNames)],
+  );
   const [internal, setInternal] = React.useState<CheckboxMatrixValue>(defaultValue);
   const value = valueProp ?? internal;
   const topics = React.useMemo(() => new Map(groups.flatMap((g) => g.topics.map((t) => [t.id, t] as const))), [groups]);
@@ -89,8 +133,9 @@ export function NotificationPreferences({
   return (
     <div data-slot="notification-preferences" className={cn("grid gap-5", className)} {...props}>
       <CheckboxMatrix
-        caption="Notification preferences"
-        cornerLabel="Notify me about"
+        caption={labels.caption}
+        cornerLabel={labels.corner}
+        labels={labels.matrix}
         columns={channels}
         groups={groups.map((g) => ({ id: g.id, label: g.label, description: g.description, rows: g.topics.map((t) => ({ id: t.id, label: t.label, description: t.description, icon: t.icon })) }))}
         value={effective}
@@ -99,18 +144,16 @@ export function NotificationPreferences({
           const t = topics.get(row);
           if (!t) return undefined;
           if (t.channels && !t.channels.includes(col)) return { hidden: true };
-          if (isRequired(t, col)) return { locked: true, reason: t.requiredReason ?? "Required for your account" };
+          if (isRequired(t, col)) return { locked: true, reason: t.requiredReason ?? labels.required };
           return undefined;
         }}
       />
       {showUnsubscribe ? (
         <div data-slot="notification-preferences-unsubscribe" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border p-4">
           <div className="grid min-w-0 flex-1 basis-60 gap-0.5">
-            <p className="text-label">Marketing emails and messages</p>
+            <p className="text-label">{labels.marketingTitle}</p>
             <p className="text-body-sm text-pretty text-muted-foreground">
-              {marketingOn
-                ? "Turn off every promotion, tip and newsletter at once. You'll still get messages about your account and bookings."
-                : "You're unsubscribed from marketing. Account and booking messages still arrive."}
+              {marketingOn ? labels.marketingOn : labels.marketingOff}
             </p>
           </div>
           <Button
@@ -121,10 +164,10 @@ export function NotificationPreferences({
               const next: Record<string, readonly string[]> = { ...value };
               for (const t of marketing) next[t.id] = channels.filter((c) => isRequired(t, c.id)).map((c) => c.id);
               commit(next);
-              announce("Unsubscribed from all marketing.");
+              announce(labels.unsubscribedAll);
             }}
           >
-            {marketingOn ? "Unsubscribe from marketing" : "Unsubscribed"}
+            {marketingOn ? labels.unsubscribe : labels.unsubscribed}
           </Button>
         </div>
       ) : null}

@@ -82,6 +82,11 @@ export default defineMeta({
       "name": "caption / showCaption / cornerLabel",
       "type": "string / boolean / string",
       "description": "Naming."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<CheckboxMatrixLabels>",
+      "description": "Built-in strings, for translation: item, allColumn(column), groupColumn(group, column), toggled(label, on), inherited(source), locked."
     }
   ],
   states: [

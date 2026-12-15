@@ -72,6 +72,7 @@ export default defineMeta({
       type: "functions",
       description: "The same maths for your own UI.",
     },
+    { name: "labels", type: "Partial<WordCountLabels>", description: "Every string, for translation and plurals: words, characters, readingTime and the announcements get (count, formatted); numbers follow the locale." },
   ],
   states: ["data-status", "data-variant"],
   tokens: [

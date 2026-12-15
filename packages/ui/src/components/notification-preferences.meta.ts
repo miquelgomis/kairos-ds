@@ -47,6 +47,11 @@ export default defineMeta({
       "type": "boolean",
       "description": "Show the opt-out.",
       "default": "true when a topic is marketing"
+    },
+    {
+      "name": "labels",
+      "type": "Partial<NotificationPreferencesLabels>",
+      "description": "Every string, for translation: caption, corner, channels (default channel names by id), required, the marketing block, and matrix (CheckboxMatrix labels)."
     }
   ],
   states: [

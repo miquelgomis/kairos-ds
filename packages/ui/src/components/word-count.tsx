@@ -54,6 +54,45 @@ export interface WordCountEditor extends EditorEventSource {
   readonly storage: unknown;
 }
 
+/** Counts arrive raw (for plurals) and formatted in the locale. */
+export interface WordCountLabels {
+  words: (count: number, formatted: string) => string;
+  characters: (count: number, formatted: string) => string;
+  readingTime: (minutes: number, formatted: string) => string;
+  underAMinute: string;
+  /** Detailed variant headings. */
+  wordsTitle: string;
+  charactersTitle: string;
+  readingTimeTitle: string;
+  /** Detailed variant value: "3 min". */
+  minutes: (minutes: number, formatted: string) => string;
+  underOneMinute: string;
+  /** Name of the limit meter. */
+  meter: string;
+  /** Spoken value of the meter: "120 of 280 characters". */
+  used: (count: string, limit: string) => string;
+  left: (count: number, formatted: string) => string;
+  over: (count: number, formatted: string) => string;
+  limitReached: string;
+}
+
+export const defaultWordCountLabels: WordCountLabels = {
+  words: (n, f) => `${f} ${n === 1 ? "word" : "words"}`,
+  characters: (n, f) => `${f} ${n === 1 ? "character" : "characters"}`,
+  readingTime: (_n, f) => `${f} min read`,
+  underAMinute: "Under a minute",
+  wordsTitle: "Words",
+  charactersTitle: "Characters",
+  readingTimeTitle: "Reading time",
+  minutes: (_n, f) => `${f} min`,
+  underOneMinute: "Under 1 min",
+  meter: "Characters used",
+  used: (count, limit) => `${count} of ${limit} characters`,
+  left: (_n, f) => `${f} characters left`,
+  over: (_n, f) => `${f} characters over the limit`,
+  limitReached: "Character limit reached",
+};
+
 export interface WordCountProps
   extends Omit<React.ComponentProps<"div">, "children"> {
   /** Count an editor's text (live). */
@@ -70,7 +109,10 @@ export interface WordCountProps
   variant?: "inline" | "detailed";
   /** What to show. Default all three. */
   show?: readonly ("words" | "characters" | "readingTime")[];
+  /** Default: the nearest LocaleProvider. */
   locale?: string;
+  /** Every string, for translation and plurals. Numbers are formatted in the locale. */
+  labels?: Partial<WordCountLabels>;
 }
 
 /**
@@ -87,10 +129,16 @@ export function WordCount({
   variant = "inline",
   show = ["words", "characters", "readingTime"],
   locale: localeProp,
+  labels: labelsProp,
   className,
   ...props
 }: WordCountProps) {
   const { locale } = useLocale(localeProp);
+  const labels = { ...defaultWordCountLabels, ...labelsProp };
+  const labelsRef = React.useRef(labels);
+  React.useEffect(() => {
+    labelsRef.current = labels;
+  });
   const editor = useEditorFromContext<WordCountEditor>(editorProp);
   const fromEditor = useEditorSelector(
     editor,
@@ -140,44 +188,35 @@ export function WordCount({
     if (status === lastStatus.current) return;
     lastStatus.current = status;
     if (!limit) return;
+    const l = labelsRef.current;
     if (status === "near")
-      announce(`${formatNumber(limit - characters, locale)} characters left`);
+      announce(l.left(limit - characters, formatNumber(limit - characters, locale)));
     if (status === "over")
       announce(
         characters > limit
-          ? `${formatNumber(
-              characters - limit,
-              locale
-            )} characters over the limit`
-          : "Character limit reached",
+          ? l.over(characters - limit, formatNumber(characters - limit, locale))
+          : l.limitReached,
         "assertive"
       );
   }, [status, limit, characters, locale]);
 
-  const wordsText = `${formatNumber(words, locale)} ${
-    words === 1 ? "word" : "words"
-  }`;
+  const wordsText = labels.words(words, formatNumber(words, locale));
   const charsText = limit
     ? `${formatNumber(characters, locale)} / ${formatNumber(limit, locale)}`
-    : `${formatNumber(characters, locale)} ${
-        characters === 1 ? "character" : "characters"
-      }`;
+    : labels.characters(characters, formatNumber(characters, locale));
   const readText = minutes
-    ? `${formatNumber(minutes, locale)} min read`
-    : "Under a minute";
+    ? labels.readingTime(minutes, formatNumber(minutes, locale))
+    : labels.underAMinute;
 
   const meter = limit ? (
     <span
       data-slot="word-count-meter"
       role="meter"
-      aria-label="Characters used"
+      aria-label={labels.meter}
       aria-valuemin={0}
       aria-valuemax={limit}
       aria-valuenow={Math.min(characters, limit)}
-      aria-valuetext={`${formatNumber(characters, locale)} of ${formatNumber(
-        limit,
-        locale
-      )} characters`}
+      aria-valuetext={labels.used(formatNumber(characters, locale), formatNumber(limit, locale))}
       className="relative inline-block h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-foreground/15"
     >
       <span
@@ -196,14 +235,14 @@ export function WordCount({
 
   if (variant === "detailed") {
     const rows = [
-      show.includes("words") && { k: "Words", v: formatNumber(words, locale) },
+      show.includes("words") && { k: labels.wordsTitle, v: formatNumber(words, locale) },
       show.includes("characters") && {
-        k: "Characters",
+        k: labels.charactersTitle,
         v: limit ? charsText : formatNumber(characters, locale),
       },
       show.includes("readingTime") && {
-        k: "Reading time",
-        v: minutes ? `${formatNumber(minutes, locale)} min` : "Under 1 min",
+        k: labels.readingTimeTitle,
+        v: minutes ? labels.minutes(minutes, formatNumber(minutes, locale)) : labels.underOneMinute,
       },
     ].filter(Boolean) as { k: string; v: string }[];
     return (
