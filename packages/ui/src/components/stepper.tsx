@@ -6,19 +6,30 @@ import { CheckIcon } from "../lib/icons.tsx";
 
 export type StepStatus = "complete" | "current" | "upcoming" | "error";
 
-const statusText: Record<StepStatus, string> = {
-  complete: "Completed",
-  current: "Current step",
-  upcoming: "Not started",
-  error: "Needs attention",
+export interface StepperLabels {
+  /** Accessible name of the list when no aria-label is given. */
+  title: string;
+  /** Read before each step's title: "Completed:". */
+  status: Record<StepStatus, string>;
+}
+
+export const defaultStepperLabels: StepperLabels = {
+  title: "Progress",
+  status: {
+    complete: "Completed",
+    current: "Current step",
+    upcoming: "Not started",
+    error: "Needs attention",
+  },
 };
 
 type StepperContextValue = {
   value: number;
   orientation: "horizontal" | "vertical";
   onValueChange?: (step: number) => void;
+  status: Record<StepStatus, string>;
 };
-const StepperContext = React.createContext<StepperContextValue>({ value: 1, orientation: "horizontal" });
+const StepperContext = React.createContext<StepperContextValue>({ value: 1, orientation: "horizontal", status: defaultStepperLabels.status });
 
 type StepperItemContextValue = { step: number; status: StepStatus; disabled: boolean; clickable: boolean };
 const StepperItemContext = React.createContext<StepperItemContextValue>({
@@ -39,6 +50,8 @@ export interface StepperProps extends Omit<React.ComponentProps<"ol">, "onChange
   /** Pass it to let people jump between steps; triggers become buttons. */
   onValueChange?: (step: number) => void;
   orientation?: "horizontal" | "vertical";
+  /** Every string, for translation. */
+  labels?: { title?: string; status?: Partial<Record<StepStatus, string>> };
 }
 
 /** Progress through a known sequence of steps: checkouts, onboarding, setup wizards. */
@@ -48,9 +61,12 @@ export function Stepper({
   onValueChange,
   orientation = "horizontal",
   className,
-  "aria-label": label = "Progress",
+  "aria-label": labelProp,
+  labels: labelsProp,
   ...props
 }: StepperProps) {
+  const label = labelProp ?? labelsProp?.title ?? defaultStepperLabels.title;
+  const { complete, current, upcoming, error } = { ...defaultStepperLabels.status, ...labelsProp?.status };
   const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
   const value = valueProp ?? uncontrolled;
   const change = React.useMemo(
@@ -63,7 +79,10 @@ export function Stepper({
         : undefined,
     [onValueChange, valueProp],
   );
-  const ctx = React.useMemo(() => ({ value, orientation, onValueChange: change }), [value, orientation, change]);
+  const ctx = React.useMemo(
+    () => ({ value, orientation, onValueChange: change, status: { complete, current, upcoming, error } }),
+    [value, orientation, change, complete, current, upcoming, error],
+  );
   return (
     <StepperContext.Provider value={ctx}>
       <ol
@@ -158,6 +177,7 @@ export interface StepperIndicatorProps extends React.ComponentProps<"span"> {
 
 export function StepperIndicator({ className, icon, children, ...props }: StepperIndicatorProps) {
   const { step, status } = React.useContext(StepperItemContext);
+  const statusText = React.useContext(StepperContext).status;
   let glyph: React.ReactNode = children ?? icon ?? step;
   if (status === "complete") glyph = <CheckIcon className="size-4 animate-snap-in" />;
   if (status === "error") glyph = <span aria-hidden="true">!</span>;

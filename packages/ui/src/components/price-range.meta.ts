@@ -21,6 +21,7 @@ export default defineMeta({
     { name: "distribution", type: "number[]", description: "Item counts per bucket, drawn as bars above the track (from Slider)." },
     { name: "resultCount / resultLabel", type: "number / (count) => string", description: "\"128 results\", announced politely as it changes." },
     { name: "scale", type: "\"linear\" | \"log\"", default: "\"linear\"", description: "log suits catalogs from 5 to 5,000." },
+    { name: "labels", type: "Partial<PriceRangeLabels>", description: "low, high and results(count), for translation. lowLabel, highLabel and resultLabel win when given." },
   ],
   states: ["data-orientation", "data-disabled"],
   tokens: ["primary", "foreground", "card", "ink", "ink-foreground", "muted-foreground", "input", "ring", "radius-full", "radius-lg"],

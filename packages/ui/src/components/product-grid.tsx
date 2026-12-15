@@ -128,21 +128,33 @@ export function ProductGridEmpty({
   );
 }
 
+export interface ProductGridHeaderLabels {
+  /** "2 results": the count arrives formatted in the locale. */
+  results: (count: number, formatted: string) => string;
+}
+
+export const defaultProductGridHeaderLabels: ProductGridHeaderLabels = {
+  results: (count, formatted) => `${formatted} ${count === 1 ? "result" : "results"}`,
+};
+
 export interface ProductGridHeaderProps extends React.ComponentProps<"div"> {
   /** Results found. Announced politely when it changes. */
   count?: number;
   /** Locale for the number. Default: the nearest LocaleProvider (en-US without one). */
   locale?: string;
+  /** The count's wording, for translation and plurals. */
+  labels?: Partial<ProductGridHeaderLabels>;
 }
 
 /** Above the grid: the result count on the left, sort and view controls on the right. */
-export function ProductGridHeader({ count, locale: localeProp, className, children, ...props }: ProductGridHeaderProps) {
+export function ProductGridHeader({ count, locale: localeProp, labels: labelsProp, className, children, ...props }: ProductGridHeaderProps) {
   const locale = useLocale(localeProp).locale;
+  const labels = { ...defaultProductGridHeaderLabels, ...labelsProp };
   return (
     <div data-slot="product-grid-header" className={cn("flex flex-wrap items-center justify-between gap-3", className)} {...props}>
       {count !== undefined ? (
         <p role="status" className="text-body-sm text-muted-foreground tabular-nums">
-          {`${new Intl.NumberFormat(locale).format(count)} ${count === 1 ? "result" : "results"}`}
+          {labels.results(count, new Intl.NumberFormat(locale).format(count))}
         </p>
       ) : (
         <span />
