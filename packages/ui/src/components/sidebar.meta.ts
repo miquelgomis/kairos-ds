@@ -13,7 +13,7 @@ export default defineMeta({
     { name: "Sidebar", slot: "sidebar", description: "The sidebar. Desktop: sticky column. Mobile: a left or right Sheet." },
     { name: "SidebarTrigger", slot: "sidebar-trigger", description: "Toggle button with aria-expanded, aria-controls and aria-keyshortcuts." },
     { name: "SidebarRail", slot: "sidebar-rail", description: "Pointer hit area on the edge that toggles it." },
-    { name: "SidebarInset", slot: "sidebar-inset", description: "The main region (main). Becomes a card with variant=inset." },
+    { name: "SidebarInset", slot: "sidebar-inset", description: "The page's <main> landmark: put your content straight inside it, not in another <main> (or pass as=\"div\" when the page already has one). Becomes a card with variant=inset." },
     { name: "SidebarHeader", slot: "sidebar-header", description: "Top area: workspace switcher, search." },
     { name: "SidebarFooter", slot: "sidebar-footer", description: "Bottom area: account, usage." },
     { name: "SidebarContent", slot: "sidebar-content", description: "Scrollable middle." },
