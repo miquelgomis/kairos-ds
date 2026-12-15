@@ -2,11 +2,11 @@
 
 import * as React from "react";
 import {
+  Editor,
   EditorContent,
   Extension,
-  useEditor,
   type AnyExtension,
-  type Editor,
+  type EditorOptions,
   type FocusPosition,
   type JSONContent,
 } from "@tiptap/react";
@@ -1122,9 +1122,43 @@ export const editorSurfaceClasses = cn(
 );
 
 /**
- * Creates a Kairos-configured Tiptap editor: SSR-safe (`immediatelyRender:
- * false`), controlled or uncontrolled, in HTML, JSON or Markdown. Returns null
- * until the editor exists on the client.
+ * The editor, created after mount and rebuilt when `deps` change; null before.
+ *
+ * Tiptap's useEditor builds its instance manager while rendering, and that
+ * calls Math.random() even with `immediatelyRender: false`: Next.js
+ * (cacheComponents) refuses to prerender a Client Component that does. Here
+ * nothing Tiptap runs on the server. The callbacks read the latest options, as
+ * useEditor's did.
+ */
+function useClientEditor(options: Partial<EditorOptions>, deps: React.DependencyList): Editor | null {
+  const latest = React.useRef(options);
+  React.useLayoutEffect(() => {
+    latest.current = options;
+  });
+  const [editor, setEditor] = React.useState<Editor | null>(null);
+  React.useEffect(() => {
+    const instance = new Editor({
+      ...latest.current,
+      onUpdate: (props) => latest.current.onUpdate?.(props),
+      onFocus: (props) => latest.current.onFocus?.(props),
+      onBlur: (props) => latest.current.onBlur?.(props),
+    });
+    setEditor(instance);
+    return () => {
+      instance.destroy();
+      setEditor((current) => (current === instance ? null : current));
+    };
+    // The options are read when the editor is built; deps say when to rebuild it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return editor;
+}
+
+/**
+ * Creates a Kairos-configured Tiptap editor: SSR-safe (nothing Tiptap runs on
+ * the server, so it prerenders without Suspense), controlled or uncontrolled,
+ * in HTML, JSON or Markdown. Returns null until the editor exists on the
+ * client, after mount.
  */
 export function useRichTextEditor(
   options: UseRichTextEditorOptions = {}
@@ -1156,27 +1190,24 @@ export function useRichTextEditor(
     focusRef.current = { onFocus, onBlur };
   });
   const f = resolveFeatures(extOptions.features);
+  const attributes = {
+    role: "textbox",
+    "aria-multiline": "true",
+    ...(label ? { "aria-label": label } : {}),
+    ...(describedBy ? { "aria-describedby": describedBy } : {}),
+    "data-slot": "rich-text-editor-surface",
+    class: cn(editorSurfaceClasses, editorClassName),
+  };
 
-  const editor = useEditor(
+  const editor = useClientEditor(
     {
-      immediatelyRender: false,
-      shouldRerenderOnTransaction: false,
       editable: !readOnly,
       autofocus,
       enableInputRules: f.markdownShortcuts,
       enablePasteRules: f.markdownShortcuts,
       extensions: [...createEditorExtensions(extOptions), ...(extra ?? [])],
       content: parseValue(value ?? defaultValue, format),
-      editorProps: {
-        attributes: {
-          role: "textbox",
-          "aria-multiline": "true",
-          ...(label ? { "aria-label": label } : {}),
-          ...(describedBy ? { "aria-describedby": describedBy } : {}),
-          "data-slot": "rich-text-editor-surface",
-          class: cn(editorSurfaceClasses, editorClassName),
-        },
-      },
+      editorProps: { attributes },
       onUpdate: ({ editor: e }) => {
         const next = serialize(e, format);
         lastEmitted.current = valueKey(next);
@@ -1203,6 +1234,14 @@ export function useRichTextEditor(
       emitUpdate: false,
     });
   }, [editor, value, format]);
+
+  // The surface classes follow editorClassName once the editor is built.
+  React.useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    editor.setOptions({ editorProps: { ...editor.options.editorProps, attributes } });
+    // attributes is rebuilt every render; only its class can change without the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, editorClassName]);
 
   React.useEffect(() => {
     if (!editor) return;
@@ -1376,6 +1415,9 @@ export function EditorSurface({
   ...props
 }: Omit<React.ComponentProps<"div">, "children"> & { editor?: Editor | null }) {
   const e = useEditorFromProps(editor);
+  // EditorContent keys itself with Math.random() while rendering, which Next.js (cacheComponents)
+  // cannot prerender. The editor only exists after mount: until then, the same empty div it renders.
+  if (!e) return <div data-slot="editor-surface" className={cn("min-h-full", className)} {...props} />;
   return (
     <EditorContent
       data-slot="editor-surface"

@@ -224,7 +224,7 @@ export default defineMeta({
     ],
     notes: [
       "The surface is a labelled textbox; pass `label` or aria-label.",
-      "SSR-safe: the editor is created after mount (immediatelyRender: false); the server renders an empty frame of the same size.",
+      "SSR-safe: the editor is created after mount and no Tiptap code runs on the server, so Next.js prerenders it without a Suspense boundary; the server renders an empty frame of the same size.",
       "Images ask for alt text until it is written or the image is marked decorative.",
       "Embeds wait behind a consent placeholder and load sandboxed, privacy-enhanced iframes.",
     ],
