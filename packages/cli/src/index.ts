@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { add, diff, init, list, type Options } from "./commands.ts";
 import { mcp } from "./mcp.ts";
@@ -11,7 +12,8 @@ Usage
   npx kairos-ds init                 Set up kairos.json, the theme and the cn() helper
   npx kairos-ds add <names...>       Copy components and what they need
   npx kairos-ds list [words...]      Show available components, or those matching
-  npx kairos-ds diff <names...>      Compare your copies with the registry
+  npx kairos-ds diff <names...>      Compare your copies, and what they import, with the
+                                     registry (exit 1 if any differ or are missing)
   npx kairos-ds theme                Brand colour, radius, fonts, density (asks if no flags)
   npx kairos-ds mcp                  Run the Kairos MCP server for coding agents (stdio)
 
@@ -28,7 +30,8 @@ Theme options
 
 MCP options
   --manifest <path|url>  Manifest to serve (default: the installed @kairos-ds/ui,
-                         else the latest from the docs site)
+                         else the latest from the docs site; offline, the one
+                         bundled with this CLI)
   Add it to Claude Code: claude mcp add kairos -- npx -y kairos-ds mcp
 
 Options
@@ -41,6 +44,14 @@ Options
   -v, --version    Show the version
 
 Docs: https://kairos.miquelgomis.es/docs/installation`;
+
+/** The nearest directory at or above `from` that holds `file`. */
+function findUp(from: string, file: string): string | null {
+  for (let dir = resolve(from); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, file))) return dir;
+    if (dirname(dir) === dir) return null;
+  }
+}
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -71,14 +82,27 @@ async function main() {
     console.log(pkg.version);
     return;
   }
+  const takesNames = new Set(["add", "list", "diff"]);
+  if (command && !takesNames.has(command) && rest.length) {
+    throw new Error(`${command} takes no names (got "${rest.join(" ")}"). Run npx kairos-ds --help.`);
+  }
   // The MCP server speaks JSON-RPC on stdout: it must print nothing else there.
   if (command === "mcp" && !values.help) return mcp({ cwd: values.cwd ?? process.cwd(), manifest: values.manifest });
   if (values.help || !command) {
     console.log(help);
     return;
   }
+  // Run from a subfolder: add, diff, list and theme use the nearest kairos.json above it, like git.
+  let cwd = values.cwd ?? process.cwd();
+  if (!values.cwd && command !== "init") {
+    const root = findUp(cwd, "kairos.json");
+    if (root && root !== cwd) {
+      console.log(`Using ${join(root, "kairos.json")}\n`);
+      cwd = root;
+    }
+  }
   const options: Options = {
-    cwd: values.cwd ?? process.cwd(),
+    cwd,
     registry: values.registry,
     overwrite: values.overwrite,
     dryRun: values["dry-run"],

@@ -3,8 +3,8 @@ import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { add, closest, diff, init, lineDiff, list, rewriteImports, type Options } from "../src/commands.ts";
-import { aliasProblem, aliasToDir, aliasesFromPaths, parseJsonc } from "../src/project.ts";
+import { add, closest, diff, init, lineDiff, list, rewriteImports, toItemName, type Options } from "../src/commands.ts";
+import { aliasProblem, aliasToDir, aliasesFromPaths, parseJsonc, readPaths } from "../src/project.ts";
 import { fetchRegistry } from "../src/registry.ts";
 import { removeStarterCss } from "../src/starter-css.ts";
 
@@ -214,6 +214,38 @@ describe("init and add", () => {
     } finally {
       globalThis.fetch = real;
     }
+  });
+
+  it("reads paths through a relative extends, and per-folder aliases", async () => {
+    const root = await mkdtemp(join(tmpdir(), "kairos-mono-"));
+    const cwd = join(root, "apps/web");
+    await mkdir(join(cwd, "src"), { recursive: true });
+    await writeFile(join(root, "tsconfig.base.json"), JSON.stringify({ compilerOptions: { baseUrl: "apps/web", paths: { "@/*": ["./src/*"] } } }));
+    await writeFile(join(cwd, "tsconfig.json"), JSON.stringify({ extends: "../../tsconfig.base.json" }));
+    const paths = await readPaths(cwd);
+    expect(paths).toEqual({ "@/*": ["./src/*"] });
+    expect(aliasesFromPaths(cwd, paths)?.components).toBe("@/components/ui");
+    expect(aliasesFromPaths(cwd, { "@components/*": ["./src/components/*"], "@lib/*": ["./src/lib/*"] })).toEqual({
+      components: "@components/ui",
+      lib: "@lib",
+      utils: "@lib/utils",
+    });
+  });
+
+  it("names components in any case, and diff sees missing copies and dependencies", async () => {
+    expect(["ButtonGroup", "button group", "data_table", "BUTTON"].map(toItemName)).toEqual(["button-group", "button-group", "data-table", "button"]);
+    const { cwd, options, lines } = await project();
+    await init(options);
+    await add(["badge"], options);
+    expect(await diff(["badge"], options)).toBe(0);
+    // Badge imports the Slot helper: an edited copy of it shows up in diff badge.
+    const slot = join(cwd, "src/lib/kairos/slot.tsx");
+    expect(existsSync(slot)).toBe(true);
+    await writeFile(slot, (await readFile(slot, "utf8")) + "\n// edited\n");
+    expect(await diff(["badge"], options)).toBe(1);
+    lines.length = 0;
+    expect(await diff(["approval"], options)).toBeGreaterThan(0);
+    expect(lines.join("\n")).toContain("not installed (npx kairos-ds add approval)");
   });
 
   it("derives aliases from tsconfig paths", () => {

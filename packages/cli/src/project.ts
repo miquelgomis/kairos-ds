@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 export interface KairosConfig {
   $schema?: string;
@@ -107,15 +107,49 @@ export function aliasesFromPaths(cwd: string, paths: Record<string, string[]>): 
     .filter(([pattern, targets]) => pattern.endsWith("/*") && targets[0]?.endsWith("/*"))
     .map(([pattern, targets]) => ({ prefix: pattern.slice(0, -1), dir: resolve(cwd, targets[0]!.slice(0, -2)) }));
   const best = candidates.find((c) => c.dir === resolve(cwd, base)) ?? candidates.find((c) => c.dir === resolve(cwd));
-  if (!best) return null;
-  return { components: `${best.prefix}components/ui`, lib: `${best.prefix}lib`, utils: `${best.prefix}lib/utils` };
+  if (best) return { components: `${best.prefix}components/ui`, lib: `${best.prefix}lib`, utils: `${best.prefix}lib/utils` };
+  // Per-folder aliases: "@components/*" → src/components, "@lib/*" → src/lib.
+  const to = (dir: string) => candidates.find((c) => c.dir === resolve(cwd, base, dir) || c.dir === resolve(cwd, dir));
+  const components = to("components");
+  const lib = to("lib");
+  if (components && lib) return { components: `${components.prefix}ui`, lib: lib.prefix.replace(/\/$/, ""), utils: `${lib.prefix}utils` };
+  return null;
 }
 
-/** tsconfig "paths", e.g. { "@/*": ["./src/*"] }. */
+/**
+ * tsconfig "paths", e.g. { "@/*": ["./src/*"] }, following relative "extends" (a monorepo base
+ * config). Targets come back relative to cwd, wherever the config that declares them lives.
+ */
 export async function readPaths(cwd: string): Promise<Record<string, string[]>> {
+  type Config = { extends?: string | string[]; compilerOptions?: { paths?: Record<string, string[]>; baseUrl?: string } };
+  const visit = async (file: string, depth: number): Promise<Record<string, string[]> | null> => {
+    const json = await readJson<Config>(file);
+    if (!json) return null;
+    const dir = dirname(file);
+    if (json.compilerOptions?.paths) {
+      const base = resolve(dir, json.compilerOptions.baseUrl ?? ".");
+      return Object.fromEntries(
+        Object.entries(json.compilerOptions.paths).map(([k, targets]) => [
+          k,
+          targets.map((t) => {
+            const rel = relative(cwd, resolve(base, t)) || ".";
+            return rel.startsWith(".") ? rel : `./${rel}`;
+          }),
+        ]),
+      );
+    }
+    if (depth > 5) return null;
+    for (const parent of [json.extends ?? []].flat()) {
+      if (!parent.startsWith(".")) continue; // a package (@tsconfig/next) has no app paths
+      const path = resolve(dir, parent.endsWith(".json") ? parent : `${parent}.json`);
+      const found = await visit(path, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  };
   for (const file of ["tsconfig.json", "jsconfig.json"]) {
-    const json = await readJson<{ compilerOptions?: { paths?: Record<string, string[]>; baseUrl?: string } }>(join(cwd, file));
-    if (json?.compilerOptions?.paths) return json.compilerOptions.paths;
+    const found = await visit(join(cwd, file), 0);
+    if (found) return found;
   }
   return {};
 }

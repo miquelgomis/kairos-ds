@@ -164,7 +164,13 @@ async function addItems(names: string[], options: Options, config: KairosConfig)
 }
 
 /** "Button", "date picker" → "button", "date-picker": the registry's names. */
-export const toItemName = (name: string) => name.trim().toLowerCase().replace(/[\s_]+/g, "-");
+/** "ButtonGroup", "button group", "data_table" and "BUTTON" are all registry names. */
+export const toItemName = (name: string) =>
+  name
+    .trim()
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
+    .toLowerCase()
+    .replace(/[\s_]+/g, "-");
 
 /** Edit distance, for "did you mean". */
 function distance(a: string, b: string): number {
@@ -282,15 +288,20 @@ export async function diff(names: string[], options: Options): Promise<number> {
   const config = await requireConfig(options.cwd);
   const paths = await readPaths(options.cwd);
   let changed = 0;
-  for (const name of names.map(toItemName)) {
-    const item = await fetchRegistry<{ files: RegistryFile[] }>(options.registry ?? config.registry, name);
+  // A component's copy depends on the helpers and components it imports: compare those too.
+  const items = await resolveItems(options.registry ?? config.registry, names.map(toItemName));
+  const asked = new Set(names.map(toItemName));
+  // cn() may well be the project's own (shadcn's, or one that existed before init): compare it only on request.
+  for (const item of items.filter((i) => i.name !== "utils" || asked.has("utils"))) {
+    const name = item.name;
     for (const file of item.files) {
       const path =
         file.type === "registry:ui"
           ? join(aliasToDir(options.cwd, config.aliases.components, paths), basename(file.path))
           : join(aliasToDir(options.cwd, config.aliases.lib, paths), (file.target ?? file.path).replace(/^lib\//, ""));
       if (!existsSync(path)) {
-        options.log(`${relative(options.cwd, path)}: not installed`);
+        changed++;
+        options.log(`${relative(options.cwd, path)}: not installed (npx kairos-ds add ${name})`);
         continue;
       }
       const local = await readFile(path, "utf8");

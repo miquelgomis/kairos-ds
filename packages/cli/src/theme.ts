@@ -242,7 +242,10 @@ export async function theme(input: ThemeChoices, options: Options & { interactiv
     );
   }
   const config = await readConfig(cwd);
-  const css = config?.css && existsSync(join(cwd, config.css)) ? config.css : findCss(cwd);
+  if (config?.css && !existsSync(join(cwd, config.css))) {
+    throw new Error(`kairos.json points "css" at ${config.css}, which doesn't exist. Fix the path (e.g. src/app/globals.css) and run again.`);
+  }
+  const css = config?.css ?? findCss(cwd);
   if (block) {
     if (!css) {
       log("! No global CSS file found. Paste this after the Kairos import:\n");
