@@ -162,14 +162,11 @@ export function parseNumberInput(text: string, locale = "en", percent = false): 
   if (group.trim()) cleaned = cleaned.split(group).join("");
   else cleaned = cleaned.replace(/[   ](?=\d{3})/g, "");
   cleaned = cleaned.split(decimal).join(".");
-  if (decimal !== "." && group !== ".") {
-    // A "." typed on a numpad in a comma-decimal locale still means decimal.
-  }
-  cleaned = cleaned.replace(/[^\d.]/g, "");
-  const firstDot = cleaned.indexOf(".");
-  if (firstDot !== -1) cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, "");
-  if (cleaned === "" || cleaned === ".") return null;
-  const n = Number(cleaned);
+  // One run of digits with at most one decimal point; signs, symbols and units may surround it.
+  // "12abc34" or "1.2.3" is unreadable, not 1234 or 1.23.
+  const runs = cleaned.match(/\d[\d.]*|\.\d+/g);
+  if (!runs || runs.length !== 1 || /\..*\./.test(runs[0]!)) return null;
+  const n = Number(runs[0]);
   if (Number.isNaN(n)) return null;
   const signed = negative ? -n : n;
   return percent ? signed / 100 : signed;
@@ -202,7 +199,7 @@ export function formatCurrency(value: number, currency: string, locale = "en", o
   }).format(value);
 }
 
-/** A ratio as a percentage: 0.256 → "26%" (en), "26 %" (es, de, fr). */
+/** A ratio as a percentage, one decimal at most: 0.256 → "25.6%" (en), "25,6 %" (es, de, fr). */
 export function formatPercent(ratio: number, locale = "en", options: Omit<Intl.NumberFormatOptions, "style"> = {}): string {
   return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1, ...options }).format(ratio);
 }
@@ -233,9 +230,14 @@ const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte", "pet
 
 /** File sizes in decimal units, as file managers show them: "4.8 MB", "312 kB" (de), "18 B". */
 export function formatBytes(bytes: number, locale = "en", options: { display?: "short" | "long" | "narrow" } = {}): string {
+  // Not a size: nothing to show (no "NaN B" or "∞ PB").
+  if (!Number.isFinite(bytes)) return "";
   let n = Math.max(0, bytes);
   let i = 0;
-  while (n >= 1000 && i < BYTE_UNITS.length - 1) {
+  const digits = (value: number, unit: number) => (unit === 0 || value >= 100 ? 0 : 1);
+  const rounded = (value: number, unit: number) => Number(value.toFixed(digits(value, unit)));
+  // Promote on the rounded value too: 999,999 bytes is "1 MB", not "1000 kB".
+  while ((n >= 1000 || rounded(n, i) >= 1000) && i < BYTE_UNITS.length - 1) {
     n /= 1000;
     i++;
   }
@@ -245,7 +247,7 @@ export function formatBytes(bytes: number, locale = "en", options: { display?: "
     style: "unit",
     unit: BYTE_UNITS[i],
     unitDisplay: options.display ?? "short",
-    maximumFractionDigits: i === 0 || n >= 100 ? 0 : 1,
+    maximumFractionDigits: digits(n, i),
   }).format(n);
 }
 
