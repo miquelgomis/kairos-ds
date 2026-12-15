@@ -284,7 +284,10 @@ export function EmojiPicker({
     () => (index && trimmed ? searchEmoji(index.all, trimmed, { maxVersion, limit: 240 }) : []),
     [index, trimmed, maxVersion],
   );
-  const sections = trimmed ? [{ id: "search", label: labels.searchResults, items: results }] : browseSections;
+  const sections = React.useMemo(
+    () => (trimmed ? [{ id: "search", label: labels.searchResults, items: results }] : browseSections),
+    [trimmed, labels.searchResults, results, browseSections],
+  );
   const layout = React.useMemo(() => buildLayout(sections, columns), [sections, columns]);
   const { rows, cells } = layout;
 

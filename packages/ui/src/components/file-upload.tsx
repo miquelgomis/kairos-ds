@@ -95,7 +95,7 @@ export function FileUpload({
   ...props
 }: FileUploadProps) {
   const { locale } = useLocale();
-  const size = (n: number) => formatFileSize(n, locale);
+  const size = React.useCallback((n: number) => formatFileSize(n, locale), [locale]);
   const inputId = React.useId();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const dropzoneRef = React.useRef<HTMLButtonElement>(null);
@@ -129,7 +129,7 @@ export function FileUpload({
           .join(" "),
       );
     },
-    [accept, disabled, maxFiles, maxSize, multiple, onFilesAdded, onFilesRejected, locale],
+    [accept, disabled, maxFiles, maxSize, multiple, onFilesAdded, onFilesRejected, size],
   );
 
   const value = React.useMemo(
