@@ -19,6 +19,9 @@ import { scrollRegionFocus, useScrollRegion } from "./scroll-area.tsx";
 import {
   commandAllowed,
   editorCommands,
+  getEditorLabels,
+  localizeSlashItems,
+  useRichTextEditorContext,
   type EditorCommandId,
   type EditorFeatures,
 } from "./rich-text-editor.tsx";
@@ -272,8 +275,9 @@ export function SlashCommandMenu({
     g.rows.push({ item, index });
   });
   const listRef = React.useRef<HTMLDivElement>(null);
+  const { labels } = useRichTextEditorContext();
   // Keyboard users who reach a long list outside the editor can scroll it.
-  const region = useScrollRegion(listRef, { axis: "y", label: "Insert block" });
+  const region = useScrollRegion(listRef, { axis: "y", label: labels.insertBlock });
   React.useEffect(() => {
     listRef.current
       ?.querySelector(`[data-index="${activeIndex}"]`)
@@ -293,10 +297,10 @@ export function SlashCommandMenu({
           data-slot="slash-command-menu-empty"
           className="px-2 py-3 text-body-sm text-muted-foreground"
         >
-          No blocks match “{query}”.
+          {labels.noBlocks(query)}
         </p>
       ) : (
-        <div id={listId} role="listbox" aria-label="Insert block">
+        <div id={listId} role="listbox" aria-label={labels.insertBlock}>
           {groups.map((g, gi) => (
             <div
               key={g.name}
@@ -377,12 +381,8 @@ function SlashCommandPopup({
     items.length ? `${listId}-opt-${active}` : null
   );
   React.useEffect(() => {
-    announce(
-      items.length
-        ? `${items.length} block${items.length === 1 ? "" : "s"}`
-        : "No blocks match"
-    );
-  }, [items.length]);
+    announce(getEditorLabels(editor).blocksFound(items.length));
+  }, [editor, items.length]);
   return (
     <SlashCommandMenu
       id={listId}
@@ -424,7 +424,9 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
         offset: { mainAxis: 6 },
         allow: ({ editor }) =>
           !editor.isActive("codeBlock") && !editor.isActive("code"),
-        items: ({ query }) => filterSlashCommandItems(options.items, query),
+        // Named by the EditorRoot's labels, and filtered by those names.
+        items: ({ query, editor }) =>
+          filterSlashCommandItems(localizeSlashItems(options.items, getEditorLabels(editor)), query),
         command: ({
           editor,
           range,

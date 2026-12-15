@@ -63,7 +63,7 @@ export function EditorBubbleMenu({
   ...props
 }: EditorBubbleMenuProps) {
   const editor = useEditorFromProps(editorProp);
-  const { features, linkEditorOpen } = useRichTextEditorContext();
+  const { features, linkEditorOpen, labels } = useRichTextEditorContext();
   const ref = React.useRef<HTMLDivElement>(null);
   const inTable = useEditorSelector(editor, (e) => e.isActive("table"), false);
   const openRef = React.useRef(linkEditorOpen);
@@ -122,7 +122,7 @@ export function EditorBubbleMenu({
     >
       <TooltipProvider delayDuration={400}>
         <ToolbarPrimitive.Root
-          aria-label="Selection formatting"
+          aria-label={labels.selectionFormatting}
           className="flex items-center gap-0.5 overflow-x-auto p-1"
           onKeyDown={(event) => {
             if (event.key === "Escape") {

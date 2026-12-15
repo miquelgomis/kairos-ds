@@ -7,18 +7,21 @@ import { iconHost, iconHostSm } from "./icon.tsx";
 
 interface FieldContextValue {
   id: string;
-  /** Id of the mounted FieldLabel (its own `id` prop or a generated one). */
+  /** Id of the FieldLabel naming the control, when there is one. */
   labelId: string | undefined;
+  /** Id of the FieldDescription, when one is rendered. */
+  descriptionId: string | undefined;
+  /** Id of the FieldError, when it is shown. */
+  errorId: string | undefined;
   generatedLabelId: string;
-  setLabelId: (value: string | undefined) => void;
-  descriptionId: string;
-  errorId: string;
+  generatedDescriptionId: string;
+  generatedErrorId: string;
   invalid: boolean;
-  hasDescription: boolean;
-  hasError: boolean;
-  setHasDescription: (value: boolean) => void;
-  setHasError: (value: boolean) => void;
+  register: (part: FieldPart, id: string | undefined) => void;
 }
+
+type FieldPart = "label" | "description" | "error";
+type FieldParts = Record<FieldPart, string | undefined>;
 
 const FieldContext = React.createContext<FieldContextValue | null>(null);
 
@@ -36,11 +39,7 @@ export function useFieldControl(props: {
 }) {
   const field = React.useContext(FieldContext);
   if (!field) return {};
-  const describedBy = [
-    props["aria-describedby"],
-    field.hasDescription ? field.descriptionId : undefined,
-    field.hasError ? field.errorId : undefined,
-  ]
+  const describedBy = [props["aria-describedby"], field.descriptionId, field.errorId]
     .filter(Boolean)
     .join(" ");
   return {
@@ -88,27 +87,64 @@ export interface FieldProps extends React.ComponentProps<"div"> {
   invalid?: boolean;
 }
 
-/** Groups a label, a control, a description and an error, and wires their ids. */
-export function Field({ className, invalid = false, ...props }: FieldProps) {
+const noParts: FieldParts = { label: undefined, description: undefined, error: undefined };
+
+/**
+ * The parts a Field renders, read from its children before anything mounts (the
+ * server render and hydration): FieldLabel, FieldDescription and a shown FieldError
+ * placed directly or inside plain elements and fragments. Parts inside other
+ * components are not looked for (they may not render their children), so an idref
+ * never points at an element missing from the HTML; they join after mount.
+ */
+function scanParts(node: React.ReactNode, invalid: boolean, generated: FieldParts, found: FieldParts) {
+  React.Children.forEach(node, (child) => {
+    if (!React.isValidElement<{ id?: string; children?: React.ReactNode }>(child)) return;
+    const { id, children } = child.props;
+    if (child.type === FieldLabel) found.label = id ?? generated.label;
+    else if (child.type === FieldDescription) found.description = id ?? generated.description;
+    else if (child.type === FieldError) {
+      if (errorShown(invalid, children)) found.error = id ?? generated.error;
+    } else if (typeof child.type === "string" || child.type === React.Fragment) scanParts(children, invalid, generated, found);
+  });
+  return found;
+}
+
+const errorShown = (invalid: boolean, children: React.ReactNode) => invalid && children != null && children !== false;
+
+/**
+ * Groups a label, a control, a description and an error, and wires their ids.
+ * The ids are derived from the Field's useId, so the server HTML already carries
+ * the control's aria-labelledby and aria-describedby; only parts that are
+ * rendered are referenced.
+ */
+export function Field({ className, invalid = false, children, ...props }: FieldProps) {
   const id = React.useId();
-  const [hasDescription, setHasDescription] = React.useState(false);
-  const [hasError, setHasError] = React.useState(false);
-  const [labelId, setLabelId] = React.useState<string>();
+  const generated = React.useMemo<FieldParts>(
+    () => ({ label: `${id}-label`, description: `${id}-description`, error: `${id}-error` }),
+    [id],
+  );
+  // Once mounted, the parts say themselves which of them are there (layout effects, before paint).
+  const [registered, setRegistered] = React.useState<FieldParts>(noParts);
+  const [mounted, setMounted] = React.useState(false);
+  React.useLayoutEffect(() => setMounted(true), []);
+  const register = React.useCallback((part: FieldPart, value: string | undefined) => {
+    setRegistered((prev) => (prev[part] === value ? prev : { ...prev, [part]: value }));
+  }, []);
+  const scanned = mounted ? null : scanParts(children, invalid, generated, { ...noParts });
+  const parts = scanned ?? registered;
   const value = React.useMemo(
     () => ({
       id: `${id}-control`,
-      labelId,
-      generatedLabelId: `${id}-label`,
-      setLabelId,
-      descriptionId: `${id}-description`,
-      errorId: `${id}-error`,
+      labelId: parts.label,
+      descriptionId: parts.description,
+      errorId: parts.error,
+      generatedLabelId: generated.label!,
+      generatedDescriptionId: generated.description!,
+      generatedErrorId: generated.error!,
       invalid,
-      hasDescription,
-      hasError,
-      setHasDescription,
-      setHasError,
+      register,
     }),
-    [id, labelId, invalid, hasDescription, hasError],
+    [id, parts.label, parts.description, parts.error, generated, invalid, register],
   );
   return (
     <FieldContext value={value}>
@@ -117,9 +153,20 @@ export function Field({ className, invalid = false, ...props }: FieldProps) {
         data-invalid={invalid || undefined}
         className={cn("group/field grid gap-1.5 data-invalid:[&_[data-slot=label]]:text-destructive", className)}
         {...props}
-      />
+      >
+        {children}
+      </div>
     </FieldContext>
   );
+}
+
+/**
+ * Hides the enclosing Field from its children. For composite controls that place
+ * the Field's id, description and invalid state themselves (on a group) and hold
+ * inner controls that would otherwise repeat them.
+ */
+export function FieldBoundary({ children }: { children?: React.ReactNode }) {
+  return <FieldContext value={null}>{children}</FieldContext>;
 }
 
 export function Label({ className, ...props }: React.ComponentProps<typeof LabelPrimitive.Root>) {
@@ -141,25 +188,27 @@ export function Label({ className, ...props }: React.ComponentProps<typeof Label
 export function FieldLabel({ htmlFor, id: idProp, ...props }: React.ComponentProps<typeof Label>) {
   const field = React.useContext(FieldContext);
   const id = idProp ?? field?.generatedLabelId;
-  const setLabelId = field?.setLabelId;
-  React.useLayoutEffect(() => {
-    setLabelId?.(id);
-    return () => setLabelId?.(undefined);
-  }, [setLabelId, id]);
+  useRegister(field, "label", id);
   return <Label data-slot="field-label" id={id} htmlFor={htmlFor ?? field?.id} {...props} />;
 }
 
-export function FieldDescription({ className, id, ...props }: React.ComponentProps<"p">) {
-  const field = React.useContext(FieldContext);
-  const setHasDescription = field?.setHasDescription;
+function useRegister(field: FieldContextValue | null, part: FieldPart, id: string | undefined) {
+  const register = field?.register;
   React.useLayoutEffect(() => {
-    setHasDescription?.(true);
-    return () => setHasDescription?.(false);
-  }, [setHasDescription]);
+    if (!register) return;
+    register(part, id);
+    return () => register(part, undefined);
+  }, [register, part, id]);
+}
+
+export function FieldDescription({ className, id: idProp, ...props }: React.ComponentProps<"p">) {
+  const field = React.useContext(FieldContext);
+  const id = idProp ?? field?.generatedDescriptionId;
+  useRegister(field, "description", id);
   return (
     <p
       data-slot="field-description"
-      id={id ?? field?.descriptionId}
+      id={id}
       className={cn("text-body-sm text-muted-foreground [&_svg]:inline [&_svg]:align-[-0.125em]", iconHostSm, className)}
       {...props}
     />
@@ -167,19 +216,16 @@ export function FieldDescription({ className, id, ...props }: React.ComponentPro
 }
 
 /** The error message. Renders only when the field is invalid and has content. */
-export function FieldError({ className, id, children, ...props }: React.ComponentProps<"p">) {
+export function FieldError({ className, id: idProp, children, ...props }: React.ComponentProps<"p">) {
   const field = React.useContext(FieldContext);
-  const visible = (field?.invalid ?? true) && children != null && children !== false;
-  const setHasError = field?.setHasError;
-  React.useLayoutEffect(() => {
-    setHasError?.(visible);
-    return () => setHasError?.(false);
-  }, [setHasError, visible]);
+  const visible = errorShown(field?.invalid ?? true, children);
+  const id = idProp ?? field?.generatedErrorId;
+  useRegister(field, "error", visible ? id : undefined);
   if (!visible) return null;
   return (
     <p
       data-slot="field-error"
-      id={id ?? field?.errorId}
+      id={id}
       className={cn("flex items-center gap-1.5 text-body-sm font-medium text-destructive animate-enter-content before:size-1.5 before:shrink-0 before:rounded-full before:bg-destructive before:content-['']", className)}
       {...props}
     >

@@ -7,6 +7,7 @@ import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
 import { ArrowRightIcon, ClockIcon, CloseIcon, ReloadIcon, SearchIcon, TrashIcon } from "../lib/icons.tsx";
 import { menuItem, popoverSurface } from "../lib/surface.ts";
+import { useFieldControl } from "./field.tsx";
 import { HighlightText, type HighlightProps } from "./highlight.tsx";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "./input-group.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -283,7 +284,9 @@ export function SearchAutocomplete({
   const messages = { ...defaultMessages, ...messagesProp };
   const { locale } = useLocale();
   const baseId = React.useId();
-  const inputId = inputProps?.id ?? `${baseId}-input`;
+  // Inside a Field the input takes the Field's id, so its FieldLabel targets it.
+  const field = useFieldControl({ id: inputProps?.id, "aria-label": inputProps?.["aria-label"], "aria-labelledby": inputProps?.["aria-labelledby"] });
+  const inputId = inputProps?.id ?? field.id ?? `${baseId}-input`;
   const listId = `${baseId}-list`;
   const inputRef = React.useRef<HTMLInputElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
@@ -555,9 +558,11 @@ export function SearchAutocomplete({
       }}
       {...props}
     >
-      <label htmlFor={inputId} className="sr-only">
-        {label}
-      </label>
+      {field["aria-labelledby"] ? null : (
+        <label htmlFor={inputId} className="sr-only">
+          {label}
+        </label>
+      )}
       <InputGroup size={size} className={cn("overflow-hidden", groupClassName)}>
         {icon !== null && (
           <InputGroupAddon align="inline-start" aria-hidden="true">

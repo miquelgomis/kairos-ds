@@ -22,6 +22,7 @@ import { cn } from "../lib/cn.ts";
 import { PlusIcon } from "../lib/icons.tsx";
 import { DragHandle } from "./drag-handle.tsx";
 import {
+  DndInstructions,
   SortableOverlay,
   layoutTransition,
   liftedClasses,
@@ -29,6 +30,7 @@ import {
   placeholderClasses,
   sortableInstructions,
   useDragSensors,
+  useDndAttributes,
   useFlip,
   type SortableId,
 } from "./sortable.tsx";
@@ -423,6 +425,7 @@ export function Kanban<T extends { id: SortableId }>({
       onDragCancel={onDragCancel}
       accessibility={{ announcements, screenReaderInstructions: { draggable: sortableInstructions } }}
     >
+      <DndInstructions id={`${dndId}-instructions`} instructions={sortableInstructions}>
       <div
         ref={boardRef}
         role="region"
@@ -460,6 +463,7 @@ export function Kanban<T extends { id: SortableId }>({
       <SortableOverlay activeId={active ? (active.type === "card" ? card(active.id) : col(active.id)) : null} modifiers={[restrictToWindowEdges]}>
         {overlay}
       </SortableOverlay>
+      </DndInstructions>
     </DndContext>
   );
 }
@@ -544,6 +548,7 @@ function KanbanColumnView<T extends { id: SortableId }>({
 }: ColumnViewProps<T>) {
   const titleId = React.useId();
   const sortable = useSortable({ id: col(column.id), data: { type: "column", id: column.id }, disabled: { draggable: !reorderable, droppable: false } });
+  const attributes = useDndAttributes(sortable.attributes);
   const key = col(column.id);
   return (
     <section
@@ -571,7 +576,7 @@ function KanbanColumnView<T extends { id: SortableId }>({
               size="sm"
               orientation="horizontal"
               label={`Move column ${column.title}`}
-              {...sortable.attributes}
+              {...attributes}
               {...sortable.listeners}
               aria-pressed={lifted}
               data-state={lifted ? "lifted" : "idle"}
@@ -648,6 +653,7 @@ function KanbanCardView<T extends { id: SortableId }>({
 }) {
   const key = card(item.id);
   const sortable = useSortable({ id: key, data: { type: "card", id: item.id } });
+  const attributes = useDndAttributes(sortable.attributes);
   return (
     <li
       ref={(el) => {
@@ -670,7 +676,7 @@ function KanbanCardView<T extends { id: SortableId }>({
         size="sm"
         className="-ms-1 mt-0.5"
         label={`Move ${label}`}
-        {...sortable.attributes}
+        {...attributes}
         aria-pressed={lifted}
         data-state={lifted ? "lifted" : "idle"}
         onKeyDown={(event) => onKeyDown("card", item.id, event)}

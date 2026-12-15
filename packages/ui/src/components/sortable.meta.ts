@@ -20,7 +20,7 @@ export default defineMeta({
     { name: "strategy", type: '"vertical" | "horizontal" | "grid"', default: '"vertical"', description: "Layout and arrow-key mapping." },
     { name: "lockAxis", type: "boolean", default: "true for lists", description: "Keep the lifted item on the list's axis." },
     { name: "columns", type: "number", description: "Grid columns for Up/Down when they cannot be measured." },
-    { name: "instructions", type: "string", description: "Screen reader instructions attached to each handle." },
+    { name: "instructions", type: "string", description: "Screen reader instructions attached to each handle (aria-describedby), rendered in the server HTML too." },
     { name: "SortableItem.label", type: "string", description: "Names the item in announcements." },
     { name: "SortableItem.dragFrom", type: '"handle" | "item"', default: '"handle"', description: "Grab a SortableHandle, or the whole item when it holds nothing interactive." },
   ],
