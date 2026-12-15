@@ -46,7 +46,7 @@ const libItems = [
   { name: "format", file: "lib/format.ts", target: "lib/kairos/format.ts", dependencies: [] },
   { name: "callhuman", file: "lib/callhuman.ts", target: "lib/kairos/callhuman.ts", dependencies: [] },
   { name: "status-page", file: "lib/status-page.ts", target: "lib/kairos/status-page.ts", dependencies: [] },
-  { name: "sticky", file: "lib/sticky.ts", target: "lib/kairos/sticky.ts", dependencies: [] },
+  { name: "sticky-core", file: "lib/sticky.ts", target: "lib/kairos/sticky.ts", dependencies: [] },
   { name: "review-jsonld", file: "lib/review-jsonld.ts", target: "lib/kairos/review-jsonld.ts", dependencies: [] },
   { name: "countries", file: "lib/countries.ts", target: "lib/kairos/countries.ts", dependencies: [] },
   { name: "flags", file: "lib/flags.ts", target: "lib/kairos/flags.ts", dependencies: [] },
@@ -185,6 +185,13 @@ for (const meta of components) {
     meta: { kind: meta.kind, importPath: entryOf.get(meta.slug) ?? "@kairos-ds/ui" },
   });
 }
+// One registry file per name: a lib and a component sharing a name would overwrite each other's JSON.
+const seen = new Set<string>();
+for (const item of registryItems) {
+  if (seen.has(item.name)) throw new Error(`duplicate registry item name "${item.name}": rename the lib item (e.g. "${item.name}-core").`);
+  seen.add(item.name);
+}
+
 for (const item of registryItems) {
   await writeFile(join(dist, "registry", `${item.name}.json`), `${JSON.stringify(item, null, 2)}\n`);
 }
