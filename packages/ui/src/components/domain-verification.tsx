@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from "./alert.tsx";
 import { Button } from "./button.tsx";
 import { CopyButton, CopyField } from "./copy-button.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { formatHydrationSafeDate, useHydratedNow } from "./relative-time.tsx";
 
 export type DomainVerificationMethod = "email" | "meta" | "dns" | "file";
 export type DomainVerificationStatus = "idle" | "pending" | "verified" | "failed";
@@ -99,7 +100,9 @@ export function DomainVerification({
   className,
   ...props
 }: DomainVerificationProps) {
-  const { locale } = useLocale();
+  const { locale, timeZone } = useLocale();
+  // "Last check 5 minutes ago" needs the clock: the date until hydration, so the server render reads none.
+  const now = useHydratedNow();
   const [method, setMethod] = React.useState<string>(methods[0] ?? "");
   const [state, setState] = React.useState<{ status: DomainVerificationStatus; reason?: string; checkedAt?: Date; method?: DomainVerificationMethod }>({ status: "idle" });
   const [mailbox, setMailbox] = React.useState(mailboxes[0] ?? "admin");
@@ -195,7 +198,7 @@ export function DomainVerification({
           <AlertTitle>Not verified yet</AlertTitle>
           <AlertDescription>
             {reason ?? `We could not find the value on ${domain}.`} DNS changes can take up to 48 hours to show up.
-            {checkedAt ? ` Last check ${formatRelativeTime(checkedAt, locale)}.` : null}
+            {checkedAt ? ` Last check ${now === null ? formatHydrationSafeDate(checkedAt, locale, timeZone) : formatRelativeTime(checkedAt, locale, { now })}.` : null}
           </AlertDescription>
         </Alert>
       ) : null}

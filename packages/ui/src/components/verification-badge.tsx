@@ -5,7 +5,7 @@ import { cn } from "../lib/cn.ts";
 import { formatDate } from "../lib/format.ts";
 import { BuildingIcon, CircleCheckIcon, ClockIcon, ExternalLinkIcon, IdCardIcon, MailIcon, MinusIcon, PhoneIcon, ShieldCheckIcon } from "../lib/icons.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { useHydrationSafeTimeZone } from "./relative-time.tsx";
+import { useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 
 export type VerificationKind = "identity" | "email" | "phone" | "business" | "custom";
@@ -120,9 +120,11 @@ export function VerificationBadge({
 }: VerificationBadgeProps) {
   const { locale } = useLocale();
   const timeZone = useHydrationSafeTimeZone();
-  const reference = now ?? new Date();
+  // Expiry is checked against the clock after hydration (the server render reads none, which
+  // Next.js needs to prerender it); until then a verified badge shows as verified.
+  const reference = useHydratedNow({ fixed: now });
   const status: VerificationStatus =
-    statusProp === "verified" && expiresAt && expiresAt.getTime() < reference.getTime() ? "expired" : statusProp;
+    statusProp === "verified" && expiresAt && reference !== null && expiresAt.getTime() < reference ? "expired" : statusProp;
   const tiered = of !== undefined && of > 0;
   const reached = Math.max(0, Math.min(level ?? 0, of ?? 0));
   const tierText = tiered ? `Level ${reached} of ${of}` : undefined;

@@ -8,7 +8,7 @@ import { DownloadIcon, FileArchiveIcon } from "../lib/icons.tsx";
 import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { useHydrationSafeTimeZone } from "./relative-time.tsx";
+import { formatHydrationSafeDate, useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export type DataExportStatus = "idle" | "preparing" | "ready" | "expired" | "failed";
 
@@ -54,6 +54,8 @@ export function DataExportRequest({
 }: DataExportRequestProps) {
   const { locale } = useLocale();
   const timeZone = useHydrationSafeTimeZone();
+  // "Requested 3 minutes ago" needs the clock: the date until hydration, so the server render reads none.
+  const now = useHydratedNow();
   const [pending, setPending] = React.useState(false);
   const status: DataExportStatus = current?.status ?? "idle";
 
@@ -100,7 +102,7 @@ export function DataExportRequest({
               <>
                 <p className="text-label">Preparing your export</p>
                 <p className="text-body-sm text-muted-foreground" suppressHydrationWarning>
-                  Requested {formatRelativeTime(current.requestedAt, locale)}. {estimate}
+                  Requested {now === null ? formatHydrationSafeDate(current.requestedAt, locale, timeZone) : formatRelativeTime(current.requestedAt, locale, { now })}. {estimate}
                 </p>
                 <div aria-hidden="true" className="relative mt-2 h-1 w-full max-w-xs overflow-hidden rounded-full bg-foreground/15">
                   <span className="absolute inset-y-0 left-0 w-1/3 animate-progress rounded-full bg-foreground" />
