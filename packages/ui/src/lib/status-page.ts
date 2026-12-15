@@ -168,9 +168,10 @@ export function isActiveIncident(incident: Pick<Incident, "status">): boolean {
   return incident.status !== "resolved";
 }
 
-export function isActiveMaintenance(m: Pick<Maintenance, "status" | "scheduledFor" | "scheduledUntil">, now: number = Date.now()): boolean {
+/** `now: null` (the time is not known yet, as in a server render) goes by the declared status alone. */
+export function isActiveMaintenance(m: Pick<Maintenance, "status" | "scheduledFor" | "scheduledUntil">, now: number | null = Date.now()): boolean {
   if (m.status === "in_progress") return true;
-  if (m.status === "completed") return false;
+  if (m.status === "completed" || now === null) return false;
   return toMs(m.scheduledFor) <= now && now < toMs(m.scheduledUntil);
 }
 
@@ -178,7 +179,8 @@ export interface OverallStatusInput {
   components?: readonly StatusListItem[];
   incidents?: readonly Incident[];
   maintenances?: readonly Maintenance[];
-  now?: number;
+  /** Default: the clock. `null` when it is not known yet (a server render): maintenance then goes by its declared status. */
+  now?: number | null;
 }
 
 /**

@@ -20,8 +20,8 @@ import {
 } from "../lib/status-page.ts";
 import { useStatusPageLabels } from "./status-page-provider.tsx";
 import { Banner, BannerAction, BannerDescription, BannerTitle } from "./banner.tsx";
-import { useNow } from "./incident-card.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useNow } from "./relative-time.tsx";
 import { ComponentStatusGlyph } from "./status-legend.tsx";
 
 const noopSubscribe = () => () => {};
@@ -84,10 +84,12 @@ export function SystemStatusBanner({
 }: SystemStatusBannerProps) {
   const { locale } = useLocale(localeProp);
   const labels = useStatusPageLabels(labelsProp);
+  // Null until hydrated: the server render reads no clock, so it shows incidents and running
+  // maintenance as declared, and the countdown to planned work appears once the clock is known.
   const now = useNow(true, 30_000, nowProp);
   const computed = statusProp ?? overallStatus({ components, incidents, maintenances, now });
   const upcoming = maintenances
-    .filter((m) => m.status === "scheduled" && toMs(m.scheduledFor) > now && toMs(m.scheduledFor) - now <= maintenanceLead)
+    .filter((m) => now !== null && m.status === "scheduled" && toMs(m.scheduledFor) > now && toMs(m.scheduledFor) - now <= maintenanceLead)
     .sort((a, b) => toMs(a.scheduledFor) - toMs(b.scheduledFor))[0];
   const running = maintenances.find((m) => isActiveMaintenance(m, now));
   const worstIncident = incidents
@@ -121,7 +123,7 @@ export function SystemStatusBanner({
           : labels.overall[status]);
   const detail =
     description ??
-    (upcoming && !running && computed === "operational"
+    (upcoming && now !== null && !running && computed === "operational"
       ? `${labels.startsIn} ${new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(Math.round((toMs(upcoming.scheduledFor) - now) / 3_600_000) || 1, "hour")} · ${labels.duration(formatSpan(toMs(upcoming.scheduledUntil) - toMs(upcoming.scheduledFor), locale))}`
       : worstIncident
         ? labels.status[impactToStatus(worstIncident.impact)]

@@ -293,14 +293,23 @@ export interface FileUploadItemProps extends Omit<React.ComponentProps<"li">, "c
   icon?: React.ReactNode;
 }
 
-function useNow(active: boolean) {
-  const [now, setNow] = React.useState(() => Date.now());
+const noopSubscribe = () => () => {};
+
+/**
+ * The clock, re-read four times a second while `active`. Null on the server and in the
+ * hydrating render: Next.js (cacheComponents) cannot prerender a Client Component that reads
+ * the clock while it renders, and the server's instant would not match the browser's anyway.
+ */
+function useNow(active: boolean): number | null {
+  const captured = React.useRef<number | null>(null);
+  const hydratedNow = React.useSyncExternalStore(noopSubscribe, () => (captured.current ??= Date.now()), () => null);
+  const [tickNow, setNow] = React.useState<number | null>(null);
   React.useEffect(() => {
     if (!active) return;
     const id = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(id);
   }, [active]);
-  return now;
+  return tickNow ?? hydratedNow;
 }
 
 /**
@@ -327,7 +336,7 @@ export function FileUploadItem({
   const now = useNow(status === "uploading" && startedAt !== undefined);
   const sent = status === "done" ? size : Math.min(loaded, size);
   const ratio = size > 0 ? sent / size : 0;
-  const elapsed = startedAt !== undefined ? Math.max(0, (endedAt ?? (status === "uploading" ? now : startedAt)) - startedAt) : undefined;
+  const elapsed = startedAt !== undefined ? Math.max(0, (endedAt ?? (status === "uploading" ? (now ?? startedAt) : startedAt)) - startedAt) : undefined;
   const rate = elapsed && elapsed > 500 ? sent / (elapsed / 1000) : undefined;
   const ref = React.useRef<HTMLLIElement>(null);
 

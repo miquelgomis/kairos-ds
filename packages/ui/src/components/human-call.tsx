@@ -60,8 +60,17 @@ function formatCountdown(ms: number) {
   return seconds < 60 ? `in ${seconds} s` : `in ${Math.ceil(seconds / 60)} min`;
 }
 
-function useNow(active: boolean) {
-  const [now, setNow] = React.useState(() => Date.now());
+const noopSubscribe = () => () => {};
+
+/**
+ * The clock, re-read every second while `active`. Null on the server and in the hydrating
+ * render: Next.js (cacheComponents) cannot prerender a Client Component that reads the clock
+ * while it renders, and the server's instant would not match the browser's anyway.
+ */
+function useNow(active: boolean): number | null {
+  const captured = React.useRef<number | null>(null);
+  const hydratedNow = React.useSyncExternalStore(noopSubscribe, () => (captured.current ??= Date.now()), () => null);
+  const [tickNow, setNow] = React.useState<number | null>(null);
   React.useEffect(() => {
     if (!active) return;
     const tick = () => setNow(Date.now());
@@ -73,7 +82,7 @@ function useNow(active: boolean) {
       window.clearInterval(id);
     };
   }, [active]);
-  return now;
+  return tickNow ?? hydratedNow;
 }
 
 /* ------------------------------------------------------------------ */
@@ -413,8 +422,9 @@ const glyphFor = (ctx: HumanCallData): ActivityStatus => {
 };
 
 /** A clock that reads "0:24" and speaks "24 seconds". */
-function Clock({ since, now }: { since: number; now: number }) {
-  const ms = now - since;
+function Clock({ since, now }: { since: number; now: number | null }) {
+  // 0:00 until the clock is known after hydration.
+  const ms = now === null ? 0 : now - since;
   return (
     <time dateTime={isoDuration(ms)} aria-label={describeDuration(ms)} suppressHydrationWarning className="font-mono tabular-nums">
       {formatClock(ms)}
@@ -423,10 +433,11 @@ function Clock({ since, now }: { since: number; now: number }) {
 }
 
 /** A countdown that reads "in 4 min". */
-function Countdown({ at, now }: { at: number; now: number }) {
+function Countdown({ at, now }: { at: number; now: number | null }) {
+  // Empty until the clock is known after hydration.
   return (
     <time dateTime={new Date(at).toISOString()} suppressHydrationWarning>
-      {formatCountdown(at - now)}
+      {now === null ? null : formatCountdown(at - now)}
     </time>
   );
 }

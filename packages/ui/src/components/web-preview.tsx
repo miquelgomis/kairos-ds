@@ -41,14 +41,18 @@ export interface WebPreviewProps extends Omit<React.ComponentProps<"section">, "
 
 const noopSubscribe = () => () => {};
 
-/** The time `key` last changed (first read: now). The clock is read in getSnapshot, not in render. */
-function useChangedAt(key: unknown): number {
+/**
+ * The time `key` last changed (first read: now). The clock is read in getSnapshot, not in render,
+ * and never on the server: null there and in the hydrating render, since Next.js (cacheComponents)
+ * cannot prerender a Client Component that reads the clock while it renders.
+ */
+function useChangedAt(key: unknown): number | null {
   const last = React.useRef<{ key: unknown; at: number } | null>(null);
   const read = () => {
     if (!last.current || !Object.is(last.current.key, key)) last.current = { key, at: Date.now() };
     return last.current.at;
   };
-  return React.useSyncExternalStore(noopSubscribe, read, read);
+  return React.useSyncExternalStore(noopSubscribe, read, () => null);
 }
 
 /**
@@ -73,7 +77,8 @@ export function WebPreview({
   const device = deviceProp ?? uncontrolled;
   const [draft, setDraft] = React.useState(src);
   const [reloads, setReloads] = React.useState(0);
-  const [loadingSince, setLoadingSince] = React.useState<number | null>(() => Date.now());
+  // "src": loading since the src was set, an instant known once hydrated (the server render reads no clock).
+  const [loadingFrom, setLoadingFrom] = React.useState<number | null | "src">("src");
   const urlId = React.useId();
   // Render the frame after hydration: a server-rendered iframe can finish loading before React listens for onLoad.
   const mounted = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
@@ -84,8 +89,9 @@ export function WebPreview({
   if (src !== prevSrc) {
     setPrevSrc(src);
     setDraft(src);
-    setLoadingSince(srcSince);
+    setLoadingFrom("src");
   }
+  const loadingSince = loadingFrom === "src" ? (srcSince ?? 0) : loadingFrom;
 
   const width = deviceWidth[device];
 
@@ -105,7 +111,7 @@ export function WebPreview({
           aria-label="Reload"
           onClick={() => {
             setReloads((r) => r + 1);
-            setLoadingSince(Date.now());
+            setLoadingFrom(Date.now());
           }}
           className="inline-grid size-9 shrink-0 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring"
         >
@@ -120,7 +126,7 @@ export function WebPreview({
             if (next && next !== src) onNavigate?.(next);
             else if (next === src) {
               setReloads((r) => r + 1);
-              setLoadingSince(Date.now());
+              setLoadingFrom(Date.now());
             }
           }}
         >
@@ -196,7 +202,7 @@ export function WebPreview({
             title={title}
             sandbox={sandbox}
             onLoad={() => {
-              setLoadingSince(null);
+              setLoadingFrom(null);
               onLoad?.();
             }}
             aria-busy={loadingSince !== null || undefined}

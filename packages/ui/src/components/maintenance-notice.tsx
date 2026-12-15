@@ -16,14 +16,15 @@ import {
   type StatusPageLabelsInput,
 } from "../lib/status-page.ts";
 import { useStatusPageLabels } from "./status-page-provider.tsx";
-import { markdownExcerpt, useNow } from "./incident-card.tsx";
+import { markdownExcerpt } from "./incident-card.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { RelativeTime, useHydrationSafeTimeZone } from "./relative-time.tsx";
+import { RelativeTime, useHydrationSafeTimeZone, useNow } from "./relative-time.tsx";
 import { ComponentStatusGlyph } from "./status-legend.tsx";
 
 /** The live status of a window: a scheduled one whose start has passed is in progress. */
-export function maintenancePhase(m: Pick<Maintenance, "status" | "scheduledFor" | "scheduledUntil">, now: number): MaintenanceStatus {
-  if (m.status === "completed") return "completed";
+export function maintenancePhase(m: Pick<Maintenance, "status" | "scheduledFor" | "scheduledUntil">, now: number | null): MaintenanceStatus {
+  // Without the clock (a server render), the declared status is all there is.
+  if (m.status === "completed" || now === null) return m.status;
   if (isActiveMaintenance(m, now)) return "in_progress";
   if (m.status === "scheduled" && now >= toMs(m.scheduledUntil)) return "completed";
   return m.status;
@@ -61,6 +62,7 @@ export function MaintenanceNotice({
   const { locale } = useLocale(localeProp);
   const timeZone = useHydrationSafeTimeZone();
   const labels = useStatusPageLabels(labelsProp);
+  // Null until hydrated: the server render reads no clock (Next.js cannot prerender one that does).
   const now = useNow(m.status !== "completed", 30_000, nowProp);
   const phase = maintenancePhase(m, now);
   const start = toMs(m.scheduledFor);
@@ -74,10 +76,10 @@ export function MaintenanceNotice({
   const windowUtc = `${utc.formatRange(start, end)} UTC`;
 
   const ics = React.useMemo(
-    () => (calendar === false ? null : icsDataUrl(maintenanceToIcs(m, { extraDescription: m.affected.map((a) => names.get(a.componentId) ?? a.componentId).join(", ") || undefined, ...calendar }))),
+    () => (calendar === false ? null : icsDataUrl(maintenanceToIcs(m, { extraDescription: m.affected.map((a) => names.get(a.componentId) ?? a.componentId).join(", ") || undefined, now: now ?? start, ...calendar }))),
     // names is derived from components
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [m, calendar, components],
+    [m, calendar, components, now === null],
   );
 
   return (
@@ -124,7 +126,7 @@ export function MaintenanceNotice({
             <>
               {labels.startsIn} <RelativeTime date={start} locale={locale} />
             </>
-          ) : (
+          ) : now === null ? null : (
             labels.elapsed(formatSpan(now - start, locale))
           )}
         </p>
@@ -149,7 +151,7 @@ export function MaintenanceNotice({
         <a
           href={ics}
           download={`${m.id}.ics`}
-          // DTSTAMP is "now": server and client differ by a moment, and either is right.
+          // DTSTAMP is "now", the start of the window until the clock is known after hydration: any instant is valid there.
           suppressHydrationWarning
           data-slot="maintenance-notice-calendar"
           className="inline-flex h-8 w-fit items-center gap-2 rounded-full border border-input px-3.5 text-body-sm font-semibold pressable hover:border-foreground hover:bg-accent focus-ring [&_svg]:size-4"

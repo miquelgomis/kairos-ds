@@ -30,14 +30,18 @@ export interface VoiceInputProps extends Omit<React.ComponentProps<"div">, "chil
 
 const noopSubscribe = () => () => {};
 
-/** The time `key` last changed (first read: now). The clock is read in getSnapshot, not in render. */
-function useChangedAt(key: unknown): number {
+/**
+ * The time `key` last changed (first read: now). The clock is read in getSnapshot, not in render,
+ * and never on the server: null there and in the hydrating render, since Next.js (cacheComponents)
+ * cannot prerender a Client Component that reads the clock while it renders.
+ */
+function useChangedAt(key: unknown): number | null {
   const last = React.useRef<{ key: unknown; at: number } | null>(null);
   const read = () => {
     if (!last.current || !Object.is(last.current.key, key)) last.current = { key, at: Date.now() };
     return last.current.at;
   };
-  return React.useSyncExternalStore(noopSubscribe, read, read);
+  return React.useSyncExternalStore(noopSubscribe, read, () => null);
 }
 
 /**
@@ -91,7 +95,8 @@ export function VoiceInput({
     setHistory((h) => [...h.slice(-(bars - 1)), Math.min(1, Math.max(0, level))]);
   }, [level, status, bars]);
 
-  const begin = startedAt ?? since;
+  // Before hydration the start is unknown, and Elapsed reads 0 until then whatever it is given.
+  const begin = startedAt ?? since ?? 0;
   const recording = status === "recording";
   const transcribing = status === "transcribing";
   const mainRef = React.useRef<HTMLButtonElement>(null);

@@ -40,6 +40,31 @@ export function useHydratedNow(options: { enabled?: boolean; fixed?: Date | numb
 }
 
 /**
+ * A clock for elapsed times and countdowns, re-read every `ms` while `active`.
+ * `null` on the server and in the hydrating render, like useHydratedNow: a
+ * Client Component that reads the clock while rendering on the server cannot
+ * be prerendered (Next.js cacheComponents) and would not match the browser
+ * anyway. Pass `initial` to pin it (tests, static renders).
+ */
+export function useNow(active: boolean, ms = 60_000, initial?: number): number | null {
+  const pinned = initial != null;
+  const hydratedNow = useHydratedNow({ enabled: !pinned });
+  const [tickNow, setNow] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    if (!active || pinned) return;
+    const tick = () => setNow(Date.now());
+    // Catch up straight away when it starts ticking again.
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, ms);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, [active, ms, pinned]);
+  return pinned ? initial : (tickNow ?? hydratedNow);
+}
+
+/**
  * The time zone to format absolute dates in, so server HTML and the hydrating
  * render agree: the zone you pass, else LocaleProvider's `timeZone`, else UTC
  * on the server and during hydration and the browser's own zone after it
