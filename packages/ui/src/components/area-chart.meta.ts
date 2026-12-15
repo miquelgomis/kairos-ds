@@ -30,6 +30,7 @@ export default defineMeta({
     { name: "referenceLines / referenceBands", type: "array", description: "Dashed targets and shaded ranges." },
     { name: "texture", type: "boolean | \"auto\"", default: "\"auto\"", description: "Textured fills for stacks past two series." },
     { name: "height", type: "number", default: "260", description: "Plot height in px." },
+    { name: "labels", type: "Partial<ChartLabels>", description: "Every word of the generated summary and the frame (kind, highest/lowest, range, position, loading, keyboard hint, table toggle, empty, tooltip total), for translation." },
   ],
   states: ["data-state=ready|refreshing|loading|empty", "data-type"],
   tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "card", "muted", "muted-foreground", "rule", "border", "popover", "foreground", "ring"],

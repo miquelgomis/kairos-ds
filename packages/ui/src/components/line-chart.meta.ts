@@ -37,6 +37,7 @@ export default defineMeta({
     { name: "connectNulls", type: "boolean", default: "false", description: "Bridge missing values." },
     { name: "height", type: "number", default: "260", description: "Plot height in px." },
     { name: "loading / emptyMessage", type: "boolean / ReactNode", description: "Placeholder, refetch dimming and empty state." },
+    { name: "labels", type: "Partial<ChartLabels>", description: "Every word of the generated summary and the frame (kind, highest/lowest, range, position, loading, keyboard hint, table toggle, empty, tooltip total), for translation." },
   ],
   states: ["data-state=ready|refreshing|loading|empty"],
   tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "card", "muted", "muted-foreground", "rule", "border", "popover", "foreground", "ring"],

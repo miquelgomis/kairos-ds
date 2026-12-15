@@ -48,6 +48,7 @@ export default defineMeta({
     { name: "useChartFormatter(valueFormatter?, format?)", type: "hook", description: "One formatter from LocaleProvider: \"number\", \"compact\", \"percent\" (ratios), \"currency\" or Intl options." },
     { name: "describeChart(options)", type: "function", description: "Builds the spoken summary: \"Bar chart, revenue by month, highest Mar 12,400 €, lowest Aug 7,100 €\"." },
     { name: "sequentialColor(t) / divergingColor(t)", type: "function", description: "Token-derived scales for heatmaps: one hue, or two hues around a neutral midpoint." },
+    { name: "ChartLabels / defaultChartLabels", type: "type / object", description: "Words of the frame and the generated summary. ChartFrame and describeChart take labels; every ready-made chart forwards its labels prop." },
   ],
   states: ["data-state=ready|refreshing|loading|empty (ChartFrame)", "data-active / data-inactive (legend item)"],
   tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "foreground", "muted", "muted-foreground", "card", "border", "rule", "popover", "popover-foreground", "ring", "input", "accent", "success", "warning", "destructive", "info"],

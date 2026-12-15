@@ -80,6 +80,7 @@ export function RadarChart<T extends object>({
   ...props
 }: RadarChartProps<T>) {
   const c = useCartesianChart({
+    labels: props.labels,
     kind: "Radar chart",
     data,
     index,

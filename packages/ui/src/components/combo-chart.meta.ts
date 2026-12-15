@@ -20,6 +20,7 @@ export default defineMeta({
     { name: "rightFormat / rightValueFormatter", type: "preset | function", description: "Right axis values (a rate, a duration)." },
     { name: "referenceLines", type: "{ value, label }[]", description: "Dashed lines on the left axis." },
     { name: "height", type: "number", default: "280", description: "Plot height in px." },
+    { name: "labels", type: "Partial<ChartLabels>", description: "Every word of the generated summary and the frame (kind, highest/lowest, range, position, loading, keyboard hint, table toggle, empty, tooltip total), for translation." },
   ],
   states: ["data-state=ready|refreshing|loading|empty", "data-dual-axis"],
   tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "card", "muted", "muted-foreground", "rule", "border", "popover", "foreground", "ring"],

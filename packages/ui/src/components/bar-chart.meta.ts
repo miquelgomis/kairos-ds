@@ -44,6 +44,7 @@ export default defineMeta({
     { name: "emptyMessage", type: "ReactNode", default: "\"No data for this period\"", description: "Shown when data is empty." },
     { name: "aria-label", type: "string", description: "Replaces the generated summary." },
     { name: "animate", type: "boolean", default: "true", description: "Bars grow in; always off under reduced motion." },
+    { name: "labels", type: "Partial<ChartLabels>", description: "Every word of the generated summary and the frame (kind, highest/lowest, range, position, loading, keyboard hint, table toggle, empty, tooltip total), for translation." },
   ],
   states: ["data-state=ready|refreshing|loading|empty", "data-orientation", "data-type"],
   tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "card", "muted", "muted-foreground", "rule", "border", "popover", "foreground", "ring", "input"],

@@ -20,6 +20,7 @@ export default defineMeta({
     { name: "thickness", type: "number", default: "12", description: "Ring thickness in the 200px drawing." },
     { name: "series", type: "Record<name, { label?; tone? }>", description: "Labels and tones per ring." },
     { name: "height", type: "number", default: "220", description: "Diameter in px." },
+    { name: "labels", type: "Partial<ChartLabels>", description: "Frame strings (loading, keyboard hint, table toggle, empty), for translation. The generated summary is English: pass aria-label to replace it." },
   ],
   states: ["data-state=ready|refreshing|loading|empty"],
   tokens: ["chart-1", "chart-2", "chart-3", "chart-4", "chart-5", "muted", "muted-foreground", "foreground", "ring"],
