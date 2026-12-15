@@ -54,6 +54,12 @@ export default function Installation() {
           <Code>init</Code> checks your setup, adds the styles and writes <Code>kairos.json</Code>. <Code>add</Code> copies
           components and the helpers they need into your project, with imports rewritten to your aliases.
         </p>
+        <p>
+          It stops, without writing anything, if the app lacks Tailwind CSS v4, a global CSS that imports it, or an import
+          alias in <Code>tsconfig.json</Code> (<Code>{`"paths": { "@/*": ["./src/*"] }`}</Code>; <Code>~/*</Code> works too). It
+          also removes the colours and Arial body that create-next-app puts in <Code>globals.css</Code>, which would
+          otherwise override the Kairos theme.
+        </p>
         <CodeBlock code={`npx kairos-ds init\nnpx kairos-ds add approval tool-call prompt-input`} />
         <p>
           Already on shadcn/ui? The registry is compatible: <Code>npx shadcn add https://kairos.miquelgomis.es/r/shadcn/approval.json</Code>.

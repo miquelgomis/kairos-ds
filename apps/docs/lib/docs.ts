@@ -88,6 +88,15 @@ export function componentsIn(group: string): ComponentMeta[] {
   return components.filter((c) => groupOf(c) === group);
 }
 
+/**
+ * The three families the home page counts (Core, Agent, Kits), by group. `kind` only says core or
+ * agent, so kits count as core there; anything that states a "core" number uses these instead.
+ */
+export const familyComponents = (title: "Core components" | "Agent components" | "Kits") => {
+  const groups = new Set<string>(componentFamilies.find((f) => f.title === title)?.groups ?? []);
+  return components.filter((c) => groups.has(groupOf(c)));
+};
+
 const toItem = (c: ComponentMeta): NavItem => ({ title: c.name, href: `/docs/components/${c.slug}`, summary: c.summary });
 
 const componentSections: NavSection[] = [

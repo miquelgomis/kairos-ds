@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kairos.miquelgomis.es/schema/kairos.json",
+  "title": "kairos.json",
+  "description": "Project settings written by `npx kairos-ds init` and read by `add`, `diff` and the MCP server.",
+  "type": "object",
+  "required": ["registry", "css", "aliases"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "registry": {
+      "type": "string",
+      "description": "Registry the CLI copies components from: a URL (default https://kairos.miquelgomis.es/r) or a local directory."
+    },
+    "css": { "type": "string", "description": "Path to the global CSS that imports Tailwind and the Kairos theme, e.g. src/app/globals.css." },
+    "aliases": {
+      "type": "object",
+      "description": "Import aliases from tsconfig paths. Copied files import each other through them.",
+      "required": ["components", "lib", "utils"],
+      "properties": {
+        "components": { "type": "string", "description": "Where components go, e.g. @/components/ui." },
+        "lib": { "type": "string", "description": "Where helpers go (under <lib>/kairos), e.g. @/lib." },
+        "utils": { "type": "string", "description": "The module that exports cn(), e.g. @/lib/utils." }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

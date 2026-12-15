@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { agentComponents, components, coreComponents, REPO } from "../../lib/docs";
+import { agentComponents, components, familyComponents, REPO } from "../../lib/docs";
 import { formatDate, lastUpdated, versions } from "../../lib/history";
 import { pages } from "../../lib/pages";
 import { AUTHOR, breadcrumbs, jsonLd, metadataFor, NPM } from "../../lib/seo";
@@ -24,8 +24,9 @@ export default function AboutPage() {
 
         <Section id="what" title="What it is">
           <p>
-            Kairos is a set of parts for building products: {coreComponents.length} core components (buttons, forms,
-            overlays, tables, layout, commerce and page sections) and {agentComponents.length} agent components (messages,
+            Kairos is a set of parts for building products: {familyComponents("Core components").length} core components
+            (buttons, forms, overlays, tables, layout), {familyComponents("Kits").length} kit components (commerce,
+            accounts, booking, reviews, page sections, email) and {agentComponents.length} agent components (messages,
             tool calls, plans, approvals) for products where an AI does part of the work. They share one set of design
             tokens, so a shop, a dashboard and an agent console built from them look like one product.
           </p>

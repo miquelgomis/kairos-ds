@@ -1,5 +1,5 @@
 import { blockHref, blocks } from "../../lib/blocks";
-import { agentComponents, coreComponents, nav, REPO, SITE } from "../../lib/docs";
+import { agentComponents, familyComponents, nav, REPO, SITE } from "../../lib/docs";
 import { llmsAreaHref, llmsAreas } from "../../lib/llms";
 
 export const dynamic = "force-static";
@@ -25,7 +25,11 @@ export function GET() {
     ...agentComponents.map((c) => `- [${c.name}](${SITE}/docs/components/${c.slug}.md): ${c.summary}`),
     "",
     "## Core components",
-    ...coreComponents.map((c) => `- [${c.name}](${SITE}/docs/components/${c.slug}.md): ${c.summary}`),
+    ...familyComponents("Core components").map((c) => `- [${c.name}](${SITE}/docs/components/${c.slug}.md): ${c.summary}`),
+    "",
+    "## Kits",
+    "Components for one kind of product: commerce, accounts, booking, directories, reviews, marketing, status pages, email, back office.",
+    ...familyComponents("Kits").map((c) => `- [${c.name}](${SITE}/docs/components/${c.slug}.md): ${c.summary}`),
     "",
     "## Component reference by area",
     "Each file holds the full Markdown of one area's components: use, example, anatomy, props, keyboard, tokens. Load only the areas you need.",
