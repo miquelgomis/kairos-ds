@@ -21,7 +21,7 @@ import {
 } from "../lib/status-page.ts";
 import { useStatusPageLabels } from "./status-page-provider.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { RelativeTime, useHydrationSafeTimeZone } from "./relative-time.tsx";
+import { RelativeTime, useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { ComponentStatusGlyph, statusBorderClasses } from "./status-legend.tsx";
 
 export interface StatusOverallProps extends Omit<React.ComponentProps<"section">, "title"> {
@@ -73,7 +73,10 @@ export function StatusOverall({
   const { locale } = useLocale(localeProp);
   const timeZone = useHydrationSafeTimeZone();
   const labels = useStatusPageLabels(labelsProp);
-  const status = statusProp ?? overallStatus({ components, incidents, maintenances });
+  // The clock only decides whether scheduled maintenance has started. Read after hydration, so the
+  // server render reads none (Next.js cannot prerender one that does); until then the declared status counts.
+  const now = useHydratedNow();
+  const status = statusProp ?? overallStatus({ components, incidents, maintenances, now });
   const text = title ?? labels.overall[status];
   const titleId = React.useId();
   const Heading = `h${headingLevel}` as "h2";

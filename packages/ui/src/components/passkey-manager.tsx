@@ -18,7 +18,7 @@ import {
 import { Button } from "./button.tsx";
 import { Input } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { useHydrationSafeTimeZone } from "./relative-time.tsx";
+import { formatHydrationSafeDate, useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export interface Passkey {
   id: string;
@@ -47,6 +47,8 @@ export interface PasskeyManagerProps extends Omit<React.ComponentProps<"div">, "
 export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveLast = true, className, ...props }: PasskeyManagerProps) {
   const { locale } = useLocale();
   const timeZone = useHydrationSafeTimeZone();
+  // "last used 2 days ago" needs the clock: the date until hydration, so the server render reads none.
+  const now = useHydratedNow();
   const [adding, setAdding] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [editing, setEditing] = React.useState<string | null>(null);
@@ -132,7 +134,7 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
                         {[
                           key.syncedVia,
                           `Added ${formatDate(key.createdAt, locale, { timeZone })}`,
-                          key.lastUsedAt ? `last used ${formatRelativeTime(key.lastUsedAt, locale)}` : "never used",
+                          key.lastUsedAt ? `last used ${now === null ? formatHydrationSafeDate(key.lastUsedAt, locale, timeZone) : formatRelativeTime(key.lastUsedAt, locale, { now })}` : "never used",
                         ]
                           .filter(Boolean)
                           .join(" · ")}

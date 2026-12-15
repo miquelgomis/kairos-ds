@@ -150,7 +150,6 @@ export function StatusResponseTime({
         height={height}
         legend={hasP95 ? "top" : false}
         endLabels={false}
-        initialDimension={{ width: 640, height }}
       />
     </section>
   );

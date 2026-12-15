@@ -18,7 +18,7 @@ import {
 import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { useHydratedNow } from "./relative-time.tsx";
+import { formatHydrationSafeDate, useHydratedNow } from "./relative-time.tsx";
 
 export interface AccountSession {
   id: string;
@@ -57,10 +57,11 @@ const kindIcons = { desktop: MonitorIcon, laptop: LaptopIcon, mobile: Smartphone
  * activity, "This device", and sign-out per session or for all others.
  */
 export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true, activeWindow = 5 * 60_000, className, ...props }: SessionListProps) {
-  const { locale } = useLocale();
+  const { locale, timeZone } = useLocale();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
-  // "Active now" needs the clock, read after hydration so server and client agree.
+  // "Active now" and "Last active 2 days ago" need the clock, read after hydration so server and
+  // client agree and the server render reads none (Next.js cannot prerender one that does).
   const now = useHydratedNow();
   const sorted = [...sessions].sort((a, b) => (a.current ? -1 : b.current ? 1 : b.lastActiveAt.getTime() - a.lastActiveAt.getTime()));
   const others = sessions.filter((s) => !s.current).length;
@@ -101,7 +102,7 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
                         Active now
                       </span>
                     ) : (
-                      <time dateTime={s.lastActiveAt.toISOString()} suppressHydrationWarning>Last active {formatRelativeTime(s.lastActiveAt, locale)}</time>
+                      <time dateTime={s.lastActiveAt.toISOString()} suppressHydrationWarning>Last active {now === null ? formatHydrationSafeDate(s.lastActiveAt, locale, timeZone) : formatRelativeTime(s.lastActiveAt, locale, { now })}</time>
                     )}
                   </span>
                   {showIp && s.ip ? <span className="font-mono">{s.ip}</span> : null}

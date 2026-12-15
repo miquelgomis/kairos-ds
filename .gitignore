@@ -7,3 +7,4 @@ next-env.d.ts
 .DS_Store
 coverage
 packages/ui/.examples/
+packages/ui/.prerender/

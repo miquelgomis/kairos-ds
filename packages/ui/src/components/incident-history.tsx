@@ -21,7 +21,7 @@ import {
 import { useStatusPageLabels } from "./status-page-provider.tsx";
 import { IncidentCard } from "./incident-card.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { useHydrationSafeTimeZone } from "./relative-time.tsx";
+import { useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select.tsx";
 import { ComponentStatusGlyph, statusBarClasses } from "./status-legend.tsx";
 
@@ -104,10 +104,12 @@ export function IncidentHistory({
   const { locale } = useLocale(localeProp);
   const timeZone = useHydrationSafeTimeZone();
   const labels = useStatusPageLabels(labelsProp);
-  const [today] = React.useState(() => nowProp ?? Date.now());
-  const current = monthOf(new Date(today));
-  const [inner, setInner] = React.useState(defaultMonth ?? maxMonth ?? current);
-  const month = monthProp ?? inner;
+  // Today is read after hydration: the server render reads no clock (Next.js cannot prerender one
+  // that does) and its day may not be the reader's. Until then the current month is unknown.
+  const today = useHydratedNow({ fixed: nowProp });
+  const current = today === null ? null : monthOf(new Date(today));
+  const [inner, setInner] = React.useState<MonthKey | null>(defaultMonth ?? maxMonth ?? null);
+  const month = monthProp ?? inner ?? current;
   const setMonth = (m: MonthKey) => {
     if (monthProp === undefined) setInner(m);
     onMonthChange?.(m);
@@ -146,13 +148,16 @@ export function IncidentHistory({
   );
 
   if (mode === "days") {
-    const keys = Array.from({ length: days }, (_, i) => zonedDayKey(today - i * 86_400_000, timeZone));
+    const keys = today === null ? [] : Array.from({ length: days }, (_, i) => zonedDayKey(today - i * 86_400_000, timeZone));
     return (
       <section data-slot="incident-history" data-mode="days" className={cn("grid", className)} {...props}>
         <ol className="grid">{keys.map((k) => dayBlock(k, byDay.get(k) ?? []))}</ol>
       </section>
     );
   }
+
+  // The month to show is today's and today is not known yet: an empty frame until hydration.
+  if (month === null) return <section data-slot="incident-history" data-mode="month" data-pending="" aria-busy="true" className={cn("grid min-h-40", className)} {...props} />;
 
   const monthDays = [...byDay.entries()].filter(([k]) => k.startsWith(month));
   const count = monthDays.reduce((n, [, l]) => n + l.length, 0);
@@ -167,7 +172,7 @@ export function IncidentHistory({
   const [y, m] = month.split("-").map(Number);
   const monthTitle = sentenceCase(formatDate(new Date(y!, m! - 1, 1), locale, { month: "long", year: "numeric" }), locale);
   const canPrev = !minMonth || month > minMonth;
-  const canNext = month < (maxMonth ?? current);
+  const canNext = month < (maxMonth ?? current ?? month);
 
   return (
     <section data-slot="incident-history" data-mode="month" aria-labelledby={titleId} className={cn("grid gap-4", className)} {...props}>

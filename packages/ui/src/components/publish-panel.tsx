@@ -279,7 +279,8 @@ export function PublishPanel({
               <DateTimePicker
                 aria-label="Date and time"
                 value={value.scheduledAt}
-                minValue={new Date(new Date().setHours(0, 0, 0, 0))}
+                // Today is known after hydration: the server render reads no clock (Next.js cannot prerender one that does).
+                minValue={now === null ? undefined : new Date(new Date(now).setHours(0, 0, 0, 0))}
                 onValueChange={(d) => set({ scheduledAt: d })}
               />
               <FieldError>

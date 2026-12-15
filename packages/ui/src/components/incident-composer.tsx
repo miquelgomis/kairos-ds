@@ -29,6 +29,7 @@ import { IncidentCard } from "./incident-card.tsx";
 import { Input } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { MaintenanceNotice } from "./maintenance-notice.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select.tsx";
 import { ComponentStatusGlyph, IncidentStageGlyph } from "./status-legend.tsx";
@@ -133,7 +134,10 @@ export function IncidentComposer({
   const [restore, setRestore] = React.useState(true);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [pending, setPending] = React.useState(false);
-  const [now] = React.useState(() => Date.now());
+  // "Now" for the preview, read once after hydration: the server render reads no clock (Next.js
+  // cannot prerender one that does), so the preview appears once it is known.
+  const clock = useHydratedNow();
+  const now = clock ?? 0;
 
   // Until someone picks an impact, it follows the worst component state chosen.
   const [impactFollows, setImpactFollows] = React.useState<Map<string, ComponentStatus> | null>(null);
@@ -237,7 +241,7 @@ export function IncidentComposer({
           <FieldError>{errors.title}</FieldError>
         </Field>
 
-        {kind === "incident" ? (
+        {clock === null ? null : kind === "incident" ? (
           <div className="grid gap-4 @xl:grid-cols-2">
             <Field>
               <FieldLabel>Impact</FieldLabel>
@@ -393,7 +397,7 @@ export function IncidentComposer({
 
       <aside data-slot="incident-composer-preview" aria-label="Public preview" className="grid min-w-0 gap-2 @4xl:sticky @4xl:top-4">
         <p className="text-overline text-muted-foreground">How it reads on the status page</p>
-        {kind === "incident" ? (
+        {clock === null ? null : kind === "incident" ? (
           <IncidentCard incident={previewIncident} components={flat} now={now} labels={labelsProp} />
         ) : (
           <MaintenanceNotice

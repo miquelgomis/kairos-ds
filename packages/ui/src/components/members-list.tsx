@@ -10,6 +10,7 @@ import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { formatHydrationSafeDate, useHydratedNow } from "./relative-time.tsx";
 import { RoleSelect, type RoleOption } from "./role-select.tsx";
 
 export interface AccountMember {
@@ -61,7 +62,10 @@ export function MembersList({
   className,
   ...props
 }: MembersListProps) {
-  const { locale } = useLocale();
+  const { locale, timeZone } = useLocale();
+  // "Active 2 days ago" needs the clock: the date until hydration, so the server render reads none.
+  const now = useHydratedNow();
+  const ago = (date: Date | number) => (now === null ? formatHydrationSafeDate(date, locale, timeZone) : formatRelativeTime(date, locale, { now }));
   const [query, setQuery] = React.useState("");
   const q = query.trim().toLowerCase();
   const shown = members.filter((m) => !q || `${m.name ?? ""} ${m.email}`.toLowerCase().includes(q));
@@ -112,8 +116,8 @@ export function MembersList({
                 </span>
                 <span className="flex flex-wrap gap-x-2 text-caption text-muted-foreground">
                   {m.name ? <span className="truncate">{m.email}</span> : null}
-                  {invite && m.invitedAt ? <span suppressHydrationWarning>Invited {formatRelativeTime(m.invitedAt, locale)}</span> : null}
-                  {!invite && m.lastActiveAt ? <span suppressHydrationWarning>Active {formatRelativeTime(m.lastActiveAt, locale)}</span> : null}
+                  {invite && m.invitedAt ? <span suppressHydrationWarning>Invited {ago(m.invitedAt)}</span> : null}
+                  {!invite && m.lastActiveAt ? <span suppressHydrationWarning>Active {ago(m.lastActiveAt)}</span> : null}
                   {!invite && m.lastActiveAt === null ? <span>Never signed in</span> : null}
                 </span>
               </div>

@@ -17,25 +17,11 @@ import {
 } from "../lib/status-page.ts";
 import { useStatusPageLabels } from "./status-page-provider.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { useHydrationSafeTimeZone } from "./relative-time.tsx";
+import { useHydrationSafeTimeZone, useNow } from "./relative-time.tsx";
 import { ComponentStatusGlyph, IncidentStageGlyph, statusBorderClasses } from "./status-legend.tsx";
 
-/** Re-render every `ms` while `active`, for elapsed times. */
-export function useNow(active: boolean, ms = 60_000, initial?: number): number {
-  const [now, setNow] = React.useState(() => initial ?? Date.now());
-  React.useEffect(() => {
-    if (!active || initial != null) return;
-    const tick = () => setNow(Date.now());
-    // Catch up straight away when it starts ticking again.
-    const first = setTimeout(tick, 0);
-    const id = setInterval(tick, ms);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, [active, ms, initial]);
-  return initial ?? now;
-}
+// Moved to relative-time with the other hydration-safe clocks; still exported from here for imports that predate the move.
+export { useNow } from "./relative-time.tsx";
 
 /** Markdown to a plain one-paragraph excerpt. */
 export function markdownExcerpt(md: string, max = 220): string {
@@ -130,8 +116,11 @@ export function IncidentCard({
   const latest = [...incident.updates].sort((a, b) => toMs(b.at) - toMs(a.at))[0];
   const stage = latest?.status === "update" ? incident.status : (latest?.status ?? incident.status);
   const start = toMs(incident.startedAt);
+  // "Ongoing for 2 h" needs the clock: blank until hydrated, so the server render reads none.
   const spanText = active
-    ? labels.ongoingFor(formatSpan(now - start, locale))
+    ? now === null
+      ? ""
+      : labels.ongoingFor(formatSpan(now - start, locale))
     : labels.resolvedAfter(formatSpan(toMs(incident.resolvedAt ?? latest?.at ?? start) - start, locale));
   const names = new Map(components.map((c) => [c.id, c.name]));
   const Heading = `h${headingLevel}` as "h3";
