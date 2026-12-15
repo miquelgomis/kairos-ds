@@ -22,7 +22,7 @@ export default defineMeta({
     { name: "referenceLines", type: "{ value, label, axis? }[]", description: "Dashed thresholds; axis x for a vertical one." },
     { name: "zeroBaseline", type: "boolean", default: "false", description: "Start both axes at zero." },
     { name: "height", type: "number", default: "300", description: "Plot height in px." },
-    { name: "labels", type: "Partial<ChartLabels>", description: "Frame strings (loading, keyboard hint, table toggle, empty), for translation. The generated summary is English: pass aria-label to replace it." },
+    { name: "labels", type: "Partial<ScatterChartLabels>", description: "Every string, for translation: the frame (loading, keyboard hint, table toggle, empty) and the generated summary (kinds, head, summary, point, other, columns). Defaults in defaultScatterChartLabels." },
   ],
   states: ["data-state=ready|refreshing|loading|empty"],
   tokens: ["chart-2", "chart-4", "chart-5", "card", "muted", "muted-foreground", "rule", "border", "popover", "foreground", "ring"],

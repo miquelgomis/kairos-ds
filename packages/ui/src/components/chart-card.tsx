@@ -59,13 +59,19 @@ export interface ChartCardDeltaProps extends Omit<React.ComponentProps<"span">, 
   upIsGood?: boolean;
   /** The comparison: "vs last month". */
   period?: string;
+  /** The direction read before the change, for translation. Default "Up", "Down", "No change". */
+  labels?: Partial<ChartCardDeltaLabels>;
 }
+
+export type ChartCardDeltaLabels = Record<"up" | "down" | "flat", string>;
+
+export const defaultChartCardDeltaLabels: ChartCardDeltaLabels = { up: "Up", down: "Down", flat: "No change" };
 
 /**
  * The change against a named period. The arrow and the words say the
  * direction; colour only says whether it is good news.
  */
-export function ChartCardDelta({ value, format, upIsGood = true, period, className, ...props }: ChartCardDeltaProps) {
+export function ChartCardDelta({ value, format, upIsGood = true, period, labels, className, ...props }: ChartCardDeltaProps) {
   const { locale } = useLocale();
   const direction = value > 0 ? "up" : value < 0 ? "down" : "flat";
   const good = direction === "flat" ? undefined : (direction === "up") === upIsGood;
@@ -86,7 +92,7 @@ export function ChartCardDelta({ value, format, upIsGood = true, period, classNa
       {...props}
     >
       {Icon ? <Icon className="size-3.5" /> : null}
-      <span className="sr-only">{direction === "flat" ? "No change" : direction === "up" ? "Up" : "Down"} </span>
+      <span className="sr-only">{labels?.[direction] ?? defaultChartCardDeltaLabels[direction]} </span>
       {direction === "flat" ? "0%" : magnitude}
       {period ? <span className="font-normal text-muted-foreground"> {period}</span> : null}
     </span>

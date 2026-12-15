@@ -211,7 +211,7 @@ export function StatusLegend({ statuses = legendOrder, swatches = true, labels: 
   return (
     <ul
       data-slot="status-legend"
-      aria-label="Legend"
+      aria-label={labels.legend}
       className={cn("flex flex-wrap items-center gap-x-5 gap-y-2 text-caption text-muted-foreground", className)}
       {...props}
     >

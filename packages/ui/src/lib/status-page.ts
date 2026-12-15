@@ -370,6 +370,12 @@ export interface StatusPageLabels {
   thirdParty: string;
   /** The quiet in-app badge when all is well. */
   badgeOperational: string;
+  /** StatusLegend's accessible name. */
+  legend: string;
+  /** StatusOverall's refresh button. */
+  refresh: string;
+  /** SystemStatusBanner's region name. */
+  systemStatus: string;
 }
 
 export const defaultStatusPageLabels: StatusPageLabels = {
@@ -425,6 +431,9 @@ export const defaultStatusPageLabels: StatusPageLabels = {
   about: (name) => `About ${name}`,
   thirdParty: "Third party",
   badgeOperational: "All systems normal",
+  legend: "Legend",
+  refresh: "Refresh",
+  systemStatus: "System status",
 };
 
 /** Spanish copy, as status.muvo.es reads. */
@@ -481,6 +490,9 @@ export const statusPageLabelsEs: StatusPageLabels = {
   about: (name) => `Sobre ${name}`,
   thirdParty: "Externo",
   badgeOperational: "Todo funciona con normalidad",
+  legend: "Leyenda",
+  refresh: "Actualizar",
+  systemStatus: "Estado del sistema",
 };
 
 export type StatusPageLabelsInput = Partial<Omit<StatusPageLabels, "status" | "overall" | "impact" | "stage" | "maintenance">> & {

@@ -17,6 +17,11 @@ import {
 import { Rating } from "../src/components/rating.tsx";
 import { StatusAdminComponents } from "../src/components/status-admin-components.tsx";
 import { ThemeToggle } from "../src/components/theme-toggle.tsx";
+import { DonutChart } from "../src/components/donut-chart.tsx";
+import { FunnelChart } from "../src/components/funnel-chart.tsx";
+import { RadialBarChart } from "../src/components/radial-bar-chart.tsx";
+import { Treemap } from "../src/components/treemap.tsx";
+import { Heatmap } from "../src/components/heatmap.tsx";
 
 /* Components that had `labels` but still printed English of their own. */
 
@@ -172,5 +177,42 @@ describe("labels reach every string", () => {
     expect(within(list).getByText("Desconocido")).toBeInTheDocument();
     expect(within(list).getByText("Sí")).toBeInTheDocument();
     expect(within(list).getByText("Verificado")).toBeInTheDocument();
+  });
+});
+
+/* Charts whose generated summary ignored labels. */
+
+
+describe("chart summaries take labels", () => {
+  const data = [
+    { name: "A", value: 30 },
+    { name: "B", value: 10 },
+  ];
+
+  it("DonutChart", () => {
+    const { container } = render(
+      <DonutChart data={data} index="name" value="value" labels={{ kinds: { donut: "Gráfico de anillo", pie: "", half: "" }, summary: (k, _l, t, p) => `${k}, total ${t}: ${p.join("; ")}.` }} />,
+    );
+    expect(container.innerHTML).toContain("Gráfico de anillo, total 40: A 30 (75%); B 10 (25%).");
+  });
+
+  it("FunnelChart", () => {
+    const { container } = render(<FunnelChart data={data} index="name" value="value" labels={{ chart: "Embudo", summary: (k, _l, n) => `${k}, ${n} pasos.`, biggestDrop: () => "", continue: "siguen", lost: "perdidos" }} />);
+    expect(container.innerHTML).toContain("Embudo, 2 pasos.");
+    expect(screen.getByText("siguen")).toBeInTheDocument();
+  });
+
+  it("Treemap, RadialBarChart and Heatmap", () => {
+    const { container } = render(
+      <>
+        <Treemap data={data} index="name" value="value" labels={{ chart: "Mapa de árbol", summary: (k, _l, n) => `${k} de ${n} partes.` }} />
+        <RadialBarChart data={data} index="name" value="value" labels={{ chart: "Anillos", summary: (k) => `${k}.` }} />
+        <Heatmap variant="matrix" data={[{ x: "a", y: "b", v: 1 }]} x="x" y="y" value="v" labels={{ kinds: { matrix: "Mapa de calor", calendar: "" }, legendLess: "Menos" }} />
+      </>,
+    );
+    expect(container.innerHTML).toContain("Mapa de árbol de 2 partes.");
+    expect(container.innerHTML).toContain("Anillos.");
+    expect(container.innerHTML).toContain("Mapa de calor, 1 rows by 1 columns");
+    expect(screen.getByText("Menos")).toBeInTheDocument();
   });
 });

@@ -10,9 +10,64 @@ import {
   divergingColor,
   sequentialColor,
   useChartFormatter,
+  defaultChartLabels,
   type ChartBaseProps,
+  type ChartLabels,
   type ChartTone,
 } from "../lib/chart-core.tsx";
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** The chart frame's words plus the heatmap's own: its generated summaries, cell text, table and legend. */
+export interface HeatmapLabels extends ChartLabels {
+  /** Kinds at the start of the summary; ChartLabels.kind wins. */
+  kinds: Record<"calendar" | "matrix", string>;
+  /** Calendar summary. Dates and numbers arrive formatted; unit is " contributions" or "". busiest is undefined without activity. */
+  calendarSummary: (
+    kind: string,
+    label: string | undefined,
+    days: number,
+    from: string,
+    to: string,
+    total: string,
+    unit: string,
+    activeDays: number,
+    busiest: { date: string; value: string } | undefined,
+  ) => string;
+  /** Matrix summary; highest and lowest arrive as "row col value". */
+  matrixSummary: (kind: string, label: string | undefined, rows: number, columns: number, highest: string | undefined, lowest: string | undefined) => string;
+  /** Spoken when there is nothing to show. */
+  noDataSummary: string;
+  /** A calendar day outside the range: spoken and in the tooltip. */
+  outsideRange: string;
+  outsideRangeTip: string;
+  /** A matrix cell without a value: spoken and in the tooltip. */
+  noValue: string;
+  noValueTip: string;
+  dateColumn: string;
+  valueColumn: string;
+  /** Sequential legend ends. */
+  legendLess: string;
+  legendMore: string;
+}
+
+export const defaultHeatmapLabels: HeatmapLabels = {
+  ...defaultChartLabels,
+  kinds: { calendar: "Calendar heatmap", matrix: "Heatmap" },
+  calendarSummary: (kind, label, days, from, to, total, unit, activeDays, busiest) =>
+    `${kind}${label ? `, ${lowerFirst(label)}` : ""}, ${days} days from ${from} to ${to}. Total ${total}${unit}, ${activeDays} days with activity${busiest ? `, busiest ${busiest.date} with ${busiest.value}` : ""}.`,
+  matrixSummary: (kind, label, rows, columns, highest, lowest) =>
+    `${kind}${label ? `, ${lowerFirst(label)}` : ""}, ${rows} rows by ${columns} columns${highest ? `, highest ${highest}` : ""}${lowest ? `, lowest ${lowest}` : ""}.`,
+  noDataSummary: "Heatmap, no data.",
+  outsideRange: "outside the range",
+  outsideRangeTip: "Outside the range",
+  noValue: "no value",
+  noValueTip: "No value",
+  dateColumn: "Date",
+  valueColumn: "Value",
+  legendLess: "Less",
+  legendMore: "More",
+};
 
 export interface HeatmapProps<T extends object> extends Omit<ChartBaseProps<T>, "legend" | "height"> {
   /** "calendar": one cell per day, weeks as columns (contributions). "matrix": rows × columns from two fields. */
@@ -47,6 +102,8 @@ export interface HeatmapProps<T extends object> extends Omit<ChartBaseProps<T>, 
   unit?: string;
   /** Matrix cell height in px. Default 32. */
   cellHeight?: number;
+  /** Every string, including the generated summaries, for translation. */
+  labels?: Partial<HeatmapLabels>;
 }
 
 const DAY = 86_400_000;
@@ -94,8 +151,10 @@ export function Heatmap<T extends object>({
   texture,
   animate,
   initialDimension,
+  labels: labelsProp,
   ...props
 }: HeatmapProps<T>) {
+  const l = { ...defaultHeatmapLabels, ...labelsProp };
   void texture;
   void animate;
   void initialDimension;
@@ -174,24 +233,41 @@ export function Heatmap<T extends object>({
     const activeDays = inRange.filter((c) => (c.value ?? 0) > 0).length;
     summary =
       ariaLabel ??
-      `Calendar heatmap${label ? `, ${label.charAt(0).toLowerCase()}${label.slice(1)}` : ""}, ${inRange.length} days from ${dateFmt.format(calendar.start)} to ${dateFmt.format(calendar.end)}. Total ${fmt(total)}${unitWord}, ${activeDays} days with activity${top && (top.value ?? 0) > 0 ? `, busiest ${dateFmt.format(top.date)} with ${fmt(top.value!)}` : ""}.`;
-    table = { columns: ["Date", unit ? unit.charAt(0).toUpperCase() + unit.slice(1) : "Value"], rows: inRange.filter((c) => (c.value ?? 0) !== 0).map((c) => [dateFmt.format(c.date), fmt(c.value!)]) };
+      l.calendarSummary(
+        l.kind ?? l.kinds.calendar,
+        label,
+        inRange.length,
+        dateFmt.format(calendar.start),
+        dateFmt.format(calendar.end),
+        fmt(total),
+        unitWord,
+        activeDays,
+        top && (top.value ?? 0) > 0 ? { date: dateFmt.format(top.date), value: fmt(top.value!) } : undefined,
+      );
+    table = { columns: [l.dateColumn, unit ? unit.charAt(0).toUpperCase() + unit.slice(1) : l.valueColumn], rows: inRange.filter((c) => (c.value ?? 0) !== 0).map((c) => [dateFmt.format(c.date), fmt(c.value!)]) };
     points = calendar.cells.length;
     step = { x: 7, y: 1 };
     describePoint = (i) => {
       const c = calendar.cells[i];
       if (!c) return "";
-      return c.inRange ? `${dateFmt.format(c.date)}: ${fmt(c.value ?? 0)}${unitWord}.` : `${dateFmt.format(c.date)}: outside the range.`;
+      return c.inRange ? `${dateFmt.format(c.date)}: ${fmt(c.value ?? 0)}${unitWord}.` : `${dateFmt.format(c.date)}: ${l.outsideRange}.`;
     };
     const c = active != null ? calendar.cells[active] : undefined;
-    tip = c ? tipBox(dateFmt.format(c.date), c.inRange ? `${fmt(c.value ?? 0)}${unitWord}` : "Outside the range") : null;
+    tip = c ? tipBox(dateFmt.format(c.date), c.inRange ? `${fmt(c.value ?? 0)}${unitWord}` : l.outsideRangeTip) : null;
   } else if (matrix) {
     const filled = matrix.cells.filter((c) => c.value != null && Number.isFinite(c.value));
     const hi = filled.reduce<(typeof filled)[number] | undefined>((a, c) => (!a || c.value! > a.value! ? c : a), undefined);
     const lo = filled.reduce<(typeof filled)[number] | undefined>((a, c) => (!a || c.value! < a.value! ? c : a), undefined);
     summary =
       ariaLabel ??
-      `Heatmap${label ? `, ${label.charAt(0).toLowerCase()}${label.slice(1)}` : ""}, ${matrix.rows.length} rows by ${matrix.cols.length} columns${hi ? `, highest ${name(hi.row)} ${name(hi.col)} ${fmt(hi.value!)}` : ""}${lo && lo !== hi ? `, lowest ${name(lo.row)} ${name(lo.col)} ${fmt(lo.value!)}` : ""}.`;
+      l.matrixSummary(
+        l.kind ?? l.kinds.matrix,
+        label,
+        matrix.rows.length,
+        matrix.cols.length,
+        hi ? `${name(hi.row)} ${name(hi.col)} ${fmt(hi.value!)}` : undefined,
+        lo && lo !== hi ? `${name(lo.row)} ${name(lo.col)} ${fmt(lo.value!)}` : undefined,
+      );
     table = { columns: [yLabel ?? String(y), ...matrix.cols.map(name)], rows: matrix.rows.map((rv) => [name(rv), ...matrix.cols.map((cv) => {
       const v = matrix.cells.find((c) => c.row === rv && c.col === cv)?.value;
       return v == null || !Number.isFinite(v) ? "–" : fmt(v);
@@ -201,12 +277,12 @@ export function Heatmap<T extends object>({
     describePoint = (i) => {
       const c = matrix.cells[i];
       if (!c) return "";
-      return `${yLabel ? `${yLabel} ` : ""}${name(c.row)}, ${xLabel ? `${xLabel} ` : ""}${name(c.col)}: ${c.value == null ? "no value" : fmt(c.value)}.`;
+      return `${yLabel ? `${yLabel} ` : ""}${name(c.row)}, ${xLabel ? `${xLabel} ` : ""}${name(c.col)}: ${c.value == null ? l.noValue : fmt(c.value)}.`;
     };
     const c = active != null ? matrix.cells[active] : undefined;
-    tip = c ? tipBox(`${name(c.row)} · ${name(c.col)}`, c.value == null ? "No value" : fmt(c.value)) : null;
+    tip = c ? tipBox(`${name(c.row)} · ${name(c.col)}`, c.value == null ? l.noValueTip : fmt(c.value)) : null;
   } else {
-    summary = ariaLabel ?? "Heatmap, no data.";
+    summary = ariaLabel ?? l.noDataSummary;
     table = { columns: [], rows: [] };
   }
 
@@ -216,13 +292,13 @@ export function Heatmap<T extends object>({
       : Array.from({ length: levels + 1 }, (_, i) => i / levels);
   const legendNode = legend ? (
     <div data-slot="heatmap-legend" className="flex items-center gap-2 text-caption text-muted-foreground">
-      <span className="font-mono tabular-nums">{scale === "diverging" ? fmt(center - spread) : "Less"}</span>
+      <span className="font-mono tabular-nums">{scale === "diverging" ? fmt(center - spread) : l.legendLess}</span>
       <span className="flex gap-[3px]" aria-hidden="true">
         {legendSteps.map((lv) => (
           <span key={lv} className="size-3 rounded-xs" style={{ background: colorOf(lv) }} />
         ))}
       </span>
-      <span className="font-mono tabular-nums">{scale === "diverging" ? fmt(center + spread) : "More"}</span>
+      <span className="font-mono tabular-nums">{scale === "diverging" ? fmt(center + spread) : l.legendMore}</span>
     </div>
   ) : null;
 
@@ -248,6 +324,7 @@ export function Heatmap<T extends object>({
       describePoint={describePoint}
       keyboardTooltip={tip}
       pointerTooltip
+      labels={labelsProp}
       {...props}
     >
       {calendar ? (
@@ -260,7 +337,7 @@ export function Heatmap<T extends object>({
           active={active}
           onActive={setActive}
           colorOf={(v) => colorOf(level(v))}
-          scrollLabel={label ?? ariaLabel ?? "Calendar heatmap"}
+          scrollLabel={label ?? ariaLabel ?? l.kind ?? l.kinds.calendar}
         />
       ) : matrix ? (
         <div

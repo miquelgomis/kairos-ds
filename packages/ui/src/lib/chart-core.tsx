@@ -463,8 +463,9 @@ function lowerFirst(text: string) {
 /**
  * Words every Kairos chart speaks or shows around the plot. The generated
  * summaries of bar, line, area, combo and radar charts use all of them;
- * the other charts use the frame strings (loading, hint, table toggle,
- * empty) and take a whole summary through aria-label.
+ * the other charts extend them with their own summary words
+ * (DonutChartLabels, FunnelChartLabels, ScatterChartLabels, TreemapLabels,
+ * HeatmapLabels, RadialBarChartLabels).
  */
 export interface ChartLabels {
   /** Replaces the chart's kind at the start of the summary ("Bar chart"). */

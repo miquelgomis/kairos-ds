@@ -28,7 +28,7 @@ export default defineMeta({
     { name: "from / to", type: "Date", description: "Calendar range. Default: the data's first and last dates." },
     { name: "showValues", type: "boolean", default: "true up to 12 columns", description: "Print values in matrix cells." },
     { name: "xLabel / yLabel / unit", type: "string", description: "Names read in the readout and the table." },
-    { name: "labels", type: "Partial<ChartLabels>", description: "Frame strings (loading, keyboard hint, table toggle, empty), for translation. The generated summary is English: pass aria-label to replace it." },
+    { name: "labels", type: "Partial<HeatmapLabels>", description: "Every string, for translation: the frame (loading, keyboard hint, table toggle, empty) and the generated summary (kinds, calendarSummary, matrixSummary, cell and tooltip words, columns, legend ends). Defaults in defaultHeatmapLabels." },
   ],
   states: ["data-state=ready|refreshing|loading|empty", "data-variant"],
   tokens: ["chart-2", "chart-1", "chart-4", "muted", "card", "muted-foreground", "foreground", "border", "popover", "ring"],

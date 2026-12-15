@@ -10,7 +10,6 @@ import {
   chartAllPairsOrder,
   chartTick,
   chartTones,
-  describeChart,
   niceTicks,
   referenceLabelWidth,
   renderReferences,
@@ -18,12 +17,42 @@ import {
   useChartFormatter,
   useChartReducedMotion,
   valueAxisWidth,
+  defaultChartLabels,
   type ChartBaseProps,
+  type ChartLabels,
   type ChartFormat,
   type ChartReference,
   type ChartTone,
   type ChartValueFormatter,
 } from "./chart.tsx";
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** The chart frame's words plus the scatter chart's own: its generated summary, point names and table. */
+export interface ScatterChartLabels extends ChartLabels {
+  /** Kind at the start of the summary; ChartLabels.kind wins. */
+  kinds: Record<"scatter" | "bubble", string>;
+  /** "Scatter chart, price vs rating": the start of the summary. */
+  head: (kind: string, label: string | undefined, yName: string) => string;
+  /** The rest; groups are the group names when there is a category. topY and topX come worded as points. */
+  summary: (head: string, points: number, groups: string[] | undefined, xName: string, yName: string, topY: string, topX: string) => string;
+  /** Name of a point without a name field. */
+  point: string;
+  /** Group of the categories past the first two. */
+  other: string;
+  columns: { name: string; point: string; group: string };
+}
+
+export const defaultScatterChartLabels: ScatterChartLabels = {
+  ...defaultChartLabels,
+  kinds: { scatter: "Scatter chart", bubble: "Bubble chart" },
+  head: (kind, label, yName) => `${kind}, ${label ? lowerFirst(label) : yName}`,
+  summary: (head, n, groups, xName, yName, topY, topX) =>
+    `${head}, ${n} points${groups ? ` in ${groups.length} groups (${groups.join(", ")})` : ""}. ${xName} on the horizontal axis, ${yName} on the vertical. Highest ${yName}: ${topY}. Highest ${xName}: ${topX}.`,
+  point: "Point",
+  other: "Other",
+  columns: { name: "Name", point: "Point", group: "Group" },
+};
 
 type Shape = "circle" | "square" | "diamond" | "triangle";
 const shapeOrder: readonly Shape[] = ["circle", "square", "diamond", "triangle"];
@@ -55,6 +84,8 @@ export interface ScatterChartProps<T extends object> extends Omit<ChartBaseProps
   referenceLines?: readonly ChartReference[];
   /** Start both axes at zero. Default false. */
   zeroBaseline?: boolean;
+  /** Every string, including the generated summary, for translation. */
+  labels?: Partial<ScatterChartLabels>;
 }
 
 interface Point {
@@ -102,10 +133,12 @@ export function ScatterChart<T extends object>({
   texture = "auto",
   animate = true,
   initialDimension,
+  labels: labelsProp,
   ...props
 }: ScatterChartProps<T>) {
   void indexFormatter;
   const { locale } = useLocale();
+  const l = React.useMemo(() => ({ ...defaultScatterChartLabels, ...labelsProp }), [labelsProp]);
   const fx = useChartFormatter(xFormatter, xFormat);
   const fy = useChartFormatter(yFormatter, yFormat);
   const fz = useChartFormatter(sizeFormatter, sizeFormat);
@@ -127,9 +160,9 @@ export function ScatterChart<T extends object>({
       const tone = entry?.tone ?? chartAllPairsOrder[untoned++ % chartAllPairsOrder.length]!;
       return { key, label: entry?.label ?? (category ? key : yName), color: chartTones[tone], shape: shaped ? shapeOrder[slot % shapeOrder.length]! : ("circle" as Shape) };
     });
-    if (kept.length < ordered.length) list.push({ key: "__other", label: "Other", color: chartTones.muted, shape: shaped ? shapeOrder[2]! : "circle" });
+    if (kept.length < ordered.length) list.push({ key: "__other", label: l.other, color: chartTones.muted, shape: shaped ? shapeOrder[2]! : "circle" });
     return list;
-  }, [rows, category, series, texture, yName]);
+  }, [rows, category, series, texture, yName, l]);
   const groupOf = React.useCallback((row: Record<string, unknown>) => {
     if (!category) return "all";
     const g = String(row[category]);
@@ -165,24 +198,23 @@ export function ScatterChart<T extends object>({
     (p: Point) => {
       const g = groups.find((gr) => gr.key === p.group);
       const parts = [`${xName} ${fx(p.x)}`, `${yName} ${fy(p.y)}`, ...(p.z != null ? [`${zName} ${fz(p.z)}`] : [])];
-      return `${name ? `${p.name}${category ? ` (${g?.label})` : ""}` : category ? g?.label : "Point"}: ${parts.join(", ")}`;
+      return `${name ? `${p.name}${category ? ` (${g?.label})` : ""}` : category ? g?.label : l.point}: ${parts.join(", ")}`;
     },
-    [groups, xName, yName, zName, fx, fy, fz, name, category],
+    [groups, xName, yName, zName, fx, fy, fz, name, category, l],
   );
 
   const summary = React.useMemo(() => {
     if (ariaLabel) return ariaLabel;
-    const head = describeChart({ kind: size ? "Bubble chart" : "Scatter chart", label, data: [], series: [{ key: y, label: yName }], format: fy, locale }).replace(/, no data\.$/, "");
-    if (!points.length) return `${head}, no data.`;
+    const head = l.head(l.kind ?? l.kinds[size ? "bubble" : "scatter"], label, yName);
+    if (!points.length) return `${head}, ${l.noData}.`;
     const top = points.reduce((a, b) => (b.y > a.y ? b : a));
     const right = points.reduce((a, b) => (b.x > a.x ? b : a));
-    const grp = category ? ` in ${groups.length} groups (${groups.map((g) => g.label).join(", ")})` : "";
-    return `${head}, ${points.length} points${grp}. ${xName} on the horizontal axis, ${yName} on the vertical. Highest ${yName}: ${pointText(top)}. Highest ${xName}: ${pointText(right)}.`;
-  }, [ariaLabel, points, groups, label, xName, yName, fy, locale, size, y, category, pointText]);
+    return l.summary(head, points.length, category ? groups.map((g) => g.label) : undefined, xName, yName, pointText(top), pointText(right));
+  }, [ariaLabel, points, groups, label, xName, yName, size, category, pointText, l]);
 
   const table = React.useMemo(
     () => ({
-      columns: [name ? "Name" : "Point", ...(category ? ["Group"] : []), xName, yName, ...(size ? [zName] : [])],
+      columns: [name ? l.columns.name : l.columns.point, ...(category ? [l.columns.group] : []), xName, yName, ...(size ? [zName] : [])],
       rows: points.map((p, n) => [
         name ? p.name : String(n + 1),
         ...(category ? [groups.find((g) => g.key === p.group)?.label ?? p.group] : []),
@@ -191,7 +223,7 @@ export function ScatterChart<T extends object>({
         ...(p.z != null ? [fz(p.z)] : []),
       ]),
     }),
-    [points, groups, name, category, size, xName, yName, zName, fx, fy, fz],
+    [points, groups, name, category, size, xName, yName, zName, fx, fy, fz, l],
   );
 
   const activePoint = active != null ? points[active] : undefined;
@@ -236,9 +268,10 @@ export function ScatterChart<T extends object>({
       points={tooltip ? points.length : 0}
       activeIndex={active}
       onActiveIndexChange={setActive}
-      describePoint={(i) => `${pointText(points[i]!)}. ${i + 1} of ${points.length}.`}
+      describePoint={(i) => `${pointText(points[i]!)}. ${l.position(i + 1, points.length)}`}
       keyboardTooltip={activePoint ? tooltipFor(activePoint) : null}
       keyboardAnchor={anchor}
+      labels={labelsProp}
       {...props}
     >
       <ResponsiveContainer width="100%" height="100%" initialDimension={initialDimension}>

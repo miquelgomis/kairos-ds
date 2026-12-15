@@ -8,10 +8,35 @@ import {
   ChartLegendList,
   chartAllPairsOrder,
   chartTones,
+  defaultChartLabels,
   useChartFormatter,
   type ChartBaseProps,
+  type ChartLabels,
   type ChartTone,
 } from "../lib/chart-core.tsx";
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** The chart frame's words plus the treemap's own: its generated summary, point text and table. */
+export interface TreemapLabels extends ChartLabels {
+  /** The kind at the start of the summary; ChartLabels.kind wins. */
+  chart: string;
+  /** "Treemap, spend, 8 parts, total 1,200. Largest: …." The largest three come worded by `part`. */
+  summary: (kind: string, label: string | undefined, parts: number, total: string, largest: string[]) => string;
+  part: (name: string, value: string, share: string) => string;
+  /** Keyboard text of a tile; group is its group's label, if grouped. Read before ChartLabels.position. */
+  point: (name: string, group: string | undefined, value: string, share: string) => string;
+  columns: { name: string; group: string; value: string; share: string };
+}
+
+export const defaultTreemapLabels: TreemapLabels = {
+  ...defaultChartLabels,
+  chart: "Treemap",
+  summary: (kind, label, n, total, largest) => `${kind}${label ? `, ${lowerFirst(label)}` : ""}, ${n} parts, total ${total}. Largest: ${largest.join(", ")}.`,
+  part: (name, value, share) => `${name} ${value} (${share})`,
+  point: (name, group, value, share) => `${name}${group ? `, ${group}` : ""}: ${value}, ${share}.`,
+  columns: { name: "Name", group: "Group", value: "Value", share: "Share" },
+};
 
 export interface TreemapProps<T extends object> extends ChartBaseProps<T> {
   /** The field that names each tile. */
@@ -22,6 +47,8 @@ export interface TreemapProps<T extends object> extends ChartBaseProps<T> {
   group?: keyof T & string;
   /** Labels and tones per group value. */
   series?: Record<string, { label?: string; tone?: ChartTone }>;
+  /** Every string, including the generated summary, for translation. */
+  labels?: Partial<TreemapLabels>;
 }
 
 interface Tile {
@@ -103,11 +130,13 @@ export function Treemap<T extends object>({
   texture,
   animate,
   initialDimension,
+  labels: labelsProp,
   ...props
 }: TreemapProps<T>) {
   void texture;
   void animate;
   const { locale } = useLocale();
+  const l = { ...defaultTreemapLabels, ...labelsProp };
   const fmt = useChartFormatter(valueFormatter, format);
   const [active, setActive] = React.useState<number | null>(null);
   const [width, setWidth] = React.useState(initialDimension?.width ?? 600);
@@ -147,10 +176,13 @@ export function Treemap<T extends object>({
   const ordered = [...tiles].sort((a, b) => b.value - a.value);
   const summary =
     ariaLabel ??
-    `Treemap${label ? `, ${label.charAt(0).toLowerCase()}${label.slice(1)}` : ""}, ${tiles.length} parts, total ${fmt(total)}. Largest: ${ordered
-      .slice(0, 3)
-      .map((t) => `${t.name} ${fmt(t.value)} (${share(t.value)})`)
-      .join(", ")}.`;
+    l.summary(
+      l.kind ?? l.chart,
+      label,
+      tiles.length,
+      fmt(total),
+      ordered.slice(0, 3).map((t) => l.part(t.name, fmt(t.value), share(t.value))),
+    );
   const groupLabel = (key: string) => groups.find((g) => g.key === key)?.label ?? key;
   const activeTile = active != null ? ordered[active] : undefined;
   const showLegend = legend === undefined ? groups.length > 1 : legend !== false;
@@ -161,7 +193,7 @@ export function Treemap<T extends object>({
       summary={summary}
       tableCaption={label ?? summary}
       table={{
-        columns: ["Name", ...(group ? ["Group"] : []), "Value", "Share"],
+        columns: [l.columns.name, ...(group ? [l.columns.group] : []), l.columns.value, l.columns.share],
         rows: ordered.map((t) => [t.name, ...(group ? [groupLabel(t.group)] : []), fmt(t.value), share(t.value)]),
       }}
       height={height}
@@ -173,7 +205,7 @@ export function Treemap<T extends object>({
       points={tooltip ? ordered.length : 0}
       activeIndex={active}
       onActiveIndexChange={setActive}
-      describePoint={(i) => `${ordered[i]!.name}${group ? `, ${groupLabel(ordered[i]!.group)}` : ""}: ${fmt(ordered[i]!.value)}, ${share(ordered[i]!.value)}. ${i + 1} of ${ordered.length}.`}
+      describePoint={(i) => `${l.point(ordered[i]!.name, group ? groupLabel(ordered[i]!.group) : undefined, fmt(ordered[i]!.value), share(ordered[i]!.value))} ${l.position(i + 1, ordered.length)}`}
       pointerTooltip
       keyboardTooltip={
         activeTile ? (
@@ -189,6 +221,7 @@ export function Treemap<T extends object>({
           </div>
         ) : null
       }
+      labels={labelsProp}
       {...props}
     >
       <div ref={boxRef} className="size-full">
