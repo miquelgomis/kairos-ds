@@ -19,6 +19,7 @@ export default defineMeta({
     { name: "items / defaultItems / onItemsChange", type: "StatusListItem[]", description: "Controlled or uncontrolled list." },
     { name: "createId", type: "() => string", description: "Ids for new rows." },
     { name: "renderMonitor", type: "(component) => ReactNode", description: "Link a component to its monitor." },
+    { name: "labels", type: "StatusPageLabelsInput & { admin?: Partial<StatusAdminComponentsLabels> }", description: "Every string, for translation: the shared status words plus `admin` (buttons, field names, move and remove announcements). Defaults in defaultStatusAdminComponentsLabels." },
   ],
   states: ["data-status", "data-manual"],
   tokens: ["card", "background", "border", "highlight", "highlight-foreground", "accent", "muted-foreground", "destructive", "ring"],

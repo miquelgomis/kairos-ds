@@ -67,6 +67,127 @@ export const defaultIncidentTemplates: Record<IncidentStage, string> = {
   resolved: "This incident is resolved. Everything has worked normally since _time_. We will publish a postmortem.",
 };
 
+/** The composer's own words; the shared status words come from StatusPageLabels. */
+export interface IncidentComposerLabels {
+  type: string;
+  incident: string;
+  maintenance: string;
+  title: string;
+  titlePlaceholder: Record<"incident" | "maintenance", string>;
+  impact: string;
+  stage: string;
+  window: string;
+  starts: string;
+  ends: string;
+  autoStart: string;
+  autoStartHint: string;
+  autoComplete: string;
+  autoCompleteHint: string;
+  affectedComponents: string;
+  /** "3 components of 12"; receives labels.components(count) already worded. */
+  selectedOf: (components: string, total: number) => string;
+  noneSelected: string;
+  message: string;
+  /** Button that fills the message; receives the stage name. */
+  useTemplate: (stage: string) => string;
+  write: string;
+  preview: string;
+  messagePlaceholder: string;
+  emptyPreview: string;
+  markdownHint: string;
+  /** Receives labels.components(count), or null when none are chosen. */
+  restore: (components: string | null) => string;
+  draftPostmortem: string;
+  postedAt: string;
+  postedAtHint: string;
+  notify: string;
+  /** Hint under notify: the formatted list of subscriber counts, or null without counts. */
+  notifyHint: (counts: string | null) => string;
+  /** Channel names in the subscriber count list. */
+  channels: Record<"email" | "sms" | "webhook" | "slack", string>;
+  submit: Record<"create" | "update" | "resolve" | "maintenance", string>;
+  resolve: string;
+  cancel: string;
+  publicPreview: string;
+  previewHeading: string;
+  untitled: Record<"incident" | "maintenance", string>;
+  messageFallback: string;
+  newStatus: (component: string) => string;
+  notAffected: string;
+  errors: Record<"title" | "message" | "window" | "windowOrder", string>;
+}
+
+export const defaultIncidentComposerLabels: IncidentComposerLabels = {
+  type: "Type",
+  incident: "Incident",
+  maintenance: "Maintenance",
+  title: "Title",
+  titlePlaceholder: { incident: "Slow checkout in Europe", maintenance: "Database upgrade" },
+  impact: "Impact",
+  stage: "Stage",
+  window: "Window",
+  starts: "Starts",
+  ends: "Ends",
+  autoStart: "Start automatically",
+  autoStartHint: "Components switch to maintenance when the window opens.",
+  autoComplete: "Complete automatically",
+  autoCompleteHint: "Components go back to operational when it closes.",
+  affectedComponents: "Affected components",
+  selectedOf: (components, total) => `${components} of ${total}`,
+  noneSelected: "None selected. The incident shows without component changes.",
+  message: "Message",
+  useTemplate: (stage) => `Use the ${stage.toLowerCase()} template`,
+  write: "Write",
+  preview: "Preview",
+  messagePlaceholder: "What do people see, and what are you doing about it?",
+  emptyPreview: "Nothing to preview yet.",
+  markdownHint: "Markdown: **bold**, _italic_, [links](https://example.com), lists.",
+  restore: (components) => `Set ${components ?? "all affected components"} back to operational`,
+  draftPostmortem: "Draft a postmortem",
+  postedAt: "Posted at",
+  postedAtHint: "Leave empty to post now. Back-date to record when it really started.",
+  notify: "Notify subscribers",
+  notifyHint: (counts) => (counts ? `${counts}.` : "Everyone subscribed to these components."),
+  channels: { email: "email", sms: "SMS", webhook: "webhook", slack: "slack" },
+  submit: { create: "Create incident", update: "Post update", resolve: "Resolve incident", maintenance: "Schedule maintenance" },
+  resolve: "Resolve…",
+  cancel: "Cancel",
+  publicPreview: "Public preview",
+  previewHeading: "How it reads on the status page",
+  untitled: { incident: "Untitled incident", maintenance: "Untitled maintenance" },
+  messageFallback: "Your message appears here.",
+  newStatus: (component) => `New status for ${component}`,
+  notAffected: "Not affected",
+  errors: {
+    title: "Give the incident a title people will recognise.",
+    message: "Write what people see and what you are doing about it.",
+    window: "Set when the window starts and ends.",
+    windowOrder: "The window has to end after it starts.",
+  },
+};
+
+export type IncidentComposerLabelsInput = Partial<Omit<IncidentComposerLabels, "titlePlaceholder" | "channels" | "submit" | "untitled" | "errors">> & {
+  titlePlaceholder?: Partial<IncidentComposerLabels["titlePlaceholder"]>;
+  channels?: Partial<IncidentComposerLabels["channels"]>;
+  submit?: Partial<IncidentComposerLabels["submit"]>;
+  untitled?: Partial<IncidentComposerLabels["untitled"]>;
+  errors?: Partial<IncidentComposerLabels["errors"]>;
+};
+
+function mergeComposerLabels(input?: IncidentComposerLabelsInput): IncidentComposerLabels {
+  const d = defaultIncidentComposerLabels;
+  if (!input) return d;
+  return {
+    ...d,
+    ...input,
+    titlePlaceholder: { ...d.titlePlaceholder, ...input.titlePlaceholder },
+    channels: { ...d.channels, ...input.channels },
+    submit: { ...d.submit, ...input.submit },
+    untitled: { ...d.untitled, ...input.untitled },
+    errors: { ...d.errors, ...input.errors },
+  };
+}
+
 export interface IncidentComposerProps extends Omit<React.ComponentProps<"form">, "onSubmit"> {
   components: readonly StatusListItem[];
   /** Updating an incident that already exists: pre-fills title, impact, components and stage. */
@@ -81,7 +202,8 @@ export interface IncidentComposerProps extends Omit<React.ComponentProps<"form">
   onCancel?: () => void;
   /** Offered when resolving. */
   onDraftPostmortem?: () => void;
-  labels?: StatusPageLabelsInput;
+  /** Status words (shared with the public components) plus `composer`, the form's own words. */
+  labels?: StatusPageLabelsInput & { composer?: IncidentComposerLabelsInput };
   /**
    * Renders the message preview. The default covers paragraphs, lists, bold,
    * italic, code and links with no dependency; for full Markdown pass
@@ -115,6 +237,7 @@ export function IncidentComposer({
 }: IncidentComposerProps) {
   const { locale } = useLocale();
   const labels = useStatusPageLabels(labelsProp);
+  const t = mergeComposerLabels(labelsProp?.composer);
   const templates = { ...defaultIncidentTemplates, ...templatesProp };
   const flat = flattenComponents(components);
   const editing = !!incident;
@@ -162,11 +285,11 @@ export function IncidentComposer({
 
   const validate = () => {
     const e: Record<string, string> = {};
-    if (!title.trim()) e.title = "Give the incident a title people will recognise.";
-    if (!message.trim()) e.message = "Write what people see and what you are doing about it.";
+    if (!title.trim()) e.title = t.errors.title;
+    if (!message.trim()) e.message = t.errors.message;
     if (kind === "maintenance") {
-      if (!from || !until) e.window = "Set when the window starts and ends.";
-      else if (new Date(until) <= new Date(from)) e.window = "The window has to end after it starts.";
+      if (!from || !until) e.window = t.errors.window;
+      else if (new Date(until) <= new Date(from)) e.window = t.errors.windowOrder;
     }
     return e;
   };
@@ -205,46 +328,46 @@ export function IncidentComposer({
 
   const counts = subscriberCounts
     ? formatList(
-        (Object.entries(subscriberCounts) as [string, number][]).filter(([, n]) => n > 0).map(([k, n]) => `${formatNumber(n, locale)} ${k === "sms" ? "SMS" : k}`),
+        (Object.entries(subscriberCounts) as [string, number][]).filter(([, n]) => n > 0).map(([k, n]) => `${formatNumber(n, locale)} ${t.channels[k as keyof IncidentComposerLabels["channels"]] ?? k}`),
         locale,
       )
     : null;
 
   const previewIncident: Incident = {
     id: "preview",
-    title: title.trim() || "Untitled incident",
+    title: title.trim() || t.untitled.incident,
     impact,
     status: stage === "update" ? (incident?.status ?? "investigating") : stage,
     affected: affectedList,
-    updates: [...(incident?.updates ?? []), { status: stage, body: message || "Your message appears here.", at: postedAt ? new Date(postedAt).valueOf() : now }],
+    updates: [...(incident?.updates ?? []), { status: stage, body: message || t.messageFallback, at: postedAt ? new Date(postedAt).valueOf() : now }],
     startedAt: incident?.startedAt ?? (postedAt ? new Date(postedAt).valueOf() : now),
     resolvedAt: stage === "resolved" ? (postedAt ? new Date(postedAt).valueOf() : now) : null,
   };
 
   const statusOptions = componentStatuses.filter((s) => s !== "unknown" && (kind === "maintenance" || s !== "maintenance"));
-  const submitLabel = kind === "maintenance" ? "Schedule maintenance" : editing ? (stage === "resolved" ? "Resolve incident" : "Post update") : "Create incident";
+  const submitLabel = kind === "maintenance" ? t.submit.maintenance : editing ? (stage === "resolved" ? t.submit.resolve : t.submit.update) : t.submit.create;
 
   return (
     <form data-slot="incident-composer" data-kind={kind} noValidate onSubmit={submit} className={cn("@container", className)} {...props}>
       <div className="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:items-start">
       <div className="grid min-w-0 gap-5">
         {!editing ? (
-          <SegmentedControl aria-label="Type" value={kind} onValueChange={(v) => setKind(v as typeof kind)} className="w-fit">
-            <SegmentedControlItem value="incident">Incident</SegmentedControlItem>
-            <SegmentedControlItem value="maintenance">Maintenance</SegmentedControlItem>
+          <SegmentedControl aria-label={t.type} value={kind} onValueChange={(v) => setKind(v as typeof kind)} className="w-fit">
+            <SegmentedControlItem value="incident">{t.incident}</SegmentedControlItem>
+            <SegmentedControlItem value="maintenance">{t.maintenance}</SegmentedControlItem>
           </SegmentedControl>
         ) : null}
 
         <Field invalid={!!errors.title} data-field="title">
-          <FieldLabel>Title</FieldLabel>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "maintenance" ? "Database upgrade" : "Slow checkout in Europe"} />
+          <FieldLabel>{t.title}</FieldLabel>
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t.titlePlaceholder[kind]} />
           <FieldError>{errors.title}</FieldError>
         </Field>
 
         {clock === null ? null : kind === "incident" ? (
           <div className="grid gap-4 @xl:grid-cols-2">
             <Field>
-              <FieldLabel>Impact</FieldLabel>
+              <FieldLabel>{t.impact}</FieldLabel>
               <Select
                 value={impact}
                 onValueChange={(v) => {
@@ -268,7 +391,7 @@ export function IncidentComposer({
               </Select>
             </Field>
             <Field>
-              <FieldLabel>Stage</FieldLabel>
+              <FieldLabel>{t.stage}</FieldLabel>
               <Select value={stage} onValueChange={(v) => setStage(v as IncidentStage)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -288,66 +411,66 @@ export function IncidentComposer({
           </div>
         ) : (
           <fieldset data-field="window" className="grid gap-3">
-            <legend className="mb-1.5 text-label">Window</legend>
+            <legend className="mb-1.5 text-label">{t.window}</legend>
             <div className="grid gap-3 @xl:grid-cols-2">
               <Field invalid={!!errors.window}>
-                <FieldLabel>Starts</FieldLabel>
+                <FieldLabel>{t.starts}</FieldLabel>
                 <Input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
               </Field>
               <Field invalid={!!errors.window}>
-                <FieldLabel>Ends</FieldLabel>
+                <FieldLabel>{t.ends}</FieldLabel>
                 <Input type="datetime-local" value={until} onChange={(e) => setUntil(e.target.value)} />
               </Field>
             </div>
             {errors.window ? <p role="alert" className="text-body-sm font-medium text-destructive">{errors.window}</p> : null}
             <div className="grid gap-2">
-              <SwitchRow checked={autoStart} onChange={setAutoStart} label="Start automatically" hint="Components switch to maintenance when the window opens." />
-              <SwitchRow checked={autoComplete} onChange={setAutoComplete} label="Complete automatically" hint="Components go back to operational when it closes." />
+              <SwitchRow checked={autoStart} onChange={setAutoStart} label={t.autoStart} hint={t.autoStartHint} />
+              <SwitchRow checked={autoComplete} onChange={setAutoComplete} label={t.autoComplete} hint={t.autoCompleteHint} />
             </div>
           </fieldset>
         )}
 
         <fieldset data-slot="incident-composer-components" className="grid gap-2">
-          <legend className="mb-1.5 text-label">Affected components</legend>
+          <legend className="mb-1.5 text-label">{t.affectedComponents}</legend>
           <div className="divide-y divide-border rounded-xl border border-border bg-card">
             {components.map((item) =>
               isStatusGroup(item) ? (
                 <div key={item.id} className="grid">
                   <p className="px-4 pt-3 pb-1 text-caption font-semibold text-muted-foreground">{item.name}</p>
                   {item.components.map((c) => (
-                    <AffectedRow key={c.id} component={c} status={affected.get(c.id)} options={statusOptions} onToggle={toggle} onStatus={setStatus} labels={labels} />
+                    <AffectedRow key={c.id} component={c} status={affected.get(c.id)} options={statusOptions} onToggle={toggle} onStatus={setStatus} labels={labels} text={t} />
                   ))}
                 </div>
               ) : (
-                <AffectedRow key={item.id} component={item} status={affected.get(item.id)} options={statusOptions} onToggle={toggle} onStatus={setStatus} labels={labels} />
+                <AffectedRow key={item.id} component={item} status={affected.get(item.id)} options={statusOptions} onToggle={toggle} onStatus={setStatus} labels={labels} text={t} />
               ),
             )}
           </div>
           <p className="text-caption text-muted-foreground">
-            {affected.size ? `${labels.components(affected.size)} of ${flat.length}` : "None selected. The incident shows without component changes."}
+            {affected.size ? t.selectedOf(labels.components(affected.size), flat.length) : t.noneSelected}
           </p>
         </fieldset>
 
         <Field invalid={!!errors.message} data-field="message">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <FieldLabel>Message</FieldLabel>
+            <FieldLabel>{t.message}</FieldLabel>
             <Button type="button" variant="ghost" size="sm" onClick={() => setMessage(templates[stage])}>
-              Use the {labels.stage[stage].toLowerCase()} template
+              {t.useTemplate(labels.stage[stage])}
             </Button>
           </div>
           <Tabs defaultValue="write">
-            <TabsList aria-label="Message">
-              <TabsTrigger value="write">Write</TabsTrigger>
-              <TabsTrigger value="preview">Preview</TabsTrigger>
+            <TabsList aria-label={t.message}>
+              <TabsTrigger value="write">{t.write}</TabsTrigger>
+              <TabsTrigger value="preview">{t.preview}</TabsTrigger>
             </TabsList>
             <TabsContent value="write">
-              <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={6} placeholder="What do people see, and what are you doing about it?" aria-label="Message" />
+              <Textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={6} placeholder={t.messagePlaceholder} aria-label={t.message} />
             </TabsContent>
             <TabsContent value="preview" className="min-h-36 rounded-lg border border-border bg-background p-3">
-              {message.trim() ? renderMarkdown(message) : <p className="text-body-sm text-muted-foreground">Nothing to preview yet.</p>}
+              {message.trim() ? renderMarkdown(message) : <p className="text-body-sm text-muted-foreground">{t.emptyPreview}</p>}
             </TabsContent>
           </Tabs>
-          <FieldDescription>Markdown: **bold**, _italic_, [links](https://example.com), lists.</FieldDescription>
+          <FieldDescription>{t.markdownHint}</FieldDescription>
           <FieldError>{errors.message}</FieldError>
         </Field>
 
@@ -355,13 +478,11 @@ export function IncidentComposer({
           <div data-slot="incident-composer-resolve" className="grid gap-3 rounded-xl border border-border bg-background p-4 animate-snap-in">
             <label className="flex items-start gap-2.5 text-body-sm">
               <Checkbox checked={restore} onCheckedChange={(v) => setRestore(v === true)} className="mt-0.5" />
-              <span>
-                Set {affected.size ? labels.components(affected.size) : "all affected components"} back to operational
-              </span>
+              <span>{t.restore(affected.size ? labels.components(affected.size) : null)}</span>
             </label>
             {onDraftPostmortem ? (
               <Button type="button" variant="outline" size="sm" className="w-fit" onClick={onDraftPostmortem}>
-                Draft a postmortem
+                {t.draftPostmortem}
               </Button>
             ) : null}
           </div>
@@ -369,12 +490,12 @@ export function IncidentComposer({
 
         <div className="grid gap-4 @xl:grid-cols-2">
           <Field>
-            <FieldLabel>Posted at</FieldLabel>
+            <FieldLabel>{t.postedAt}</FieldLabel>
             <Input type="datetime-local" value={postedAt} onChange={(e) => setPostedAt(e.target.value)} />
-            <FieldDescription>Leave empty to post now. Back-date to record when it really started.</FieldDescription>
+            <FieldDescription>{t.postedAtHint}</FieldDescription>
           </Field>
           <div className="grid content-start gap-1.5">
-            <SwitchRow checked={notify} onChange={setNotify} label="Notify subscribers" hint={counts ? `${counts}.` : "Everyone subscribed to these components."} />
+            <SwitchRow checked={notify} onChange={setNotify} label={t.notify} hint={t.notifyHint(counts)} />
           </div>
         </div>
 
@@ -384,19 +505,19 @@ export function IncidentComposer({
           </Button>
           {editing && stage !== "resolved" ? (
             <Button type="button" variant="outline" onClick={() => setStage("resolved")}>
-              Resolve…
+              {t.resolve}
             </Button>
           ) : null}
           {onCancel ? (
             <Button type="button" variant="ghost" onClick={onCancel}>
-              Cancel
+              {t.cancel}
             </Button>
           ) : null}
         </div>
       </div>
 
-      <aside data-slot="incident-composer-preview" aria-label="Public preview" className="grid min-w-0 gap-2 @4xl:sticky @4xl:top-4">
-        <p className="text-overline text-muted-foreground">How it reads on the status page</p>
+      <aside data-slot="incident-composer-preview" aria-label={t.publicPreview} className="grid min-w-0 gap-2 @4xl:sticky @4xl:top-4">
+        <p className="text-overline text-muted-foreground">{t.previewHeading}</p>
         {clock === null ? null : kind === "incident" ? (
           <IncidentCard incident={previewIncident} components={flat} now={now} labels={labelsProp} />
         ) : (
@@ -407,7 +528,7 @@ export function IncidentComposer({
             labels={labelsProp}
             maintenance={{
               id: "preview",
-              title: title.trim() || "Untitled maintenance",
+              title: title.trim() || t.untitled.maintenance,
               body: message,
               scheduledFor: from ? new Date(from).valueOf() : now + 86_400_000,
               scheduledUntil: until ? new Date(until).valueOf() : now + 90_000_000,
@@ -448,6 +569,7 @@ function AffectedRow({
   onToggle,
   onStatus,
   labels,
+  text,
 }: {
   component: StatusComponent;
   status: ComponentStatus | undefined;
@@ -455,6 +577,7 @@ function AffectedRow({
   onToggle: (id: string, on: boolean) => void;
   onStatus: (id: string, s: ComponentStatus) => void;
   labels: ReturnType<typeof useStatusPageLabels>;
+  text: IncidentComposerLabels;
 }) {
   const id = React.useId();
   const on = status !== undefined;
@@ -466,7 +589,7 @@ function AffectedRow({
       </label>
       {on ? (
         <Select value={status} onValueChange={(v) => onStatus(c.id, v as ComponentStatus)}>
-          <SelectTrigger aria-label={`New status for ${c.name}`} className="h-8 w-full @xl:w-52">
+          <SelectTrigger aria-label={text.newStatus(c.name)} className="h-8 w-full @xl:w-52">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -481,7 +604,7 @@ function AffectedRow({
           </SelectContent>
         </Select>
       ) : (
-        <span className="text-caption text-muted-foreground">Not affected</span>
+        <span className="text-caption text-muted-foreground">{text.notAffected}</span>
       )}
     </div>
   );
