@@ -80,7 +80,10 @@ export function ErrorRecovery({ status = "failed", announceFailure = true, label
     [labelsProp],
   );
   const wording = React.useRef(labels);
-  wording.current = labels;
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    wording.current = labels;
+  });
   const id = React.useId();
   const titleId = `${id}-title`;
   const causeId = `${id}-cause`;

@@ -76,7 +76,10 @@ export function ChatWidget({ open: openProp, defaultOpen = false, onOpenChange, 
   );
   const { locale } = useLocale();
   const wording = React.useRef({ labels, locale });
-  wording.current = { labels, locale };
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    wording.current = { labels, locale };
+  });
   const [openState, setOpenState] = React.useState(defaultOpen);
   const open = openProp ?? openState;
   const setOpen = React.useCallback(

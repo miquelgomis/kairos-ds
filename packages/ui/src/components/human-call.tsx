@@ -251,7 +251,10 @@ export function HumanCall({
   };
   const sentence = labels.describe(data);
   const announcement = React.useRef(labels.announcement);
-  announcement.current = labels.announcement;
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    announcement.current = labels.announcement;
+  });
 
   // Speak each change once; the first render is what the person already sees.
   const spoken = React.useRef<string | null>(null);

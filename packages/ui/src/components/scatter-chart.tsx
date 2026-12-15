@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { CartesianGrid, ResponsiveContainer, Scatter, ScatterChart as RechartsScatterChart, Tooltip, XAxis, YAxis, ZAxis } from "recharts";
-import { useLocale } from "./locale-provider.tsx";
 import {
   ChartFrame,
   ChartKeyboardCursor,
@@ -137,7 +136,6 @@ export function ScatterChart<T extends object>({
   ...props
 }: ScatterChartProps<T>) {
   void indexFormatter;
-  const { locale } = useLocale();
   const l = React.useMemo(() => ({ ...defaultScatterChartLabels, ...labelsProp }), [labelsProp]);
   const fx = useChartFormatter(xFormatter, xFormat);
   const fy = useChartFormatter(yFormatter, yFormat);

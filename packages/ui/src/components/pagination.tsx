@@ -1,3 +1,4 @@
+import { omit } from "../lib/omit.ts";
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
@@ -53,7 +54,9 @@ export interface PaginationLinkProps extends React.ComponentProps<"a"> {
   labels?: Partial<PaginationLabels>;
 }
 
-export function PaginationLink({ className, isActive, size = "icon", asChild = false, labels: _labels, ...props }: PaginationLinkProps) {
+export function PaginationLink(allProps: PaginationLinkProps) {
+  // labels only reach Previous and Next, which pass the rest on to this link.
+  const { className, isActive, size = "icon", asChild = false, ...props } = omit(allProps, ["labels"]);
   const Comp = asChild ? Slot : "a";
   return (
     <Comp

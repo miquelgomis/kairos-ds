@@ -93,7 +93,10 @@ export function VoiceInput({
 }: VoiceInputProps) {
   const t = { ...defaultVoiceInputLabels, ...labelsProp };
   const wording = React.useRef(t);
-  wording.current = t;
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    wording.current = t;
+  });
   const [history, setHistory] = React.useState<number[]>(() => Array(bars).fill(0));
   // When the status last changed: the timer counts from there.
   const since = useChangedAt(status);

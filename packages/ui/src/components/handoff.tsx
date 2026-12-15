@@ -87,7 +87,10 @@ export function Handoff({
   const takeOverLabel = takeOverLabelProp ?? t.takeOver;
   const giveBackLabel = giveBackLabelProp ?? t.giveBack;
   const wording = React.useRef(t);
-  wording.current = t;
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    wording.current = t;
+  });
   const previous = React.useRef(state);
   React.useEffect(() => {
     if (previous.current !== state) {

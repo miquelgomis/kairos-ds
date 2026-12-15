@@ -151,7 +151,10 @@ export function RunTimeline({
   const { locale } = useLocale();
   const fmt = (n: number) => formatNumber(n, locale);
   const wording = React.useRef(t);
-  wording.current = t;
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    wording.current = t;
+  });
   const id = React.useId();
   const total = Math.max(duration, 1);
   const [uncontrolled, setUncontrolled] = React.useState(defaultPosition ?? (live ? total : 0));

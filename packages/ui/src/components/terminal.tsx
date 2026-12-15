@@ -175,7 +175,10 @@ export function Terminal({
   const { locale } = useLocale();
   const fmt: Fmt = (n) => formatNumber(n, locale);
   const wording = React.useRef({ t, fmt });
-  wording.current = { t, fmt };
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    wording.current = { t, fmt };
+  });
   const lines = React.useMemo(() => toLines(output), [output]);
   const running = runningProp ?? exitCode === undefined;
   const [expanded, setExpanded] = React.useState(defaultExpanded);

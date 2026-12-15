@@ -144,7 +144,10 @@ export function TaskQueueItem({
   const { locale } = useLocale();
   const label = name ?? (typeof title === "string" ? title : t.task);
   const wording = React.useRef(t);
-  wording.current = t;
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    wording.current = t;
+  });
   const previous = React.useRef(status);
   React.useEffect(() => {
     if (previous.current !== status && (status === "success" || status === "error" || status === "waiting")) {

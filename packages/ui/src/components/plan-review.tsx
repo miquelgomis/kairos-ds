@@ -211,10 +211,16 @@ export function PlanReview({
     commit(items.map((s) => (s.id === stepId ? { ...s, title: value, origin: s.origin === "added" ? "added" : "edited" } : s)));
   };
 
+  const idBase = React.useId().replace(/:/g, "");
+  const addedCount = React.useRef(0);
   const add = () => {
     const value = draft.trim();
     if (!value) return;
-    commit([...items, { id: `added-${Date.now().toString(36)}-${items.length}`, title: value, origin: "added" }]);
+    // A counter, not the clock (render-pure), skipping ids the list already has (kept across remounts).
+    let id: string;
+    do id = `added-${idBase}-${++addedCount.current}`;
+    while (items.some((i) => i.id === id));
+    commit([...items, { id, title: value, origin: "added" }]);
     setDraft("");
     announce(t.addedStep(items.length + 1, value, fmt));
   };

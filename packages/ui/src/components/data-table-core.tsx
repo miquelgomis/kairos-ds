@@ -999,7 +999,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
       });
     };
     return build(sorted, 0, "");
-  }, [sorted, state.grouping, state.collapsedGroups, state.sort, byId, allColumns, getValue, formatValue]);
+  }, [sorted, state.grouping, state.collapsedGroups, state.sort, byId, allColumns, getValue, formatValue, none]);
 
   const pageSize = state.pageSize;
   const topCount = manual ? (options.rowCount ?? data.length) : grouped.length;

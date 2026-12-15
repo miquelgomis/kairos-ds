@@ -117,6 +117,9 @@ const errorShown = (invalid: boolean, children: React.ReactNode) => invalid && c
  * the control's aria-labelledby and aria-describedby; only parts that are
  * rendered are referenced.
  */
+/** False on the server and while hydrating, true after: no state set in an effect. */
+const useMounted = () => React.useSyncExternalStore(noopSubscribe, () => true, () => false);
+
 export function Field({ className, invalid = false, children, ...props }: FieldProps) {
   const id = React.useId();
   const generated = React.useMemo<FieldParts>(
@@ -125,8 +128,8 @@ export function Field({ className, invalid = false, children, ...props }: FieldP
   );
   // Once mounted, the parts say themselves which of them are there (layout effects, before paint).
   const [registered, setRegistered] = React.useState<FieldParts>(noParts);
-  const [mounted, setMounted] = React.useState(false);
-  React.useLayoutEffect(() => setMounted(true), []);
+  // False on the server and while hydrating; true once mounted (and from the start for later client mounts).
+  const mounted = useMounted();
   const register = React.useCallback((part: FieldPart, value: string | undefined) => {
     setRegistered((prev) => (prev[part] === value ? prev : { ...prev, [part]: value }));
   }, []);

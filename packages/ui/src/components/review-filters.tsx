@@ -153,7 +153,10 @@ export function ReviewFilters({
   const verifiedLabel = verifiedLabelProp ?? l.verified;
   const searchPlaceholder = searchPlaceholderProp ?? l.search;
   const wording = React.useRef(l);
-  wording.current = l;
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    wording.current = l;
+  });
   const [internal, setInternal] = React.useState<ReviewFilterValue>(defaultValue);
   const value = valueProp ?? internal;
   const set = (patch: Partial<ReviewFilterValue>) => {

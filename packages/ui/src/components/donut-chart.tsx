@@ -124,7 +124,7 @@ export function DonutChart<T extends object>({
 }: DonutChartProps<T>) {
   void initialDimension;
   const { locale } = useLocale();
-  const l = { ...defaultDonutChartLabels, ...labelsProp };
+  const l = React.useMemo(() => ({ ...defaultDonutChartLabels, ...labelsProp }), [labelsProp]);
   const otherLabel = otherLabelProp ?? l.other;
   const centerLabel = centerLabelProp ?? l.total;
   const fmt = useChartFormatter(valueFormatter, format);
@@ -132,9 +132,9 @@ export function DonutChart<T extends object>({
   const id = React.useId().replace(/:/g, "");
   const [active, setActive] = React.useState<number | null>(null);
   const rows = data as unknown as Record<string, unknown>[];
-  const nameOf = React.useCallback((v: unknown) => (indexFormatter ? indexFormatter(v) : String(v)), [indexFormatter]);
 
   const parts: Part[] = React.useMemo(() => {
+    const nameOf = (v: unknown) => (indexFormatter ? indexFormatter(v) : String(v));
     const raw = rows.map((r) => ({ key: String(r[index]), value: Math.max(0, Number(r[value]) || 0) }));
     // Colour by entity, in data order, before folding: a filter never repaints a survivor.
     const resolved = resolveSeries(
@@ -156,7 +156,7 @@ export function DonutChart<T extends object>({
     });
     if (other > 0) out.push({ key: "__other", label: otherLabel, value: other, color: chartTones.muted, pattern: "solid" });
     return out;
-  }, [rows, index, value, series, texture, maxParts, otherLabel, nameOf]);
+  }, [rows, index, value, series, texture, maxParts, otherLabel, indexFormatter]);
 
   const total = parts.reduce((a, p) => a + p.value, 0);
   const share = (v: number) => formatPercent(total ? v / total : 0, locale, { maximumFractionDigits: 1 });

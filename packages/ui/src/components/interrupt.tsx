@@ -106,7 +106,10 @@ export function Interrupt({
 }: InterruptProps) {
   const t = { ...defaultInterruptLabels, ...labelsProp };
   const wording = React.useRef(t);
-  wording.current = t;
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    wording.current = t;
+  });
   const [steering, setSteering] = React.useState(false);
   const [instruction, setInstruction] = React.useState("");
   const steerRef = React.useRef<HTMLButtonElement>(null);

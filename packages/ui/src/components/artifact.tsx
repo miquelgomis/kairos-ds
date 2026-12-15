@@ -89,7 +89,10 @@ export interface ArtifactProps extends React.ComponentProps<"section"> {
 export function Artifact({ status = "ready", startedAt, labels: labelsProp, className, ...props }: ArtifactProps) {
   const labels = React.useMemo(() => ({ ...defaultArtifactLabels, ...labelsProp }), [labelsProp]);
   const wording = React.useRef(labels);
-  wording.current = labels;
+  // Read by effects and callbacks; updated after render, never during it.
+  React.useLayoutEffect(() => {
+    wording.current = labels;
+  });
   const id = React.useId();
   const titleId = `${id}-title`;
   const ref = React.useRef<HTMLElement>(null);
