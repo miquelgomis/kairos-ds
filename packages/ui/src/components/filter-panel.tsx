@@ -641,7 +641,12 @@ export function FilterBar({
   const reset = () => (onReset ? onReset() : set({}));
   const activeCount = activeFilterCount(value, facets);
 
-  // Speak the new count after the person changes something, not on first paint.
+  // Speak the new count after the person changes something, not on first paint. The wording is
+  // read live, so new label objects alone don't speak.
+  const wording = React.useRef({ labels, fmt });
+  React.useLayoutEffect(() => {
+    wording.current = { labels, fmt };
+  });
   const first = React.useRef(true);
   React.useEffect(() => {
     if (first.current) {
@@ -649,8 +654,8 @@ export function FilterBar({
       return;
     }
     if (shown === undefined || total === undefined) return;
+    const { labels, fmt } = wording.current;
     announce((labels.announce ?? labels.showing)(shown, total, fmt));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown, total]);
 
   const active: ActiveFilter[] = [];

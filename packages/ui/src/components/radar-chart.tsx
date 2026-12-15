@@ -39,14 +39,15 @@ function RadarCursor({ index, count, outer, onAnchor }: { index: number | null; 
     return { cx, cy, x: cx + r * Math.cos(angle), y: cy - r * Math.sin(angle) };
   }, [index, plot, count, outer]);
   const key = geometry ? `${Math.round(geometry.x)}:${Math.round(geometry.y)}` : "none";
-  const ref = React.useRef(onAnchor);
+  // Re-anchor only when the rounded position moves; the exact point and the callback are read live.
+  const ref = React.useRef({ onAnchor, geometry });
   React.useLayoutEffect(() => {
-    ref.current = onAnchor;
+    ref.current = { onAnchor, geometry };
   });
   React.useEffect(() => {
-    if (!geometry) ref.current(null);
-    else ref.current({ x: geometry.x, y: Math.max(0, geometry.y - 12) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const { onAnchor, geometry } = ref.current;
+    if (!geometry) onAnchor(null);
+    else onAnchor({ x: geometry.x, y: Math.max(0, geometry.y - 12) });
   }, [key]);
   if (!geometry) return null;
   return <line data-slot="chart-keyboard-cursor" x1={geometry.cx} y1={geometry.cy} x2={geometry.x} y2={geometry.y} stroke="var(--color-ring)" strokeWidth={2} strokeLinecap="round" pointerEvents="none" />;

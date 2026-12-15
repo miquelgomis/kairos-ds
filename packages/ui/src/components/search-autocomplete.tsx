@@ -288,8 +288,11 @@ export function SearchAutocomplete({
   const inputRef = React.useRef<HTMLInputElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
   const sourceRef = React.useRef(getSuggestions);
+  // Read when results arrive; re-running the fetch on their identity would refetch every render.
+  const resolveRef = React.useRef({ messages, limit, locale });
   React.useLayoutEffect(() => {
     sourceRef.current = getSuggestions;
+    resolveRef.current = { messages, limit, locale };
   });
 
   const [internal, setInternal] = React.useState(defaultValue);
@@ -338,21 +341,20 @@ export function SearchAutocomplete({
         setResultQuery(trimmed);
         setStatus("ready");
         setActive(-1);
+        const { messages, limit, locale } = resolveRef.current;
         const shown = Math.min(next.length, limit);
         announce(shown ? messages.results(shown, formatNumber(shown, locale)) : messages.empty(trimmed));
       } catch (error) {
         if (controller.signal.aborted || (error as { name?: string })?.name === "AbortError") return;
         setStatus("error");
         setActive(-1);
-        announce(messages.error);
+        announce(resolveRef.current.messages.error);
       }
     }, debounce);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-    // messages and limit are read at resolve time; re-running on their identity would refetch every render
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trimmed, wantsSuggestions, focused, debounce, retry]);
 
   const grouped = React.useMemo(
@@ -386,11 +388,10 @@ export function SearchAutocomplete({
   const open = enhanced && focused && !dismissed && options.length > 0 && (showRecent || status !== "idle");
   const activeIndex = open && active < options.length ? active : -1;
 
+  const activeOptionId = activeIndex < 0 ? null : optionId(activeIndex);
   React.useEffect(() => {
-    if (activeIndex < 0) return;
-    document.getElementById(optionId(activeIndex))?.scrollIntoView({ block: "nearest" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeIndex]);
+    if (activeOptionId) document.getElementById(activeOptionId)?.scrollIntoView({ block: "nearest" });
+  }, [activeOptionId]);
 
   const remember = (q: string) => {
     if (!q || recentKey === null) return;

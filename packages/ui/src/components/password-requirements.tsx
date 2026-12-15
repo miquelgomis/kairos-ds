@@ -85,13 +85,18 @@ export function PasswordRequirements({
   const previous = React.useRef<boolean[]>(met);
   const key = met.join();
 
+  // Runs when the set of met rules changes; everything else is read live.
+  const live = React.useRef({ met, password, rules, labels, announceChanges });
+  React.useLayoutEffect(() => {
+    live.current = { met, password, rules, labels, announceChanges };
+  });
   React.useEffect(() => {
+    const { met, password, rules, labels, announceChanges } = live.current;
     const before = previous.current;
     previous.current = met;
     if (!announceChanges || !password) return;
     const newly = rules.filter((_, i) => met[i] && !before[i]).map(labels.rule);
     if (newly.length) announce(labels.done(newly));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   const items: { id: string; label: string; state: "met" | "unmet" | "failed" | "checking" }[] = rules.map((rule, i) => ({
