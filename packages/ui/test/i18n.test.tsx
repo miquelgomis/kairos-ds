@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import * as React from "react";
 import { describe, expect, it } from "vitest";
 import { describeChart } from "../src/lib/chart-core.tsx";
+import { budgetFile, scanComponents } from "./english-scan.ts";
 import { Cart, CartItemRemoved, CartSubtotal } from "../src/components/cart.tsx";
 import { CheckoutSteps } from "../src/components/checkout-steps.tsx";
 import { ContextWindow } from "../src/components/context-window.tsx";
@@ -277,5 +278,22 @@ describe("labels guard", () => {
       if (!known.has(name)) fresh.push(name);
     }
     expect(fresh).toEqual([]);
+  });
+});
+
+describe("English strings ratchet", () => {
+  // english-strings.json is the number of English strings each component still writes itself
+  // (JSX text, aria-label, title, placeholder, announce()…, see english-scan.ts). It may only go
+  // down: translate a component, then run `node test/english-scan.ts --write`. A component
+  // missing from the file must hard-code none: take its words from a `labels` prop.
+  const budget = JSON.parse(readFileSync(budgetFile, "utf8")) as Record<string, number>;
+
+  it("no component hard-codes more English than its budget", () => {
+    const over: string[] = [];
+    for (const [name, strings] of scanComponents()) {
+      const allowed = budget[name] ?? 0;
+      if (strings.length > allowed) over.push(`${name}: ${strings.length} > ${allowed} (${strings.slice(0, 3).map((x) => JSON.stringify(x)).join(", ")}…)`);
+    }
+    expect(over).toEqual([]);
   });
 });
