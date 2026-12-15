@@ -31,6 +31,7 @@ import { restrictToHorizontalAxis, restrictToVerticalAxis, restrictToWindowEdges
 import { CSS } from "@dnd-kit/utilities";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { DndInstructions, useDndAttributes } from "../lib/dnd-instructions.tsx";
 import { Slot } from "../lib/slot.tsx";
 import { DragHandle, type DragHandleProps } from "./drag-handle.tsx";
 
@@ -470,6 +471,7 @@ export function SortableList<T extends SortableKey>({
         onDragCancel={() => setActiveId(null)}
         accessibility={{ announcements, screenReaderInstructions: { draggable: instructions } }}
       >
+        <DndInstructions id={`${dndId}-instructions`} instructions={instructions}>
         <SortableContext items={ids} strategy={sortingStrategy} disabled={disabled}>
           <Comp
             ref={listRef as React.Ref<HTMLUListElement & HTMLElement>}
@@ -491,6 +493,7 @@ export function SortableList<T extends SortableKey>({
         <SortableOverlay activeId={activeId} modifiers={modifiers}>
           {active && activeId !== null ? <OverlayItem id={activeId} info={active} /> : null}
         </SortableOverlay>
+        </DndInstructions>
       </DndContext>
     </SortableListContext>
   );
@@ -569,6 +572,7 @@ export function SortableItem({
 }: SortableItemProps) {
   const list = useListContext("SortableItem");
   const sortable = useSortable({ id, disabled: disabled || list.disabled });
+  const attributes = useDndAttributes(sortable.attributes);
   const name = label ?? String(id);
   const lifted = list.liftedId === id;
   const placeholder = sortable.isDragging;
@@ -603,7 +607,7 @@ export function SortableItem({
     lifted,
     overlay: false,
     disabled: disabled || list.disabled,
-    attributes: sortable.attributes,
+    attributes,
     listeners: sortable.listeners,
     setActivator,
     onKeyDown: (event) => list.onActivatorKeyDown(id, event),
@@ -633,7 +637,7 @@ export function SortableItem({
           placeholder && placeholderClasses(axis),
         )}
         {...(asActivator
-          ? { ...sortable.attributes, ...sortable.listeners, "aria-pressed": lifted, "aria-label": props["aria-label"] ?? name }
+          ? { ...attributes, ...sortable.listeners, "aria-pressed": lifted, "aria-label": props["aria-label"] ?? name }
           : {})}
         onKeyDown={(event: React.KeyboardEvent<HTMLLIElement>) => {
           onKeyDown?.(event);

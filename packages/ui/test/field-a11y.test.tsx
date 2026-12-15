@@ -10,6 +10,9 @@ import { Textarea } from "../src/components/textarea.tsx";
 import { DateRangePicker } from "../src/components/date-range-picker.tsx";
 import { TimeRangePicker } from "../src/components/time-range-picker.tsx";
 import { SearchAutocomplete } from "../src/components/search-autocomplete.tsx";
+import { Kanban, KanbanCardTitle } from "../src/components/kanban.tsx";
+import { SortableHandle, SortableItem, SortableList } from "../src/components/sortable.tsx";
+import { SortableTree } from "../src/components/sortable-tree.tsx";
 
 /** Every id an aria-labelledby, aria-describedby or label[for] in `html` points at, and those missing from it. */
 export function idrefs(html: string) {
@@ -218,4 +221,52 @@ describe("SearchAutocomplete in a Field", () => {
     render(<SearchAutocomplete action="/search" label="Search docs" getSuggestions={() => []} />);
     expect(screen.getByRole("combobox")).toHaveAccessibleName("Search docs");
   });
+});
+
+describe("drag and drop instructions in the server HTML", () => {
+  const cases: [string, React.ReactElement][] = [
+    [
+      "SortableList",
+      <SortableList key="list" aria-label="Steps" items={["a", "b"]} onReorder={() => {}}>
+        <SortableItem id="a" label="Alpha">
+          <SortableHandle /> Alpha
+        </SortableItem>
+        <SortableItem id="b" label="Beta" dragFrom="item">
+          Beta
+        </SortableItem>
+      </SortableList>,
+    ],
+    [
+      "Kanban",
+      <Kanban
+        key="kanban"
+        aria-label="Tickets"
+        columns={[
+          { id: "new", title: "New", items: [{ id: "t1", title: "Refund" }] },
+          { id: "done", title: "Done", items: [] },
+        ]}
+        onChange={() => {}}
+        renderCard={(t: { id: string; title: string }) => <KanbanCardTitle>{t.title}</KanbanCardTitle>}
+      />,
+    ],
+    ["SortableTree", <SortableTree key="tree" aria-label="Menu" items={[{ id: "home", label: "Home", children: [{ id: "about", label: "About" }] }]} onChange={() => {}} />],
+  ];
+
+  for (const [name, ui] of cases) {
+    it(`${name}: every draggable's aria-describedby resolves, and hydration matches`, async () => {
+      const html = renderToString(ui);
+      const { doc, missing } = idrefs(html);
+      const draggables = [...doc.querySelectorAll("[aria-roledescription]")];
+      expect(draggables.length).toBeGreaterThan(0);
+      for (const el of draggables) {
+        const target = doc.getElementById(el.getAttribute("aria-describedby")!);
+        expect(target?.textContent).toMatch(/Space/);
+      }
+      expect(missing).toEqual([]);
+      const { container, errors } = await hydrate(ui);
+      expect(errors).toEqual([]);
+      const live = container.querySelector("[aria-roledescription]")!;
+      expect(live).toHaveAccessibleDescription(/Space/);
+    });
+  }
 });

@@ -15,6 +15,7 @@ import { restrictToWindowEdges } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { DndInstructions, useDndAttributes } from "../lib/dnd-instructions.tsx";
 import { ChevronRightIcon } from "../lib/icons.tsx";
 import { DragHandle } from "./drag-handle.tsx";
 import {
@@ -374,14 +375,9 @@ export function SortableTree<T extends SortableTreeNode>({
         setDrag(null);
         origin.current = null;
       }}
-      accessibility={{
-        announcements,
-        screenReaderInstructions: {
-          draggable:
-            "To move this item, press Space or Enter. Up and Down move it, Right nests it under the item above, Left moves it out a level. Press Space or Enter to drop it, or Escape to cancel.",
-        },
-      }}
+      accessibility={{ announcements, screenReaderInstructions: { draggable: treeInstructions } }}
     >
+      <DndInstructions id={`${dndId}-instructions`} instructions={treeInstructions}>
       <SortableContext items={visible.map((i) => i.id)} strategy={verticalListSortingStrategy}>
         <ul
           ref={listRef}
@@ -432,9 +428,13 @@ export function SortableTree<T extends SortableTreeNode>({
           </div>
         ) : null}
       </SortableOverlay>
+      </DndInstructions>
     </DndContext>
   );
 }
+
+const treeInstructions =
+  "To move this item, press Space or Enter. Up and Down move it, Right nests it under the item above, Left moves it out a level. Press Space or Enter to drop it, or Escape to cancel.";
 
 const rowClasses =
   "relative flex min-h-10 items-center gap-1 rounded-lg py-1 pe-2 text-body-sm text-foreground [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0";
@@ -471,6 +471,7 @@ function SortableTreeRow<T extends SortableTreeNode>({
   registerNode: (el: HTMLElement | null) => void;
 }) {
   const sortable = useSortable({ id: item.id });
+  const attributes = useDndAttributes(sortable.attributes);
   const label = item.node.label;
   return (
     <li
@@ -504,7 +505,7 @@ function SortableTreeRow<T extends SortableTreeNode>({
         }}
         size="sm"
         label={`Move ${label}`}
-        {...sortable.attributes}
+        {...attributes}
         {...sortable.listeners}
         aria-pressed={lifted}
         data-state={lifted ? "lifted" : "idle"}
