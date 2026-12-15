@@ -24,6 +24,7 @@ export default defineMeta({
   ],
   variants: [{ name: "state", values: ["agent", "requested", "human"], default: "agent" }],
   props: [
+    { name: "labels", type: "Partial<HandoffLabels>", description: "Every string, for translation: agent (default agentName), headlines and announcements per state, control, waiting/for before the timer, and the two actions (agentName, takeOverLabel and giveBackLabel still win). Defaults in defaultHandoffLabels." },
     { name: "state", type: "\"agent\" | \"requested\" | \"human\"", description: "Controlled." },
     { name: "agentName", type: "string", default: "\"The agent\"", description: "Display name." },
     { name: "reason", type: "ReactNode", description: "Why control changes hands." },

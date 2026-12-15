@@ -24,6 +24,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<ConversationLabels>", description: "On Conversation; parts read them. Every string, for translation: log (name of ConversationContent), emptyTitle, jumpToLatest and jumpWithUnread(label, n, fmt). Part props (label, title) still win. Defaults in defaultConversationLabels." },
     { name: "streaming", type: "boolean", default: "false", description: "Marks the log busy while the agent writes, so assistive tech reads the finished turn once." },
     { name: "threshold", type: "number", default: "64", description: "Distance in px from the bottom that re-engages following when scrolling down." },
     { name: "onFollowingChange", type: "(following: boolean) => void", description: "Called when the view starts or stops following." },

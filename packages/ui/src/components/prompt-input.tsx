@@ -8,6 +8,8 @@ import { CloseIcon, PaperclipIcon } from "../lib/icons.tsx";
 import { Attachment, Attachments, formatBytes } from "./attachment.tsx";
 import { Button, type ButtonProps } from "./button.tsx";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
@@ -89,17 +91,84 @@ let counter = 0;
 const nextId = () => `att-${Date.now().toString(36)}-${(counter++).toString(36)}`;
 
 /** Screenshots arrive as "image.png"; give them a name a person can tell apart. */
-function pastedName(file: File) {
+function pastedName(file: File, labels: PromptInputLabels) {
   if (!/^image\.(png|jpe?g|gif|webp)$/i.test(file.name)) return file.name;
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `Screenshot ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.${file.name.split(".").pop()}`;
+  return labels.screenshotName(new Date(), file.name.split(".").pop() ?? "");
 }
+
+type Fmt = (n: number) => string;
+
+/** Every string of PromptInput and its parts. Functions that show numbers take `fmt`, which formats a number in the locale. */
+export interface PromptInputLabels {
+  dropToAttach: string;
+  /** Words for an accept string: "images, PDF". Default describeAccept (English). */
+  describeAccept: (accept: string) => string;
+  /** The drop hint's size part. */
+  sizeLimit: (size: string) => string;
+  rejectedType: (name: string, accepted: string) => string;
+  rejectedSize: (name: string, size: string, limit: string) => string;
+  rejectedCount: (name: string, maxFiles: number, fmt: Fmt) => string;
+  attached: (count: number, fmt: Fmt) => string;
+  uploadFailed: string;
+  retrying: (name: string) => string;
+  blockedFailed: (count: number, fmt: Fmt) => string;
+  blockedUploading: (count: number, fmt: Fmt) => string;
+  /** Name of a pasted screenshot. */
+  screenshotName: (time: Date, extension: string) => string;
+  prompt: string;
+  placeholder: string;
+  attachFiles: string;
+  filesToSend: string;
+  dismiss: string;
+  describe: (name: string) => string;
+  editDescription: (name: string) => string;
+  /** The alt-text button. */
+  alt: string;
+  descriptionOf: (name: string) => string;
+  describeImage: string;
+  describePlaceholder: string;
+  done: string;
+  stop: string;
+  send: string;
+}
+
+const plural = (n: number, word: string, f: Fmt) => `${f(n)} ${word}${n === 1 ? "" : "s"}`;
+
+export const defaultPromptInputLabels: PromptInputLabels = {
+  dropToAttach: "Drop to attach",
+  describeAccept: (accept) => describeAccept(accept) ?? "",
+  sizeLimit: (size) => `up to ${size} each`,
+  rejectedType: (name, accepted) => `${name} can't be attached: only ${accepted} are accepted.`,
+  rejectedSize: (name, size, limit) => `${name} is ${size}; the limit is ${limit}.`,
+  rejectedCount: (name, max, f) => `${name} wasn't added: a message holds up to ${plural(max, "file", f)}.`,
+  attached: (n, f) => `${plural(n, "file", f)} attached.`,
+  uploadFailed: "Upload failed",
+  retrying: (name) => `Retrying ${name}`,
+  blockedFailed: (n, f) => `Remove or retry ${plural(n, "failed file", f)} before sending.`,
+  blockedUploading: (n, f) => `Waiting for ${plural(n, "upload", f)} to finish.`,
+  screenshotName: (d, ext) => {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `Screenshot ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.${ext}`;
+  },
+  prompt: "Prompt",
+  placeholder: "Ask, or describe a change…",
+  attachFiles: "Attach files",
+  filesToSend: "Files to send",
+  dismiss: "Dismiss",
+  describe: (name) => `Describe ${name}`,
+  editDescription: (name) => `Edit description of ${name}`,
+  alt: "Alt",
+  descriptionOf: (name) => `Description of ${name}`,
+  describeImage: "Describe this image",
+  describePlaceholder: "What someone who can't see it should know",
+  done: "Done",
+  stop: "Stop",
+  send: "Send",
+};
 
 /** A file, optionally with the name to show for it. */
 export type IncomingFile = File | { file: File; name: string };
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /* -------------------------------------------------------------------------- */
 /* Drop area: lets a whole conversation or panel accept files                 */
@@ -108,6 +177,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 interface DropTarget {
   addFiles: (files: IncomingFile[]) => void;
   hint?: string;
+  label?: string;
   disabled: boolean;
 }
 
@@ -163,7 +233,12 @@ function useFileDrag(onFiles: (files: File[]) => void, enabled: boolean) {
 }
 
 /** The "Drop to attach" sheet shown while files are dragged over a target. Visual only: dragging is a pointer gesture. */
-export function DropOverlay({ hint, className, ...props }: React.ComponentProps<"div"> & { hint?: string }) {
+export function DropOverlay({
+  hint,
+  label = defaultPromptInputLabels.dropToAttach,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { hint?: string; /** Default "Drop to attach". */ label?: string }) {
   return (
     <div
       data-slot="drop-overlay"
@@ -175,7 +250,7 @@ export function DropOverlay({ hint, className, ...props }: React.ComponentProps<
       {...props}
     >
       <PaperclipIcon className="size-5 text-ai" />
-      <span className="font-display text-heading-4 text-foreground">Drop to attach</span>
+      <span className="font-display text-heading-4 text-foreground">{label}</span>
       {hint ? <span className="text-caption text-muted-foreground">{hint}</span> : null}
     </div>
   );
@@ -194,9 +269,11 @@ export interface PromptInputDropAreaProps extends React.ComponentProps<"div"> {
 export function PromptInputDropArea({ disabled = false, className, children, ...props }: PromptInputDropAreaProps) {
   const target = React.useRef<DropTarget | null>(null);
   const [hint, setHint] = React.useState<string>();
+  const [label, setLabel] = React.useState<string>();
   const register = React.useCallback((t: DropTarget) => {
     target.current = t;
     setHint(t.hint);
+    setLabel(t.label);
     return () => {
       if (target.current === t) target.current = null;
     };
@@ -213,7 +290,7 @@ export function PromptInputDropArea({ disabled = false, className, children, ...
         {...props}
       >
         {children}
-        {dragging ? <DropOverlay hint={hint} /> : null}
+        {dragging ? <DropOverlay hint={hint} label={label} /> : null}
       </div>
     </DropAreaContext>
   );
@@ -242,6 +319,7 @@ interface PromptInputContextValue {
   blocked: string | null;
   canSend: boolean;
   disabled: boolean;
+  labels: PromptInputLabels;
 }
 
 const PromptInputContext = React.createContext<PromptInputContextValue | null>(null);
@@ -294,6 +372,8 @@ export interface PromptInputProps extends Omit<React.ComponentProps<"form">, "on
   allowSendWhileUploading?: boolean;
   /** Disable attaching (button, drop and paste). */
   attachmentsDisabled?: boolean;
+  /** Every string of the composer and its parts, for translation. Defaults in defaultPromptInputLabels. */
+  labels?: Partial<PromptInputLabels>;
 }
 
 /**
@@ -318,10 +398,18 @@ export function PromptInput({
   onAttachmentsChange,
   allowSendWhileUploading = false,
   attachmentsDisabled = false,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: PromptInputProps) {
+  const labels = React.useMemo(() => ({ ...defaultPromptInputLabels, ...labelsProp }), [labelsProp]);
+  const { locale } = useLocale();
+  const fmt = React.useCallback((n: number) => formatNumber(n, locale), [locale]);
+  const wording = React.useRef({ labels, fmt });
+  React.useLayoutEffect(() => {
+    wording.current = { labels, fmt };
+  });
   const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
   const value = valueProp ?? uncontrolled;
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
@@ -360,7 +448,7 @@ export function PromptInput({
         })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
-          patch(attachment.id, { status: "error", error: error instanceof Error && error.message ? error.message : "Upload failed" });
+          patch(attachment.id, { status: "error", error: error instanceof Error && error.message ? error.message : wording.current.labels.uploadFailed });
         })
         .finally(() => controllers.current.delete(attachment.id));
     },
@@ -373,15 +461,16 @@ export function PromptInput({
       const rejected: AttachmentRejection[] = [];
       const accepted: PromptAttachment[] = [];
       let room = maxFiles - latest.current.length;
+      const { labels: t, fmt: f } = wording.current;
       for (const entry of incoming) {
         const file = entry instanceof File ? entry : entry.file;
         const name = entry instanceof File ? file.name : entry.name;
         if (!matchesAccept(file, accept)) {
-          rejected.push({ file, reason: "type", message: `${file.name} can't be attached: only ${describeAccept(accept)} are accepted.` });
+          rejected.push({ file, reason: "type", message: t.rejectedType(file.name, t.describeAccept(accept ?? "")) });
         } else if (maxSize !== undefined && file.size > maxSize) {
-          rejected.push({ file, reason: "size", message: `${file.name} is ${formatBytes(file.size)}; the limit is ${formatBytes(maxSize)}.` });
+          rejected.push({ file, reason: "size", message: t.rejectedSize(file.name, formatBytes(file.size), formatBytes(maxSize)) });
         } else if (room <= 0) {
-          rejected.push({ file, reason: "count", message: `${file.name} wasn't added: a message holds up to ${plural(maxFiles, "file")}.` });
+          rejected.push({ file, reason: "count", message: t.rejectedCount(file.name, maxFiles, f) });
         } else {
           room--;
           accepted.push({
@@ -403,7 +492,7 @@ export function PromptInput({
         accepted.forEach(upload);
       }
       const spoken = [
-        accepted.length ? `${plural(accepted.length, "file")} attached.` : "",
+        accepted.length ? t.attached(accepted.length, f) : "",
         rejected.map((r) => r.message).join(" "),
       ]
         .filter(Boolean)
@@ -429,7 +518,7 @@ export function PromptInput({
       if (!item) return;
       patch(id, { status: "uploading", progress: 0, error: undefined });
       upload(item);
-      announce(`Retrying ${item.name}`);
+      announce(wording.current.labels.retrying(item.name));
     },
     [patch, upload],
   );
@@ -449,9 +538,9 @@ export function PromptInput({
   const failed = attachments.filter((a) => a.status === "error").length;
   const blocked =
     failed > 0
-      ? `Remove or retry ${plural(failed, "failed file")} before sending.`
+      ? labels.blockedFailed(failed, fmt)
       : uploading > 0 && !allowSendWhileUploading
-        ? `Waiting for ${plural(uploading, "upload")} to finish.`
+        ? labels.blockedUploading(uploading, fmt)
         : null;
   const canSend = (value.trim().length > 0 || attachments.length > 0) && !blocked;
 
@@ -485,11 +574,15 @@ export function PromptInput({
   const openPicker = React.useCallback(() => inputRef.current?.click(), []);
   const dismissRejections = React.useCallback(() => setRejections([]), []);
 
-  const hint = [describeAccept(accept), maxSize !== undefined ? `up to ${formatBytes(maxSize)} each` : null].filter(Boolean).join(" · ") || undefined;
+  const hint = [accept ? labels.describeAccept(accept) : null, maxSize !== undefined ? labels.sizeLimit(formatBytes(maxSize)) : null].filter(Boolean).join(" · ") || undefined;
+  const dropLabel = labels.dropToAttach;
 
   // Inside a drop area, the area takes drops for us.
   const area = React.useContext(DropAreaContext);
-  React.useEffect(() => area?.register({ addFiles, hint, disabled: attachmentsDisabled }), [area, addFiles, hint, attachmentsDisabled]);
+  React.useEffect(
+    () => area?.register({ addFiles, hint, label: dropLabel, disabled: attachmentsDisabled }),
+    [area, addFiles, hint, dropLabel, attachmentsDisabled],
+  );
   const { dragging, handlers } = useFileDrag(addFiles, !area && !attachmentsDisabled);
 
   const ctx = React.useMemo(
@@ -511,8 +604,9 @@ export function PromptInput({
       blocked,
       canSend,
       disabled: attachmentsDisabled,
+      labels,
     }),
-    [status, value, setValue, submit, onStop, attachments, rejections, addFiles, removeAttachment, retryAttachment, setAttachmentAlt, dismissRejections, openPicker, blocked, canSend, attachmentsDisabled],
+    [status, value, setValue, submit, onStop, attachments, rejections, addFiles, removeAttachment, retryAttachment, setAttachmentAlt, dismissRejections, openPicker, blocked, canSend, attachmentsDisabled, labels],
   );
 
   return (
@@ -557,7 +651,7 @@ export function PromptInput({
             event.target.value = "";
           }}
         />
-        {dragging ? <DropOverlay hint={hint} /> : null}
+        {dragging ? <DropOverlay hint={hint} label={dropLabel} /> : null}
       </form>
     </PromptInputContext>
   );
@@ -567,11 +661,11 @@ export function PromptInputTextarea({
   className,
   onKeyDown,
   onPaste,
-  placeholder = "Ask, or describe a change…",
-  "aria-label": ariaLabel = "Prompt",
+  placeholder,
+  "aria-label": ariaLabel,
   ...props
 }: React.ComponentProps<"textarea">) {
-  const { value, setValue, submit, textareaRef, addFiles, disabled } = usePromptInput("PromptInputTextarea");
+  const { value, setValue, submit, textareaRef, addFiles, disabled, labels } = usePromptInput("PromptInputTextarea");
   return (
     <textarea
       ref={textareaRef}
@@ -579,8 +673,8 @@ export function PromptInputTextarea({
       name="prompt"
       rows={1}
       value={value}
-      aria-label={ariaLabel}
-      placeholder={placeholder}
+      aria-label={ariaLabel ?? labels.prompt}
+      placeholder={placeholder ?? labels.placeholder}
       onChange={(event) => setValue(event.target.value)}
       onPaste={(event) => {
         onPaste?.(event);
@@ -589,7 +683,7 @@ export function PromptInputTextarea({
         if (!files.length) return;
         // A pasted screenshot or copied file becomes an attachment, not text.
         event.preventDefault();
-        addFiles(files.map((file) => ({ file, name: pastedName(file) })));
+        addFiles(files.map((file) => ({ file, name: pastedName(file, labels) })));
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
@@ -614,13 +708,13 @@ export function PromptInputToolbar({ className, ...props }: React.ComponentProps
 
 /** Opens the file picker. Files also arrive by drop and paste. */
 export function PromptInputAttach({ className, children, onClick, "aria-label": ariaLabel, ...props }: React.ComponentProps<"button">) {
-  const { openPicker, disabled } = usePromptInput("PromptInputAttach");
+  const { openPicker, disabled, labels } = usePromptInput("PromptInputAttach");
   return (
     <button
       type="button"
       data-slot="prompt-input-attach"
-      aria-label={children ? ariaLabel : ariaLabel ?? "Attach files"}
-      title={ariaLabel ?? "Attach files"}
+      aria-label={children ? ariaLabel : (ariaLabel ?? labels.attachFiles)}
+      title={ariaLabel ?? labels.attachFiles}
       disabled={disabled}
       onClick={(event) => {
         onClick?.(event);
@@ -642,12 +736,12 @@ export function PromptInputAttach({ className, children, onClick, "aria-label": 
 
 /** The files waiting to be sent, plus any that were turned away and why. Renders nothing when empty. */
 export function PromptInputAttachments({ className, ...props }: React.ComponentProps<"div">) {
-  const { attachments, rejections, removeAttachment, retryAttachment, setAttachmentAlt, dismissRejections } = usePromptInput("PromptInputAttachments");
+  const { attachments, rejections, removeAttachment, retryAttachment, setAttachmentAlt, dismissRejections, labels } = usePromptInput("PromptInputAttachments");
   if (!attachments.length && !rejections.length) return null;
   return (
     <div data-slot="prompt-input-attachments" className={cn("grid gap-2", className)} {...props}>
       {attachments.length ? (
-        <Attachments aria-label="Files to send">
+        <Attachments aria-label={labels.filesToSend}>
           {attachments.map((a) => (
             <Attachment
               key={a.id}
@@ -660,7 +754,7 @@ export function PromptInputAttachments({ className, ...props }: React.ComponentP
               error={a.error}
               onRemove={() => removeAttachment(a.id)}
               onRetry={a.status === "error" ? () => retryAttachment(a.id) : undefined}
-              actions={a.previewUrl ? <AltTextEditor name={a.name} alt={a.alt ?? ""} onChange={(alt) => setAttachmentAlt(a.id, alt)} /> : null}
+              actions={a.previewUrl ? <AltTextEditor name={a.name} alt={a.alt ?? ""} onChange={(alt) => setAttachmentAlt(a.id, alt)} labels={labels} /> : null}
             />
           ))}
         </Attachments>
@@ -676,7 +770,7 @@ export function PromptInputAttachments({ className, ...props }: React.ComponentP
           </ul>
           <button
             type="button"
-            aria-label="Dismiss"
+            aria-label={labels.dismiss}
             onClick={dismissRejections}
             className="grid size-6 shrink-0 place-content-center rounded-full text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground"
           >
@@ -688,34 +782,37 @@ export function PromptInputAttachments({ className, ...props }: React.ComponentP
   );
 }
 
-function AltTextEditor({ name, alt, onChange }: { name: string; alt: string; onChange: (alt: string) => void }) {
+function AltTextEditor({ name, alt, onChange, labels }: { name: string; alt: string; onChange: (alt: string) => void; labels: PromptInputLabels }) {
   const id = React.useId();
   return (
     <Popover>
       <PopoverTrigger
         data-slot="prompt-input-alt"
         data-state-alt={alt ? "set" : "empty"}
-        aria-label={alt ? `Edit description of ${name}` : `Describe ${name}`}
+        aria-label={alt ? labels.editDescription(name) : labels.describe(name)}
         className={cn(
           "shrink-0 rounded-full px-1.5 text-caption leading-5 font-semibold pressable focus-ring hover:bg-accent",
           alt ? "text-foreground" : "text-muted-foreground",
         )}
       >
-        Alt{alt ? " ✓" : ""}
+        {labels.alt}
+        {alt ? " ✓" : ""}
       </PopoverTrigger>
-      <PopoverContent align="start" className="grid w-72 gap-2" aria-label={`Description of ${name}`}>
+      <PopoverContent align="start" className="grid w-72 gap-2" aria-label={labels.descriptionOf(name)}>
         <label htmlFor={id} className="text-body-sm text-foreground">
-          Describe this image
+          {labels.describeImage}
         </label>
         <textarea
           id={id}
           rows={2}
           defaultValue={alt}
-          placeholder="What someone who can't see it should know"
+          placeholder={labels.describePlaceholder}
           onChange={(e) => onChange(e.target.value)}
           className="field-sizing-content min-h-14 w-full resize-none rounded-lg border border-input bg-card px-3 py-2 text-body-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
-        <PopoverClose className="justify-self-end rounded-full px-3 py-1 text-body-sm font-semibold text-foreground pressable focus-ring hover:bg-accent">Done</PopoverClose>
+        <PopoverClose className="justify-self-end rounded-full px-3 py-1 text-body-sm font-semibold text-foreground pressable focus-ring hover:bg-accent">
+          {labels.done}
+        </PopoverClose>
       </PopoverContent>
     </Popover>
   );
@@ -723,7 +820,7 @@ function AltTextEditor({ name, alt, onChange }: { name: string; alt: string; onC
 
 /** Send while idle; Stop while streaming. Stop is never disabled. */
 export function PromptInputSubmit({ className, children, ...props }: ButtonProps) {
-  const { status, canSend, blocked, stop } = usePromptInput("PromptInputSubmit");
+  const { status, canSend, blocked, stop, labels } = usePromptInput("PromptInputSubmit");
   const hintId = React.useId();
   if (status === "streaming") {
     return (
@@ -737,7 +834,7 @@ export function PromptInputSubmit({ className, children, ...props }: ButtonProps
         {...props}
       >
         <span aria-hidden="true" className="size-2.5 rounded-[2px] bg-current" />
-        Stop
+        {labels.stop}
       </Button>
     );
   }
@@ -759,7 +856,7 @@ export function PromptInputSubmit({ className, children, ...props }: ButtonProps
         className={cn(!blocked && "ml-auto", className)}
         {...props}
       >
-        {children ?? "Send"}
+        {children ?? labels.send}
       </Button>
     </>
   );

@@ -24,6 +24,7 @@ export default defineMeta({
   ],
   variants: [{ name: "state", values: ["idle", "confirming", "restoring", "restored"], default: "idle" }],
   props: [
+    { name: "labels", type: "Partial<CheckpointLabels>", description: "Every string, for translation: the Checkpoint tag, restore button (restoreLabel still wins), states, the confirm step and announcements. Defaults in defaultCheckpointLabels." },
     { name: "label", type: "ReactNode", description: "What the state was: \"Before editing session.ts\"." },
     { name: "at", type: "number", description: "ms from run start; shown as a timecode." },
     { name: "consequence", type: "ReactNode", description: "What restoring throws away." },

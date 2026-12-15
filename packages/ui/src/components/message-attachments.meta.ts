@@ -24,6 +24,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<MessageAttachmentsLabels>", description: "Every string of the parts, for translation: tile and grid names, lightbox controls, sending and failed states, open/download names and the audio player (seekValue(time, duration, fmt)). MessageImageGrid, AttachmentLightbox, MessageFile and MessageAudio inherit them and take their own labels too. Defaults in defaultMessageAttachmentsLabels." },
     { name: "items", type: "MessageAttachmentItem[]", description: "{ name, url, type?, size?, alt?, thumbnailUrl?, duration?, status?: sent|sending|failed, progress?, error? }" },
     { name: "onRetry", type: "(item, index) => void", description: "Retry a failed file; shows the control." },
     { name: "fileKind(name, type)", type: "function", description: "image, video, audio, pdf, doc, sheet, slides, code, archive, text or file." },

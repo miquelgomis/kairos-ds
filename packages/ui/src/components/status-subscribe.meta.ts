@@ -28,6 +28,7 @@ export default defineMeta({
     { name: "smsNote", type: "ReactNode", default: "\"Standard message rates may apply.\"", description: "Be honest about costs." },
     { name: "manageHref", type: "string", description: "Manage or cancel link." },
     { name: "icons", type: "Partial<Record<channel, ReactNode>>", description: "Leading icon per tab, any source." },
+    { name: "labels", type: "Partial<StatusSubscribeLabels>", description: "Every string, for translation: channel names, intros, field labels and placeholders, validation errors, the code step, doneTo(address, count, fmt) and announcements. Defaults in defaultStatusSubscribeLabels." },
   ],
   states: ["data-channel on tabs"],
   tokens: ["background", "border", "muted-foreground", "foreground", "success", "destructive", "primary", "ring"],

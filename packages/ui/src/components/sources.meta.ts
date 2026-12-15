@@ -17,6 +17,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<SourcesLabels>", description: "Every string, for translation: trigger(n, fmt) (the label prop still wins) and link(index, title, host), each source link's name. Passed to every Source; Source also takes labels. Defaults in defaultSourcesLabels." },
     { name: "sources", type: "{ href, title, source?, snippet? }[]", description: "In citation order." },
     { name: "label", type: "string", default: "\"Used N sources\"", description: "Trigger text." },
     { name: "idPrefix", type: "string", default: "\"source\"", description: "Items get ids like source-2 for in-page links." },

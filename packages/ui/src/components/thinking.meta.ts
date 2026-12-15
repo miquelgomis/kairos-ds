@@ -14,6 +14,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<ThinkingLabels>", description: "Every string, for translation: thinking (default of label), thoughtFor(ms) and thought. Defaults in defaultThinkingLabels." },
     { name: "active", type: "boolean", description: "Still reasoning: the label shimmers and the timer runs." },
     { name: "startedAt", type: "Date | number", description: "Start time for the live timer." },
     { name: "duration", type: "number", description: "ms spent, shown once done." },

@@ -7,6 +7,21 @@ import { ChevronRightIcon } from "../lib/icons.tsx";
 import { formatDuration } from "../lib/time.ts";
 import { Elapsed } from "./elapsed.tsx";
 
+export interface ThinkingLabels {
+  /** Default of label, shown while active. */
+  thinking: string;
+  /** Once done: "Thought for 12 s". Default formats with formatDuration. */
+  thoughtFor: (ms: number) => string;
+  /** Once done without a duration. */
+  thought: string;
+}
+
+export const defaultThinkingLabels: ThinkingLabels = {
+  thinking: "Thinking",
+  thoughtFor: (ms) => `Thought for ${formatDuration(ms)}`,
+  thought: "Thought",
+};
+
 export interface ThinkingProps extends React.ComponentProps<typeof CollapsiblePrimitive.Root> {
   /** True while the model is still reasoning. */
   active: boolean;
@@ -15,13 +30,17 @@ export interface ThinkingProps extends React.ComponentProps<typeof CollapsiblePr
   duration?: number;
   /** Label while active. Default "Thinking". */
   label?: string;
+  /** Every string, for translation. Defaults in defaultThinkingLabels. */
+  labels?: Partial<ThinkingLabels>;
 }
 
 /**
  * The model's reasoning, collapsed by default. While active, the label
  * shimmers; once done it reads "Thought for 12 s" and keeps the trace.
  */
-export function Thinking({ active, startedAt, duration, label = "Thinking", className, children, ...props }: ThinkingProps) {
+export function Thinking({ active, startedAt, duration, label: labelProp, labels: labelsProp, className, children, ...props }: ThinkingProps) {
+  const t = { ...defaultThinkingLabels, ...labelsProp };
+  const label = labelProp ?? t.thinking;
   return (
     <CollapsiblePrimitive.Root
       data-slot="thinking"
@@ -48,7 +67,7 @@ export function Thinking({ active, startedAt, duration, label = "Thinking", clas
             ) : null}
           </span>
         ) : (
-          <span>{duration !== undefined ? `Thought for ${formatDuration(duration)}` : "Thought"}</span>
+          <span>{duration !== undefined ? t.thoughtFor(duration) : t.thought}</span>
         )}
         <ChevronRightIcon className="size-3.5 transition-[rotate] motion-release group-data-[state=open]/thinking:rotate-90 rtl:rotate-180" />
       </CollapsiblePrimitive.Trigger>

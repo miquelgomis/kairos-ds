@@ -34,6 +34,8 @@ export default defineMeta({
     { name: "timePosition", type: "\"start\" | \"inline\"", default: "\"start\"", description: "Where TimelineTime sits." },
     { name: "label (TimelineGroup)", type: "ReactNode", description: "Group heading; headingLevel sets its level (default 3)." },
     { name: "count (TimelineShowMore)", type: "number", description: "Printed as Show N more." },
+    { name: "labels (TimelineShowMore)", type: "Partial<TimelineShowMoreLabels>", description: "Every string, for translation: showMore and showCount(n, fmt). Children still win. Defaults in defaultTimelineShowMoreLabels." },
+    { name: "locale (TimelineShowMore)", type: "string", description: "Locale of the count. The part has no hooks, so it does not read LocaleProvider." },
     { name: "groupByDay(items, getDate, { locale, now, timeZone })", type: "TimelineDayGroup<T>[]", description: "Splits events into days labelled Today, Yesterday or a short date, in the locale." },
     { name: "foldByType(items, getType, max)", type: "(T | FoldedRun<T>)[]", description: "Caps consecutive events of one type (a number, or per type) and folds the rest into one entry. isFoldedRun tells them apart." },
   ],

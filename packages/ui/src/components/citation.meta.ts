@@ -14,6 +14,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<CitationLabels>", description: "Every string, for translation: link(index, title, host), the link's accessible name. Defaults in defaultCitationLabels." },
     { name: "index", type: "number", description: "Footnote number." },
     { name: "href", type: "string", description: "Source URL." },
     { name: "title", type: "string", description: "Source title." },

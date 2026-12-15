@@ -14,6 +14,7 @@ export default defineMeta({
   ],
   variants: [{ name: "status", values: ["pending", "running", "success", "error", "cancelled", "waiting"], default: "running" }],
   props: [
+    { name: "labels", type: "Partial<ToolCallLabels>", description: "Every string, for translation: input, output, error headings, spoken status (default statusLabel) and duration(ms) (default formatDuration). Defaults in defaultToolCallLabels." },
     { name: "name", type: "string", description: "Tool name." },
     { name: "target", type: "ReactNode", description: "The key argument (a path, a URL, a query)." },
     { name: "status", type: "ActivityStatus", description: "Current state." },

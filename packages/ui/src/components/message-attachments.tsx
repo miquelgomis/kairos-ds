@@ -18,6 +18,8 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PauseIcon, PlayIcon } from "../lib/icons.tsx";
 import { formatBytes } from "./attachment.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 /* -------------------------------------------------------------------------- */
 /* Types and helpers                                                          */
@@ -101,11 +103,74 @@ export function formatClock(seconds: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-const spokenClock = (seconds: number) => {
+type Fmt = (n: number) => string;
+
+const spokenClock = (seconds: number, f: Fmt) => {
   const s = Math.max(0, Math.round(seconds));
   const m = Math.floor(s / 60);
-  return [m ? `${m} minute${m === 1 ? "" : "s"}` : "", `${s % 60} second${s % 60 === 1 ? "" : "s"}`].filter(Boolean).join(" ");
+  return [m ? `${f(m)} minute${m === 1 ? "" : "s"}` : "", `${f(s % 60)} second${s % 60 === 1 ? "" : "s"}`].filter(Boolean).join(" ");
 };
+
+/** Every string of the attachment parts. Functions that show numbers take `fmt`, which formats a number in the locale. */
+export interface MessageAttachmentsLabels {
+  /** Name of a grid of several images. */
+  images: (count: number, fmt: Fmt) => string;
+  openGallery: (more: number, fmt: Fmt) => string;
+  /** A tile's name: "Open {name}, 2 of 4" (count is 1 for a single image). */
+  open: (name: string, position: number, count: number, fmt: Fmt) => string;
+  /** Spoken position in the lightbox. */
+  position: (position: number, count: number, fmt: Fmt) => string;
+  sendingFile: (name: string) => string;
+  /** File-card status while sending; percent is undefined while unknown. */
+  sending: (percent: number | undefined, fmt: Fmt) => string;
+  notSent: string;
+  retrySending: (name: string) => string;
+  retry: string;
+  download: (name: string) => string;
+  openInNewTab: (name: string) => string;
+  close: string;
+  previous: string;
+  next: string;
+  /** Title of an audio file named voice…, recording… or audio… without alt. */
+  voiceMessage: string;
+  play: (title: string) => string;
+  pause: (title: string) => string;
+  seek: (title: string) => string;
+  /** Spoken value of the seek slider; times in seconds. */
+  seekValue: (time: number, duration: number, fmt: Fmt) => string;
+}
+
+export const defaultMessageAttachmentsLabels: MessageAttachmentsLabels = {
+  images: (n, f) => `${f(n)} images`,
+  openGallery: (more, f) => `Open gallery, ${f(more)} more`,
+  open: (name, i, n, f) => `Open ${name}${n > 1 ? `, ${f(i)} of ${f(n)}` : ""}`,
+  position: (i, n, f) => `${f(i)} of ${f(n)}`,
+  sendingFile: (name) => `Sending ${name}`,
+  sending: (pct, f) => `Sending${pct !== undefined ? ` ${f(pct)}%` : ""}`,
+  notSent: "Not sent",
+  retrySending: (name) => `Retry sending ${name}`,
+  retry: "Retry",
+  download: (name) => `Download ${name}`,
+  openInNewTab: (name) => `Open ${name} (opens in a new tab)`,
+  close: "Close",
+  previous: "Previous",
+  next: "Next",
+  voiceMessage: "Voice message",
+  play: (title) => `Play ${title}`,
+  pause: (title) => `Pause ${title}`,
+  seek: (title) => `Seek ${title}`,
+  seekValue: (time, duration, f) => `${spokenClock(time, f)} of ${spokenClock(duration, f)}`,
+};
+
+const MessageAttachmentsLabelsContext = React.createContext<MessageAttachmentsLabels>(defaultMessageAttachmentsLabels);
+
+/** The labels from MessageAttachments (or the defaults), with a part's own on top, and the locale number formatter. */
+function useAttachmentLabels(own?: Partial<MessageAttachmentsLabels>) {
+  const inherited = React.useContext(MessageAttachmentsLabelsContext);
+  const { locale } = useLocale();
+  const t = own ? { ...inherited, ...own } : inherited;
+  return { t, fmt: (n: number) => formatNumber(n, locale) };
+}
 
 const labelOf = (item: MessageAttachmentItem) => item.alt || item.name;
 
@@ -122,6 +187,8 @@ export interface MessageAttachmentsProps extends Omit<React.ComponentProps<"div"
   items: readonly MessageAttachmentItem[];
   /** Retry a file that failed to send. */
   onRetry?: (item: MessageAttachmentItem, index: number) => void;
+  /** Every string of the parts, for translation. Defaults in defaultMessageAttachmentsLabels. */
+  labels?: Partial<MessageAttachmentsLabels>;
 }
 
 /**
@@ -129,12 +196,15 @@ export interface MessageAttachmentsProps extends Omit<React.ComponentProps<"div"
  * in a grid that opens a lightbox, voice notes as players, other files as
  * cards with open and download. The same parts serve people and agents.
  */
-export function MessageAttachments({ items, onRetry, className, ...props }: MessageAttachmentsProps) {
+export function MessageAttachments({ items, onRetry, labels: labelsProp, className, ...props }: MessageAttachmentsProps) {
+  const inherited = React.useContext(MessageAttachmentsLabelsContext);
+  const labels = React.useMemo(() => ({ ...inherited, ...labelsProp }), [inherited, labelsProp]);
   const indexed = items.map((item, index) => ({ item, index, kind: fileKind(item.name, item.type) }));
   const media = indexed.filter((x) => x.kind === "image" || x.kind === "video");
   const audio = indexed.filter((x) => x.kind === "audio");
   const files = indexed.filter((x) => x.kind !== "image" && x.kind !== "video" && x.kind !== "audio");
   return (
+    <MessageAttachmentsLabelsContext value={labels}>
     <div data-slot="message-attachments" className={cn("grid w-full max-w-md gap-2 group-data-[from=user]/message:justify-items-end", className)} {...props}>
       {media.length ? (
         <MessageImageGrid
@@ -149,6 +219,7 @@ export function MessageAttachments({ items, onRetry, className, ...props }: Mess
         <MessageFile key={item.id ?? index} item={item} onRetry={onRetry ? () => onRetry(item, index) : undefined} />
       ))}
     </div>
+    </MessageAttachmentsLabelsContext>
   );
 }
 
@@ -159,6 +230,8 @@ export function MessageAttachments({ items, onRetry, className, ...props }: Mess
 export interface MessageImageGridProps extends Omit<React.ComponentProps<"div">, "children"> {
   items: readonly MessageAttachmentItem[];
   onRetry?: (item: MessageAttachmentItem, index: number) => void;
+  /** Defaults to MessageAttachments' labels. */
+  labels?: Partial<MessageAttachmentsLabels>;
 }
 
 /**
@@ -166,7 +239,8 @@ export interface MessageImageGridProps extends Omit<React.ComponentProps<"div">,
  * a mosaic; four in a square; five or more as a square whose last tile
  * says how many remain. Every tile opens the lightbox at that item.
  */
-export function MessageImageGrid({ items, onRetry, className, ...props }: MessageImageGridProps) {
+export function MessageImageGrid({ items, onRetry, labels, className, ...props }: MessageImageGridProps) {
+  const { t, fmt } = useAttachmentLabels(labels);
   const [open, setOpen] = React.useState<number | null>(null);
   const count = items.length;
   const shown = count > 4 ? items.slice(0, 4) : items;
@@ -179,7 +253,7 @@ export function MessageImageGrid({ items, onRetry, className, ...props }: Messag
         data-layout={layout}
         data-count={count}
         role="group"
-        aria-label={count === 1 ? undefined : `${count} images`}
+        aria-label={count === 1 ? undefined : t.images(count, fmt)}
         className={cn(
           "overflow-hidden rounded-xl",
           layout === "single" ? "w-full max-w-sm" : "grid w-full max-w-sm grid-cols-2 gap-1",
@@ -196,15 +270,15 @@ export function MessageImageGrid({ items, onRetry, className, ...props }: Messag
               item={item}
               layout={layout}
               className={cn(layout === "mosaic" && i === 0 && "row-span-2")}
-              label={isMore ? `Open gallery, ${more} more` : `Open ${labelOf(item)}${count > 1 ? `, ${i + 1} of ${count}` : ""}`}
-              overlay={isMore ? `+${more}` : undefined}
+              label={isMore ? t.openGallery(more, fmt) : t.open(labelOf(item), i + 1, count, fmt)}
+              overlay={isMore ? `+${fmt(more)}` : undefined}
               onOpen={() => setOpen(i)}
               onRetry={onRetry ? () => onRetry(item, i) : undefined}
             />
           );
         })}
       </div>
-      <AttachmentLightbox items={items} index={open} onIndexChange={setOpen} />
+      <AttachmentLightbox items={items} index={open} onIndexChange={setOpen} labels={labels} />
     </>
   );
 }
@@ -276,11 +350,12 @@ function MediaTile({ item, layout, label, overlay, className, onOpen, onRetry }:
 }
 
 function SendProgress({ name, progress }: { name: string; progress?: number }) {
+  const { t } = useAttachmentLabels();
   const pct = progress === undefined ? undefined : Math.round(Math.min(1, Math.max(0, progress)) * 100);
   return (
     <span
       role="progressbar"
-      aria-label={`Sending ${name}`}
+      aria-label={t.sendingFile(name)}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
@@ -296,6 +371,7 @@ function SendProgress({ name, progress }: { name: string; progress?: number }) {
 }
 
 function FailedBadge({ item, onRetry, floating }: { item: MessageAttachmentItem; onRetry?: () => void; floating?: boolean }) {
+  const { t } = useAttachmentLabels();
   return (
     <span
       data-slot="message-attachment-failed"
@@ -304,15 +380,15 @@ function FailedBadge({ item, onRetry, floating }: { item: MessageAttachmentItem;
         floating && "absolute inset-x-1.5 bottom-1.5 justify-between rounded-lg bg-popover py-1 pr-1 pl-2.5 shadow-sm",
       )}
     >
-      <span className="truncate">{item.error ?? "Not sent"}</span>
+      <span className="truncate">{item.error ?? t.notSent}</span>
       {onRetry ? (
         <button
           type="button"
           onClick={onRetry}
-          aria-label={`Retry sending ${item.name}`}
+          aria-label={t.retrySending(item.name)}
           className="inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-label text-foreground pressable hover:bg-accent hover:text-accent-foreground focus-ring"
         >
-          Retry
+          {t.retry}
         </button>
       ) : null}
     </span>
@@ -328,10 +404,13 @@ export interface AttachmentLightboxProps {
   /** Index shown; null closes it. */
   index: number | null;
   onIndexChange: (index: number | null) => void;
+  /** Defaults to MessageAttachments' labels. */
+  labels?: Partial<MessageAttachmentsLabels>;
 }
 
 /** Full-size images and videos from a message. Arrow keys move, Escape closes and returns focus to the tile. */
-export function AttachmentLightbox({ items, index, onIndexChange }: AttachmentLightboxProps) {
+export function AttachmentLightbox({ items, index, onIndexChange, labels }: AttachmentLightboxProps) {
+  const { t, fmt } = useAttachmentLabels(labels);
   const item = index === null ? undefined : items[index];
   const count = items.length;
   // Opened programmatically, so remember where focus was to return it on close.
@@ -371,15 +450,17 @@ export function AttachmentLightbox({ items, index, onIndexChange }: AttachmentLi
                 <DialogPrimitive.Title className="min-w-0 truncate font-display text-heading-4 text-foreground">{labelOf(item)}</DialogPrimitive.Title>
                 {count > 1 ? (
                   <span className="shrink-0 font-mono text-caption text-muted-foreground tabular-nums">
-                    <span aria-hidden="true">{(index ?? 0) + 1} / {count}</span>
-                    <span className="sr-only">{(index ?? 0) + 1} of {count}</span>
+                    <span aria-hidden="true">
+                      {fmt((index ?? 0) + 1)} / {fmt(count)}
+                    </span>
+                    <span className="sr-only">{t.position((index ?? 0) + 1, count, fmt)}</span>
                   </span>
                 ) : null}
                 <span className="ml-auto flex items-center gap-1">
-                  <a href={item.url} download={item.name} aria-label={`Download ${item.name}`} className={iconButton}>
+                  <a href={item.url} download={item.name} aria-label={t.download(item.name)} className={iconButton}>
                     <LucideDownload aria-hidden="true" />
                   </a>
-                  <DialogPrimitive.Close aria-label="Close" className={iconButton}>
+                  <DialogPrimitive.Close aria-label={t.close} className={iconButton}>
                     <CloseIcon aria-hidden="true" />
                   </DialogPrimitive.Close>
                 </span>
@@ -394,10 +475,10 @@ export function AttachmentLightbox({ items, index, onIndexChange }: AttachmentLi
                 )}
                 {count > 1 ? (
                   <>
-                    <button type="button" aria-label="Previous" onClick={() => go((index ?? 0) - 1)} className={cn(iconButton, "absolute top-1/2 left-2 -mt-4.5 bg-popover text-popover-foreground shadow-sm")}>
+                    <button type="button" aria-label={t.previous} onClick={() => go((index ?? 0) - 1)} className={cn(iconButton, "absolute top-1/2 left-2 -mt-4.5 bg-popover text-popover-foreground shadow-sm")}>
                       <ChevronLeftIcon aria-hidden="true" className="rtl:rotate-180" />
                     </button>
-                    <button type="button" aria-label="Next" onClick={() => go((index ?? 0) + 1)} className={cn(iconButton, "absolute top-1/2 right-2 -mt-4.5 bg-popover text-popover-foreground shadow-sm")}>
+                    <button type="button" aria-label={t.next} onClick={() => go((index ?? 0) + 1)} className={cn(iconButton, "absolute top-1/2 right-2 -mt-4.5 bg-popover text-popover-foreground shadow-sm")}>
                       <ChevronRightIcon aria-hidden="true" className="rtl:rotate-180" />
                     </button>
                   </>
@@ -422,10 +503,13 @@ const iconButton =
 export interface MessageFileProps extends Omit<React.ComponentProps<"div">, "children"> {
   item: MessageAttachmentItem;
   onRetry?: () => void;
+  /** Defaults to MessageAttachments' labels. */
+  labels?: Partial<MessageAttachmentsLabels>;
 }
 
 /** A document, sheet, archive or code file in a message: what it is, how big, open and download. */
-export function MessageFile({ item, onRetry, className, ...props }: MessageFileProps) {
+export function MessageFile({ item, onRetry, labels, className, ...props }: MessageFileProps) {
+  const { t, fmt } = useAttachmentLabels(labels);
   const kind = fileKind(item.name, item.type);
   const Icon = kindIcon[kind];
   const status = item.status ?? "sent";
@@ -456,16 +540,16 @@ export function MessageFile({ item, onRetry, className, ...props }: MessageFileP
           <FailedBadge item={item} onRetry={onRetry} />
         ) : (
           <span className="truncate text-caption text-muted-foreground tabular-nums">
-            {status === "sending" ? `Sending${item.progress !== undefined ? ` ${Math.round(item.progress * 100)}%` : ""}` : metaLine(item)}
+            {status === "sending" ? t.sending(item.progress !== undefined ? Math.round(item.progress * 100) : undefined, fmt) : metaLine(item)}
           </span>
         )}
       </span>
       {status === "sent" ? (
         <span className="flex shrink-0 items-center">
-          <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.name} (opens in a new tab)`} className={iconButton}>
+          <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={t.openInNewTab(item.name)} className={iconButton}>
             <LucideExternal aria-hidden="true" />
           </a>
-          <a href={item.url} download={item.name} aria-label={`Download ${item.name}`} className={iconButton}>
+          <a href={item.url} download={item.name} aria-label={t.download(item.name)} className={iconButton}>
             <LucideDownload aria-hidden="true" />
           </a>
         </span>
@@ -482,16 +566,19 @@ export function MessageFile({ item, onRetry, className, ...props }: MessageFileP
 export interface MessageAudioProps extends Omit<React.ComponentProps<"div">, "children"> {
   item: MessageAttachmentItem;
   onRetry?: () => void;
+  /** Defaults to MessageAttachments' labels. */
+  labels?: Partial<MessageAttachmentsLabels>;
 }
 
 /** A voice note or audio file: play, scrub, and how long it is. */
-export function MessageAudio({ item, onRetry, className, ...props }: MessageAudioProps) {
+export function MessageAudio({ item, onRetry, labels, className, ...props }: MessageAudioProps) {
+  const { t, fmt } = useAttachmentLabels(labels);
   const ref = React.useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = React.useState(false);
   const [time, setTime] = React.useState(0);
   const [duration, setDuration] = React.useState(item.duration ?? 0);
   const status = item.status ?? "sent";
-  const title = item.alt || (/^(voice|recording|audio)/i.test(item.name) ? "Voice message" : item.name);
+  const title = item.alt || (/^(voice|recording|audio)/i.test(item.name) ? t.voiceMessage : item.name);
   return (
     <div
       data-slot="message-audio"
@@ -516,7 +603,7 @@ export function MessageAudio({ item, onRetry, className, ...props }: MessageAudi
       />
       <button
         type="button"
-        aria-label={playing ? `Pause ${title}` : `Play ${title}`}
+        aria-label={playing ? t.pause(title) : t.play(title)}
         disabled={status !== "sent"}
         onClick={() => {
           const el = ref.current;
@@ -541,12 +628,12 @@ export function MessageAudio({ item, onRetry, className, ...props }: MessageAudi
               step={0.1}
               value={Math.min(time, duration || 0)}
               disabled={!duration || status !== "sent"}
-              aria-label={`Seek ${title}`}
-              aria-valuetext={`${spokenClock(time)} of ${spokenClock(duration)}`}
+              aria-label={t.seek(title)}
+              aria-valuetext={t.seekValue(time, duration, fmt)}
               onChange={(e) => {
-                const t = Number(e.target.value);
-                setTime(t);
-                if (ref.current) ref.current.currentTime = t;
+                const next = Number(e.target.value);
+                setTime(next);
+                if (ref.current) ref.current.currentTime = next;
               }}
               style={{ "--kairos-seek": `${duration ? (Math.min(time, duration) / duration) * 100 : 0}%` } as React.CSSProperties}
               className={cn(

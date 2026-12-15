@@ -7,6 +7,8 @@ import { CheckIcon, CopyIcon } from "../lib/icons.tsx";
 import { StatusGlyph } from "../lib/status.tsx";
 import { formatDuration } from "../lib/time.ts";
 import { Elapsed } from "./elapsed.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 export type TerminalLevel = "default" | "muted" | "info" | "success" | "warning" | "error";
 export type TerminalLine = string | { text: string; level?: TerminalLevel };
@@ -81,6 +83,50 @@ function toLines(output: string | readonly TerminalLine[] | undefined): { text: 
   return output.map((line) => (typeof line === "string" ? { text: line, level: "default" } : { text: line.text, level: line.level ?? "default" }));
 }
 
+type Fmt = (n: number) => string;
+
+/** Every string of Terminal. Functions that show numbers take `fmt`, which formats a number in the locale. */
+export interface TerminalLabels {
+  /** Announced when a command ends; `command` is undefined when none was given. */
+  stopped: (command: string | undefined) => string;
+  finished: (command: string | undefined, exitCode: number, fmt: Fmt) => string;
+  copiedOutput: string;
+  copyFailed: string;
+  /** Header text when there is no command. */
+  output: string;
+  running: string;
+  stoppedStatus: string;
+  exit: (exitCode: number, fmt: Fmt) => string;
+  /** Run time once finished. Default formatDuration. */
+  duration: (ms: number) => string;
+  copied: string;
+  copy: string;
+  showEarlier: (count: number, fmt: Fmt) => string;
+  fold: (count: number, fmt: Fmt) => string;
+  outputOf: (command: string | undefined) => string;
+  waiting: string;
+  noOutput: string;
+}
+
+export const defaultTerminalLabels: TerminalLabels = {
+  stopped: (command) => `${command ?? "Command"} stopped`,
+  finished: (command, code, f) => `${command ?? "Command"} finished with exit code ${f(code)}`,
+  copiedOutput: "Copied output",
+  copyFailed: "Could not copy",
+  output: "output",
+  running: "Running",
+  stoppedStatus: "Stopped",
+  exit: (code, f) => `Exit ${f(code)}`,
+  duration: formatDuration,
+  copied: "Copied",
+  copy: "Copy output",
+  showEarlier: (n, f) => `Show ${f(n)} earlier ${n === 1 ? "line" : "lines"}`,
+  fold: (n, f) => `Fold to the last ${f(n)} lines`,
+  outputOf: (command) => (command ? `Output of ${command}` : "Output"),
+  waiting: "Waiting for output",
+  noOutput: "No output",
+};
+
 export interface TerminalProps extends Omit<React.ComponentProps<"figure">, "children"> {
   /** The command as typed. Shown after a prompt sign. */
   command?: string;
@@ -101,6 +147,8 @@ export interface TerminalProps extends Omit<React.ComponentProps<"figure">, "chi
   defaultExpanded?: boolean;
   /** Show the copy button. Default true. */
   copyable?: boolean;
+  /** Every string, for translation. Defaults in defaultTerminalLabels. */
+  labels?: Partial<TerminalLabels>;
 }
 
 /**
@@ -119,9 +167,15 @@ export function Terminal({
   maxLines = 14,
   defaultExpanded = false,
   copyable = true,
+  labels: labelsProp,
   className,
   ...props
 }: TerminalProps) {
+  const t = { ...defaultTerminalLabels, ...labelsProp };
+  const { locale } = useLocale();
+  const fmt: Fmt = (n) => formatNumber(n, locale);
+  const wording = React.useRef({ t, fmt });
+  wording.current = { t, fmt };
   const lines = React.useMemo(() => toLines(output), [output]);
   const running = runningProp ?? exitCode === undefined;
   const [expanded, setExpanded] = React.useState(defaultExpanded);
@@ -145,11 +199,8 @@ export function Terminal({
   const wasRunning = React.useRef(running);
   React.useEffect(() => {
     if (wasRunning.current && !running) {
-      announce(
-        exitCode === undefined
-          ? `${command ?? "Command"} stopped`
-          : `${command ?? "Command"} finished with exit code ${exitCode}`,
-      );
+      const { t: w, fmt: f } = wording.current;
+      announce(exitCode === undefined ? w.stopped(command) : w.finished(command, exitCode, f));
     }
     wasRunning.current = running;
   }, [running, exitCode, command]);
@@ -165,9 +216,9 @@ export function Terminal({
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      announce("Copied output");
+      announce(t.copiedOutput);
     } catch {
-      announce("Could not copy");
+      announce(t.copyFailed);
     }
   };
 
@@ -185,20 +236,20 @@ export function Terminal({
         <span className="flex min-w-0 items-baseline gap-2">
           {cwd ? <span className="shrink-0 text-muted-foreground">{cwd}</span> : null}
           <span aria-hidden="true" className="shrink-0 text-muted-foreground select-none">$</span>
-          <span data-slot="terminal-command" className="min-w-0 truncate text-foreground">{command ?? "output"}</span>
+          <span data-slot="terminal-command" className="min-w-0 truncate text-foreground">{command ?? t.output}</span>
         </span>
         <span className="ml-auto flex shrink-0 items-center gap-2 font-sans text-caption tabular-nums text-muted-foreground">
           <StatusGlyph status={status} label="" />
           <span data-slot="terminal-exit" className={cn(status === "error" && "text-destructive", status === "success" && "text-foreground")}>
-            {running ? "Running" : exitCode === undefined ? "Stopped" : `Exit ${exitCode}`}
+            {running ? t.running : exitCode === undefined ? t.stoppedStatus : t.exit(exitCode, fmt)}
           </span>
           {running && startedAt !== undefined ? <Elapsed since={startedAt} className="max-sm:hidden" /> : null}
-          {!running && duration !== undefined ? <span className="font-mono max-sm:hidden">{formatDuration(duration)}</span> : null}
+          {!running && duration !== undefined ? <span className="font-mono max-sm:hidden">{t.duration(duration)}</span> : null}
           {copyable ? (
             <button
               type="button"
               data-slot="terminal-copy"
-              aria-label={copied ? "Copied" : "Copy output"}
+              aria-label={copied ? t.copied : t.copy}
               onClick={copy}
               className="inline-grid size-8 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring"
             >
@@ -216,7 +267,7 @@ export function Terminal({
           onClick={() => setExpanded((v) => !v)}
           className="mx-3 mt-2 inline-flex h-7 items-center gap-2 rounded-full bg-foreground/10 px-3 text-left font-sans text-caption font-medium text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring"
         >
-          {folded ? `Show ${hiddenCount} earlier ${hiddenCount === 1 ? "line" : "lines"}` : `Fold to the last ${maxLines} lines`}
+          {folded ? t.showEarlier(hiddenCount, fmt) : t.fold(maxLines, fmt)}
         </button>
       ) : null}
       <div
@@ -224,7 +275,7 @@ export function Terminal({
         id={outputId}
         role="log"
         aria-live="off"
-        aria-label={command ? `Output of ${command}` : "Output"}
+        aria-label={t.outputOf(command)}
         aria-busy={running || undefined}
         tabIndex={0}
         data-slot="terminal-output"
@@ -236,7 +287,7 @@ export function Terminal({
         className="max-h-80 overflow-auto py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {shown.length === 0 ? (
-          <div className="px-4 font-sans text-body-sm text-muted-foreground">{running ? "Waiting for output" : "No output"}</div>
+          <div className="px-4 font-sans text-body-sm text-muted-foreground">{running ? t.waiting : t.noOutput}</div>
         ) : (
           <pre className="whitespace-pre-wrap break-words">
             {shown.map((line, i) => (

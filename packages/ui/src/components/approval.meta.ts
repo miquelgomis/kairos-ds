@@ -27,6 +27,7 @@ export default defineMeta({
   ],
   variants: [{ name: "status", values: ["pending", "approved", "rejected", "expired"], default: "pending" }],
   props: [
+    { name: "labels", type: "Partial<ApprovalLabels>", description: "On Approval; parts read them. Every string, for translation: announce(title), the header words, details toggle, outcome per status, by(who), after(ms), Approve and Not now. Children and part props still win. Defaults in defaultApprovalLabels." },
     { name: "status", type: "\"pending\" | \"approved\" | \"rejected\" | \"expired\"", description: "Controlled state." },
     { name: "onDecision", type: "(decision: \"approved\" | \"rejected\") => void", description: "Called by the approve and reject buttons." },
     { name: "requestedAt", type: "Date | number", description: "When the agent asked; drives the waiting timer." },

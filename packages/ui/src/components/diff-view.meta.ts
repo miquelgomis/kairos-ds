@@ -11,6 +11,7 @@ export default defineMeta({
   parts: [{ name: "DiffView", slot: "diff-view", description: "A <figure> with an optional file caption and a <pre> of lines." }],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<DiffViewLabels>", description: "Every string, for translation: scrollLabel(file) (the scrollLabel prop still wins), summary(added, removed, fmt) and the Added:/Removed: line prefixes read by screen readers. Defaults in defaultDiffViewLabels." },
     { name: "scrollLabel", type: "string", default: "\"Diff of <file>\"", description: "Name of the code region while long lines make it scroll (it becomes focusable then). Make it unique when a page shows several diffs." },
     { name: "lines", type: "DiffLine[]", description: "Lines; build them with parseUnifiedDiff()." },
     { name: "file", type: "string", description: "Path shown in the caption with +/− counts." },

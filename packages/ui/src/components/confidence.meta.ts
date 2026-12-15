@@ -25,6 +25,7 @@ export default defineMeta({
     { name: "variant", values: ["inline", "block"], default: "inline" },
   ],
   props: [
+    { name: "labels", type: "Partial<ConfidenceLabels>", description: "Every string, for translation: level words (the label prop still wins), percent(p) and the calibrated word. Defaults in defaultConfidenceLabels." },
     { name: "level", type: "\"low\" | \"medium\" | \"high\"", description: "Required." },
     { name: "reason", type: "ReactNode", description: "Why. Always give one for low." },
     { name: "calibrated", type: "{ probability: number; basis: string }", description: "A measured probability and how it was calibrated." },

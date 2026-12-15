@@ -3,7 +3,21 @@
 import * as React from "react";
 import { Collapsible as CollapsiblePrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { ChevronRightIcon } from "../lib/icons.tsx";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface SourcesLabels {
+  /** Trigger text: "Used 3 sources". The label prop still wins. `fmt` formats a number in the locale. */
+  trigger: (count: number, fmt: (n: number) => string) => string;
+  /** A source link's name; `index` comes formatted, `title` is empty when it is not a string. */
+  link: (index: string, title: string, host: string) => string;
+}
+
+export const defaultSourcesLabels: SourcesLabels = {
+  trigger: (n, f) => `Used ${f(n)} ${n === 1 ? "source" : "sources"}`,
+  link: (index, title, host) => `${index}. ${title}, ${host} (opens in a new tab)`,
+};
 
 export interface SourceItem {
   href: string;
@@ -65,6 +79,8 @@ export interface SourcesProps extends Omit<React.ComponentProps<typeof Collapsib
   label?: string;
   /** Prefix for each item's id, so citations can link to `#${idPrefix}-${n}`. Default "source". */
   idPrefix?: string;
+  /** Every string, for translation; passed to each Source. Defaults in defaultSourcesLabels. */
+  labels?: Partial<SourcesLabels>;
 }
 
 /**
@@ -72,11 +88,13 @@ export interface SourcesProps extends Omit<React.ComponentProps<typeof Collapsib
  * many and from where. Numbering matches inline Citation markers, so
  * [2] in the text is item 2 here.
  */
-export function Sources({ sources, label, idPrefix = "source", className, ...props }: SourcesProps) {
+export function Sources({ sources, label, idPrefix = "source", labels: labelsProp, className, ...props }: SourcesProps) {
+  const t = { ...defaultSourcesLabels, ...labelsProp };
+  const { locale } = useLocale();
   const hosts = sources.map((s) => s.source ?? sourceHost(s.href));
   const unique = [...new Set(hosts)];
   const iconOf = (host: string) => sources.find((s, i) => hosts[i] === host && s.icon)?.icon;
-  const text = label ?? `Used ${sources.length} ${sources.length === 1 ? "source" : "sources"}`;
+  const text = label ?? t.trigger(sources.length, (n) => formatNumber(n, locale));
   return (
     <CollapsiblePrimitive.Root data-slot="sources" className={cn("group/sources grid gap-2", className)} {...props}>
       <CollapsiblePrimitive.Trigger
@@ -97,7 +115,7 @@ export function Sources({ sources, label, idPrefix = "source", className, ...pro
       <CollapsiblePrimitive.Content data-slot="sources-content" className="data-[state=open]:animate-enter-content">
         <ol className="grid divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {sources.map((s, i) => (
-            <Source key={`${s.href}-${i}`} id={`${idPrefix}-${i + 1}`} index={i + 1} {...s} />
+            <Source key={`${s.href}-${i}`} id={`${idPrefix}-${i + 1}`} index={i + 1} labels={labelsProp} {...s} />
           ))}
         </ol>
       </CollapsiblePrimitive.Content>
@@ -107,10 +125,15 @@ export function Sources({ sources, label, idPrefix = "source", className, ...pro
 
 export interface SourceProps extends Omit<React.ComponentProps<"li">, "title">, SourceItem {
   index: number;
+  /** Every string, for translation. Defaults in defaultSourcesLabels. */
+  labels?: Partial<SourcesLabels>;
 }
 
 /** One numbered source. Use inside an <ol>, or through <Sources>. */
-export function Source({ index, href, title, source, snippet, icon, className, ...props }: SourceProps) {
+export function Source({ index, href, title, source, snippet, icon, labels: labelsProp, className, ...props }: SourceProps) {
+  const t = { ...defaultSourcesLabels, ...labelsProp };
+  const { locale } = useLocale();
+  const number = formatNumber(index, locale);
   const host = source ?? sourceHost(href);
   return (
     <li
@@ -119,14 +142,14 @@ export function Source({ index, href, title, source, snippet, icon, className, .
       {...props}
     >
       <span aria-hidden="true" className="pt-0.5 text-right font-mono text-caption text-muted-foreground tabular-nums">
-        {index}
+        {number}
       </span>
       <div className="grid min-w-0 gap-0.5">
         <a
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`${index}. ${typeof title === "string" ? title : ""}, ${host} (opens in a new tab)`}
+          aria-label={t.link(number, typeof title === "string" ? title : "", host)}
           className={cn(
             "flex min-w-0 items-center gap-2 rounded-xs text-body-sm font-medium text-foreground underline decoration-transparent decoration-2 underline-offset-4",
             "transition-[text-decoration-color] motion-hover hover:decoration-primary focus-ring",

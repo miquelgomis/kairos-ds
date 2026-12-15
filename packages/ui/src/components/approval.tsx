@@ -16,6 +16,39 @@ import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export type ApprovalStatus = "pending" | "approved" | "rejected" | "expired";
 
+/** Every string of Approval and its parts. Children and part props still win. */
+export interface ApprovalLabels {
+  /** Announced when the request appears; `title` is undefined without an ApprovalTitle. */
+  announce: (title: string | undefined) => string;
+  decisionNeeded: string;
+  decision: string;
+  /** Before the waiting timer. */
+  waiting: string;
+  showDetails: string;
+  hideDetails: string;
+  outcome: Record<Exclude<ApprovalStatus, "pending">, string>;
+  /** After the outcome: " by you". */
+  by: (who: string) => string;
+  /** "after 8 s". Default formats with formatDuration. */
+  after: (ms: number) => string;
+  approve: string;
+  reject: string;
+}
+
+export const defaultApprovalLabels: ApprovalLabels = {
+  announce: (title) => (title ? `Decision needed: ${title}` : "Decision needed"),
+  decisionNeeded: "Decision needed",
+  decision: "Decision",
+  waiting: "waiting",
+  showDetails: "Show details",
+  hideDetails: "Hide details",
+  outcome: { approved: "Approved", rejected: "Declined", expired: "Expired without an answer" },
+  by: (who) => ` by ${who}`,
+  after: (ms) => `after ${formatDuration(ms)}`,
+  approve: "Approve",
+  reject: "Not now",
+};
+
 interface ApprovalContextValue {
   status: ApprovalStatus;
   requestedAt?: number;
@@ -24,6 +57,7 @@ interface ApprovalContextValue {
   titleId: string;
   descriptionId: string;
   decide: (decision: "approved" | "rejected") => void;
+  labels: ApprovalLabels;
 }
 
 const ApprovalContext = React.createContext<ApprovalContextValue | null>(null);
@@ -49,6 +83,8 @@ export interface ApprovalProps extends Omit<React.ComponentProps<"section">, "on
   decidedBy?: string;
   /** Announce the request to screen readers when it appears. Default true. */
   announceRequest?: boolean;
+  /** Every string of the parts, for translation. Defaults in defaultApprovalLabels. */
+  labels?: Partial<Omit<ApprovalLabels, "outcome">> & { outcome?: Partial<ApprovalLabels["outcome"]> };
 }
 
 /**
@@ -62,10 +98,17 @@ export function Approval({
   decidedAt,
   decidedBy,
   announceRequest = true,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: ApprovalProps) {
+  const labels = React.useMemo(
+    () => ({ ...defaultApprovalLabels, ...labelsProp, outcome: { ...defaultApprovalLabels.outcome, ...labelsProp?.outcome } }),
+    [labelsProp],
+  );
+  const wording = React.useRef(labels);
+  wording.current = labels;
   const id = React.useId();
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
@@ -74,7 +117,7 @@ export function Approval({
   React.useEffect(() => {
     if (status !== "pending" || !announceRequest) return;
     const title = ref.current?.querySelector(`[id="${titleId}"]`)?.textContent;
-    announce(title ? `Decision needed: ${title}` : "Decision needed");
+    announce(wording.current.announce(title ?? undefined));
   }, [status, announceRequest, titleId]);
 
   const value = React.useMemo<ApprovalContextValue>(
@@ -86,8 +129,9 @@ export function Approval({
       titleId,
       descriptionId,
       decide: (decision) => onDecision?.(decision),
+      labels,
     }),
-    [status, requestedAt, decidedAt, decidedBy, titleId, descriptionId, onDecision],
+    [status, requestedAt, decidedAt, decidedBy, titleId, descriptionId, onDecision, labels],
   );
 
   return (
@@ -117,7 +161,7 @@ export function Approval({
 
 /** The tag line: "Decision needed" and how long it has waited. */
 export function ApprovalHeader({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { status, requestedAt } = useApproval("ApprovalHeader");
+  const { status, requestedAt, labels } = useApproval("ApprovalHeader");
   return (
     <div
       data-slot="approval-header"
@@ -125,11 +169,11 @@ export function ApprovalHeader({ className, children, ...props }: React.Componen
       {...props}
     >
       {status === "pending" ? <StatusGlyph status="waiting" label="" /> : null}
-      <span className={cn(status === "pending" && "text-foreground")}>{children ?? (status === "pending" ? "Decision needed" : "Decision")}</span>
+      <span className={cn(status === "pending" && "text-foreground")}>{children ?? (status === "pending" ? labels.decisionNeeded : labels.decision)}</span>
       {status === "pending" && requestedAt !== undefined ? (
         <>
           <span className="ms-auto font-normal whitespace-nowrap">
-            waiting <Elapsed since={requestedAt} className="text-inherit text-foreground" />
+            {labels.waiting} <Elapsed since={requestedAt} className="text-inherit text-foreground" />
           </span>
         </>
       ) : null}
@@ -177,8 +221,8 @@ export interface ApprovalDetailsProps extends React.ComponentProps<typeof Collap
 
 /** Evidence the person can inspect before deciding: a diff, a command, a payload. */
 export function ApprovalDetails({
-  label = "Show details",
-  openLabel = "Hide details",
+  label: labelProp,
+  openLabel: openLabelProp,
   open: openProp,
   defaultOpen = false,
   onOpenChange,
@@ -186,6 +230,9 @@ export function ApprovalDetails({
   children,
   ...props
 }: ApprovalDetailsProps) {
+  const labels = React.useContext(ApprovalContext)?.labels ?? defaultApprovalLabels;
+  const label = labelProp ?? labels.showDetails;
+  const openLabel = openLabelProp ?? labels.hideDetails;
   const [uncontrolled, setUncontrolled] = React.useState(defaultOpen);
   const open = openProp ?? uncontrolled;
   return (
@@ -213,18 +260,13 @@ export function ApprovalDetails({
   );
 }
 
-const outcomeText: Record<Exclude<ApprovalStatus, "pending">, string> = {
-  approved: "Approved",
-  rejected: "Declined",
-  expired: "Expired without an answer",
-};
 
 /**
  * The buttons while pending; a one-line record once decided
  * ("Approved by you · 12:04:31 · after 8 s").
  */
 export function ApprovalActions({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { status, decidedAt, decidedBy, requestedAt } = useApproval("ApprovalActions");
+  const { status, decidedAt, decidedBy, requestedAt, labels } = useApproval("ApprovalActions");
   const { locale } = useLocale();
   const timeZone = useHydrationSafeTimeZone();
   if (status !== "pending") {
@@ -233,15 +275,15 @@ export function ApprovalActions({ className, children, ...props }: React.Compone
       <p data-slot="approval-record" className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted-foreground animate-morph", className)}>
         <StatusGlyph status={status === "approved" ? "success" : status === "rejected" ? "cancelled" : "error"} label="" />
         <span className="text-foreground">
-          {outcomeText[status]}
-          {decidedBy && status !== "expired" ? ` by ${decidedBy}` : ""}
+          {labels.outcome[status]}
+          {decidedBy && status !== "expired" ? labels.by(decidedBy) : ""}
         </span>
         {decidedAt !== undefined ? (
           <time dateTime={new Date(decidedAt).toISOString()} suppressHydrationWarning className="font-mono tabular-nums before:mr-2 before:font-sans before:content-['·']">
             {formatTime(decidedAt, locale, { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone })}
           </time>
         ) : null}
-        {waited !== undefined ? <span className="before:mr-2 before:content-['·']">after {formatDuration(waited)}</span> : null}
+        {waited !== undefined ? <span className="before:mr-2 before:content-['·']">{labels.after(waited)}</span> : null}
       </p>
     );
   }
@@ -252,8 +294,8 @@ export function ApprovalActions({ className, children, ...props }: React.Compone
   );
 }
 
-export function ApprovalApprove({ onClick, children = "Approve", ...props }: ButtonProps) {
-  const { decide } = useApproval("ApprovalApprove");
+export function ApprovalApprove({ onClick, children, ...props }: ButtonProps) {
+  const { decide, labels } = useApproval("ApprovalApprove");
   return (
     <Button
       data-slot="approval-approve"
@@ -263,13 +305,13 @@ export function ApprovalApprove({ onClick, children = "Approve", ...props }: But
       }}
       {...props}
     >
-      {children}
+      {children ?? labels.approve}
     </Button>
   );
 }
 
-export function ApprovalReject({ onClick, variant = "ghost", children = "Not now", ...props }: ButtonProps) {
-  const { decide } = useApproval("ApprovalReject");
+export function ApprovalReject({ onClick, variant = "ghost", children, ...props }: ButtonProps) {
+  const { decide, labels } = useApproval("ApprovalReject");
   return (
     <Button
       data-slot="approval-reject"
@@ -280,7 +322,7 @@ export function ApprovalReject({ onClick, variant = "ghost", children = "Not now
       }}
       {...props}
     >
-      {children}
+      {children ?? labels.reject}
     </Button>
   );
 }

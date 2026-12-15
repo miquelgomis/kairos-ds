@@ -73,15 +73,30 @@ export function MessageActions({ className, ...props }: React.ComponentProps<"di
   );
 }
 
+export interface MessageFailedLabels {
+  /** Default of the reason prop. */
+  notSent: string;
+  retry: string;
+}
+
+export const defaultMessageFailedLabels: MessageFailedLabels = {
+  notSent: "Not sent.",
+  retry: "Retry",
+};
+
 export interface MessageFailedProps extends React.ComponentProps<"p"> {
   /** Shows a Retry control. */
   onRetry?: () => void;
   /** What happened. Default "Not sent." */
   reason?: React.ReactNode;
+  /** Every string, for translation. The reason prop still wins. Defaults in defaultMessageFailedLabels. */
+  labels?: Partial<MessageFailedLabels>;
 }
 
 /** Says a message did not go out, and offers to send it again. */
-export function MessageFailed({ onRetry, reason = "Not sent.", className, children, ...props }: MessageFailedProps) {
+export function MessageFailed({ onRetry, reason: reasonProp, labels: labelsProp, className, children, ...props }: MessageFailedProps) {
+  const t = { ...defaultMessageFailedLabels, ...labelsProp };
+  const reason = reasonProp ?? t.notSent;
   return (
     <p data-slot="message-failed" className={cn("flex items-center gap-2 text-body-sm text-destructive", iconHost, className)} {...props}>
       <span>{reason}</span>
@@ -91,7 +106,7 @@ export function MessageFailed({ onRetry, reason = "Not sent.", className, childr
           onClick={onRetry}
           className="rounded-xs font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-3 focus-ring"
         >
-          Retry
+          {t.retry}
         </button>
       ) : null}
       {children}

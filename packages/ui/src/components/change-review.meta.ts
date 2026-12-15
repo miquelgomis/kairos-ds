@@ -28,6 +28,7 @@ export default defineMeta({
   ],
   variants: [{ name: "status", values: ["reviewing", "applied"], default: "reviewing" }],
   props: [
+    { name: "labels", type: "Partial<ChangeReviewLabels>", description: "Every string, for translation: title, counts (applied, fileCount, acceptedCount… with fmt for locale digits), change kinds, hunk names, Accept/Reject, the apply button and keysHint(a, r). Defaults in defaultChangeReviewLabels." },
     { name: "files", type: "{ path: string; diff: string; change?: \"modified\" | \"added\" | \"deleted\" | \"renamed\"; previousPath?: string }[]", description: "Unified diff per file; each @@ header starts a hunk." },
     { name: "decisions / defaultDecisions / onDecisionsChange", type: "Record<string, \"accepted\" | \"rejected\">", description: "Keyed `${path}#${hunkIndex}`." },
     { name: "onApply", type: "(decisions) => void", description: "Apply accepted hunks; undecided ones are left out." },

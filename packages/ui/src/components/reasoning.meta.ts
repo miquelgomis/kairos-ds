@@ -19,6 +19,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<ReasoningLabels>", description: "On Reasoning; steps inherit them. Every string, for translation: reasoning, reasonedFor(duration), duration/spokenDuration (defaults formatDuration/describeDuration), steps(n, fmt), discarded and at(duration). Defaults in defaultReasoningLabels." },
     { name: "duration", type: "number", description: "ms the reasoning took." },
     { name: "active", type: "boolean", default: "false", description: "Steps still arriving; the trigger shows a live timer." },
     { name: "startedAt", type: "Date | number", description: "Start time for the live timer." },

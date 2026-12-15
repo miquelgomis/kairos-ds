@@ -15,6 +15,7 @@ export default defineMeta({
   ],
   variants: [{ name: "scale", values: ["5", "10", "100"], default: "10" }],
   props: [
+    { name: "labels", type: "Partial<VerdictBoxLabels>", description: "Every string, for translation: title (the title prop still wins), outOf(scale), score(figure, scale, word) for screen readers, bestFor, scoresByCriterion and the pros/cons titles. Defaults in defaultVerdictBoxLabels." },
     { name: "score / scale / scoreLabel", type: "number / 5 | 10 | 100 / string", description: "The score." },
     { name: "verdict / product / title", type: "ReactNode", default: "title: Our verdict", description: "Copy." },
     { name: "award / bestFor", type: "string / string[]", description: "\"Editor's choice\"; who it is for." },

@@ -27,6 +27,7 @@ export default defineMeta({
   ],
   variants: [{ name: "status", values: ["failed", "retrying", "resolved", "handed-over"], default: "failed" }],
   props: [
+    { name: "labels", type: "Partial<ErrorRecoveryLabels>", description: "On ErrorRecovery; parts read them. Every string, for translation: announce(title), status overlines, alreadyTried(n, fmt), duration(ms), and the retry, try-differently, instruction field, cancel and handover words. Children and placeholder still win. Defaults in defaultErrorRecoveryLabels." },
     { name: "status", type: "\"failed\" | \"retrying\" | \"resolved\" | \"handed-over\"", default: "\"failed\"", description: "Failed spends the attention budget; the rest collapse to a record." },
     { name: "announceFailure", type: "boolean", default: "true", description: "Announce \"Stopped: <title>\" when it appears." },
     { name: "error", type: "ReactNode", description: "ErrorRecoveryCause: raw error text." },

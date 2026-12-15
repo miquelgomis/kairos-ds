@@ -34,6 +34,7 @@ export default defineMeta({
     { name: "status", values: ["queued", "in_progress", "answered", "not_answered", "failed", "canceled"], default: "queued", description: "Same six values as CallHuman's call statuses." },
   ],
   props: [
+    { name: "labels", type: "Partial<HumanCallLabels>", description: "Every string of the card and its parts, for translation: describe(call) and duration(ms) (default English helpers), headings, key names, status words, countdown(ms, fmt), answered(method, option), transcript and action labels. Part props like label and cancelLabel still win. Defaults in defaultHumanCallLabels." },
     { name: "status", type: "\"queued\" | \"in_progress\" | \"answered\" | \"not_answered\" | \"failed\" | \"canceled\"", description: "Where the call stands." },
     { name: "variant", type: "\"question\" | \"notification\"", default: "\"question\"", description: "Notification hides the menu and reads \"Delivered\" once answered." },
     { name: "to", type: "string", description: "E.164 number. Always shown masked." },

@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "TaskQueueLabelsInput", description: "On TaskQueue; items read them. Every string, for translation: title, summary words and summaryPart(n, word, fmt), nothingQueued, status per state (default statusLabel), task, announce, cancel/retry/progress names, percent and duration. Defaults in defaultTaskQueueLabels." },
     { name: "title", type: "ReactNode", default: "\"Background tasks\"", description: "TaskQueue heading." },
     { name: "summary", type: "ReactNode", description: "TaskQueue: replaces the automatic count summary." },
     { name: "status", type: "ActivityStatus", description: "TaskQueueItem state; \"waiting\" marks a task that needs the person." },

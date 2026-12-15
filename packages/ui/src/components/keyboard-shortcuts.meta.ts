@@ -18,6 +18,7 @@ export default defineMeta({
 
   ],
   props: [
+    { name: "labels", type: "Partial<KeyboardShortcutsLabels>", description: "Every string, for translation: title (the title prop still wins), then, keyNames (spoken key names by key, e.g. { arrowup: \"Flecha arriba\" }), filter field and noMatch(query). ShortcutKeys inherits then and keyNames inside the dialog and takes its own labels. Defaults in defaultKeyboardShortcutsLabels." },
     { name: "groups", type: "{ title, shortcuts: { keys, description }[] }[]", description: "keys like \"mod+k\", \"shift+?\", \"g i\"." },
     { name: "open / defaultOpen / onOpenChange", type: "", description: "" },
     { name: "hotkey", type: "string | null", default: "\"shift+?\"", description: "Opens the help." },

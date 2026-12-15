@@ -3,7 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatRelativeTime } from "../lib/format.ts";
+import { formatNumber, formatRelativeTime } from "../lib/format.ts";
 import { LaptopIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from "../lib/icons.tsx";
 import {
   AlertDialog,
@@ -48,7 +48,46 @@ export interface SessionListProps extends Omit<React.ComponentProps<"div">, "chi
   showIp?: boolean;
   /** Treat sessions active within this many ms as "Active now". Default 5 minutes. */
   activeWindow?: number;
+  /** Every string, for translation. Defaults in defaultSessionListLabels. */
+  labels?: Partial<SessionListLabels>;
 }
+
+export interface SessionListLabels {
+  /** "Chrome 142 on macOS". */
+  browserOn: (browser: string, os: string) => string;
+  thisDevice: string;
+  activeNow: string;
+  /** "Last active 2 days ago"; `when` is already formatted. */
+  lastActive: (when: string) => string;
+  signOutOf: (device: string) => string;
+  signOut: string;
+  signedOutOf: (device: string) => string;
+  hint: string;
+  signOutAll: string;
+  /** The third argument formats a number in the locale. */
+  confirmTitle: (others: number, fmt: (n: number) => string) => string;
+  confirmDescription: string;
+  cancel: string;
+  confirm: string;
+  signedOutOthers: string;
+}
+
+export const defaultSessionListLabels: SessionListLabels = {
+  browserOn: (browser, os) => `${browser} on ${os}`,
+  thisDevice: "This device",
+  activeNow: "Active now",
+  lastActive: (when) => `Last active ${when}`,
+  signOutOf: (device) => `Sign out of ${device}`,
+  signOut: "Sign out",
+  signedOutOf: (device) => `Signed out of ${device}.`,
+  hint: "Don't recognise a device? Sign it out and change your password.",
+  signOutAll: "Sign out of all other sessions",
+  confirmTitle: (n, f) => `Sign out of ${n === 1 ? "1 other session" : `${f(n)} other sessions`}?`,
+  confirmDescription: "You'll stay signed in here. Everywhere else will need your password again.",
+  cancel: "Cancel",
+  confirm: "Sign out others",
+  signedOutOthers: "Signed out of all other sessions.",
+};
 
 const kindIcons = { desktop: MonitorIcon, laptop: LaptopIcon, mobile: SmartphoneIcon, tablet: TabletIcon, other: MonitorIcon } as const;
 
@@ -56,7 +95,17 @@ const kindIcons = { desktop: MonitorIcon, laptop: LaptopIcon, mobile: Smartphone
  * Where this account is signed in: device, browser, approximate place, last
  * activity, "This device", and sign-out per session or for all others.
  */
-export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true, activeWindow = 5 * 60_000, className, ...props }: SessionListProps) {
+export function SessionList({
+  sessions,
+  onRevoke,
+  onRevokeOthers,
+  showIp = true,
+  activeWindow = 5 * 60_000,
+  labels: labelsProp,
+  className,
+  ...props
+}: SessionListProps) {
+  const t = { ...defaultSessionListLabels, ...labelsProp };
   const { locale, timeZone } = useLocale();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -70,7 +119,7 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
     setBusy(session.id);
     try {
       await onRevoke?.(session.id);
-      announce(`Signed out of ${session.device}.`);
+      announce(t.signedOutOf(session.device));
     } finally {
       setBusy(null);
     }
@@ -82,7 +131,7 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
         {sorted.map((s) => {
           const Icon = kindIcons[s.kind ?? "desktop"];
           const active = s.current || (now !== null && now - s.lastActiveAt.getTime() < activeWindow);
-          const meta = [s.browser && s.os ? `${s.browser} on ${s.os}` : s.browser ?? s.os, s.location].filter(Boolean).join(" · ");
+          const meta = [s.browser && s.os ? t.browserOn(s.browser, s.os) : (s.browser ?? s.os), s.location].filter(Boolean).join(" · ");
           return (
             <li key={s.id} data-slot="session" data-current={s.current || undefined} className="flex items-start gap-3 p-4 sm:items-center">
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-foreground/10 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5 [&_[data-icon]]:shrink-0">
@@ -91,7 +140,7 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <span className="flex flex-wrap items-center gap-2 text-label">
                   {s.device}
-                  {s.current ? <Badge variant="outline">This device</Badge> : null}
+                  {s.current ? <Badge variant="outline">{t.thisDevice}</Badge> : null}
                 </span>
                 {meta ? <span className="text-body-sm text-muted-foreground">{meta}</span> : null}
                 <span className="flex flex-wrap gap-x-2 text-caption text-muted-foreground">
@@ -99,10 +148,12 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
                     {active ? (
                       <span className="inline-flex items-center gap-1.5 text-foreground">
                         <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
-                        Active now
+                        {t.activeNow}
                       </span>
                     ) : (
-                      <time dateTime={s.lastActiveAt.toISOString()} suppressHydrationWarning>Last active {now === null ? formatHydrationSafeDate(s.lastActiveAt, locale, timeZone) : formatRelativeTime(s.lastActiveAt, locale, { now })}</time>
+                      <time dateTime={s.lastActiveAt.toISOString()} suppressHydrationWarning>
+                        {t.lastActive(now === null ? formatHydrationSafeDate(s.lastActiveAt, locale, timeZone) : formatRelativeTime(s.lastActiveAt, locale, { now }))}
+                      </time>
                     )}
                   </span>
                   {showIp && s.ip ? <span className="font-mono">{s.ip}</span> : null}
@@ -115,10 +166,10 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
                   size="sm"
                   pending={busy === s.id}
                   onClick={() => void revoke(s)}
-                  aria-label={`Sign out of ${s.device}`}
+                  aria-label={t.signOutOf(s.device)}
                   className="shrink-0"
                 >
-                  Sign out
+                  {t.signOut}
                 </Button>
               ) : null}
             </li>
@@ -127,28 +178,28 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
       </ul>
       {onRevokeOthers && others > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-body-sm text-muted-foreground">Don&apos;t recognise a device? Sign it out and change your password.</p>
+          <p className="text-body-sm text-muted-foreground">{t.hint}</p>
           <Button type="button" variant="outline" onClick={() => setConfirmOpen(true)}>
-            Sign out of all other sessions
+            {t.signOutAll}
           </Button>
         </div>
       ) : null}
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Sign out of {others === 1 ? "1 other session" : `${others} other sessions`}?</AlertDialogTitle>
-            <AlertDialogDescription>You&apos;ll stay signed in here. Everywhere else will need your password again.</AlertDialogDescription>
+            <AlertDialogTitle>{t.confirmTitle(others, (n) => formatNumber(n, locale))}</AlertDialogTitle>
+            <AlertDialogDescription>{t.confirmDescription}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t.cancel}</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={async () => {
                 await onRevokeOthers?.();
-                announce("Signed out of all other sessions.");
+                announce(t.signedOutOthers);
               }}
             >
-              Sign out others
+              {t.confirm}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

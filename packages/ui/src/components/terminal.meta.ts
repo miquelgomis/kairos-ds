@@ -27,6 +27,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<TerminalLabels>", description: "Every string, for translation: status words, exit(code, fmt), duration(ms), copy feedback, fold toggle, output names and the end-of-run announcements. Defaults in defaultTerminalLabels." },
     { name: "command", type: "string", description: "The command line." },
     { name: "cwd", type: "string", description: "Working directory shown before the prompt." },
     { name: "output", type: "string | TerminalLine[]", description: "Raw text (ANSI SGR colours mapped to severities) or lines { text, level? }." },

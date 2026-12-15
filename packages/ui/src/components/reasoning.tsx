@@ -6,8 +6,36 @@ import { cn } from "../lib/cn.ts";
 import { ChevronRightIcon } from "../lib/icons.tsx";
 import { describeDuration, formatDuration, formatTimecode } from "../lib/time.ts";
 import { Elapsed } from "./elapsed.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
-const ReasoningContext = React.createContext<{ active: boolean }>({ active: false });
+/** Every string of Reasoning and ReasoningStep. */
+export interface ReasoningLabels {
+  reasoning: string;
+  /** "Reasoned for {duration}": the visible duration comes styled, the spoken one as text. */
+  reasonedFor: (duration: React.ReactNode) => React.ReactNode;
+  /** Visible duration. Default formatDuration. */
+  duration: (ms: number) => string;
+  /** Spoken duration. Default describeDuration. */
+  spokenDuration: (ms: number) => string;
+  /** The second argument formats a number in the locale. */
+  steps: (count: number, fmt: (n: number) => string) => string;
+  discarded: string;
+  /** Name of a step's timecode: "at 2 seconds". */
+  at: (spokenDuration: string) => string;
+}
+
+export const defaultReasoningLabels: ReasoningLabels = {
+  reasoning: "Reasoning",
+  reasonedFor: (d) => <>Reasoned for {d}</>,
+  duration: formatDuration,
+  spokenDuration: describeDuration,
+  steps: (n, f) => `${f(n)} ${n === 1 ? "step" : "steps"}`,
+  discarded: " (discarded)",
+  at: (d) => `at ${d}`,
+};
+
+const ReasoningContext = React.createContext<{ active: boolean; labels: ReasoningLabels }>({ active: false, labels: defaultReasoningLabels });
 
 export interface ReasoningProps extends Omit<React.ComponentProps<typeof CollapsiblePrimitive.Root>, "title"> {
   /** ms the reasoning took. Shown once done. */
@@ -18,6 +46,8 @@ export interface ReasoningProps extends Omit<React.ComponentProps<typeof Collaps
   startedAt?: Date | number;
   /** The conclusion in one line, shown next to the trigger while collapsed. */
   conclusion?: React.ReactNode;
+  /** Every string, for translation. Steps inherit them. Defaults in defaultReasoningLabels. */
+  labels?: Partial<ReasoningLabels>;
 }
 
 /**
@@ -26,9 +56,11 @@ export interface ReasoningProps extends Omit<React.ComponentProps<typeof Collaps
  * took. Where Thinking shows the model's prose while it thinks, Reasoning
  * is the audit trail afterwards.
  */
-export function Reasoning({ duration, active = false, startedAt, conclusion, className, children, ...props }: ReasoningProps) {
+export function Reasoning({ duration, active = false, startedAt, conclusion, labels: labelsProp, className, children, ...props }: ReasoningProps) {
   const steps = React.Children.toArray(children).filter(React.isValidElement).length;
-  const ctx = React.useMemo(() => ({ active }), [active]);
+  const labels = React.useMemo(() => ({ ...defaultReasoningLabels, ...labelsProp }), [labelsProp]);
+  const ctx = React.useMemo(() => ({ active, labels }), [active, labels]);
+  const { locale } = useLocale();
   return (
     <ReasoningContext value={ctx}>
       <CollapsiblePrimitive.Root
@@ -49,19 +81,29 @@ export function Reasoning({ duration, active = false, startedAt, conclusion, cla
           <span className="shrink-0">
             {active ? (
               <>
-                Reasoning{startedAt !== undefined ? <> · <Elapsed since={startedAt} className="text-inherit" /></> : null}
+                {labels.reasoning}
+                {startedAt !== undefined ? (
+                  <>
+                    {" "}
+                    · <Elapsed since={startedAt} className="text-inherit" />
+                  </>
+                ) : null}
               </>
             ) : duration !== undefined ? (
               <>
-                Reasoned for <span aria-hidden="true">{formatDuration(duration)}</span>
-                <span className="sr-only">{describeDuration(duration)}</span>
+                {labels.reasonedFor(
+                  <>
+                    <span aria-hidden="true">{labels.duration(duration)}</span>
+                    <span className="sr-only">{labels.spokenDuration(duration)}</span>
+                  </>,
+                )}
               </>
             ) : (
-              "Reasoning"
+              labels.reasoning
             )}
           </span>
           <span className="shrink-0 tabular-nums">
-            · {steps} {steps === 1 ? "step" : "steps"}
+            · {labels.steps(steps, (n) => formatNumber(n, locale))}
           </span>
           {conclusion && !active ? (
             <span className="min-w-0 truncate text-foreground group-data-[state=open]/reasoning:hidden">
@@ -88,7 +130,7 @@ export interface ReasoningStepProps extends Omit<React.ComponentProps<"li">, "ti
 
 /** One move in the reasoning: what was considered, and what followed. */
 export function ReasoningStep({ title, at, discarded = false, className, children, ...props }: ReasoningStepProps) {
-  const { active } = React.useContext(ReasoningContext);
+  const { active, labels } = React.useContext(ReasoningContext);
   return (
     <li
       data-slot="reasoning-step"
@@ -110,14 +152,14 @@ export function ReasoningStep({ title, at, discarded = false, className, childre
       <div className={cn("grid gap-0.5 pt-1", discarded && "text-muted-foreground")}>
         <div data-slot="reasoning-step-title" className={cn("text-body-sm font-medium text-foreground", discarded && "font-normal text-muted-foreground line-through decoration-foreground/40")}>
           {title}
-          {discarded ? <span className="sr-only"> (discarded)</span> : null}
+          {discarded ? <span className="sr-only">{labels.discarded}</span> : null}
         </div>
         {children ? <div data-slot="reasoning-step-body" className="text-body-sm text-muted-foreground [&>*+*]:mt-2">{children}</div> : null}
       </div>
       {at !== undefined ? (
         <time
           dateTime={`PT${(at / 1000).toFixed(1)}S`}
-          aria-label={`at ${describeDuration(at)}`}
+          aria-label={labels.at(labels.spokenDuration(at))}
           className="pt-1 font-mono text-caption text-muted-foreground tabular-nums"
         >
           {formatTimecode(at)}

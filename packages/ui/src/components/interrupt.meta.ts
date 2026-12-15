@@ -25,6 +25,7 @@ export default defineMeta({
   ],
   variants: [{ name: "status", values: ["running", "paused", "stopping", "stopped"], default: "running" }],
   props: [
+    { name: "labels", type: "Partial<InterruptLabels>", description: "Every string, for translation: button words, status lines, after(ms) for the stopped record (default uses formatDuration), the steer field and announcements. Defaults in defaultInterruptLabels." },
     { name: "status", type: "\"running\" | \"paused\" | \"stopping\" | \"stopped\"", description: "Controlled." },
     { name: "activity", type: "ReactNode", description: "Current activity in a few words." },
     { name: "startedAt / pausedAt", type: "Date | number", description: "Elapsed run time / time paused." },

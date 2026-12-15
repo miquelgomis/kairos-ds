@@ -33,6 +33,7 @@ export default defineMeta({
     { name: "maxOptions", type: "number", default: "9", description: "Most options (keys 1–9)." },
     { name: "pending", type: "boolean", default: "false", description: "Busy state on the submit button while your server places the call." },
     { name: "submitLabel", type: "string", description: "Default \"Place call\", or \"Send message\" when only notifying." },
+    { name: "labels", type: "Partial<HumanCallComposerLabels>", description: "Every string, for translation: field labels, placeholders, errors, option rows (keyLabel, removeKey…), answer modes and the submit words. Number functions take fmt for locale digits. Defaults in defaultHumanCallComposerLabels." },
     { name: "isE164 / normalizePhone", type: "(value: string) => boolean | string", description: "Phone validation helpers, exported for server-side checks." },
     { name: "wrapConfidential(text, start, end)", type: "=> { text, start, end }", description: "The pure function behind Mark as confidential." },
     { name: "optionIds(labels)", type: "(labels: string[]) => string[]", description: "Stable unique ids from labels: Approve → approve." },

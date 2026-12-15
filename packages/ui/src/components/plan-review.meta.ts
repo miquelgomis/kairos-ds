@@ -33,6 +33,7 @@ export default defineMeta({
   ],
   variants: [{ name: "status", values: ["reviewing", "approved", "rejected"], default: "reviewing" }],
   props: [
+    { name: "labels", type: "Partial<PlanReviewLabels>", description: "Every string, for translation: title, approve, origin tags, the record, keyboard instructions, step button names and every announcement (positions with fmt for locale digits). title, approveLabel and decidedBy still win. Defaults in defaultPlanReviewLabels." },
     { name: "steps", type: "{ id: string; title: string; detail?: string }[]", description: "The plan as proposed. Read once, as the starting point." },
     { name: "status", type: "\"reviewing\" | \"approved\" | \"rejected\"", default: "\"reviewing\"", description: "Approved and rejected render a read-only record." },
     { name: "title", type: "ReactNode", default: "\"Proposed plan\"", description: "Heading." },

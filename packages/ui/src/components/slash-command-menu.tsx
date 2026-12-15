@@ -14,7 +14,9 @@ import Suggestion, {
 } from "@tiptap/suggestion";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { popoverSurface } from "../lib/surface.ts";
+import { useLocale } from "./locale-provider.tsx";
 import { scrollRegionFocus, useScrollRegion } from "./scroll-area.tsx";
 import {
   commandAllowed,
@@ -233,6 +235,23 @@ export const suggestionOptionClasses = cn(
  * The slash menu
  * -----------------------------------------------------------------------------------------------*/
 
+export interface SlashCommandMenuLabels {
+  /** Name of the list. */
+  insertBlock: string;
+  /** Shown when nothing matches; `query` is the text after "/". */
+  noMatch: (query: string) => string;
+  /** Announced as the list filters. `fmt` formats a number in the locale. */
+  count: (count: number, fmt: (n: number) => string) => string;
+  noMatchAnnouncement: string;
+}
+
+export const defaultSlashCommandMenuLabels: SlashCommandMenuLabels = {
+  insertBlock: "Insert block",
+  noMatch: (query) => `No blocks match “${query}”.`,
+  count: (n, f) => `${f(n)} block${n === 1 ? "" : "s"}`,
+  noMatchAnnouncement: "No blocks match",
+};
+
 export interface SlashCommandMenuProps
   extends Omit<React.ComponentProps<"div">, "children" | "onSelect"> {
   items: readonly SlashCommandItem[];
@@ -243,6 +262,8 @@ export interface SlashCommandMenuProps
   /** Index of the highlighted row (controlled). */
   activeIndex?: number;
   onActiveIndexChange?: (index: number) => void;
+  /** Every string, for translation. Defaults in defaultSlashCommandMenuLabels. */
+  labels?: Partial<SlashCommandMenuLabels>;
 }
 
 /**
@@ -256,10 +277,12 @@ export function SlashCommandMenu({
   onSelect,
   activeIndex = 0,
   onActiveIndexChange,
+  labels: labelsProp,
   className,
   id,
   ...props
 }: SlashCommandMenuProps) {
+  const t = { ...defaultSlashCommandMenuLabels, ...labelsProp };
   const autoId = React.useId().replace(/[^\w-]/g, "");
   const listId = id ?? `slash-${autoId}`;
   const groups: {
@@ -273,7 +296,7 @@ export function SlashCommandMenu({
   });
   const listRef = React.useRef<HTMLDivElement>(null);
   // Keyboard users who reach a long list outside the editor can scroll it.
-  const region = useScrollRegion(listRef, { axis: "y", label: "Insert block" });
+  const region = useScrollRegion(listRef, { axis: "y", label: t.insertBlock });
   React.useEffect(() => {
     listRef.current
       ?.querySelector(`[data-index="${activeIndex}"]`)
@@ -293,10 +316,10 @@ export function SlashCommandMenu({
           data-slot="slash-command-menu-empty"
           className="px-2 py-3 text-body-sm text-muted-foreground"
         >
-          No blocks match “{query}”.
+          {t.noMatch(query)}
         </p>
       ) : (
-        <div id={listId} role="listbox" aria-label="Insert block">
+        <div id={listId} role="listbox" aria-label={t.insertBlock}>
           {groups.map((g, gi) => (
             <div
               key={g.name}
@@ -364,7 +387,12 @@ function SlashCommandPopup({
   command,
   editor,
   ref,
-}: SuggestionListProps<SlashCommandItem>) {
+  labels,
+}: SuggestionListProps<SlashCommandItem> & { labels?: Partial<SlashCommandMenuLabels> }) {
+  const t = { ...defaultSlashCommandMenuLabels, ...labels };
+  const { locale } = useLocale();
+  const wording = React.useRef({ t, locale });
+  wording.current = { t, locale };
   const listId = `slash-${React.useId().replace(/[^\w-]/g, "")}`;
   const [active, setActive] = useListKeys(
     items.length,
@@ -377,10 +405,11 @@ function SlashCommandPopup({
     items.length ? `${listId}-opt-${active}` : null
   );
   React.useEffect(() => {
+    const { t: w, locale: l } = wording.current;
     announce(
       items.length
-        ? `${items.length} block${items.length === 1 ? "" : "s"}`
-        : "No blocks match"
+        ? w.count(items.length, (n) => formatNumber(n, l))
+        : w.noMatchAnnouncement
     );
   }, [items.length]);
   return (
@@ -391,6 +420,7 @@ function SlashCommandPopup({
       activeIndex={active}
       onActiveIndexChange={setActive}
       onSelect={(item) => command(item)}
+      labels={labels}
     />
   );
 }
@@ -400,6 +430,8 @@ export interface SlashCommandOptions {
   items: readonly SlashCommandItem[];
   /** The trigger character. Default "/". */
   char: string;
+  /** The menu's strings, for translation. Defaults in defaultSlashCommandMenuLabels. */
+  labels?: Partial<SlashCommandMenuLabels>;
 }
 
 /**
@@ -437,7 +469,9 @@ export const SlashCommand = Extension.create<SlashCommandOptions>({
           editor.chain().focus().deleteRange(range).run();
           item.run(editor);
         },
-        render: createSuggestionRenderer(SlashCommandPopup),
+        render: createSuggestionRenderer<SlashCommandItem>((props) => (
+          <SlashCommandPopup {...props} labels={options.labels} />
+        )),
       }),
     ];
   },

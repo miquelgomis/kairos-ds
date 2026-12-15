@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { formatDate, formatTime, formatUnit } from "../lib/format.ts";
+import { formatDate, formatNumber, formatTime, formatUnit } from "../lib/format.ts";
 import { toMs, type DateInput } from "../lib/status-page.ts";
 import { LineChart } from "./line-chart.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -48,9 +48,31 @@ export interface StatusResponseTimeProps extends Omit<React.ComponentProps<"sect
   /** Plot height. Default 220. */
   height?: number;
   locale?: string;
+  /** Every string, for translation. title and thresholdLabel props still win. Defaults in defaultStatusResponseTimeLabels. */
+  labels?: Partial<StatusResponseTimeLabels>;
 }
 
-const rangeLabel: Record<string, string> = { "24h": "24 h", "7d": "7 days", "30d": "30 days", "90d": "90 days" };
+export interface StatusResponseTimeLabels {
+  title: string;
+  threshold: string;
+  /** Range names by key. Unknown keys show as given. */
+  ranges: Record<string, string>;
+  /** Name of the range picker. */
+  timeRange: string;
+  /** Name of an incident band without a label. `fmt` formats a number in the locale. */
+  incident: (index: number, fmt: (n: number) => string) => string;
+  /** Name of the chart: title and range. */
+  chart: (title: string, range: string) => string;
+}
+
+export const defaultStatusResponseTimeLabels: StatusResponseTimeLabels = {
+  title: "Response time",
+  threshold: "Target",
+  ranges: { "24h": "24 h", "7d": "7 days", "30d": "30 days", "90d": "90 days" },
+  timeRange: "Time range",
+  incident: (i, f) => `Incident ${f(i)}`,
+  chart: (title, range) => `${title}, ${range}`,
+};
 
 /**
  * Latency for a component or region over 24 h, 7 or 30 days: p50 and p95
@@ -64,15 +86,20 @@ export function StatusResponseTime({
   defaultRange,
   onRangeChange,
   threshold,
-  thresholdLabel = "Target",
+  thresholdLabel: thresholdLabelProp,
   incidents = [],
-  title = "Response time",
+  title: titleProp,
   showP95,
   height = 220,
   locale: localeProp,
+  labels: labelsProp,
   className,
   ...props
 }: StatusResponseTimeProps) {
+  const t = { ...defaultStatusResponseTimeLabels, ...labelsProp, ranges: { ...defaultStatusResponseTimeLabels.ranges, ...labelsProp?.ranges } };
+  const title = titleProp ?? t.title;
+  const thresholdLabel = thresholdLabelProp ?? t.threshold;
+  const rangeLabel = t.ranges;
   const { locale } = useLocale(localeProp);
   const timeZone = useHydrationSafeTimeZone();
   const byRange = Array.isArray(data) ? ({ "24h": data } as Record<string, readonly ResponseTimePoint[]>) : (data as Record<string, readonly ResponseTimePoint[]>);
@@ -94,7 +121,7 @@ export function StatusResponseTime({
     return best;
   };
   const bands = incidents
-    .map((w, i) => ({ from: snap(w.from), to: snap(w.to), label: w.label || `Incident ${i + 1}`, axis: "x" as const }))
+    .map((w, i) => ({ from: snap(w.from), to: snap(w.to), label: w.label || t.incident(i + 1, (n) => formatNumber(n, locale)), axis: "x" as const }))
     .filter((b): b is { from: number; to: number; label: string; axis: "x" } => b.from != null && b.to != null);
   const latest = [...rows].reverse().find((r) => r.p50 != null);
   const titleId = React.useId();
@@ -122,7 +149,7 @@ export function StatusResponseTime({
         {ranges.length > 1 ? (
           <SegmentedControl
             size="sm"
-            aria-label="Time range"
+            aria-label={t.timeRange}
             value={range}
             onValueChange={(v) => {
               if (rangeProp === undefined) setInner(v);
@@ -140,7 +167,7 @@ export function StatusResponseTime({
       <LineChart
         data={rows}
         index="at"
-        label={typeof title === "string" ? `${title}, ${rangeLabel[range] ?? range}` : undefined}
+        label={typeof title === "string" ? t.chart(title, rangeLabel[range] ?? range) : undefined}
         series={hasP95 ? { p50: { label: "p50", tone: "pine" }, p95: { label: "p95", tone: "blue", dashed: true } } : { p50: { label: "p50", tone: "pine" } }}
         valueFormatter={ms}
         indexFormatter={idx}

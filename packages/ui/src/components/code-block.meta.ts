@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<CodeBlockLabels>", description: "Every string, for translation: wrapLines, copy states and announcements, and highlighted(lines, fmt) for the spoken note on marked lines. CodeBlockCopy inherits them and takes its own. Defaults in defaultCodeBlockLabels." },
     { name: "code", type: "string", description: "The source." },
     { name: "language", type: "string", default: "\"text\"", description: "Shiki id or alias. Unknown ids render as plain text." },
     { name: "filename", type: "string", description: "Shown in the header." },

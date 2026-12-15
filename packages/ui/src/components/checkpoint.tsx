@@ -10,6 +10,31 @@ import { Button } from "./button.tsx";
 
 export type CheckpointState = "idle" | "confirming" | "restoring" | "restored";
 
+export interface CheckpointLabels {
+  checkpoint: string;
+  /** Default of restoreLabel. */
+  restoreToHere: string;
+  restoring: string;
+  restored: string;
+  confirmTitle: string;
+  restore: string;
+  keep: string;
+  announceRestored: string;
+  announceFailed: string;
+}
+
+export const defaultCheckpointLabels: CheckpointLabels = {
+  checkpoint: "Checkpoint",
+  restoreToHere: "Restore to here",
+  restoring: "Restoring",
+  restored: "Restored",
+  confirmTitle: "Restore to this point?",
+  restore: "Restore",
+  keep: "Keep current state",
+  announceRestored: "Restored to checkpoint",
+  announceFailed: "Could not restore the checkpoint",
+};
+
 export interface CheckpointProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** What the state was at this point: "Before editing session.ts". */
   label: React.ReactNode;
@@ -26,6 +51,8 @@ export interface CheckpointProps extends Omit<React.ComponentProps<"div">, "chil
   restoreLabel?: string;
   /** Replaces the restore glyph on the button. Any icon source (SVG, `data-icon` span, `<img>`). */
   restoreIcon?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultCheckpointLabels. */
+  labels?: Partial<CheckpointLabels>;
 }
 
 /**
@@ -39,11 +66,14 @@ export function Checkpoint({
   onRestore,
   state: stateProp,
   onStateChange,
-  restoreLabel = "Restore to here",
+  restoreLabel: restoreLabelProp,
   restoreIcon,
+  labels: labelsProp,
   className,
   ...props
 }: CheckpointProps) {
+  const t = { ...defaultCheckpointLabels, ...labelsProp };
+  const restoreLabel = restoreLabelProp ?? t.restoreToHere;
   const [uncontrolled, setUncontrolled] = React.useState<CheckpointState>("idle");
   const state = stateProp ?? uncontrolled;
   const confirmRef = React.useRef<HTMLButtonElement>(null);
@@ -70,10 +100,10 @@ export function Checkpoint({
     try {
       await onRestore?.();
       set("restored");
-      announce("Restored to checkpoint");
+      announce(t.announceRestored);
     } catch {
       set("idle");
-      announce("Could not restore the checkpoint");
+      announce(t.announceFailed);
     }
   };
 
@@ -100,7 +130,7 @@ export function Checkpoint({
           className={cn("size-3 shrink-0 rounded-full border-2 border-foreground/60", state === "restored" && "border-foreground bg-foreground animate-snap-in")}
         />
         <span id={labelId} className="flex min-w-0 shrink items-baseline gap-2 text-body-sm">
-          <span className="shrink-0 text-caption font-semibold text-muted-foreground">Checkpoint</span>
+          <span className="shrink-0 text-caption font-semibold text-muted-foreground">{t.checkpoint}</span>
           <span className="min-w-0 truncate font-medium">{label}</span>
           {at !== undefined ? <span className="shrink-0 font-mono text-caption tabular-nums text-muted-foreground max-sm:hidden">{formatTimecode(at)}</span> : null}
         </span>
@@ -121,13 +151,13 @@ export function Checkpoint({
         {state === "restoring" ? (
           <span className="inline-flex shrink-0 items-center gap-1.5 text-caption font-medium text-ai">
             <StatusGlyph status="running" label="" />
-            Restoring
+            {t.restoring}
           </span>
         ) : null}
         {state === "restored" ? (
           <span data-slot="checkpoint-record" className="inline-flex shrink-0 items-center gap-1.5 text-caption font-medium text-foreground">
             <StatusGlyph status="success" label="" />
-            Restored
+            {t.restored}
           </span>
         ) : null}
       </div>
@@ -136,11 +166,11 @@ export function Checkpoint({
           data-slot="checkpoint-confirm"
           className="grid gap-3 rounded-2xl border-2 border-moment-border bg-moment-muted p-4 shadow-sm animate-snap-in sm:ml-6"
         >
-          <p className="font-display text-heading-4 text-balance">Restore to this point?</p>
+          <p className="font-display text-heading-4 text-balance">{t.confirmTitle}</p>
           {consequence ? <p className="max-w-prose text-body-sm text-pretty text-muted-foreground">{consequence}</p> : null}
           <div className="flex flex-wrap gap-2">
             <Button ref={confirmRef} data-slot="checkpoint-confirm-restore" size="sm" pending={state === "restoring"} onClick={confirm}>
-              Restore
+              {t.restore}
             </Button>
             <Button
               data-slot="checkpoint-cancel"
@@ -152,7 +182,7 @@ export function Checkpoint({
                 set("idle");
               }}
             >
-              Keep current state
+              {t.keep}
             </Button>
           </div>
         </div>

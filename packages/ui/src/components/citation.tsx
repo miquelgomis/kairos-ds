@@ -3,7 +3,18 @@
 import * as React from "react";
 import { HoverCard as HoverCardPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { anchoredMotion, popoverSurface } from "../lib/surface.ts";
+import { useLocale } from "./locale-provider.tsx";
+
+export interface CitationLabels {
+  /** The link's name. `index` comes formatted in the locale. */
+  link: (index: string, title: string, host: string | undefined) => string;
+}
+
+export const defaultCitationLabels: CitationLabels = {
+  link: (index, title, host) => `Source ${index}: ${title}, ${host} (opens in a new tab)`,
+};
 
 export interface CitationProps extends Omit<React.ComponentProps<"a">, "children"> {
   /** Footnote number shown inline. */
@@ -14,13 +25,18 @@ export interface CitationProps extends Omit<React.ComponentProps<"a">, "children
   source?: string;
   /** The passage that supports the claim. */
   quote?: string;
+  /** Every string, for translation. Defaults in defaultCitationLabels. */
+  labels?: Partial<CitationLabels>;
 }
 
 /**
  * An inline source marker. It is a real link (keyboard and touch work
  * without the preview); the preview opens on hover and focus.
  */
-export function Citation({ index, href, title, source, quote, className, ...props }: CitationProps) {
+export function Citation({ index, href, title, source, quote, labels: labelsProp, className, ...props }: CitationProps) {
+  const t = { ...defaultCitationLabels, ...labelsProp };
+  const { locale } = useLocale();
+  const number = formatNumber(index, locale);
   let host = source;
   if (!host) {
     try {
@@ -37,7 +53,7 @@ export function Citation({ index, href, title, source, quote, className, ...prop
           href={href}
           target="_blank"
           rel="noreferrer"
-          aria-label={`Source ${index}: ${title}, ${host} (opens in a new tab)`}
+          aria-label={t.link(number, title, host)}
           className={cn(
             "mx-0.5 inline-grid h-4 min-w-4 -translate-y-px place-content-center rounded-full border border-ai-border bg-ai-muted px-1.5 align-baseline font-mono text-[0.625rem] leading-none text-ai no-underline",
             "pressable hover:border-ai hover:bg-ai hover:text-ai-foreground",

@@ -7,12 +7,39 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { ChevronDownIcon, CloseIcon, MessageCircleIcon } from "../lib/icons.tsx";
 import { PromptInputDropArea } from "./prompt-input.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
+
+type Fmt = (n: number) => string;
+
+/** Every string of ChatWidget and its parts. Part props like `label` still win. */
+export interface ChatWidgetLabels {
+  /** Announced when replies arrive while closed. */
+  unreadAnnouncement: (unread: number, fmt: Fmt) => string;
+  /** Default name of the launcher. */
+  trigger: string;
+  /** The launcher's name with unread replies. */
+  triggerUnread: (label: string, unread: number, fmt: Fmt) => string;
+  minimise: string;
+  end: string;
+  status: Record<ChatAgentStatus, string>;
+}
+
+export const defaultChatWidgetLabels: ChatWidgetLabels = {
+  unreadAnnouncement: (n, f) => `${f(n)} unread ${n === 1 ? "message" : "messages"} in chat`,
+  trigger: "Chat with us",
+  triggerUnread: (label, n, f) => `${label}, ${f(n)} unread ${n === 1 ? "message" : "messages"}`,
+  minimise: "Minimise chat",
+  end: "End chat",
+  status: { online: "Online", away: "Away", offline: "Offline" },
+};
 
 interface ChatWidgetContextValue {
   open: boolean;
   setOpen: (open: boolean) => void;
   unread: number;
   side: "left" | "right";
+  labels: ChatWidgetLabels;
 }
 
 const ChatWidgetContext = React.createContext<ChatWidgetContextValue | null>(null);
@@ -32,6 +59,8 @@ export interface ChatWidgetProps {
   /** Corner of the viewport. Default "right". */
   side?: "left" | "right";
   children?: React.ReactNode;
+  /** Every string of the parts, for translation. Defaults in defaultChatWidgetLabels. */
+  labels?: Partial<Omit<ChatWidgetLabels, "status">> & { status?: Partial<ChatWidgetLabels["status"]> };
 }
 
 /**
@@ -40,7 +69,14 @@ export interface ChatWidgetProps {
  * on small screens the panel takes the whole screen. Escape or the
  * minimise control closes it and returns focus to the launcher.
  */
-export function ChatWidget({ open: openProp, defaultOpen = false, onOpenChange, unread = 0, side = "right", children }: ChatWidgetProps) {
+export function ChatWidget({ open: openProp, defaultOpen = false, onOpenChange, unread = 0, side = "right", labels: labelsProp, children }: ChatWidgetProps) {
+  const labels = React.useMemo(
+    () => ({ ...defaultChatWidgetLabels, ...labelsProp, status: { ...defaultChatWidgetLabels.status, ...labelsProp?.status } }),
+    [labelsProp],
+  );
+  const { locale } = useLocale();
+  const wording = React.useRef({ labels, locale });
+  wording.current = { labels, locale };
   const [openState, setOpenState] = React.useState(defaultOpen);
   const open = openProp ?? openState;
   const setOpen = React.useCallback(
@@ -52,10 +88,13 @@ export function ChatWidget({ open: openProp, defaultOpen = false, onOpenChange, 
   );
   const lastUnread = React.useRef(unread);
   React.useEffect(() => {
-    if (!open && unread > lastUnread.current) announce(`${unread} unread ${unread === 1 ? "message" : "messages"} in chat`);
+    if (!open && unread > lastUnread.current) {
+      const { labels: t, locale: l } = wording.current;
+      announce(t.unreadAnnouncement(unread, (n) => formatNumber(n, l)));
+    }
     lastUnread.current = unread;
   }, [unread, open]);
-  const ctx = React.useMemo(() => ({ open, setOpen, unread, side }), [open, setOpen, unread, side]);
+  const ctx = React.useMemo(() => ({ open, setOpen, unread, side, labels }), [open, setOpen, unread, side, labels]);
   return (
     <ChatWidgetContext value={ctx}>
       <DialogPrimitive.Root open={open} onOpenChange={setOpen} modal={false}>
@@ -90,9 +129,12 @@ export interface ChatWidgetTriggerProps extends React.ComponentProps<"button">, 
 }
 
 /** The round launcher. Shows the unread count while closed; hides on small screens while open. */
-export function ChatWidgetTrigger({ label = "Chat with us", variant, className, children, ...props }: ChatWidgetTriggerProps) {
-  const { open, unread, side } = useChatWidget("ChatWidgetTrigger");
-  const name = open ? "Minimise chat" : unread ? `${label}, ${unread} unread ${unread === 1 ? "message" : "messages"}` : label;
+export function ChatWidgetTrigger({ label: labelProp, variant, className, children, ...props }: ChatWidgetTriggerProps) {
+  const { open, unread, side, labels } = useChatWidget("ChatWidgetTrigger");
+  const { locale } = useLocale();
+  const fmt: Fmt = (n) => formatNumber(n, locale);
+  const label = labelProp ?? labels.trigger;
+  const name = open ? labels.minimise : unread ? labels.triggerUnread(label, unread, fmt) : label;
   return (
     <DialogPrimitive.Trigger asChild>
       <button
@@ -110,7 +152,7 @@ export function ChatWidgetTrigger({ label = "Chat with us", variant, className, 
             aria-hidden="true"
             className="absolute -top-1 -right-1 grid h-5.5 min-w-5.5 place-content-center rounded-full border-2 border-background bg-highlight px-1.5 text-caption leading-none font-semibold text-highlight-foreground tabular-nums animate-snap-in"
           >
-            {unread > 9 ? "9+" : unread}
+            {unread > 9 ? `${fmt(9)}+` : fmt(unread)}
           </span>
         ) : null}
       </button>
@@ -158,8 +200,6 @@ export function ChatWidgetPanel({ className, onInteractOutside, container, dropT
 
 export type ChatAgentStatus = "online" | "away" | "offline";
 
-const statusText: Record<ChatAgentStatus, string> = { online: "Online", away: "Away", offline: "Offline" };
-
 export interface ChatWidgetHeaderProps extends Omit<React.ComponentProps<"header">, "title"> {
   /** Who answers: a person, a team or a bot. */
   name: string;
@@ -178,7 +218,8 @@ export interface ChatWidgetHeaderProps extends Omit<React.ComponentProps<"header
 
 /** Identity and availability of whoever answers, plus minimise. */
 export function ChatWidgetHeader({ name, avatarUrl, avatar, status = "online", statusText: text, actions, onEnd, className, ...props }: ChatWidgetHeaderProps) {
-  const { setOpen } = useChatWidget("ChatWidgetHeader");
+  const { setOpen, labels } = useChatWidget("ChatWidgetHeader");
+  const statusText = labels.status;
   return (
     <header data-slot="chat-widget-header" data-status={status} className={cn("flex shrink-0 items-center gap-3 border-b border-border px-4 py-3", className)} {...props}>
       <span className="relative shrink-0">
@@ -218,11 +259,11 @@ export function ChatWidgetHeader({ name, avatarUrl, avatar, status = "online", s
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
         {actions}
-        <HeaderButton label="Minimise chat" onClick={() => setOpen(false)}>
+        <HeaderButton label={labels.minimise} onClick={() => setOpen(false)}>
           <ChevronDownIcon />
         </HeaderButton>
         {onEnd ? (
-          <HeaderButton label="End chat" onClick={onEnd}>
+          <HeaderButton label={labels.end} onClick={onEnd}>
             <CloseIcon />
           </HeaderButton>
         ) : null}

@@ -19,6 +19,8 @@ import { describeDuration, isoDuration } from "../lib/time.ts";
 import { Button, type ButtonProps } from "./button.tsx";
 import { Elapsed } from "./elapsed.tsx";
 import { Kbd } from "./kbd.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 /* ------------------------------------------------------------------ */
 /* Types and pure helpers live in lib/callhuman.ts (server-safe).        */
@@ -53,12 +55,95 @@ function formatClock(ms: number) {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-/** "in 4 min", "in 40 s", "now". */
-function formatCountdown(ms: number) {
-  if (ms <= 1000) return "now";
-  const seconds = Math.ceil(ms / 1000);
-  return seconds < 60 ? `in ${seconds} s` : `in ${Math.ceil(seconds / 60)} min`;
+type Fmt = (n: number) => string;
+
+/** Every string of HumanCall and its parts. Functions that show numbers take `fmt`, which formats a number in the locale. */
+export interface HumanCallLabels {
+  /** The one-line description of the call, also announced on change. Default describeHumanCall (English). */
+  describe: (call: HumanCallData) => string;
+  /** Spoken length of the call clock. Default describeDuration (English). */
+  duration: (ms: number) => string;
+  /** Prefix of announcements. */
+  announcement: (recipientName: string | undefined, sentence: string) => string;
+  /** Name of the card when no HumanCallRecipient titles it. */
+  cardName: (recipientName: string | undefined) => string;
+  phoneCall: string;
+  messageByPhone: string;
+  askingByPhone: string;
+  /** Screen-reader tail after the name: ", phone number ending in 2 2 2". */
+  phoneEnding: (digits: string) => string;
+  hiddenValue: string;
+  hiddenValueSpoken: string;
+  whatTheyHear: string;
+  theirOptions: string;
+  key: (key: number, fmt: Fmt) => string;
+  opensMenu: string;
+  chosen: string;
+  readBack: string;
+  thenSays: string;
+  backToFirstMenu: string;
+  attempt: (attempt: number, max: number, fmt: Fmt) => string;
+  noAnswerYet: string;
+  nextTry: string;
+  /** "in 4 min", "in 40 s", "now". */
+  countdown: (ms: number, fmt: Fmt) => string;
+  onTheCall: string;
+  ringing: string;
+  calling: string;
+  /** "Answered by keypad: {option}". */
+  answered: (method: string | null | undefined, option: React.ReactNode) => React.ReactNode;
+  showTranscript: string;
+  hideTranscript: string;
+  transcriptNote: string;
+  cancel: string;
+  tryAgain: string;
+  callAgain: string;
 }
+
+export const defaultHumanCallLabels: HumanCallLabels = {
+  describe: describeHumanCall,
+  duration: describeDuration,
+  announcement: (name, sentence) => `${name ? `Call to ${name}: ` : "Phone call: "}${sentence}`,
+  cardName: (name) => (name ? `Phone call to ${name}` : "Phone call"),
+  phoneCall: "Phone call",
+  messageByPhone: "Message by phone",
+  askingByPhone: "Asking by phone",
+  phoneEnding: (digits) => `, phone number ending in ${digits}`,
+  hiddenValue: "hidden value",
+  hiddenValueSpoken: "confidential value, spoken but not stored",
+  whatTheyHear: "What they hear",
+  theirOptions: "Their options",
+  key: (key, f) => `Key ${f(key)}: `,
+  opensMenu: "opens a menu",
+  chosen: "Chosen",
+  readBack: "Read back: ",
+  thenSays: "Then says: ",
+  backToFirstMenu: "Back to the first menu",
+  attempt: (attempt, max, f) => `Attempt ${f(attempt)} of ${f(max)}`,
+  noAnswerYet: "No answer yet",
+  nextTry: "next try",
+  countdown: (ms, f) => {
+    if (ms <= 1000) return "now";
+    const seconds = Math.ceil(ms / 1000);
+    return seconds < 60 ? `in ${f(seconds)} s` : `in ${f(Math.ceil(seconds / 60))} min`;
+  },
+  onTheCall: "On the call",
+  ringing: "Ringing…",
+  calling: "Calling…",
+  answered: (method, option) => (
+    <>
+      Answered{method ? ` by ${method}` : ""}: {option}
+    </>
+  ),
+  showTranscript: "Show what they said",
+  hideTranscript: "Hide what they said",
+  transcriptNote: "Speech-to-text, as heard",
+  cancel: "Cancel call",
+  tryAgain: "Try again",
+  callAgain: "Call again",
+};
+
+const HumanCallLabelsContext = React.createContext<HumanCallLabels>(defaultHumanCallLabels);
 
 const noopSubscribe = () => () => {};
 
@@ -118,6 +203,8 @@ export interface HumanCallProps extends HumanCallData, Omit<React.ComponentProps
   onRetry?: () => void;
   /** Announce status changes politely. Default true. Focus never moves. */
   announceChanges?: boolean;
+  /** Every string of the card and its parts, for translation. Defaults in defaultHumanCallLabels. */
+  labels?: Partial<HumanCallLabels>;
 }
 
 /**
@@ -148,10 +235,12 @@ export function HumanCall({
   onCancel,
   onRetry,
   announceChanges = true,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: HumanCallProps) {
+  const labels = React.useMemo(() => ({ ...defaultHumanCallLabels, ...labelsProp }), [labelsProp]);
   const id = React.useId();
   const headingId = `${id}-heading`;
   const [hasHeading, setHasHeading] = React.useState(false);
@@ -160,13 +249,15 @@ export function HumanCall({
     status, variant, callId, to, recipientName, country, message, options, optionId, optionLabel, answerMethod,
     transcript, attempt, maxAttempts, nextRetryAt, phase, startedAt, connectedAt, error,
   };
-  const sentence = describeHumanCall(data);
+  const sentence = labels.describe(data);
+  const announcement = React.useRef(labels.announcement);
+  announcement.current = labels.announcement;
 
   // Speak each change once; the first render is what the person already sees.
   const spoken = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (spoken.current !== null && spoken.current !== sentence && announceChanges) {
-      announce(`${recipientName ? `Call to ${recipientName}: ` : "Phone call: "}${sentence}`);
+      announce(announcement.current(recipientName, sentence));
     }
     spoken.current = sentence;
   }, [sentence, announceChanges, recipientName]);
@@ -175,13 +266,14 @@ export function HumanCall({
 
   return (
     <HumanCallContext value={value}>
+      <HumanCallLabelsContext value={labels}>
       <section
         data-slot="human-call"
         data-status={status}
         data-variant={variant}
         data-phase={status === "in_progress" ? (phase ?? (connectedAt !== undefined ? "connected" : "ringing")) : undefined}
         aria-labelledby={hasHeading ? headingId : undefined}
-        aria-label={hasHeading ? undefined : (props["aria-label"] ?? (recipientName ? `Phone call to ${recipientName}` : "Phone call"))}
+        aria-label={hasHeading ? undefined : (props["aria-label"] ?? labels.cardName(recipientName))}
         aria-busy={live(status) || undefined}
         className={cn(
           "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border bg-card p-5 text-card-foreground",
@@ -202,6 +294,7 @@ export function HumanCall({
           </>
         )}
       </section>
+      </HumanCallLabelsContext>
     </HumanCallContext>
   );
 }
@@ -226,6 +319,7 @@ export interface HumanCallRecipientProps extends React.ComponentProps<"div"> {
 /** Who is being called: name, masked number, country. Titles the card. */
 export function HumanCallRecipient({ name, phone, country, label, icon, className, children, ...props }: HumanCallRecipientProps) {
   const ctx = useHumanCall("HumanCallRecipient");
+  const t = React.useContext(HumanCallLabelsContext);
   const number = phone ?? ctx.to;
   const masked = number ? maskPhone(number) : undefined;
   const place = country ?? ctx.country ?? (number ? phoneCountry(number) : undefined);
@@ -251,10 +345,10 @@ export function HumanCallRecipient({ name, phone, country, label, icon, classNam
         {icon ?? <Glyph />}
       </span>
       <div className="grid min-w-0 flex-1">
-        <p className="text-overline text-muted-foreground">{label ?? (ctx.variant === "notification" ? "Message by phone" : "Asking by phone")}</p>
+        <p className="text-overline text-muted-foreground">{label ?? (ctx.variant === "notification" ? t.messageByPhone : t.askingByPhone)}</p>
         <h3 id={ctx.headingId} className="truncate font-display text-heading-4 text-foreground">
-          {who ?? masked ?? "Phone call"}
-          {who && masked ? <span className="sr-only">, phone number ending in {tail}</span> : null}
+          {who ?? masked ?? t.phoneCall}
+          {who && masked ? <span className="sr-only">{t.phoneEnding(tail)}</span> : null}
         </h3>
         {masked || place ? (
           <p className="flex flex-wrap gap-x-2 text-caption text-muted-foreground">
@@ -271,6 +365,7 @@ export function HumanCallRecipient({ name, phone, country, label, icon, classNam
 
 /** Text with [[…]] values shown as a "hidden value" chip. The raw value never reaches the DOM. */
 export function ConfidentialText({ text }: { text: string }) {
+  const t = React.useContext(HumanCallLabelsContext);
   return (
     <>
       {splitConfidential(text).map((segment, i) =>
@@ -283,8 +378,8 @@ export function ConfidentialText({ text }: { text: string }) {
             className="mx-0.5 inline-flex items-center gap-1 rounded-full border border-dashed border-input bg-card px-2 align-[0.05em] text-caption leading-5 text-muted-foreground"
           >
             <EyeOffIcon aria-hidden="true" className="size-3" />
-            <span aria-hidden="true">hidden value</span>
-            <span className="sr-only">confidential value, spoken but not stored</span>
+            <span aria-hidden="true">{t.hiddenValue}</span>
+            <span className="sr-only">{t.hiddenValueSpoken}</span>
           </span>
         ),
       )}
@@ -300,8 +395,10 @@ export interface HumanCallMessageProps extends Omit<React.ComponentProps<"div">,
 }
 
 /** What is read aloud, with confidential values hidden. */
-export function HumanCallMessage({ children, label = "What they hear", className, ...props }: HumanCallMessageProps) {
+export function HumanCallMessage({ children, label: labelProp, className, ...props }: HumanCallMessageProps) {
   const ctx = useHumanCall("HumanCallMessage");
+  const t = React.useContext(HumanCallLabelsContext);
+  const label = labelProp ?? t.whatTheyHear;
   const text = children ?? ctx.message;
   if (!text) return null;
   return (
@@ -329,8 +426,12 @@ export interface HumanCallOptionsProps extends React.ComponentProps<"div"> {
 }
 
 /** The phone menu as keys 1–9. After an answer the chosen option is marked. */
-export function HumanCallOptions({ options: optionsProp, showReplies = true, label = "Their options", className, ...props }: HumanCallOptionsProps) {
+export function HumanCallOptions({ options: optionsProp, showReplies = true, label: labelProp, className, ...props }: HumanCallOptionsProps) {
   const ctx = useHumanCall("HumanCallOptions");
+  const t = React.useContext(HumanCallLabelsContext);
+  const { locale } = useLocale();
+  const fmt: Fmt = (n) => formatNumber(n, locale);
+  const label = labelProp ?? t.theirOptions;
   const options = optionsProp ?? ctx.options;
   if (!options || options.length === 0) return null;
   const answered = ctx.status === "answered";
@@ -357,14 +458,14 @@ export function HumanCallOptions({ options: optionsProp, showReplies = true, lab
             )}
           >
             <Kbd aria-hidden="true" className={cn("mt-px", chosen && "border-highlight-foreground/40")}>
-              {index + 1}
+              {fmt(index + 1)}
             </Kbd>
             <div className="grid min-w-0 gap-0.5">
               <span className="text-label">
-                <span className="sr-only">Key {index + 1}: </span>
+                <span className="sr-only">{t.key(index + 1, fmt)}</span>
                 {option.label}
-                {option.options ? <span className="ms-2 text-caption font-normal text-muted-foreground">opens a menu</span> : null}
-                {chosen ? <span className="ms-2 text-caption font-semibold">Chosen</span> : null}
+                {option.options ? <span className="ms-2 text-caption font-normal text-muted-foreground">{t.opensMenu}</span> : null}
+                {chosen ? <span className="ms-2 text-caption font-semibold">{t.chosen}</span> : null}
               </span>
               {showReplies && option.reply ? (
                 <span
@@ -373,7 +474,7 @@ export function HumanCallOptions({ options: optionsProp, showReplies = true, lab
                 >
                   <VolumeIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
                   <span>
-                    <span className="sr-only">{chosen ? "Read back: " : "Then says: "}</span>
+                    <span className="sr-only">{chosen ? t.readBack : t.thenSays}</span>
                     <ConfidentialText text={option.reply} />
                   </span>
                 </span>
@@ -382,9 +483,10 @@ export function HumanCallOptions({ options: optionsProp, showReplies = true, lab
                 <>
                   {renderMenu(option.options, depth + 1)}
                   <span className="ms-4 flex items-center gap-3 ps-5 pt-0.5 text-caption text-muted-foreground">
-                    <Kbd aria-hidden="true">0</Kbd>
+                    <Kbd aria-hidden="true">{fmt(0)}</Kbd>
                     <span>
-                      <span className="sr-only">Key 0: </span>Back to the first menu
+                      <span className="sr-only">{t.key(0, fmt)}</span>
+                      {t.backToFirstMenu}
                     </span>
                   </span>
                 </>
@@ -423,10 +525,11 @@ const glyphFor = (ctx: HumanCallData): ActivityStatus => {
 
 /** A clock that reads "0:24" and speaks "24 seconds". */
 function Clock({ since, now }: { since: number; now: number | null }) {
+  const t = React.useContext(HumanCallLabelsContext);
   // 0:00 until the clock is known after hydration.
   const ms = now === null ? 0 : now - since;
   return (
-    <time dateTime={isoDuration(ms)} aria-label={describeDuration(ms)} suppressHydrationWarning className="font-mono tabular-nums">
+    <time dateTime={isoDuration(ms)} aria-label={t.duration(ms)} suppressHydrationWarning className="font-mono tabular-nums">
       {formatClock(ms)}
     </time>
   );
@@ -434,10 +537,12 @@ function Clock({ since, now }: { since: number; now: number | null }) {
 
 /** A countdown that reads "in 4 min". */
 function Countdown({ at, now }: { at: number; now: number | null }) {
+  const t = React.useContext(HumanCallLabelsContext);
+  const { locale } = useLocale();
   // Empty until the clock is known after hydration.
   return (
     <time dateTime={new Date(at).toISOString()} suppressHydrationWarning>
-      {now === null ? null : formatCountdown(at - now)}
+      {now === null ? null : t.countdown(at - now, (n) => formatNumber(n, locale))}
     </time>
   );
 }
@@ -448,6 +553,9 @@ function Countdown({ at, now }: { at: number; now: number | null }) {
  */
 export function HumanCallStatus({ className, children, ...props }: React.ComponentProps<"p">) {
   const ctx = useHumanCall("HumanCallStatus");
+  const t = React.useContext(HumanCallLabelsContext);
+  const { locale } = useLocale();
+  const fmt: Fmt = (n) => formatNumber(n, locale);
   const startedAt = toMs(ctx.startedAt);
   const connectedAt = toMs(ctx.connectedAt);
   const nextRetryAt = toMs(ctx.nextRetryAt);
@@ -455,39 +563,44 @@ export function HumanCallStatus({ className, children, ...props }: React.Compone
   const now = useNow(ticking);
   const phase = ctx.phase ?? (connectedAt !== undefined ? "connected" : startedAt !== undefined ? "ringing" : undefined);
 
-  let main: React.ReactNode = describeHumanCall(ctx);
+  let main: React.ReactNode = t.describe(ctx);
   const extra: React.ReactNode[] = [];
-  const attempts = ctx.attempt && ctx.maxAttempts && ctx.maxAttempts > 1 ? `Attempt ${ctx.attempt} of ${ctx.maxAttempts}` : null;
+  const attempts = ctx.attempt && ctx.maxAttempts && ctx.maxAttempts > 1 ? t.attempt(ctx.attempt, ctx.maxAttempts, fmt) : null;
 
   switch (ctx.status) {
     case "queued":
       if (nextRetryAt !== undefined) {
-        main = "No answer yet";
-        extra.push(<span key="next">next try <Countdown at={nextRetryAt} now={now} /></span>);
+        main = t.noAnswerYet;
+        extra.push(
+          <span key="next">
+            {t.nextTry} <Countdown at={nextRetryAt} now={now} />
+          </span>,
+        );
       }
       if (attempts) extra.push(<span key="attempt">{attempts}</span>);
       break;
     case "in_progress":
       if (phase === "connected") {
-        main = "On the call";
+        main = t.onTheCall;
         if (connectedAt !== undefined) extra.push(<Clock key="clock" since={connectedAt} now={now} />);
       } else {
-        main = phase === "ringing" ? "Ringing…" : "Calling…";
+        main = phase === "ringing" ? t.ringing : t.calling;
         if (startedAt !== undefined) main = <>{main} <Elapsed since={startedAt} className="text-inherit" /></>;
       }
       if (attempts) extra.push(<span key="attempt">{attempts}</span>);
       break;
     case "answered":
       if (ctx.variant === "question" && ctx.optionLabel) {
-        main = (
-          <>
-            Answered{ctx.answerMethod ? ` by ${ctx.answerMethod}` : ""}: <strong className="font-semibold">{ctx.optionLabel}</strong>
-          </>
-        );
+        main = t.answered(ctx.answerMethod, <strong className="font-semibold">{ctx.optionLabel}</strong>);
       }
       break;
     case "not_answered":
-      if (nextRetryAt !== undefined) extra.push(<span key="next">next try <Countdown at={nextRetryAt} now={now} /></span>);
+      if (nextRetryAt !== undefined)
+        extra.push(
+          <span key="next">
+            {t.nextTry} <Countdown at={nextRetryAt} now={now} />
+          </span>,
+        );
       break;
   }
 
@@ -521,8 +634,8 @@ export interface HumanCallTranscriptProps extends React.ComponentProps<typeof Co
 /** What the person said, when they answered by voice. Collapsed by default. */
 export function HumanCallTranscript({
   transcript: transcriptProp,
-  label = "Show what they said",
-  openLabel = "Hide what they said",
+  label: labelProp,
+  openLabel: openLabelProp,
   open: openProp,
   defaultOpen = false,
   onOpenChange,
@@ -530,6 +643,9 @@ export function HumanCallTranscript({
   ...props
 }: HumanCallTranscriptProps) {
   const ctx = useHumanCall("HumanCallTranscript");
+  const t = React.useContext(HumanCallLabelsContext);
+  const label = labelProp ?? t.showTranscript;
+  const openLabel = openLabelProp ?? t.hideTranscript;
   const transcript = transcriptProp ?? ctx.transcript;
   const [uncontrolled, setUncontrolled] = React.useState(defaultOpen);
   const open = openProp ?? uncontrolled;
@@ -552,7 +668,7 @@ export function HumanCallTranscript({
       </CollapsiblePrimitive.Trigger>
       <CollapsiblePrimitive.Content className="data-[state=open]:animate-enter-content">
         <blockquote className="border-s-4 border-foreground/15 ps-3 text-body text-pretty text-foreground">“{transcript}”</blockquote>
-        <p className="mt-1 ps-3.5 text-caption text-muted-foreground">Speech-to-text, as heard</p>
+        <p className="mt-1 ps-3.5 text-caption text-muted-foreground">{t.transcriptNote}</p>
       </CollapsiblePrimitive.Content>
     </CollapsiblePrimitive.Root>
   );
@@ -570,8 +686,10 @@ export interface HumanCallActionsProps extends React.ComponentProps<"div"> {
  * "Cancel call" while queued or in progress; "Call again" or "Try again" once
  * the call ended without an answer. Renders nothing when there is nothing to do.
  */
-export function HumanCallActions({ cancelLabel = "Cancel call", retryLabel, cancelProps, retryProps, className, children, ...props }: HumanCallActionsProps) {
+export function HumanCallActions({ cancelLabel: cancelLabelProp, retryLabel, cancelProps, retryProps, className, children, ...props }: HumanCallActionsProps) {
   const ctx = useHumanCall("HumanCallActions");
+  const t = React.useContext(HumanCallLabelsContext);
+  const cancelLabel = cancelLabelProp ?? t.cancel;
   const canCancel = live(ctx.status) && !!ctx.onCancel;
   const canRetry = (ctx.status === "not_answered" || ctx.status === "failed") && !!ctx.onRetry;
   if (!canCancel && !canRetry && !children) return null;
@@ -585,7 +703,7 @@ export function HumanCallActions({ cancelLabel = "Cancel call", retryLabel, canc
       {canRetry ? (
         <Button data-slot="human-call-retry" size="sm" onClick={ctx.onRetry} {...retryProps}>
           <PhoneIcon aria-hidden="true" />
-          {retryLabel ?? (ctx.status === "failed" ? "Try again" : "Call again")}
+          {retryLabel ?? (ctx.status === "failed" ? t.tryAgain : t.callAgain)}
         </Button>
       ) : null}
       {children}

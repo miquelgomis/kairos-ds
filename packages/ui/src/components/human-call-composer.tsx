@@ -24,6 +24,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { ReorderItem, ReorderItemActions, ReorderItemContent, ReorderItemMoveButtons, ReorderList } from "./sortable-list.tsx";
 import { Switch } from "./switch.tsx";
 import { Textarea } from "./textarea.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 /* ------------------------------------------------------------------ */
 /* Pure helpers live in lib/callhuman.ts (server-safe).                  */
@@ -36,6 +38,89 @@ export { callHumanLanguages, isE164, normalizePhone, optionIds, spokenLength, wr
 /* ------------------------------------------------------------------ */
 
 type AnswerMode = NonNullable<CallHumanCallRequest["answer_mode"]>;
+
+/** Functions that show numbers take `fmt`, which formats a number in the locale. */
+export interface HumanCallComposerLabels {
+  phoneNumber: string;
+  phonePlaceholder: string;
+  phoneRequired: string;
+  phoneFormat: string;
+  message: string;
+  markConfidential: string;
+  messagePlaceholder: string;
+  confidentialHint: string;
+  messageRequired: string;
+  overLimit: (used: number, limit: number, fmt: (n: number) => string) => string;
+  count: (used: number, limit: number | undefined, fmt: (n: number) => string) => string;
+  noOptions: string;
+  optionWithoutLabel: string;
+  justNotify: string;
+  justNotifyHint: string;
+  options: string;
+  optionCount: (count: number, limit: number, fmt: (n: number) => string) => string;
+  optionsList: string;
+  /** Name of an unlabelled option in the reorder list. */
+  option: (key: number, fmt: (n: number) => string) => string;
+  keyLabel: (key: number, fmt: (n: number) => string) => string;
+  keyReply: (key: number, fmt: (n: number) => string) => string;
+  /** Placeholders of the first, second and later option labels. */
+  approve: string;
+  decline: string;
+  label: string;
+  replyPlaceholder: string;
+  removeKey: (key: number, label: string, fmt: (n: number) => string) => string;
+  addOption: string;
+  maxOptions: (limit: number, fmt: (n: number) => string) => string;
+  answerMode: string;
+  keypad: string;
+  keypadVoice: string;
+  voice: string;
+  language: string;
+  retries: string;
+  retryDelay: string;
+  sendMessage: string;
+  placeCall: string;
+}
+
+export const defaultHumanCallComposerLabels: HumanCallComposerLabels = {
+  phoneNumber: "Phone number",
+  phonePlaceholder: "+34600111222",
+  phoneRequired: "Enter the number to call.",
+  phoneFormat: "Use the international format with + and the country code, e.g. +34600111222.",
+  message: "What they hear",
+  markConfidential: "Mark as confidential",
+  messagePlaceholder: "Hi Marta, the office order from Paperline is €212.40. Should I place it?",
+  confidentialHint: "Select a code or PIN and mark it as confidential: it is spoken, never stored.",
+  messageRequired: "Write what the person will hear.",
+  overLimit: (used, limit, f) => `The call is ${f(used)} characters; the limit is ${f(limit)}.`,
+  count: (used, limit, f) => (limit !== undefined ? `${f(used)} / ${f(limit)}` : `${f(used)} characters`),
+  noOptions: "Add at least one option, or switch on Just notify.",
+  optionWithoutLabel: "Every option needs a label.",
+  justNotify: "Just notify (no options)",
+  justNotifyHint: "Read the message once and hang up.",
+  options: "Options",
+  optionCount: (count, limit, f) => `${f(count)} of ${f(limit)}`,
+  optionsList: "Options, in key order",
+  option: (key, f) => `option ${f(key)}`,
+  keyLabel: (key, f) => `Key ${f(key)} label`,
+  keyReply: (key, f) => `Key ${f(key)} reply, optional`,
+  approve: "Approve",
+  decline: "Decline",
+  label: "Label",
+  replyPlaceholder: "Reply read back (optional)",
+  removeKey: (key, label, f) => `Remove key ${f(key)}${label ? `, ${label}` : ""}`,
+  addOption: "Add option",
+  maxOptions: (limit, f) => `${f(limit)} options is the most`,
+  answerMode: "How they answer",
+  keypad: "Keypad",
+  keypadVoice: "Keypad or voice",
+  voice: "Voice",
+  language: "Language",
+  retries: "Retries if no answer",
+  retryDelay: "Minutes between tries",
+  sendMessage: "Send message",
+  placeCall: "Place call",
+};
 
 interface DraftOption {
   key: string;
@@ -62,6 +147,8 @@ export interface HumanCallComposerProps extends Omit<React.ComponentProps<"form"
   submitLabel?: string;
   /** Extra controls in the footer, before the submit button. */
   children?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultHumanCallComposerLabels. */
+  labels?: Partial<HumanCallComposerLabels>;
 }
 
 /**
@@ -78,10 +165,14 @@ export function HumanCallComposer({
   maxOptions = 9,
   pending = false,
   submitLabel,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: HumanCallComposerProps) {
+  const t = { ...defaultHumanCallComposerLabels, ...labelsProp };
+  const { locale } = useLocale();
+  const fmt = (n: number) => formatNumber(n, locale);
   const limit = Math.min(9, Math.max(1, maxOptions));
   // Keys from useId match between server and client render, so hydration stays clean.
   const id = React.useId();
@@ -119,7 +210,7 @@ export function HumanCallComposer({
   }, [focusKey]);
 
   const validateTo = (value: string) =>
-    !value.trim() ? "Enter the number to call." : isE164(value) ? undefined : "Use the international format with + and the country code, e.g. +34600111222.";
+    !value.trim() ? t.phoneRequired : isE164(value) ? undefined : t.phoneFormat;
 
   const markConfidential = () => {
     const el = messageRef.current;
@@ -141,16 +232,16 @@ export function HumanCallComposer({
     const next: typeof errors = {
       to: validateTo(to),
       message: !message.trim()
-        ? "Write what the person will hear."
+        ? t.messageRequired
         : over
-          ? `The call is ${used} characters; the limit is ${maxCharacters}.`
+          ? t.overLimit(used, maxCharacters!, fmt)
           : undefined,
       options: notify
         ? undefined
         : options.length === 0
-          ? "Add at least one option, or switch on Just notify."
+          ? t.noOptions
           : options.some((o) => !o.label.trim())
-            ? "Every option needs a label."
+            ? t.optionWithoutLabel
             : undefined,
     };
     setErrors(next);
@@ -159,15 +250,15 @@ export function HumanCallComposer({
       formRef.current?.querySelector<HTMLElement>(`[data-composer-field="${target}"] input, [data-composer-field="${target}"] textarea`)?.focus();
       return;
     }
-    const labels = options.map((o) => o.label.trim());
-    const ids = optionIds(labels);
+    const optionLabels = options.map((o) => o.label.trim());
+    const ids = optionIds(optionLabels);
     const payload: CallHumanCallRequest = {
       to: normalizePhone(to),
       message: message.trim(),
       ...(notify
         ? {}
         : {
-            options: options.map((o, i) => ({ id: ids[i]!, label: labels[i]!, ...(o.reply.trim() ? { reply: o.reply.trim() } : {}) })),
+            options: options.map((o, i) => ({ id: ids[i]!, label: optionLabels[i]!, ...(o.reply.trim() ? { reply: o.reply.trim() } : {}) })),
             answer_mode: answerMode,
           }),
       language,
@@ -189,7 +280,7 @@ export function HumanCallComposer({
       {...props}
     >
       <Field invalid={!!errors.to} data-composer-field="to">
-        <FieldLabel>Phone number</FieldLabel>
+        <FieldLabel>{t.phoneNumber}</FieldLabel>
         <InputGroup>
           <InputGroupAddon className="pe-2">
             <PhoneIcon />
@@ -198,7 +289,7 @@ export function HumanCallComposer({
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="+34600111222"
+            placeholder={t.phonePlaceholder}
             value={to}
             onChange={(e) => {
               setTo(e.target.value);
@@ -213,7 +304,7 @@ export function HumanCallComposer({
 
       <Field invalid={!!errors.message || over} data-composer-field="message">
         <div className="flex flex-wrap items-end justify-between gap-2">
-          <FieldLabel>What they hear</FieldLabel>
+          <FieldLabel>{t.message}</FieldLabel>
           <Button
             type="button"
             size="sm"
@@ -224,23 +315,23 @@ export function HumanCallComposer({
             onClick={markConfidential}
           >
             <EyeOffIcon />
-            Mark as confidential
+            {t.markConfidential}
           </Button>
         </div>
         <Textarea
           ref={messageRef}
           rows={4}
           value={message}
-          placeholder="Hi Marta, the office order from Paperline is €212.40. Should I place it?"
+          placeholder={t.messagePlaceholder}
           onChange={(e) => {
             setMessage(e.target.value);
             if (errors.message) setErrors((x) => ({ ...x, message: undefined }));
           }}
         />
         <FieldDescription className="flex flex-wrap justify-between gap-x-4 gap-y-1">
-          <span>Select a code or PIN and mark it as confidential: it is spoken, never stored.</span>
+          <span>{t.confidentialHint}</span>
           <span data-slot="human-call-composer-count" className={cn("font-mono tabular-nums", over && "text-destructive")}>
-            {maxCharacters !== undefined ? `${used} / ${maxCharacters}` : `${used} characters`}
+            {t.count(used, maxCharacters, fmt)}
           </span>
         </FieldDescription>
         <FieldError>{errors.message}</FieldError>
@@ -248,8 +339,8 @@ export function HumanCallComposer({
 
       <div className="flex items-center justify-between gap-4">
         <Label htmlFor={`${id}-notify`} className="grid gap-0.5">
-          Just notify (no options)
-          <span className="text-caption font-normal text-muted-foreground">Read the message once and hang up.</span>
+          {t.justNotify}
+          <span className="text-caption font-normal text-muted-foreground">{t.justNotifyHint}</span>
         </Label>
         <Switch id={`${id}-notify`} checked={notify} onCheckedChange={setNotify} />
       </div>
@@ -257,31 +348,29 @@ export function HumanCallComposer({
       {!notify ? (
         <fieldset data-slot="human-call-composer-options" data-composer-field="options" className="grid gap-2">
           <legend className="mb-2 flex w-full items-baseline justify-between gap-2 text-label">
-            Options
-            <span className="text-caption font-normal text-muted-foreground tabular-nums">
-              {options.length} of {limit}
-            </span>
+            {t.options}
+            <span className="text-caption font-normal text-muted-foreground tabular-nums">{t.optionCount(options.length, limit, fmt)}</span>
           </legend>
           {options.length > 0 ? (
-            <ReorderList aria-label="Options, in key order" items={options.map((o) => ({ id: o.key }))} onReorder={(items) => setOptions(items.map((item) => options.find((o) => o.key === item.id)!))}>
+            <ReorderList aria-label={t.optionsList} items={options.map((o) => ({ id: o.key }))} onReorder={(items) => setOptions(items.map((item) => options.find((o) => o.key === item.id)!))}>
               {options.map((option, index) => (
-                <ReorderItem key={option.key} id={option.key} label={option.label || `option ${index + 1}`} className="items-start">
+                <ReorderItem key={option.key} id={option.key} label={option.label || t.option(index + 1, fmt)} className="items-start">
                   <Kbd aria-hidden="true" className="mt-2">
-                    {index + 1}
+                    {fmt(index + 1)}
                   </Kbd>
                   <ReorderItemContent className="gap-1.5">
                     <Input
                       data-option-label={option.key}
-                      aria-label={`Key ${index + 1} label`}
+                      aria-label={t.keyLabel(index + 1, fmt)}
                       aria-invalid={(!!errors.options && !option.label.trim()) || undefined}
-                      placeholder={index === 0 ? "Approve" : index === 1 ? "Decline" : "Label"}
+                      placeholder={index === 0 ? t.approve : index === 1 ? t.decline : t.label}
                       value={option.label}
                       onChange={(e) => updateOption(option.key, { label: e.target.value })}
                       className="h-8"
                     />
                     <Input
-                      aria-label={`Key ${index + 1} reply, optional`}
-                      placeholder="Reply read back (optional)"
+                      aria-label={t.keyReply(index + 1, fmt)}
+                      placeholder={t.replyPlaceholder}
                       value={option.reply}
                       onChange={(e) => updateOption(option.key, { reply: e.target.value })}
                       className="h-8 text-caption"
@@ -291,7 +380,7 @@ export function HumanCallComposer({
                     <ReorderItemMoveButtons className="max-sm:hidden" />
                     <button
                       type="button"
-                      aria-label={`Remove key ${index + 1}${option.label ? `, ${option.label}` : ""}`}
+                      aria-label={t.removeKey(index + 1, option.label, fmt)}
                       onClick={() => setOptions((list) => list.filter((o) => o.key !== option.key))}
                       className="grid size-7 place-content-center rounded-full text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground [&_svg]:size-3.5"
                     >
@@ -321,7 +410,7 @@ export function HumanCallComposer({
             }}
           >
             <PlusIcon />
-            {options.length >= limit ? `${limit} options is the most` : "Add option"}
+            {options.length >= limit ? t.maxOptions(limit, fmt) : t.addOption}
           </Button>
         </fieldset>
       ) : null}
@@ -329,16 +418,16 @@ export function HumanCallComposer({
       <div className="grid gap-5 sm:grid-cols-2">
         {!notify ? (
           <Field className="sm:col-span-2">
-            <FieldLabel>How they answer</FieldLabel>
+            <FieldLabel>{t.answerMode}</FieldLabel>
             <SegmentedControl value={answerMode} onValueChange={(v) => setAnswerMode(v as AnswerMode)} fullWidth>
-              <SegmentedControlItem value="keypad">Keypad</SegmentedControlItem>
-              <SegmentedControlItem value="keypad_voice">Keypad or voice</SegmentedControlItem>
-              <SegmentedControlItem value="voice">Voice</SegmentedControlItem>
+              <SegmentedControlItem value="keypad">{t.keypad}</SegmentedControlItem>
+              <SegmentedControlItem value="keypad_voice">{t.keypadVoice}</SegmentedControlItem>
+              <SegmentedControlItem value="voice">{t.voice}</SegmentedControlItem>
             </SegmentedControl>
           </Field>
         ) : null}
         <Field>
-          <FieldLabel>Language</FieldLabel>
+          <FieldLabel>{t.language}</FieldLabel>
           <Select value={language} onValueChange={setLanguage}>
             <SelectTrigger>
               <SelectValue />
@@ -353,12 +442,12 @@ export function HumanCallComposer({
           </Select>
         </Field>
         <Field>
-          <FieldLabel>Retries if no answer</FieldLabel>
+          <FieldLabel>{t.retries}</FieldLabel>
           <NumberField value={effectiveRetries} onValueChange={(v) => setRetries(v ?? 0)} min={0} max={5} />
         </Field>
         {effectiveRetries > 0 ? (
           <Field>
-            <FieldLabel>Minutes between tries</FieldLabel>
+            <FieldLabel>{t.retryDelay}</FieldLabel>
             <NumberField value={delayMinutes} onValueChange={setDelayMinutes} min={1} max={60} />
           </Field>
         ) : null}
@@ -368,7 +457,7 @@ export function HumanCallComposer({
         {children}
         <Button type="submit" pending={pending}>
           <PhoneIcon />
-          {submitLabel ?? (notify ? "Send message" : "Place call")}
+          {submitLabel ?? (notify ? t.sendMessage : t.placeCall)}
         </Button>
       </div>
     </form>

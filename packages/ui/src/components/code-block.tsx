@@ -3,7 +3,9 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { CheckIcon, CopyIcon, WrapTextIcon } from "../lib/icons.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 /* -------------------------------------------------------------------------- */
 /* Highlighting: shiki is loaded on first use, never in the initial bundle.   */
@@ -157,18 +159,44 @@ export function parseLineRanges(input: string | readonly number[] | undefined): 
 }
 
 /** "lines 3 to 5 and 8" for assistive tech. */
-function describeLines(lines: Set<number>): string {
-  const sorted = [...lines].sort((a, b) => a - b);
-  const runs: string[] = [];
-  for (let i = 0; i < sorted.length; i++) {
-    const start = sorted[i]!;
-    let end = start;
-    while (sorted[i + 1] === end + 1) end = sorted[++i]!;
-    runs.push(start === end ? `${start}` : `${start} to ${end}`);
-  }
-  const list = runs.length > 1 ? `${runs.slice(0, -1).join(", ")} and ${runs.at(-1)}` : runs[0];
-  return `${sorted.length === 1 ? "Line" : "Lines"} ${list} highlighted`;
+type Fmt = (n: number) => string;
+
+/** Every string of CodeBlock and CodeBlockCopy. */
+export interface CodeBlockLabels {
+  /** Spoken note on the marked lines, sorted ascending. `fmt` formats a number in the locale. */
+  highlighted: (lines: readonly number[], fmt: Fmt) => string;
+  wrapLines: string;
+  copy: string;
+  copied: string;
+  copyFailed: string;
+  /** The short word shown next to the icon after a failed copy. */
+  failed: string;
+  announceCopied: string;
+  announceFailed: string;
 }
+
+export const defaultCodeBlockLabels: CodeBlockLabels = {
+  highlighted: (sorted, f) => {
+    const runs: string[] = [];
+    for (let i = 0; i < sorted.length; i++) {
+      const start = sorted[i]!;
+      let end = start;
+      while (sorted[i + 1] === end + 1) end = sorted[++i]!;
+      runs.push(start === end ? f(start) : `${f(start)} to ${f(end)}`);
+    }
+    const list = runs.length > 1 ? `${runs.slice(0, -1).join(", ")} and ${runs.at(-1)}` : runs[0];
+    return `${sorted.length === 1 ? "Line" : "Lines"} ${list} highlighted`;
+  },
+  wrapLines: "Wrap lines",
+  copy: "Copy code",
+  copied: "Copied",
+  copyFailed: "Copy failed",
+  failed: "Failed",
+  announceCopied: "Code copied to clipboard",
+  announceFailed: "Could not copy. Select the code and copy it manually.",
+};
+
+const CodeBlockLabelsContext = React.createContext<CodeBlockLabels>(defaultCodeBlockLabels);
 
 export interface CodeBlockProps extends Omit<React.ComponentProps<"figure">, "children"> {
   code: string;
@@ -189,6 +217,8 @@ export interface CodeBlockProps extends Omit<React.ComponentProps<"figure">, "ch
   copyable?: boolean;
   /** Extra header actions, e.g. "Open in editor". */
   actions?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultCodeBlockLabels. */
+  labels?: Partial<CodeBlockLabels>;
 }
 
 /**
@@ -209,9 +239,12 @@ export function CodeBlock({
   onWrapChange,
   copyable = true,
   actions,
+  labels: labelsProp,
   className,
   ...props
 }: CodeBlockProps) {
+  const labels = React.useMemo(() => ({ ...defaultCodeBlockLabels, ...labelsProp }), [labelsProp]);
+  const { locale } = useLocale();
   const [wrapState, setWrapState] = React.useState(defaultWrap);
   const wrap = wrapProp ?? wrapState;
   const setWrap = (next: boolean) => {
@@ -227,6 +260,7 @@ export function CodeBlock({
   const markedId = React.useId();
 
   return (
+    <CodeBlockLabelsContext value={labels}>
     <figure
       data-slot="code-block"
       data-language={language}
@@ -247,7 +281,7 @@ export function CodeBlock({
           {filename ? <span className="font-mono text-ink-foreground">{filename}</span> : <span className="text-muted-foreground">{language}</span>}
           {filename ? <span className="sr-only">, {language}</span> : null}
         </span>
-        {marked.size ? <span id={markedId} className="sr-only">{describeLines(marked)}</span> : null}
+        {marked.size ? <span id={markedId} className="sr-only">{labels.highlighted([...marked].sort((a, b) => a - b), (n) => formatNumber(n, locale))}</span> : null}
         <span className="ml-auto flex shrink-0 items-center gap-0.5">
           {filename ? (
             <span aria-hidden="true" className="mr-1.5 text-caption text-muted-foreground">
@@ -255,7 +289,7 @@ export function CodeBlock({
             </span>
           ) : null}
           {actions}
-          <CodeBlockAction label="Wrap lines" aria-pressed={wrap} onClick={() => setWrap(!wrap)}>
+          <CodeBlockAction label={labels.wrapLines} aria-pressed={wrap} onClick={() => setWrap(!wrap)}>
             <WrapTextIcon />
           </CodeBlockAction>
           {copyable ? <CodeBlockCopy code={source} /> : null}
@@ -324,6 +358,7 @@ export function CodeBlock({
         </code>
       </pre>
     </figure>
+    </CodeBlockLabelsContext>
   );
 }
 
@@ -356,10 +391,14 @@ export interface CodeBlockCopyProps extends Omit<React.ComponentProps<"button">,
   code: string;
   /** How long the confirmation stays, in ms. Default 2000. */
   timeout?: number;
+  /** Defaults to the CodeBlock's labels. */
+  labels?: Partial<CodeBlockLabels>;
 }
 
 /** Copies the code; confirms in place and through the shared live region. */
-export function CodeBlockCopy({ code, timeout = 2000, onClick, ...props }: CodeBlockCopyProps) {
+export function CodeBlockCopy({ code, timeout = 2000, labels, onClick, ...props }: CodeBlockCopyProps) {
+  const inherited = React.useContext(CodeBlockLabelsContext);
+  const t = labels ? { ...inherited, ...labels } : inherited;
   const [state, setState] = React.useState<"idle" | "copied" | "failed">("idle");
   React.useEffect(() => {
     if (state === "idle") return;
@@ -369,17 +408,17 @@ export function CodeBlockCopy({ code, timeout = 2000, onClick, ...props }: CodeB
   return (
     <CodeBlockAction
       data-state={state}
-      label={state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy code"}
+      label={state === "copied" ? t.copied : state === "failed" ? t.copyFailed : t.copy}
       onClick={async (event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
         try {
           await navigator.clipboard.writeText(code);
           setState("copied");
-          announce("Code copied to clipboard");
+          announce(t.announceCopied);
         } catch {
           setState("failed");
-          announce("Could not copy. Select the code and copy it manually.");
+          announce(t.announceFailed);
         }
       }}
       {...props}
@@ -387,7 +426,7 @@ export function CodeBlockCopy({ code, timeout = 2000, onClick, ...props }: CodeB
       {state === "copied" ? <CheckIcon /> : <CopyIcon />}
       {state !== "idle" ? (
         <span aria-hidden="true" className="pr-1 font-semibold animate-fade-in">
-          {state === "copied" ? "Copied" : "Failed"}
+          {state === "copied" ? t.copied : t.failed}
         </span>
       ) : null}
     </CodeBlockAction>

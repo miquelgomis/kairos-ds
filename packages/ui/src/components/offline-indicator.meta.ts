@@ -15,6 +15,7 @@ export default defineMeta({
     { name: "position", values: ["fixed", "inline"], default: "fixed" },
   ],
   props: [
+    { name: "labels", type: "Partial<OfflineIndicatorLabels>", description: "Every string, for translation: offline, offlineDetail and online. The offlineMessage, offlineDetail and onlineMessage props still win. Defaults in defaultOfflineIndicatorLabels." },
     { name: "online", type: "boolean", description: "Override detection." },
     { name: "offlineMessage / offlineDetail / onlineMessage", type: "ReactNode", description: "Copy." },
     { name: "onlineDuration", type: "number", default: "3000", description: "ms the back-online note stays." },

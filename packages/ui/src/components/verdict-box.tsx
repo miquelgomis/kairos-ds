@@ -8,6 +8,28 @@ import { ProsCons } from "./pros-cons.tsx";
 import { Rating } from "./rating.tsx";
 import { ReviewCategoryBreakdown, type ReviewCategory } from "./review-category-breakdown.tsx";
 
+export interface VerdictBoxLabels {
+  title: string;
+  /** Under the figure: "out of 10". `scale` comes formatted in the locale. */
+  outOf: (scale: string) => string;
+  /** Spoken score; `figure` and `scale` come formatted, `scoreLabel` may be undefined. */
+  score: (figure: string, scale: string, scoreLabel: string | undefined) => string;
+  bestFor: string;
+  scoresByCriterion: string;
+  pros: string;
+  cons: string;
+}
+
+export const defaultVerdictBoxLabels: VerdictBoxLabels = {
+  title: "Our verdict",
+  outOf: (scale) => `out of ${scale}`,
+  score: (figure, scale, word) => `Score: ${figure} out of ${scale}${word ? `, ${word}` : ""}.`,
+  bestFor: "Best for",
+  scoresByCriterion: "Scores by criterion",
+  pros: "What we like",
+  cons: "What we don't",
+};
+
 export interface VerdictBoxProps extends Omit<React.ComponentProps<"section">, "title"> {
   /** The overall score. */
   score: number;
@@ -36,6 +58,8 @@ export interface VerdictBoxProps extends Omit<React.ComponentProps<"section">, "
   disclosure?: React.ReactNode;
   /** A word for the score: "Excellent". */
   scoreLabel?: string;
+  /** Every string, for translation. Defaults in defaultVerdictBoxLabels. */
+  labels?: Partial<VerdictBoxLabels>;
 }
 
 /**
@@ -47,7 +71,7 @@ export function VerdictBox({
   scale = 10,
   product,
   verdict,
-  title = "Our verdict",
+  title: titleProp,
   headingLevel = 2,
   award,
   bestFor,
@@ -58,11 +82,15 @@ export function VerdictBox({
   cons,
   disclosure,
   scoreLabel,
+  labels: labelsProp,
   className,
   children,
   ...props
 }: VerdictBoxProps) {
+  const t = { ...defaultVerdictBoxLabels, ...labelsProp };
+  const title = titleProp ?? t.title;
   const { locale } = useLocale();
+  const scaleText = formatNumber(scale, locale);
   const Heading = `h${headingLevel}` as "h2";
   const headingId = React.useId();
   const figure = formatNumber(score, locale, { minimumFractionDigits: scale === 100 ? 0 : 1, maximumFractionDigits: 1 });
@@ -85,10 +113,10 @@ export function VerdictBox({
           ) : (
             <div className="grid size-24 shrink-0 place-content-center rounded-2xl bg-foreground text-center text-background">
               <span className="font-display text-figure tabular-nums">{figure}</span>
-              <span className="text-caption opacity-80">out of {scale}</span>
+              <span className="text-caption opacity-80">{t.outOf(scaleText)}</span>
             </div>
           )}
-          <span className="sr-only">{`Score: ${figure} out of ${scale}${scoreLabel ? `, ${scoreLabel}` : ""}.`}</span>
+          <span className="sr-only">{t.score(figure, scaleText, scoreLabel)}</span>
           {scoreLabel ? <span aria-hidden="true" className="text-label text-foreground">{scoreLabel}</span> : null}
         </div>
         <div className="grid min-w-0 gap-3">
@@ -109,7 +137,7 @@ export function VerdictBox({
           <div className="max-w-prose text-body-lg text-pretty">{verdict}</div>
           {bestFor?.length ? (
             <div className="flex flex-wrap items-center gap-2 text-body-sm">
-              <span className="text-muted-foreground">Best for</span>
+              <span className="text-muted-foreground">{t.bestFor}</span>
               <ul className="flex flex-wrap gap-1.5">
                 {bestFor.map((b) => (
                   <li key={b} className="inline-flex h-7 items-center rounded-full border border-border px-2.5 text-caption font-semibold">
@@ -121,8 +149,8 @@ export function VerdictBox({
           ) : null}
         </div>
       </div>
-      {scores?.length ? <ReviewCategoryBreakdown categories={scores} scale={scale} label="Scores by criterion" /> : null}
-      {pros?.length || cons?.length ? <ProsCons pros={pros ?? []} cons={cons ?? []} headingLevel={sub} prosTitle="What we like" consTitle="What we don't" /> : null}
+      {scores?.length ? <ReviewCategoryBreakdown categories={scores} scale={scale} label={t.scoresByCriterion} /> : null}
+      {pros?.length || cons?.length ? <ProsCons pros={pros ?? []} cons={cons ?? []} headingLevel={sub} prosTitle={t.pros} consTitle={t.cons} /> : null}
       {children}
       {price || actions ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
