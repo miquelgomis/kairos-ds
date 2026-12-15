@@ -159,8 +159,8 @@ export function TimeRangePicker({
       )}
       {name && (
         <>
-          <input type="hidden" name={`${name}.start`} value={hhmm(range.start)} />
-          <input type="hidden" name={`${name}.end`} value={hhmm(range.end)} />
+          <input type="hidden" name={`${name}.start`} value={hhmm(range.start)} disabled={disabled} />
+          <input type="hidden" name={`${name}.end`} value={hhmm(range.end)} disabled={disabled} />
         </>
       )}
     </div>

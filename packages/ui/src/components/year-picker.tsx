@@ -106,7 +106,7 @@ export function YearPicker({
       })}
     />
   );
-  const hidden = name && <input type="hidden" name={name} value={current ?? ""} />;
+  const hidden = name && <input type="hidden" name={name} value={current ?? ""} disabled={disabled} />;
   if (variant === "inline") {
     return (
       <div data-slot="year-picker" className={cn("w-fit rounded-2xl border border-border bg-card", className)}>

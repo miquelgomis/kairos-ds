@@ -292,6 +292,18 @@ export function toIsoDate(date: Date | number, timeZone?: string): string {
   return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(date);
 }
 
+/**
+ * The value a date control puts in its hidden form input. At day granularity
+ * the local calendar date ("2026-12-15", the day the person picked, whatever
+ * their offset from UTC); at minute granularity the ISO instant in UTC.
+ */
+export function hiddenDateValue(date: Date | null | undefined, granularity: "day" | "minute" = "day"): string {
+  if (!date) return "";
+  if (granularity === "minute") return date.toISOString();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${String(date.getFullYear()).padStart(4, "0")}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 export function formatDateTime(date: Date | number, locale = "en", options?: DateFormatOptions | DateStyle): string {
   return new Intl.DateTimeFormat(locale, dateOptions(options, "both")).format(date);
 }

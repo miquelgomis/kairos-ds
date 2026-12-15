@@ -110,7 +110,7 @@ export function WeekPicker({
       footer={current ? label(current) : labels.empty}
     />
   );
-  const hidden = name && <input type="hidden" name={name} value={current ? `${current.year}-W${String(current.week).padStart(2, "0")}` : ""} />;
+  const hidden = name && <input type="hidden" name={name} value={current ? `${current.year}-W${String(current.week).padStart(2, "0")}` : ""} disabled={disabled} />;
 
   if (variant === "inline") {
     return (

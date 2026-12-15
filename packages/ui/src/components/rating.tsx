@@ -427,7 +427,7 @@ export function Rating({
         </span>
       )}
       {interactive && required ? <span id={requiredId} hidden>{m.required}</span> : null}
-      {name && <input type="hidden" name={name} value={hasValue ? value : ""} />}
+      {name && <input type="hidden" name={name} value={hasValue ? value : ""} disabled={disabled} />}
     </Root>
   );
 }

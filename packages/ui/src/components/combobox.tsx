@@ -349,7 +349,7 @@ export function Combobox(props: ComboboxProps) {
         trigger
       )}
       {name &&
-        (selected.length ? selected : [""]).map((v, i) => <input key={i} type="hidden" name={name} value={v} />)}
+        (selected.length ? selected : [""]).map((v, i) => <input key={i} type="hidden" name={name} value={v} disabled={disabled} />)}
       <PopoverContent
         data-slot="combobox-content"
         aria-label={ariaLabel ?? placeholder}

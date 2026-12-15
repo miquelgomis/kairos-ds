@@ -7,6 +7,7 @@ import {
   getDateFieldOrder,
   getFieldName,
   getSeparators,
+  hiddenDateValue,
   type DateSegmentType,
   type HourCycle,
 } from "../lib/format.ts";
@@ -403,7 +404,10 @@ export interface DateFieldProps
   disabled?: boolean;
   readOnly?: boolean;
   size?: "sm" | "md" | "lg";
-  /** Hidden input with the ISO value, for native forms. */
+  /**
+   * Hidden input for native forms: the local calendar date "2026-12-15" at day
+   * granularity, the ISO instant (UTC) at minute granularity. Not sent when disabled.
+   */
   name?: string;
   /** Content at the end of the box, e.g. a calendar button. */
   trailing?: React.ReactNode;
@@ -457,7 +461,7 @@ export function DateField({
         }}
         {...props}
       />
-      {name && <input type="hidden" name={name} value={current ? current.toISOString() : ""} />}
+      {name && <input type="hidden" name={name} value={hiddenDateValue(current, granularity)} disabled={props.disabled} />}
     </>
   );
 }
@@ -506,6 +510,7 @@ export function TimeField({ value, defaultValue, onValueChange, locale, hourCycl
         <input
           type="hidden"
           name={name}
+          disabled={props.disabled}
           value={current ? `${String(current.hour).padStart(2, "0")}:${String(current.minute).padStart(2, "0")}` : ""}
         />
       )}

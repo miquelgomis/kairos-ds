@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { DateRange, Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
-import { formatDate, formatDateRange, formatUnit } from "../lib/format.ts";
+import { formatDate, formatDateRange, formatUnit, hiddenDateValue } from "../lib/format.ts";
 import { omit } from "../lib/omit.ts";
 import { Calendar } from "./calendar.tsx";
 import { DateField } from "./date-field.tsx";
@@ -72,7 +72,7 @@ export interface DateRangePickerProps extends Omit<React.ComponentProps<"div">, 
   maxValue?: Date;
   /** Months side by side. Default: 2 from 640px wide, 1 below. */
   numberOfMonths?: number;
-  /** Hidden inputs name.from / name.to with ISO dates. */
+  /** Hidden inputs name.from / name.to with local calendar dates ("2026-12-15"). Not sent when disabled. */
   name?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -228,8 +228,8 @@ export function DateRangePicker({
 
   const hidden = name && (
     <>
-      <input type="hidden" name={`${name}.from`} value={range?.from ? range.from.toISOString() : ""} />
-      <input type="hidden" name={`${name}.to`} value={range?.to ? range.to.toISOString() : ""} />
+      <input type="hidden" name={`${name}.from`} value={hiddenDateValue(range?.from)} disabled={disabled} />
+      <input type="hidden" name={`${name}.to`} value={hiddenDateValue(range?.to)} disabled={disabled} />
     </>
   );
 

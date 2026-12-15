@@ -276,7 +276,7 @@ export function MonthPicker({
       })}
     />
   );
-  const hidden = name && <input type="hidden" name={name} value={current ? `${current.year}-${String(current.month).padStart(2, "0")}` : ""} />;
+  const hidden = name && <input type="hidden" name={name} value={current ? `${current.year}-${String(current.month).padStart(2, "0")}` : ""} disabled={disabled} />;
 
   if (variant === "inline") {
     return (

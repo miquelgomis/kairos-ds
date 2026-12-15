@@ -407,7 +407,7 @@ export function TaxonomyPicker({
       </Popover>
       {name
         ? value.map((id) => (
-            <input key={id} type="hidden" name={name} value={id} />
+            <input key={id} type="hidden" name={name} value={id} disabled={disabled} />
           ))
         : null}
     </div>
