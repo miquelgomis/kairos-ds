@@ -75,11 +75,13 @@ export function MaintenanceNotice({
   const windowText = fmt.formatRange(start, end);
   const windowUtc = `${utc.formatRange(start, end)} UTC`;
 
+  // Rebuilt once when the clock becomes known, not on every tick: it only stamps DTSTAMP.
+  const clockKnown = now !== null;
   const ics = React.useMemo(
     () => (calendar === false ? null : icsDataUrl(maintenanceToIcs(m, { extraDescription: m.affected.map((a) => names.get(a.componentId) ?? a.componentId).join(", ") || undefined, now: now ?? start, ...calendar }))),
     // names is derived from components
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [m, calendar, components, now === null],
+    [m, calendar, components, clockKnown],
   );
 
   return (
