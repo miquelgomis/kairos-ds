@@ -6,8 +6,13 @@
  */
 @import "@kairos-ds/tokens/theme.css";
 
-/* Let Tailwind see the classes used inside the compiled components. */
-@source "./dist";
+/*
+ * Let Tailwind see the classes used inside the compiled components, and only those: dist also
+ * holds the registry and the manifest (component source as JSON strings), which would add the
+ * classes of every component to every app.
+ */
+@source "./dist/components";
+@source "./dist/lib";
 @source not "./dist/lib/emoji-data.js";
 
 @layer base {

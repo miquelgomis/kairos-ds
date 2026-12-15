@@ -63,6 +63,9 @@ export default function Installation() {
         <CodeBlock code={`npx kairos-ds init\nnpx kairos-ds add approval tool-call prompt-input`} />
         <p>
           Already on shadcn/ui? The registry is compatible: <Code>npx shadcn add https://kairos.miquelgomis.es/r/shadcn/approval.json</Code>.
+          It also installs <Code>@kairos-ds/tokens</Code> and adds <Code>@import &quot;@kairos-ds/tokens/theme.css&quot;</Code> to your
+          CSS: the components use Kairos colours, type sizes and utilities that a shadcn theme doesn&apos;t define. Your own
+          values for the shared variables (<Code>--primary</Code>, <Code>--background</Code>...) still win.
         </p>
       </Section>
 
@@ -89,6 +92,10 @@ export default function Installation() {
         <CodeBlock code="npm install @kairos-ds/ui" />
         <p>Import the styles once, after Tailwind. They bring the tokens and tell Tailwind where the component classes are.</p>
         <CodeBlock code={css} label="Copy CSS" />
+        <p>
+          Tailwind can&apos;t tell which components you import from a package, so these styles carry the classes of all of
+          them: about 60 KB gzipped. To ship only the CSS of what you use, copy the components with the CLI instead.
+        </p>
         <p>
           The package installs only what the core components need. Four features sit behind their own entry and their
           own peers, so a project that never draws a chart never downloads a charting library. Install the peers of the

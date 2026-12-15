@@ -65,6 +65,12 @@ describe("data", () => {
     const item = JSON.parse(readFileSync(join(import.meta.dirname, "../../ui/dist/registry/shadcn/button.json"), "utf8")) as { registryDependencies: string[] };
     expect(item.registryDependencies).toContain("utils");
     for (const d of item.registryDependencies.filter((d) => d !== "utils")) expect(d).toMatch(/^https:\/\/kairos\.miquelgomis\.es\/r\/shadcn\/[\w-]+\.json$/);
+    // A shadcn project has no Kairos theme: each item brings the tokens and imports their CSS.
+    const full = item as unknown as { dependencies: string[]; css: Record<string, unknown> };
+    expect(full.dependencies).toContain("@kairos-ds/tokens");
+    expect(Object.keys(full.css)).toEqual(['@import "@kairos-ds/tokens/theme.css"']);
+    const index = JSON.parse(readFileSync(join(import.meta.dirname, "../../ui/dist/registry/shadcn/index.json"), "utf8")) as { items: { name: string }[] };
+    expect(index.items.map((i) => i.name)).toContain("button");
   });
 
   it("understands Spanish queries", () => {

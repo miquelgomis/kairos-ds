@@ -42,7 +42,8 @@ export function GET() {
     "## Optional",
     `- [Full component reference in one file](${SITE}/llms-full.txt): every area above together, about 1 MB`,
     `- [Component manifest (JSON)](${SITE}/kairos.manifest.json)`,
-    `- [shadcn registry](${SITE}/r/index.json)`,
+    `- [Registry for npx kairos-ds add](${SITE}/r/index.json)`,
+    `- [shadcn registry](${SITE}/r/shadcn/index.json): \`npx shadcn add ${SITE}/r/shadcn/<name>.json\` also installs @kairos-ds/tokens and imports its theme`,
     `- [Design tokens (DTCG)](${SITE}/tokens/theme-dark.tokens.json)`,
     "",
   ].join("\n");

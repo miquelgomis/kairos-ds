@@ -262,15 +262,39 @@ await writeFile(
  * every released kairos-ds CLI resolves against the registry it was pointed at.
  */
 const shadcnBase = `${(process.env.KAIROS_SITE ?? "https://kairos.miquelgomis.es").replace(/\/$/, "")}/r/shadcn`;
-const toShadcn = <T extends { registryDependencies: string[] }>(item: T): T => ({
+/**
+ * A shadcn project has its own theme, without the Kairos tokens, type scale and utilities
+ * (text-ai, text-body, pressable, focus-ring...): every item brings @kairos-ds/tokens and
+ * imports its theme into the project's CSS, as `npx kairos-ds init` does.
+ */
+const THEME_IMPORT = '@import "@kairos-ds/tokens/theme.css"';
+const toShadcn = <T extends { registryDependencies: string[]; dependencies?: string[] }>(item: T) => ({
   ...item,
+  dependencies: [...new Set([...(item.dependencies ?? []), "@kairos-ds/tokens"])],
   registryDependencies: item.registryDependencies.map((d) => (d === "utils" ? d : `${shadcnBase}/${d}.json`)),
+  css: { [THEME_IMPORT]: {} },
 });
 await rm(join(dist, "registry", "shadcn"), { recursive: true, force: true });
 await mkdir(join(dist, "registry", "shadcn"));
 for (const item of registryItems) {
   await writeFile(join(dist, "registry", "shadcn", `${item.name}.json`), `${JSON.stringify(toShadcn(item), null, 2)}\n`);
 }
+await writeFile(
+  join(dist, "registry", "shadcn", "index.json"),
+  `${JSON.stringify(
+    {
+      $schema: "https://ui.shadcn.com/schema/registry.json",
+      name: "kairos",
+      homepage: "https://kairos.miquelgomis.es",
+      items: registryItems.map((item) => {
+        const { files, ...rest } = toShadcn(item);
+        return { ...rest, files: files.map(({ content: _c, ...f }) => f) };
+      }),
+    },
+    null,
+    2,
+  )}\n`,
+);
 
 // Drop registry items for components that no longer exist (dist is rebuilt in place, not wiped).
 const keep = new Set([...registryItems.map((i) => `${i.name}.json`), "index.json"]);
