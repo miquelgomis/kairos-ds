@@ -6,6 +6,7 @@ import { cn } from "../lib/cn.ts";
 import { OctagonAlertIcon, TriangleAlertIcon } from "../lib/icons.tsx";
 import { anchoredMotion, popoverSurface } from "../lib/surface.ts";
 import { Button } from "./button.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 export interface ContextSegment {
   id: string;
@@ -22,7 +23,37 @@ export interface ContextSegment {
  */
 const tones = ["bg-foreground", "bg-ai", "bg-muted-foreground", "bg-foreground/45", "bg-ai/45", "bg-muted-foreground/45"];
 
-const compact = (n: number) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+const compactIn = (locale: string) => (n: number) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(n);
+
+export interface ContextWindowLabels {
+  /** Heading when no label is given. */
+  title: string;
+  /** Spoken value of the meter: "48K of 200K tokens, 24%". */
+  value: (used: string, max: string, percent: number) => string;
+  warn: string;
+  full: string;
+  reserved: string;
+  fullHint: string;
+  warnHint: (free: string) => string;
+  compactNow: string;
+  /** Name of the compact button: "Context: 48K of 200K tokens, 24%. Show details". */
+  details: (title: string, value: string) => string;
+  /** Name of the compact variant's popover. */
+  popover: (title: string) => string;
+}
+
+export const defaultContextWindowLabels: ContextWindowLabels = {
+  title: "Context",
+  value: (used, max, percent) => `${used} of ${max} tokens, ${percent}%`,
+  warn: ", nearly full",
+  full: ", full",
+  reserved: "Reserved for reply",
+  fullHint: "The context is full. The oldest turns will be dropped from what the model sees.",
+  warnHint: (free) => `${free} tokens left. Compacting summarises older turns so the conversation can continue.`,
+  compactNow: "Compact now",
+  details: (title, value) => `${title}: ${value}. Show details`,
+  popover: (title) => `${title} usage`,
+};
 
 export interface ContextWindowProps extends Omit<React.ComponentProps<"div">, "children"> {
   segments: readonly ContextSegment[];
@@ -34,10 +65,14 @@ export interface ContextWindowProps extends Omit<React.ComponentProps<"div">, "c
   compactAt?: number;
   /** Shows a "Compact now" control in the hint. */
   onCompact?: () => void;
-  /** How to print token counts. */
+  /** How to print token counts. Default: compact ("48K") in the nearest LocaleProvider's locale. */
   format?: (n: number) => string;
-  /** Heading. Default "Context". */
+  /** Heading. Default labels.title ("Context"). */
   label?: string;
+  /** Every string, for translation. */
+  labels?: Partial<ContextWindowLabels>;
+  /** BCP 47 locale of the default format. Default: the nearest LocaleProvider. */
+  locale?: string;
   /**
    * "full" shows the bar, legend and hint inline. "compact" is a small
    * button for a prompt toolbar that opens the same detail in a popover.
@@ -68,12 +103,18 @@ function ContextWindowDetail({
   reserved = 0,
   compactAt = 0.8,
   onCompact,
-  format = compact,
-  label = "Context",
+  format: formatProp,
+  label: labelProp,
+  labels: labelsProp,
+  locale: localeProp,
   variant: _variant,
   className,
   ...props
 }: ContextWindowProps) {
+  const { locale } = useLocale(localeProp);
+  const format = formatProp ?? compactIn(locale);
+  const labels = { ...defaultContextWindowLabels, ...labelsProp };
+  const label = labelProp ?? labels.title;
   const { used, level, percent } = useLevels({ segments, max, reserved, compactAt });
   const id = React.useId();
   const free = Math.max(0, max - used - reserved);
@@ -91,7 +132,7 @@ function ContextWindowDetail({
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={Math.min(used, max)}
-        aria-valuetext={`${format(used)} of ${format(max)} tokens, ${percent}%${level === "warn" ? ", nearly full" : level === "full" ? ", full" : ""}`}
+        aria-valuetext={`${labels.value(format(used), format(max), percent)}${level === "warn" ? labels.warn : level === "full" ? labels.full : ""}`}
         data-slot="context-window-bar"
         className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-foreground/15"
       >
@@ -131,7 +172,7 @@ function ContextWindowDetail({
           <>
             <dt className="flex items-center gap-2 text-muted-foreground">
               <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full border border-dashed border-foreground/60" />
-              Reserved for reply
+              {labels.reserved}
             </dt>
             <dd className="text-right font-mono text-overline tabular-nums text-foreground">{format(reserved)}</dd>
             <dd className="w-10 text-right font-mono text-overline tabular-nums text-muted-foreground">
@@ -158,13 +199,11 @@ function ContextWindowDetail({
             {level === "full" ? <OctagonAlertIcon className="size-3.5" /> : <TriangleAlertIcon className="size-3.5" />}
           </span>
           <p className="min-w-0 text-pretty">
-            {level === "full"
-              ? "The context is full. The oldest turns will be dropped from what the model sees."
-              : `${format(free)} tokens left. Compacting summarises older turns so the conversation can continue.`}
+            {level === "full" ? labels.fullHint : labels.warnHint(format(free))}
           </p>
           {onCompact ? (
             <Button type="button" size="sm" variant="secondary" data-slot="context-window-compact" onClick={onCompact} className="col-start-2 justify-self-start">
-              Compact now
+              {labels.compactNow}
             </Button>
           ) : null}
         </div>
@@ -174,10 +213,14 @@ function ContextWindowDetail({
 }
 
 function ContextWindowCompact({ className, ...props }: ContextWindowProps) {
-  const { segments, max, reserved, compactAt, format = compact, label = "Context" } = props;
+  const { segments, max, reserved, compactAt, labels: labelsProp, locale: localeProp } = props;
+  const { locale } = useLocale(localeProp);
+  const format = props.format ?? compactIn(locale);
+  const labels = { ...defaultContextWindowLabels, ...labelsProp };
+  const label = props.label ?? labels.title;
   const { used, level, percent } = useLevels({ segments, max, reserved, compactAt });
   const {
-    onCompact: _a, format: _b, label: _c, compactAt: _d, reserved: _e, segments: _f, max: _g, variant: _h,
+    onCompact: _a, format: _b, label: _c, compactAt: _d, reserved: _e, segments: _f, max: _g, variant: _h, labels: _i, locale: _j,
     ...rest
   } = props;
   return (
@@ -188,7 +231,7 @@ function ContextWindowCompact({ className, ...props }: ContextWindowProps) {
           data-slot="context-window"
           data-variant="compact"
           data-level={level}
-          aria-label={`${label}: ${format(used)} of ${format(max)} tokens, ${percent}%. Show details`}
+          aria-label={labels.details(label, labels.value(format(used), format(max), percent))}
           className={cn(
             "inline-flex h-8 items-center gap-2 rounded-full px-3 font-mono text-caption tabular-nums text-muted-foreground",
             "pressable hover:bg-accent hover:text-foreground data-[state=open]:bg-accent focus-ring",
@@ -213,7 +256,7 @@ function ContextWindowCompact({ className, ...props }: ContextWindowProps) {
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           data-slot="context-window-popover"
-          aria-label={`${label} usage`}
+          aria-label={labels.popover(label)}
           sideOffset={6}
           align="end"
           className={cn(popoverSurface, anchoredMotion, "w-[min(20rem,calc(100vw-2rem))] p-4")}
@@ -226,6 +269,8 @@ function ContextWindowCompact({ className, ...props }: ContextWindowProps) {
             onCompact={props.onCompact}
             format={format}
             label={label}
+            labels={labelsProp}
+            locale={locale}
           />
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>

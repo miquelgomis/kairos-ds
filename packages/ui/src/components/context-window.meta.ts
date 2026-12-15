@@ -25,6 +25,8 @@ export default defineMeta({
     { name: "onCompact", type: "() => void", description: "Shows Compact now." },
     { name: "format", type: "(n: number) => string", default: "compact notation", description: "How counts print." },
     { name: "label", type: "string", default: "\"Context\"", description: "Heading and meter name." },
+    { name: "labels", type: "Partial<ContextWindowLabels>", description: "Every string, for translation: title, value(used, max, percent), hints, Compact now, the compact button and popover names." },
+    { name: "locale", type: "string", description: "Locale of the default token format. Defaults to LocaleProvider." },
   ],
   states: ["data-level=ok|warn|full", "data-segment (bar segments)", "data-variant=compact"],
   tokens: ["foreground", "muted-foreground", "ai", "warning", "warning-foreground", "destructive", "destructive-foreground", "raised", "border", "accent", "popover", "ring", "font-mono", "text-label", "text-caption"],
