@@ -58,3 +58,14 @@ describe("Combobox keyboard", () => {
     expect(screen.getByRole("option", { name: "Apple" })).toHaveAttribute("aria-selected", "false");
   });
 });
+
+describe("forced colours", () => {
+  it("gives buttons a system border and highlighted/selected rows the system highlight", async () => {
+    const { Button, buttonVariants } = await import("../src/index.ts");
+    const { menuItem } = await import("../src/lib/surface.ts");
+    render(<Button>Save</Button>);
+    expect(screen.getByRole("button", { name: "Save" }).className).toContain("forced-colors:border-[ButtonText]");
+    expect(buttonVariants({ variant: "link" })).toContain("forced-colors:border-0");
+    expect(menuItem).toContain("forced-colors:data-highlighted:bg-[Highlight]");
+  });
+});

@@ -11,6 +11,8 @@ export const buttonVariants = cva(
     // colour eases on hover; scale dips on press and springs back (motion-release)
     "pressable focus-ring",
     "disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress",
+    // forced colours drop the fills: a system-coloured border keeps it a button
+    "forced-colors:border forced-colors:border-[ButtonText]",
     // pending: a hairline crosses the foot of the button for as long as the work runs
     "aria-busy:after:absolute aria-busy:after:bottom-0 aria-busy:after:left-0 aria-busy:after:h-px aria-busy:after:w-1/3 aria-busy:after:bg-current aria-busy:after:opacity-70 aria-busy:after:animate-progress aria-busy:after:content-['']",
     // icons from any source: svg, or anything wrapped in <Icon> / marked data-icon
@@ -26,7 +28,7 @@ export const buttonVariants = cva(
         ghost: "hover:bg-accent hover:text-accent-foreground",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         // a fat highlight underline that fills in on hover
-        link: "h-auto overflow-visible rounded-xs px-0 text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-[3px]",
+        link: "forced-colors:border-0 h-auto overflow-visible rounded-xs px-0 text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-[3px]",
       },
       size: {
         sm: cn("h-8 px-3.5 text-body-sm", iconHostSm),

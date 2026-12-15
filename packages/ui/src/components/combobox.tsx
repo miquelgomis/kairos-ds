@@ -450,6 +450,7 @@ export function Combobox(props: ComboboxProps) {
                         itemBase,
                         iconHost,
                         "pe-8 data-[state=checked]:font-semibold data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground",
+                        "forced-colors:data-[selected=true]:forced-color-adjust-none forced-colors:data-[selected=true]:bg-[Highlight] forced-colors:data-[selected=true]:text-[HighlightText]",
                         "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50",
                       )}
                     >

@@ -942,6 +942,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
           entry.depth > 0 && "[--row-bg:color-mix(in_oklab,var(--color-foreground)_2%,var(--color-card))]",
           "hover:[--row-bg:var(--color-raised)]",
           "data-[state=selected]:[--row-bg:color-mix(in_oklab,var(--color-foreground)_9%,var(--color-card))]",
+          "forced-colors:data-[state=selected]:[&>td]:forced-color-adjust-none forced-colors:data-[state=selected]:[&>td]:bg-[Highlight] forced-colors:data-[state=selected]:[&>td]:text-[HighlightText]",
         )}
       >
         {selectable ? (
