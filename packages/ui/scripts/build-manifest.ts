@@ -264,8 +264,13 @@ await writeFile(
 /**
  * The shadcn CLI resolves a bare registryDependencies name against its own registry (ui.shadcn.com),
  * so `shadcn add` gets a copy of every item under /r/shadcn/ whose dependencies are absolute URLs.
- * "utils" stays bare: it is the same cn() shadcn installs. /r/<name>.json keeps bare names, which
- * every released kairos-ds CLI resolves against the registry it was pointed at.
+ * /r/<name>.json keeps bare names, which every released kairos-ds CLI resolves against the
+ * registry it was pointed at.
+ *
+ * cn() is not shadcn's: Kairos's knows the type scale (text-body-sm is a size, not a colour), and
+ * shadcn's would drop text-primary-foreground next to it. A shadcn project already has its own
+ * lib/utils.ts, which `shadcn add` skips, so the copy installs Kairos's as lib/kairos/utils.ts and
+ * imports it from there: the project's cn() stays as it is.
  */
 const shadcnBase = `${(process.env.KAIROS_SITE ?? "https://kairos.miquelgomis.es").replace(/\/$/, "")}/r/shadcn`;
 /**
@@ -274,10 +279,20 @@ const shadcnBase = `${(process.env.KAIROS_SITE ?? "https://kairos.miquelgomis.es
  * imports its theme into the project's CSS, as `npx kairos-ds init` does.
  */
 const THEME_IMPORT = '@import "@kairos-ds/tokens/theme.css"';
-const toShadcn = <T extends { registryDependencies: string[]; dependencies?: string[] }>(item: T) => ({
+const KAIROS_CN = "@/lib/kairos/utils";
+// Pinned to the tokens this build was made with: unpinned, a package manager may reuse an old cached one.
+const TOKENS = `@kairos-ds/tokens@^${(JSON.parse(await readFile(join(root, "../tokens/package.json"), "utf8")) as { version: string }).version}`;
+const toShadcn = <T extends { name: string; registryDependencies: string[]; dependencies?: string[]; files: { content?: string; target?: string }[] }>(
+  item: T,
+) => ({
   ...item,
-  dependencies: [...new Set([...(item.dependencies ?? []), "@kairos-ds/tokens"])],
-  registryDependencies: item.registryDependencies.map((d) => (d === "utils" ? d : `${shadcnBase}/${d}.json`)),
+  dependencies: [...new Set([...(item.dependencies ?? []), TOKENS])],
+  registryDependencies: item.registryDependencies.map((d) => `${shadcnBase}/${d}.json`),
+  files: item.files.map((f) => ({
+    ...f,
+    ...(item.name === "utils" ? { target: "lib/kairos/utils.ts" } : {}),
+    ...(f.content === undefined ? {} : { content: f.content.replaceAll('"@/lib/utils"', `"${KAIROS_CN}"`) }),
+  })),
   css: { [THEME_IMPORT]: {} },
 });
 await rm(join(dist, "registry", "shadcn"), { recursive: true, force: true });

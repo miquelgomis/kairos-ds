@@ -140,11 +140,7 @@ async function addItems(names: string[], options: Options, config: KairosConfig)
   const paths = await readPaths(cwd);
   const items = await resolveItems(options.registry ?? config.registry, names);
   const dependencies = new Set<string>();
-  const target = (file: RegistryFile) => {
-    if (file.type === "registry:ui") return join(aliasToDir(cwd, config.aliases.components, paths), basename(file.path));
-    if (file.target === "lib/utils.ts") return `${aliasToDir(cwd, config.aliases.utils, paths)}.ts`;
-    return join(aliasToDir(cwd, config.aliases.lib, paths), (file.target ?? file.path).replace(/^lib\//, ""));
-  };
+  const target = (file: RegistryFile) => fileTarget(cwd, config, paths, file);
   for (const item of items) {
     for (const dep of item.dependencies ?? []) {
       // A malformed name would make the whole install fail with a cryptic 404.
@@ -197,9 +193,19 @@ export function closest(name: string, names: string[]): string[] {
     .map((x) => x.n);
 }
 
+/** Where a registry file lands in this project. */
+export function fileTarget(cwd: string, config: KairosConfig, paths: Record<string, string[]>, file: RegistryFile): string {
+  if (file.type === "registry:ui") return join(aliasToDir(cwd, config.aliases.components, paths), basename(file.path));
+  if (file.target === "lib/utils.ts") return `${aliasToDir(cwd, config.aliases.utils, paths)}.ts`;
+  return join(aliasToDir(cwd, config.aliases.lib, paths), (file.target ?? file.path).replace(/^lib\//, ""));
+}
+
 async function requireConfig(cwd: string): Promise<KairosConfig> {
   const config = await readConfig(cwd);
   if (!config) throw new Error(`No ${CONFIG_FILE} in ${cwd}. Run npx kairos-ds init first.`);
+  // Every alias must lead somewhere its imports resolve, before anything is written.
+  const paths = await readPaths(cwd);
+  for (const alias of Object.values(config.aliases)) aliasToDir(cwd, alias, paths);
   return config;
 }
 
@@ -295,15 +301,11 @@ export async function diff(names: string[], options: Options): Promise<number> {
   let changed = 0;
   // A component's copy depends on the helpers and components it imports: compare those too.
   const items = await resolveItems(options.registry ?? config.registry, names.map(toItemName));
-  const asked = new Set(names.map(toItemName));
-  // cn() may well be the project's own (shadcn's, or one that existed before init): compare it only on request.
-  for (const item of items.filter((i) => i.name !== "utils" || asked.has("utils"))) {
+  // cn() included: another one (shadcn's) merges Kairos's classes wrongly, which is worth seeing.
+  for (const item of items) {
     const name = item.name;
     for (const file of item.files) {
-      const path =
-        file.type === "registry:ui"
-          ? join(aliasToDir(options.cwd, config.aliases.components, paths), basename(file.path))
-          : join(aliasToDir(options.cwd, config.aliases.lib, paths), (file.target ?? file.path).replace(/^lib\//, ""));
+      const path = fileTarget(options.cwd, config, paths, file);
       if (!existsSync(path)) {
         changed++;
         options.log(`${relative(options.cwd, path)}: not installed (npx kairos-ds add ${name})`);

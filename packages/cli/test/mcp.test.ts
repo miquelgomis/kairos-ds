@@ -70,15 +70,20 @@ describe("data", () => {
     }
   });
 
-  it("gives the shadcn CLI absolute dependency URLs, except its own utils", () => {
-    const item = JSON.parse(readFileSync(join(import.meta.dirname, "../../ui/dist/registry/shadcn/button.json"), "utf8")) as { registryDependencies: string[] };
-    expect(item.registryDependencies).toContain("utils");
-    for (const d of item.registryDependencies.filter((d) => d !== "utils")) expect(d).toMatch(/^https:\/\/kairos\.miquelgomis\.es\/r\/shadcn\/[\w-]+\.json$/);
-    // A shadcn project has no Kairos theme: each item brings the tokens and imports their CSS.
-    const full = item as unknown as { dependencies: string[]; css: Record<string, unknown> };
-    expect(full.dependencies).toContain("@kairos-ds/tokens");
-    expect(Object.keys(full.css)).toEqual(['@import "@kairos-ds/tokens/theme.css"']);
-    const index = JSON.parse(readFileSync(join(import.meta.dirname, "../../ui/dist/registry/shadcn/index.json"), "utf8")) as { items: { name: string }[] };
+  it("gives the shadcn CLI absolute dependency URLs and Kairos's own cn()", () => {
+    const read = (name: string) => JSON.parse(readFileSync(join(import.meta.dirname, `../../ui/dist/registry/shadcn/${name}.json`), "utf8"));
+    const item = read("button") as { registryDependencies: string[]; dependencies: string[]; css: Record<string, unknown>; files: { content: string }[] };
+    // A bare "utils" would resolve to shadcn's cn(), which drops text-primary-foreground next to text-body-sm.
+    expect(item.registryDependencies).toContain("https://kairos.miquelgomis.es/r/shadcn/utils.json");
+    for (const d of item.registryDependencies) expect(d).toMatch(/^https:\/\/kairos\.miquelgomis\.es\/r\/shadcn\/[\w-]+\.json$/);
+    expect(item.files[0]!.content).toContain('import { cn } from "@/lib/kairos/utils"');
+    expect(item.files[0]!.content).not.toContain('"@/lib/utils"');
+    const utils = read("utils") as { files: { target: string }[] };
+    expect(utils.files.map((f) => f.target)).toEqual(["lib/kairos/utils.ts"]);
+    // A shadcn project has no Kairos theme: each item brings the tokens (pinned) and imports their CSS.
+    expect(item.dependencies.some((d) => /^@kairos-ds\/tokens@\^\d+\.\d+\.\d+$/.test(d))).toBe(true);
+    expect(Object.keys(item.css)).toEqual(['@import "@kairos-ds/tokens/theme.css"']);
+    const index = read("index") as { items: { name: string }[] };
     expect(index.items.map((i) => i.name)).toContain("button");
   });
 

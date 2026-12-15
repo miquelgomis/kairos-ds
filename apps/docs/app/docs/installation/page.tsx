@@ -65,7 +65,10 @@ export default function Installation() {
           Already on shadcn/ui? The registry is compatible: <Code>npx shadcn add https://kairos.miquelgomis.es/r/shadcn/approval.json</Code>.
           It also installs <Code>@kairos-ds/tokens</Code> and adds <Code>@import &quot;@kairos-ds/tokens/theme.css&quot;</Code> to your
           CSS: the components use Kairos colours, type sizes and utilities that a shadcn theme doesn&apos;t define. Your own
-          values for the shared variables (<Code>--primary</Code>, <Code>--background</Code>...) still win.
+          values for the shared variables (<Code>--primary</Code>, <Code>--background</Code>...) still win. Kairos&apos;s{" "}
+          <Code>cn()</Code> knows its type scale, so it arrives as <Code>lib/kairos/utils.ts</Code> and your{" "}
+          <Code>lib/utils.ts</Code> stays untouched. Where a name clashes with a shadcn component you already have
+          (<Code>button</Code>, <Code>dialog</Code>...), add <Code>--overwrite</Code> to replace it with Kairos&apos;s.
         </p>
       </Section>
 

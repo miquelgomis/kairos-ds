@@ -16,7 +16,7 @@ export function GET() {
     "Charts, the rich text editor, code highlighting with Markdown, and drag and drop come from optional entries (`@kairos-ds/ui/charts`, `/editor`, `/code`, `/dnd`) whose peers you install yourself: recharts; @tiptap/*; shiki, react-markdown, remark-gfm; @dnd-kit/*. Each component page names its entry.",
     "Rules for generated UI: use semantic tokens (bg-primary, text-muted-foreground), never palette primitives; one primary action per view; use Approval for any irreversible agent action; never move focus on the user's behalf.",
     "MCP server for coding agents: `npx kairos-ds mcp` (search components, get props and examples, get tokens, check code against these rules). Claude Code: `claude mcp add kairos -- npx -y kairos-ds mcp`.",
-    `Made by Miquel Gomis (https://www.miquelgomis.es). MIT licence. About: ${SITE}/about. Changelog: ${SITE}/changelog.`,
+    `Made by Miquel Gomis (https://www.miquelgomis.es). MIT licence. About: <${SITE}/about>; changelog: <${SITE}/changelog>`,
     "",
     "## Docs",
     ...pages.map((p) => `- [${p.title}](${SITE}${p.href}): ${p.summary}`),
@@ -43,7 +43,7 @@ export function GET() {
     `- [Full component reference in one file](${SITE}/llms-full.txt): every area above together, about 1 MB`,
     `- [Component manifest (JSON)](${SITE}/kairos.manifest.json)`,
     `- [Registry for npx kairos-ds add](${SITE}/r/index.json)`,
-    `- [shadcn registry](${SITE}/r/shadcn/index.json): \`npx shadcn add ${SITE}/r/shadcn/<name>.json\` also installs @kairos-ds/tokens and imports its theme`,
+    `- [shadcn registry](${SITE}/r/shadcn/index.json): \`npx shadcn add ${SITE}/r/shadcn/<name>.json\` also installs @kairos-ds/tokens, imports its theme and brings Kairos's cn() as lib/kairos/utils.ts (add --overwrite where a name clashes with a shadcn component)`,
     `- [Design tokens (DTCG)](${SITE}/tokens/theme-dark.tokens.json)`,
     "",
   ].join("\n");

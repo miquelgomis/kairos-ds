@@ -70,6 +70,7 @@ export function aliasProblem(alias: string): string | null {
   if (alias.split("/").includes("..")) return 'contains ".."';
   if (alias.endsWith("/")) return "ends with a slash";
   if (alias.includes("//")) return "contains an empty segment";
+  if (/[\\*]/.test(alias)) return "contains a backslash or a wildcard; write the folder, e.g. @/components/ui";
   return null;
 }
 
@@ -156,14 +157,24 @@ export async function readPaths(cwd: string): Promise<Record<string, string[]>> 
 
 /** Turn an import alias such as "@/components/ui" into a directory, using tsconfig paths. */
 export function aliasToDir(cwd: string, alias: string, paths: Record<string, string[]>): string {
-  for (const [pattern, targets] of Object.entries(paths)) {
-    const prefix = pattern.replace(/\*$/, "");
-    const target = targets[0]?.replace(/\*$/, "");
-    if (target !== undefined && alias.startsWith(prefix)) return resolve(cwd, target, alias.slice(prefix.length));
+  // "@lib" is the folder of "@lib/*", as "@/lib" is a folder inside "@/*": compare with a trailing slash.
+  const asDir = `${alias}/`;
+  const patterns = Object.entries(paths)
+    .map(([pattern, targets]) => ({ prefix: pattern.replace(/\*$/, ""), target: targets[0]?.replace(/\*$/, "") }))
+    .filter((p): p is { prefix: string; target: string } => p.target !== undefined && p.prefix.endsWith("/"))
+    .sort((a, b) => b.prefix.length - a.prefix.length);
+  const match = patterns.find((p) => asDir.startsWith(p.prefix));
+  if (match) return resolve(cwd, match.target, asDir.slice(match.prefix.length));
+  if (patterns.length) {
+    throw new Error(
+      `The alias "${alias}" in ${CONFIG_FILE} matches none of the tsconfig paths (${patterns.map((p) => `${p.prefix}*`).join(", ")}): imports written with it wouldn't resolve. Use one of them, e.g. "${patterns[0]!.prefix}components/ui".`,
+    );
   }
-  // No paths: assume "@/" maps to src/ if it exists, else the project root.
-  const rest = alias.replace(/^[@~]\//, "");
-  return resolve(cwd, existsSync(join(cwd, "src")) ? "src" : ".", rest);
+  // No paths: "@/" or "~/" maps to src/ if it exists, else the project root.
+  if (!/^[@~](\/|$)/.test(alias)) {
+    throw new Error(`The alias "${alias}" in ${CONFIG_FILE} isn't an import alias and the project has no tsconfig paths: add "paths": { "@/*": ["./src/*"] } and use "@/...".`);
+  }
+  return resolve(cwd, existsSync(join(cwd, "src")) ? "src" : ".", alias.replace(/^[@~]\/?/, ""));
 }
 
 export function detectPackageManager(cwd: string): "pnpm" | "yarn" | "bun" | "npm" {

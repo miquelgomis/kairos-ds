@@ -60,6 +60,16 @@ describe("helpers", () => {
   });
   it("maps aliases through tsconfig paths", () => {
     expect(aliasToDir("/p", "@/components/ui", { "@/*": ["./src/*"] })).toBe("/p/src/components/ui");
+    // A per-folder alias is the folder itself, not a folder called "@lib".
+    const folders = { "@components/*": ["./src/components/*"], "@lib/*": ["./src/lib/*"] };
+    expect(aliasToDir("/p", "@lib", folders)).toBe("/p/src/lib");
+    expect(aliasToDir("/p", "@lib/utils", folders)).toBe("/p/src/lib/utils");
+    expect(aliasToDir("/p", "@components/ui", folders)).toBe("/p/src/components/ui");
+    // Pasted paths and bare names would write where no import resolves.
+    expect(() => aliasToDir("/p", "src/components/ui", { "@/*": ["./src/*"] })).toThrow(/matches none of the tsconfig paths/);
+    expect(() => aliasToDir("/p", "lib/utils", {})).toThrow(/isn't an import alias/);
+    expect(aliasProblem("@\\lib")).toMatch(/backslash/);
+    expect(aliasProblem("@/lib/*")).toMatch(/wildcard/);
   });
   it("rewrites registry imports to custom aliases", () => {
     const out = rewriteImports('import { cn } from "@/lib/utils";\nimport { Button } from "@/components/ui/button";\nimport { x } from "@/lib/kairos/time";', {
@@ -243,9 +253,26 @@ describe("init and add", () => {
     expect(existsSync(slot)).toBe(true);
     await writeFile(slot, (await readFile(slot, "utf8")) + "\n// edited\n");
     expect(await diff(["badge"], options)).toBe(1);
+    // cn() too: another one merges Kairos's classes wrongly.
+    await writeFile(join(cwd, "src/lib/utils.ts"), 'export { cn } from "cn";\n');
+    expect(await diff(["badge"], options)).toBe(2);
     lines.length = 0;
     expect(await diff(["approval"], options)).toBeGreaterThan(0);
     expect(lines.join("\n")).toContain("not installed (npx kairos-ds add approval)");
+  });
+
+  it("adds with per-folder aliases where the imports resolve, and refuses an alias that matches no paths", async () => {
+    const { cwd, options } = await project({ paths: { "@components/*": ["./src/components/*"], "@lib/*": ["./src/lib/*"] } });
+    await init(options);
+    const config = JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")) as { aliases: Record<string, string> };
+    expect(config.aliases).toMatchObject({ components: "@components/ui", lib: "@lib", utils: "@lib/utils" });
+    await add(["badge"], options);
+    expect(existsSync(join(cwd, "src/lib/kairos/slot.tsx"))).toBe(true);
+    expect(existsSync(join(cwd, "src/@lib"))).toBe(false);
+    expect(await readFile(join(cwd, "src/components/ui/badge.tsx"), "utf8")).toContain('from "@lib/kairos/slot"');
+    await writeFile(join(cwd, "kairos.json"), JSON.stringify({ ...config, aliases: { ...config.aliases, components: "src/components/ui" } }));
+    await expect(add(["button"], options)).rejects.toThrow(/matches none of the tsconfig paths/);
+    expect(existsSync(join(cwd, "src/src"))).toBe(false);
   });
 
   it("derives aliases from tsconfig paths", () => {
