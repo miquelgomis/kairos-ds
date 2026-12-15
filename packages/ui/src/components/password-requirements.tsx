@@ -28,6 +28,31 @@ export function checkPassword(password: string, rules: readonly PasswordRule[] =
   return { met, valid: met.every(Boolean) };
 }
 
+export interface PasswordRequirementsLabels {
+  /** Accessible name of the list. */
+  title: string;
+  /** Text of a rule; translate the default rules by id ("length", "case", "number"). */
+  rule: (rule: PasswordRule) => string;
+  /** Announced when rules become met: "At least 12 characters: done." */
+  done: (rules: string[]) => string;
+  met: string;
+  unmet: string;
+  breached: string;
+  notBreached: string;
+  checking: string;
+}
+
+export const defaultPasswordRequirementsLabels: PasswordRequirementsLabels = {
+  title: "Password requirements",
+  rule: (rule) => rule.label,
+  done: (rules) => `${rules.join(", ")}: done.`,
+  met: " (met)",
+  unmet: " (not met yet)",
+  breached: "Found in a known data breach: choose another",
+  notBreached: "Not found in known data breaches",
+  checking: "Checking known data breaches…",
+};
+
 export interface PasswordRequirementsProps extends React.ComponentProps<"ul"> {
   password: string;
   rules?: readonly PasswordRule[];
@@ -39,6 +64,7 @@ export interface PasswordRequirementsProps extends React.ComponentProps<"ul"> {
   breached?: boolean | "checking";
   /** Speak each rule as it becomes met. Default true. */
   announceChanges?: boolean;
+  labels?: Partial<PasswordRequirementsLabels>;
 }
 
 /**
@@ -50,9 +76,11 @@ export function PasswordRequirements({
   rules = defaultPasswordRules,
   breached,
   announceChanges = true,
+  labels: labelsProp,
   className,
   ...props
 }: PasswordRequirementsProps) {
+  const labels = { ...defaultPasswordRequirementsLabels, ...labelsProp };
   const { met } = checkPassword(password, rules);
   const previous = React.useRef<boolean[]>(met);
   const key = met.join();
@@ -61,26 +89,26 @@ export function PasswordRequirements({
     const before = previous.current;
     previous.current = met;
     if (!announceChanges || !password) return;
-    const newly = rules.filter((_, i) => met[i] && !before[i]).map((r) => r.label);
-    if (newly.length) announce(`${newly.join(", ")}: done.`);
+    const newly = rules.filter((_, i) => met[i] && !before[i]).map(labels.rule);
+    if (newly.length) announce(labels.done(newly));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   const items: { id: string; label: string; state: "met" | "unmet" | "failed" | "checking" }[] = rules.map((rule, i) => ({
     id: rule.id,
-    label: rule.label,
+    label: labels.rule(rule),
     state: met[i] ? "met" : "unmet",
   }));
   if (breached !== undefined) {
     items.push({
       id: "breach",
-      label: breached === true ? "Found in a known data breach: choose another" : "Not found in known data breaches",
+      label: breached === true ? labels.breached : labels.notBreached,
       state: breached === "checking" ? "checking" : breached ? "failed" : "met",
     });
   }
 
   return (
-    <ul data-slot="password-requirements" aria-label="Password requirements" className={cn("grid gap-1.5 text-body-sm", className)} {...props}>
+    <ul data-slot="password-requirements" aria-label={labels.title} className={cn("grid gap-1.5 text-body-sm", className)} {...props}>
       {items.map((item) => (
         <li
           key={item.id}
@@ -106,8 +134,8 @@ export function PasswordRequirements({
             {item.state === "failed" ? <CloseIcon className="size-2.5" strokeWidth={2.25} /> : null}
           </span>
           <span>
-            {item.state === "checking" ? "Checking known data breaches…" : item.label}
-            <span className="sr-only">{item.state === "met" ? " (met)" : item.state === "unmet" ? " (not met yet)" : ""}</span>
+            {item.state === "checking" ? labels.checking : item.label}
+            <span className="sr-only">{item.state === "met" ? labels.met : item.state === "unmet" ? labels.unmet : ""}</span>
           </span>
         </li>
       ))}

@@ -87,6 +87,11 @@ export default defineMeta({
       "name": "useResendCooldown(seconds)",
       "type": "hook",
       "description": "{ remaining, ready, start } for your own resend buttons."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<MagicLinkSentLabels>",
+      "description": "Every string, for translation: title and body per purpose, expires(expiresIn), open(app), resend and resendIn(seconds), sentAgain(email)."
     }
   ],
   states: [

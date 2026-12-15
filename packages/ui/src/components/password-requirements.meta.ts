@@ -52,6 +52,11 @@ export default defineMeta({
       "name": "checkPassword(password, rules)",
       "type": "function",
       "description": "{ met, valid } for your own validation."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<PasswordRequirementsLabels>",
+      "description": "Every string, for translation: list name, met/not met, breach rows, done(rules) and rule(rule) to translate the default rules by id."
     }
   ],
   states: [

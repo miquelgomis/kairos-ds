@@ -51,6 +51,11 @@ export default defineMeta({
       "name": "done",
       "type": "ReactNode",
       "description": "Shown after success."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<ResetPasswordFormLabels>",
+      "description": "Every string, for translation: fields, validation, expired and done states, passwordInput and requirements."
     }
   ],
   states: [

@@ -9,8 +9,8 @@ import { Checkbox } from "./checkbox.tsx";
 import { DividerWithLabel } from "./divider-with-label.tsx";
 import { Field, FieldError, FieldLabel, Label } from "./field.tsx";
 import { Input } from "./input.tsx";
-import { PasswordInput } from "./password-input.tsx";
-import { checkPassword, defaultPasswordRules, PasswordRequirements, type PasswordRule } from "./password-requirements.tsx";
+import { PasswordInput, type PasswordInputLabels } from "./password-input.tsx";
+import { checkPassword, defaultPasswordRules, PasswordRequirements, type PasswordRequirementsLabels, type PasswordRule } from "./password-requirements.tsx";
 import { isEmail, useAuthSubmit, type AuthResult } from "./sign-in-form.tsx";
 
 export interface SignUpValues {
@@ -23,6 +23,51 @@ export interface SignUpValues {
 
 /** Return this from onSubmit when the email already has an account. */
 export const EMAIL_EXISTS = "email-exists";
+
+export interface SignUpFormLabels {
+  name: string;
+  email: string;
+  password: string;
+  emailPlaceholder: string;
+  or: string;
+  submit: string;
+  pending: string;
+  nameRequired: string;
+  emailRequired: string;
+  emailInvalid: string;
+  passwordRequired: string;
+  passwordWeak: string;
+  termsRequired: string;
+  existsTitle: string;
+  /** Body of the "already registered" notice. */
+  existsBody: (email: string) => string;
+  /** Shown when onSubmit throws without a message. */
+  error: string;
+  passwordInput: Partial<PasswordInputLabels>;
+  /** Passed to the live rules list. */
+  requirements: Partial<PasswordRequirementsLabels>;
+}
+
+export const defaultSignUpFormLabels: SignUpFormLabels = {
+  name: "Full name",
+  email: "Email",
+  password: "Password",
+  emailPlaceholder: "ines@example.com",
+  or: "or",
+  submit: "Create account",
+  pending: "Creating account…",
+  nameRequired: "Enter your name.",
+  emailRequired: "Enter your email address.",
+  emailInvalid: "Enter an email address like name@example.com.",
+  passwordRequired: "Choose a password.",
+  passwordWeak: "Your password doesn't meet every rule yet.",
+  termsRequired: "Accept the terms to continue.",
+  existsTitle: "You already have an account",
+  existsBody: (email) => `${email} is registered. Sign in instead, or reset the password if you don't remember it.`,
+  error: "Something went wrong. Try again.",
+  passwordInput: {},
+  requirements: {},
+};
 
 export interface SignUpFormProps extends Omit<React.ComponentProps<"form">, "onSubmit" | "children"> {
   /** Return an error message, or EMAIL_EXISTS to offer sign-in instead. */
@@ -39,7 +84,10 @@ export interface SignUpFormProps extends Omit<React.ComponentProps<"form">, "onS
   signIn?: React.ReactNode;
   forgotPassword?: React.ReactNode;
   social?: React.ReactNode;
+  /** Default labels.submit ("Create account"). */
   submitLabel?: string;
+  /** Every string, for translation. */
+  labels?: Partial<SignUpFormLabels>;
 }
 
 /**
@@ -50,18 +98,20 @@ export interface SignUpFormProps extends Omit<React.ComponentProps<"form">, "onS
 export function SignUpForm({
   onSubmit,
   withName: askName = true,
-  nameLabel = "Full name",
+  nameLabel,
   rules = defaultPasswordRules,
   terms,
   marketing,
   signIn,
   forgotPassword,
   social,
-  submitLabel = "Create account",
+  submitLabel,
+  labels: labelsProp,
   className,
   ...props
 }: SignUpFormProps) {
-  const { pending, error, setError, run } = useAuthSubmit(onSubmit, [EMAIL_EXISTS]);
+  const labels = { ...defaultSignUpFormLabels, ...labelsProp };
+  const { pending, error, setError, run } = useAuthSubmit(onSubmit, [EMAIL_EXISTS], labels.error);
   const [values, setValues] = React.useState({ name: "", email: "", password: "" });
   const [agreed, setAgreed] = React.useState(false);
   const [optIn, setOptIn] = React.useState(false);
@@ -71,10 +121,10 @@ export function SignUpForm({
   const exists = error === EMAIL_EXISTS;
 
   const problems = {
-    name: askName && !values.name.trim() ? "Enter your name." : null,
-    email: !values.email.trim() ? "Enter your email address." : !isEmail(values.email) ? "Enter an email address like name@example.com." : null,
-    password: !values.password ? "Choose a password." : !checkPassword(values.password, rules).valid ? "Your password doesn't meet every rule yet." : null,
-    terms: terms && !agreed ? "Accept the terms to continue." : null,
+    name: askName && !values.name.trim() ? labels.nameRequired : null,
+    email: !values.email.trim() ? labels.emailRequired : !isEmail(values.email) ? labels.emailInvalid : null,
+    password: !values.password ? labels.passwordRequired : !checkPassword(values.password, rules).valid ? labels.passwordWeak : null,
+    terms: terms && !agreed ? labels.termsRequired : null,
   };
   const first = (Object.keys(problems) as (keyof typeof problems)[]).find((k) => problems[k]);
   const set = (key: keyof typeof values) => (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -87,7 +137,7 @@ export function SignUpForm({
       {social ? (
         <>
           {social}
-          <DividerWithLabel>or</DividerWithLabel>
+          <DividerWithLabel>{labels.or}</DividerWithLabel>
         </>
       ) : null}
       <form
@@ -109,11 +159,9 @@ export function SignUpForm({
       >
         {exists ? (
           <Alert variant="info" data-slot="sign-up-exists">
-            <AlertTitle>You already have an account</AlertTitle>
+            <AlertTitle>{labels.existsTitle}</AlertTitle>
             <AlertDescription className="grid gap-2">
-              <span>
-                {values.email.trim()} is registered. Sign in instead, or reset the password if you don&apos;t remember it.
-              </span>
+              <span>{labels.existsBody(values.email.trim())}</span>
               {signIn || forgotPassword ? (
                 <span className="flex flex-wrap gap-x-4 gap-y-1 font-semibold [&_a]:rounded-xs [&_a]:underline [&_a]:decoration-primary [&_a]:decoration-2 [&_a]:underline-offset-4 [&_a]:focus-ring">
                   {signIn}
@@ -129,13 +177,13 @@ export function SignUpForm({
         ) : null}
         {askName ? (
           <Field invalid={touched && !!problems.name}>
-            <FieldLabel>{nameLabel}</FieldLabel>
+            <FieldLabel>{nameLabel ?? labels.name}</FieldLabel>
             <Input name="name" autoComplete="name" className="h-11" value={values.name} onChange={set("name")} />
             <FieldError>{problems.name}</FieldError>
           </Field>
         ) : null}
         <Field invalid={(touched && !!problems.email) || exists}>
-          <FieldLabel>Email</FieldLabel>
+          <FieldLabel>{labels.email}</FieldLabel>
           <Input
             name="email"
             type="email"
@@ -143,7 +191,7 @@ export function SignUpForm({
             autoComplete="email"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="ines@example.com"
+            placeholder={labels.emailPlaceholder}
             className="h-11"
             value={values.email}
             onChange={set("email")}
@@ -151,9 +199,9 @@ export function SignUpForm({
           <FieldError>{touched ? problems.email : null}</FieldError>
         </Field>
         <Field invalid={touched && !!problems.password}>
-          <FieldLabel>Password</FieldLabel>
-          <PasswordInput name="password" autoComplete="new-password" size="lg" value={values.password} onChange={set("password")} />
-          <PasswordRequirements password={values.password} rules={rules} className="mt-1" />
+          <FieldLabel>{labels.password}</FieldLabel>
+          <PasswordInput name="password" autoComplete="new-password" size="lg" labels={labels.passwordInput} value={values.password} onChange={set("password")} />
+          <PasswordRequirements password={values.password} rules={rules} labels={labels.requirements} className="mt-1" />
           <FieldError>{touched && values.password ? null : problems.password}</FieldError>
         </Field>
         {terms ? (
@@ -176,7 +224,7 @@ export function SignUpForm({
           </div>
         ) : null}
         <Button type="submit" size="lg" pending={pending} className="w-full">
-          {pending ? "Creating account…" : submitLabel}
+          {pending ? labels.pending : (submitLabel ?? labels.submit)}
         </Button>
       </form>
     </div>

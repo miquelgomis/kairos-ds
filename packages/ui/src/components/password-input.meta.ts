@@ -20,6 +20,7 @@ export default defineMeta({
     { name: "capsLockWarning", type: "boolean", default: "true", description: "Warn while Caps Lock is on." },
     { name: "autoComplete", type: "string", default: "\"new-password\" with strength, else \"current-password\"", description: "Helps password managers." },
     { name: "...input props", type: "ComponentProps<\"input\">", description: "value, onChange, name, required…" },
+    { name: "labels", type: "Partial<PasswordInputLabels>", description: "Every string, for translation: Show/Hide, toggle names, Caps Lock warning and the built-in strength words and hints." },
   ],
   states: ["data-score (meter)", "aria-invalid"],
   tokens: ["input", "card", "ring", "muted-foreground", "foreground", "warning", "warning-foreground", "destructive", "success", "radius-lg", "radius-full"],

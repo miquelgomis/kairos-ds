@@ -65,13 +65,45 @@ export interface MagicLinkSentProps extends React.ComponentProps<"div"> {
   expiresIn?: string;
   /** Heading level element. Default h2. */
   headingLevel?: "h1" | "h2" | "h3";
+  /** Every string, for translation. */
+  labels?: Partial<MagicLinkSentLabels>;
 }
 
-const copy = {
-  "sign-in": { title: "Check your inbox", body: "We sent a sign-in link to" },
-  verify: { title: "Verify your email", body: "We sent a confirmation link to" },
-  reset: { title: "Check your inbox", body: "If an account exists for this address, we sent a reset link to" },
-} as const;
+type MagicLinkPurpose = "sign-in" | "verify" | "reset";
+
+export interface MagicLinkSentLabels {
+  title: Record<MagicLinkPurpose, string>;
+  /** Text before the address. */
+  body: Record<MagicLinkPurpose, string>;
+  /** After the address when expiresIn is set: " It works for 15 minutes." */
+  expires: (expiresIn: string) => string;
+  open: (app: string) => string;
+  newTab: string;
+  nothingYet: string;
+  resend: string;
+  /** The cooling-down resend link; seconds arrives already styled. */
+  resendIn: (seconds: React.ReactNode) => React.ReactNode;
+  /** Announced after a resend. */
+  sentAgain: (email: string) => string;
+  changeEmail: string;
+}
+
+export const defaultMagicLinkSentLabels: MagicLinkSentLabels = {
+  title: { "sign-in": "Check your inbox", verify: "Verify your email", reset: "Check your inbox" },
+  body: {
+    "sign-in": "We sent a sign-in link to",
+    verify: "We sent a confirmation link to",
+    reset: "If an account exists for this address, we sent a reset link to",
+  },
+  expires: (expiresIn) => ` It works for ${expiresIn}.`,
+  open: (app) => `Open ${app}`,
+  newTab: "(opens in a new tab)",
+  nothingYet: "Nothing yet? Check spam, or",
+  resend: "send it again",
+  resendIn: (seconds) => <>send again in {seconds} s</>,
+  sentAgain: (email) => `Sent again to ${email}.`,
+  changeEmail: "Use a different email",
+};
 
 /**
  * The "check your inbox" state after a magic link, verification or reset
@@ -87,13 +119,20 @@ export function MagicLinkSent({
   mailApps = defaultMailApps,
   expiresIn,
   headingLevel: Heading = "h2",
+  labels: labelsProp,
   className,
   ...props
 }: MagicLinkSentProps) {
   const { remaining, ready, start } = useResendCooldown(cooldown);
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const text = copy[purpose];
+  const labels = {
+    ...defaultMagicLinkSentLabels,
+    ...labelsProp,
+    title: { ...defaultMagicLinkSentLabels.title, ...labelsProp?.title },
+    body: { ...defaultMagicLinkSentLabels.body, ...labelsProp?.body },
+  };
+  const text = { title: labels.title[purpose], body: labels.body[purpose] };
 
   const resend = async () => {
     if (!ready || pending) return;
@@ -106,7 +145,7 @@ export function MagicLinkSent({
         announce(result, "assertive");
       } else {
         start();
-        announce(`Sent again to ${email}.`);
+        announce(labels.sentAgain(email));
       }
     } finally {
       setPending(false);
@@ -124,7 +163,7 @@ export function MagicLinkSent({
         </Heading>
         <p className="text-body text-pretty text-muted-foreground">
           {text.body} <strong data-slot="magic-link-sent-email" className="font-semibold break-all text-foreground">{email}</strong>.
-          {expiresIn ? ` It works for ${expiresIn}.` : null}
+          {expiresIn ? labels.expires(expiresIn) : null}
         </p>
       </div>
       {mailApps.length ? (
@@ -133,9 +172,9 @@ export function MagicLinkSent({
             <Button key={app.name} asChild variant="outline" size="md">
               <a href={app.href} target="_blank" rel="noreferrer">
                 {app.icon}
-                Open {app.name}
+                {labels.open(app.name)}
                 <ExternalLinkIcon className="text-muted-foreground" />
-                <span className="sr-only">(opens in a new tab)</span>
+                <span className="sr-only">{labels.newTab}</span>
               </a>
             </Button>
           ))}
@@ -144,7 +183,7 @@ export function MagicLinkSent({
       <div className="grid justify-items-center gap-1 text-body-sm text-muted-foreground">
         {onResend ? (
           <p>
-            Nothing yet? Check spam, or{" "}
+            {labels.nothingYet}{" "}
             <Button
               type="button"
               variant="link"
@@ -155,14 +194,14 @@ export function MagicLinkSent({
               onClick={() => void resend()}
               className="text-body-sm disabled:opacity-60"
             >
-              {ready ? "send it again" : <>send again in <span className="font-mono tabular-nums">{remaining}</span> s</>}
+              {ready ? labels.resend : labels.resendIn(<span className="font-mono tabular-nums">{remaining}</span>)}
             </Button>
           </p>
         ) : null}
         {error ? <p role="alert" className="text-destructive">{error}</p> : null}
         {onChangeEmail ? (
           <Button type="button" variant="link" onClick={onChangeEmail} className="text-body-sm">
-            Use a different email
+            {labels.changeEmail}
           </Button>
         ) : null}
       </div>

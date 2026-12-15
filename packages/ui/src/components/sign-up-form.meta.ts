@@ -73,6 +73,11 @@ export default defineMeta({
       "name": "social",
       "type": "ReactNode",
       "description": "Provider buttons above."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<SignUpFormLabels>",
+      "description": "Every string, for translation: field labels, validation messages, existsTitle and existsBody(email), submit and pending, passwordInput and requirements (the live rules list)."
     }
   ],
   states: [

@@ -10,6 +10,27 @@ import { Input } from "./input.tsx";
 import { MagicLinkSent, type MagicLinkSentProps } from "./magic-link-sent.tsx";
 import { isEmail, useAuthSubmit, type AuthResult } from "./sign-in-form.tsx";
 
+export interface ForgotPasswordFormLabels {
+  email: string;
+  emailPlaceholder: string;
+  submit: string;
+  pending: string;
+  emailRequired: string;
+  emailInvalid: string;
+  /** Shown when onSubmit throws without a message. */
+  error: string;
+}
+
+export const defaultForgotPasswordFormLabels: ForgotPasswordFormLabels = {
+  email: "Email",
+  emailPlaceholder: "ines@example.com",
+  submit: "Send reset link",
+  pending: "Sending…",
+  emailRequired: "Enter your email address.",
+  emailInvalid: "Enter an email address like name@example.com.",
+  error: "Something went wrong. Try again.",
+};
+
 export interface ForgotPasswordFormProps extends Omit<React.ComponentProps<"form">, "onSubmit" | "children"> {
   /**
    * Send the reset email. Answer the same way whether or not the account
@@ -24,16 +45,19 @@ export interface ForgotPasswordFormProps extends Omit<React.ComponentProps<"form
   back?: React.ReactNode;
   /** Passed to the sent state: mail apps, cooldown, expiresIn. */
   sentProps?: Partial<Omit<MagicLinkSentProps, "email" | "purpose">>;
+  /** Every string of the form, for translation; the sent state takes sentProps. */
+  labels?: Partial<ForgotPasswordFormLabels>;
 }
 
 /** Request a password reset, then show the same "check your inbox" answer for any address. */
-export function ForgotPasswordForm({ onSubmit, defaultEmail = "", sent: sentProp, back, sentProps, className, ...props }: ForgotPasswordFormProps) {
-  const { pending, error, run } = useAuthSubmit(onSubmit);
+export function ForgotPasswordForm({ onSubmit, defaultEmail = "", sent: sentProp, back, sentProps, labels: labelsProp, className, ...props }: ForgotPasswordFormProps) {
+  const labels = { ...defaultForgotPasswordFormLabels, ...labelsProp };
+  const { pending, error, run } = useAuthSubmit(onSubmit, [], labels.error);
   const [email, setEmail] = React.useState(defaultEmail);
   const [touched, setTouched] = React.useState(false);
   const [sentState, setSent] = React.useState(false);
   const sent = sentProp ?? sentState;
-  const problem = !email.trim() ? "Enter your email address." : !isEmail(email) ? "Enter an email address like name@example.com." : null;
+  const problem = !email.trim() ? labels.emailRequired : !isEmail(email) ? labels.emailInvalid : null;
 
   if (sent) {
     return (
@@ -75,7 +99,7 @@ export function ForgotPasswordForm({ onSubmit, defaultEmail = "", sent: sentProp
           </Alert>
         ) : null}
         <Field invalid={touched && !!problem}>
-          <FieldLabel>Email</FieldLabel>
+          <FieldLabel>{labels.email}</FieldLabel>
           <Input
             name="email"
             type="email"
@@ -83,7 +107,7 @@ export function ForgotPasswordForm({ onSubmit, defaultEmail = "", sent: sentProp
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="ines@example.com"
+            placeholder={labels.emailPlaceholder}
             className="h-11"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -91,7 +115,7 @@ export function ForgotPasswordForm({ onSubmit, defaultEmail = "", sent: sentProp
           <FieldError>{problem}</FieldError>
         </Field>
         <Button type="submit" size="lg" pending={pending} className="w-full">
-          {pending ? "Sending…" : "Send reset link"}
+          {pending ? labels.pending : labels.submit}
         </Button>
       </form>
       {back ? <div className="text-center text-body-sm">{back}</div> : null}

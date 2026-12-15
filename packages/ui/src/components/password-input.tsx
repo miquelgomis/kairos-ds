@@ -15,12 +15,45 @@ export interface PasswordStrength {
   hint?: string;
 }
 
+export interface PasswordInputLabels {
+  show: string;
+  hide: string;
+  /** Accessible name of the toggle while hidden. */
+  showPassword: string;
+  hidePassword: string;
+  /** Read before the strength word: "Strength: ". */
+  strength: string;
+  capsLock: string;
+  /** Strength of an empty field (never shown by PasswordInput). */
+  empty: string;
+  /** Strength words for scores 0 to 4. */
+  levels: readonly [string, string, string, string, string];
+  hintCommon: string;
+  hintLength: string;
+  hintMix: string;
+}
+
+export const defaultPasswordInputLabels: PasswordInputLabels = {
+  show: "Show",
+  hide: "Hide",
+  showPassword: "Show password",
+  hidePassword: "Hide password",
+  strength: "Strength: ",
+  capsLock: "Caps Lock is on.",
+  empty: "Empty",
+  levels: ["Very weak", "Weak", "Fair", "Good", "Strong"],
+  hintCommon: "Avoid common words and repeated characters.",
+  hintLength: "Use 12 or more characters.",
+  hintMix: "Mix in capitals, digits or symbols.",
+};
+
 /**
  * A small, dependency-free estimate: length first, then variety, minus
  * obvious patterns. Swap in zxcvbn or your policy through `strength`.
  */
-export function estimatePasswordStrength(password: string): PasswordStrength {
-  if (!password) return { score: 0, label: "Empty" };
+export function estimatePasswordStrength(password: string, labels: Partial<PasswordInputLabels> = {}): PasswordStrength {
+  const l = { ...defaultPasswordInputLabels, ...labels };
+  if (!password) return { score: 0, label: l.empty };
   let points = 0;
   if (password.length >= 8) points++;
   if (password.length >= 12) points++;
@@ -28,13 +61,11 @@ export function estimatePasswordStrength(password: string): PasswordStrength {
   const classes = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(password)).length;
   if (classes >= 3) points++;
   if (/^(.)\1+$/.test(password) || /^(?:password|123456|qwerty|letmein)/i.test(password)) {
-    return { score: 0, label: "Very weak", hint: "Avoid common words and repeated characters." };
+    return { score: 0, label: l.levels[0], hint: l.hintCommon };
   }
   const score = Math.max(password.length >= 6 ? 1 : 0, Math.min(4, points)) as PasswordStrength["score"];
-  const labels = ["Very weak", "Weak", "Fair", "Good", "Strong"] as const;
-  const hint =
-    score >= 4 ? undefined : password.length < 12 ? "Use 12 or more characters." : "Mix in capitals, digits or symbols.";
-  return { score, label: labels[score], hint };
+  const hint = score >= 4 ? undefined : password.length < 12 ? l.hintLength : l.hintMix;
+  return { score, label: l.levels[score], hint };
 }
 
 export interface PasswordInputProps extends Omit<React.ComponentProps<"input">, "type" | "size"> {
@@ -45,6 +76,8 @@ export interface PasswordInputProps extends Omit<React.ComponentProps<"input">, 
   size?: "sm" | "md" | "lg";
   /** Class for the outer wrapper. */
   groupClassName?: string;
+  /** Every string, including the built-in strength words, for translation. */
+  labels?: Partial<PasswordInputLabels>;
 }
 
 /** A password field with a show/hide toggle, a Caps Lock warning and an optional strength meter. */
@@ -54,6 +87,7 @@ export function PasswordInput({
   size = "md",
   className,
   groupClassName,
+  labels: labelsProp,
   autoComplete,
   onKeyDown,
   onKeyUp,
@@ -69,7 +103,8 @@ export function PasswordInput({
   const [capsLock, setCapsLock] = React.useState(false);
   const [text, setText] = React.useState(String(value ?? defaultValue ?? ""));
   const current = value !== undefined ? String(value) : text;
-  const estimate = strength ? (typeof strength === "function" ? strength : estimatePasswordStrength)(current) : undefined;
+  const labels = { ...defaultPasswordInputLabels, ...labelsProp };
+  const estimate = strength ? (typeof strength === "function" ? strength(current) : estimatePasswordStrength(current, labels)) : undefined;
   const showStatus = (estimate && current) || capsLock;
   const field = useFieldControl({
     ...props,
@@ -118,12 +153,12 @@ export function PasswordInput({
         <InputGroupAddon align="inline-end">
           <InputGroupButton
             data-slot="password-input-toggle"
-            aria-label={visible ? "Hide password" : "Show password"}
+            aria-label={visible ? labels.hidePassword : labels.showPassword}
             disabled={disabled}
             onClick={() => setVisible((v) => !v)}
             className="min-w-12"
           >
-            {visible ? "Hide" : "Show"}
+            {visible ? labels.hide : labels.show}
           </InputGroupButton>
         </InputGroupAddon>
       </InputGroup>
@@ -149,7 +184,7 @@ export function PasswordInput({
                 ))}
               </div>
               <span className="text-caption font-semibold whitespace-nowrap text-foreground">
-                <span className="sr-only">Strength: </span>
+                <span className="sr-only">{labels.strength}</span>
                 {estimate.label}
               </span>
             </div>
@@ -161,7 +196,7 @@ export function PasswordInput({
               <span aria-hidden className="grid size-5 place-content-center rounded-full bg-warning text-warning-foreground">
                 <TriangleAlertIcon className="size-3" />
               </span>
-              Caps Lock is on.
+              {labels.capsLock}
             </p>
           )}
         </div>

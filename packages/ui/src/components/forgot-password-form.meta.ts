@@ -45,6 +45,11 @@ export default defineMeta({
       "name": "sentProps",
       "type": "Partial<MagicLinkSentProps>",
       "description": "Cooldown, apps, expiresIn."
+    },
+    {
+      "name": "labels",
+      "type": "Partial<ForgotPasswordFormLabels>",
+      "description": "Every string of the form, for translation. The sent state takes sentProps.labels (MagicLinkSent)."
     }
   ],
   states: [
