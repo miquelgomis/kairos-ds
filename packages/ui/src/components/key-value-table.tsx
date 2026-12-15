@@ -117,7 +117,7 @@ export function KeyValueTable({
                   )}
                 >
                   <div className="flex min-w-0 items-start gap-2">
-                    <div className={cn("min-w-0 flex-1 break-words", entry.mono && "font-mono text-code")}>{entry.value}</div>
+                    <div className={cn("min-w-0 flex-1 [overflow-wrap:anywhere]", entry.mono && "font-mono text-code")}>{entry.value}</div>
                     {entry.copyValue !== undefined ? <CopyButton text={entry.copyValue} label={label} /> : null}
                   </div>
                 </td>

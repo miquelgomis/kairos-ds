@@ -1320,7 +1320,7 @@ export function StepperDemo() {
             {deploy === 3 ? (
               <>
                 <p className="text-muted-foreground">“Refund over €500” now replies without asking. Accept, or block the deploy?</p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => setDeploy(4)}>
                     Accept and continue
                   </Button>

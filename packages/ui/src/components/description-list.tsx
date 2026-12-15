@@ -33,7 +33,10 @@ export function DescriptionItem({ className, ...props }: React.ComponentProps<"d
       data-slot="description-item"
       className={cn(
         "grid gap-1",
-        "group-data-[layout=inline]/dl:grid-cols-[minmax(7rem,1fr)_2fr] group-data-[layout=inline]/dl:items-baseline group-data-[layout=inline]/dl:gap-4 group-data-[layout=inline]/dl:py-3",
+        // Inline: term and value side by side (about 1:2); when the row is too narrow for both, the value wraps under the
+        // term instead of squeezing into a sliver. Wraps below about 17rem.
+        "group-data-[layout=inline]/dl:flex group-data-[layout=inline]/dl:flex-wrap group-data-[layout=inline]/dl:items-baseline group-data-[layout=inline]/dl:gap-x-4 group-data-[layout=inline]/dl:gap-y-1 group-data-[layout=inline]/dl:py-3",
+        "group-data-[layout=inline]/dl:[&>dt]:flex-[1_1_7rem] group-data-[layout=inline]/dl:[&>dd]:flex-[2_1_9rem]",
         className,
       )}
       {...props}

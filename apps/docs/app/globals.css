@@ -104,3 +104,12 @@
 @source inline("text-{display,statement,heading-1,heading-2,heading-3,heading-4,body-lg,body,body-sm,label,caption,overline,code,figure}");
 @source inline("shadow-{xs,sm,md,lg}");
 @source inline("rounded-{xs,sm,md,lg,xl,2xl,3xl,full}");
+
+/* Demo stage: a grid with no explicit columns gets one implicit track, which grows to its content's min-content and
+   pushes the demo past narrow screens. Give it a shrinkable track. Layered and zero-specificity, so any grid-cols-*
+   class in a demo still wins. */
+@layer components {
+  :where([data-preview-stage]) :where(.grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

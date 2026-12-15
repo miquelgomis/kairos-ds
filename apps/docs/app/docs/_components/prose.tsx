@@ -30,7 +30,7 @@ export function PageHeader({
             <Shape kind={family} className="size-7" color={family === "core" ? "var(--highlight)" : "var(--highlight-foreground)"} />
           </span>
         ) : null}
-        <h1 className="font-display text-[clamp(2rem,8vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.045em] text-balance">{breakable(title)}</h1>
+        <h1 className="min-w-0 font-display text-[clamp(1.75rem,8vw,4.25rem)] leading-[0.95] font-bold tracking-[-0.045em] text-balance">{breakable(title)}</h1>
       </div>
       <p className="mt-5 max-w-[60ch] text-body-lg text-pretty text-muted-foreground">{lead}</p>
       {children ? <div className="mt-6 flex flex-wrap items-center gap-2">{children}</div> : null}

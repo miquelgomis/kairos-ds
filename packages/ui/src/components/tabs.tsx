@@ -15,8 +15,12 @@ export function TabsList({ className, ...props }: React.ComponentProps<typeof Ta
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "inline-flex w-fit items-center gap-5 border-b border-border",
-        "data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch data-[orientation=vertical]:gap-0 data-[orientation=vertical]:border-b-0 data-[orientation=vertical]:border-l",
+        // Horizontal: scrolls sideways when the tabs don't fit. The base rule is an inset shadow rather than a border so
+        // the scroll box doesn't clip the active mark on it, and a 4px gutter (cancelled by negative margins) leaves
+        // room for the focus ring.
+        "inline-flex w-fit max-w-[calc(100%+0.5rem)] items-center gap-5 -mx-1 -mt-1 px-1 pt-1 pb-1 shadow-[inset_0_-1px_0_var(--color-border)]",
+        "overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "data-[orientation=vertical]:m-0 data-[orientation=vertical]:max-w-none data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch data-[orientation=vertical]:gap-0 data-[orientation=vertical]:overflow-visible data-[orientation=vertical]:border-l data-[orientation=vertical]:border-border data-[orientation=vertical]:p-0 data-[orientation=vertical]:shadow-none",
         className,
       )}
       {...props}
@@ -36,12 +40,12 @@ export function TabsTrigger({ className, startIcon, endIcon, children, ...props 
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "relative -mb-px inline-flex items-center gap-1.5 rounded-t-md py-2.5 text-label whitespace-nowrap text-muted-foreground",
+        "relative inline-flex shrink-0 items-center gap-1.5 rounded-t-md pt-2.5 pb-1.5 text-label whitespace-nowrap text-muted-foreground",
         "transition-colors motion-hover hover:text-foreground data-[state=active]:text-foreground",
         // the active mark: a 3px pink pill that springs out from the centre (from the top when vertical)
-        "after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:scale-x-0 after:rounded-full after:bg-primary after:transition-[scale] after:motion-release after:content-['']",
+        "after:absolute after:inset-x-0 after:-bottom-1 after:h-[3px] after:scale-x-0 after:rounded-full after:bg-primary after:transition-[scale] after:motion-release after:content-['']",
         "hover:after:scale-x-[0.3] hover:after:bg-input data-[state=active]:after:scale-x-100 data-[state=active]:after:bg-primary",
-        "data-[orientation=vertical]:mb-0 data-[orientation=vertical]:-ml-px data-[orientation=vertical]:rounded-none data-[orientation=vertical]:px-3",
+        "data-[orientation=vertical]:-ml-px data-[orientation=vertical]:py-2.5 data-[orientation=vertical]:rounded-none data-[orientation=vertical]:px-3",
         "data-[orientation=vertical]:after:inset-x-auto data-[orientation=vertical]:after:inset-y-1 data-[orientation=vertical]:after:-left-px data-[orientation=vertical]:after:h-auto data-[orientation=vertical]:after:w-[3px] data-[orientation=vertical]:after:scale-x-100 data-[orientation=vertical]:after:scale-y-0 data-[orientation=vertical]:data-[state=active]:after:scale-y-100",
         "focus-ring",
         "disabled:pointer-events-none disabled:opacity-50",

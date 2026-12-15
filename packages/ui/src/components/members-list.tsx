@@ -117,7 +117,7 @@ export function MembersList({
                   {!invite && m.lastActiveAt === null ? <span>Never signed in</span> : null}
                 </span>
               </div>
-              <div className="flex items-center gap-2 max-sm:w-full max-sm:ps-[3.25rem]">
+              <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:ps-[3.25rem]">
                 {m.sso ? <Badge variant="outline">SSO</Badge> : null}
                 {m.twoFactor === true ? (
                   <span title="Two-step verification on" className="inline-flex items-center gap-1 text-caption text-muted-foreground">

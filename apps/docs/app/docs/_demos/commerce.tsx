@@ -465,7 +465,7 @@ function AddToCartButtonDemo() {
 
 function WishlistButtonDemo() {
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex flex-wrap items-center justify-center gap-4">
       <WishlistButton productName="Brass Loupe 10×" onMedia={false} />
       <WishlistButton productName="Brass Loupe 10×" variant="button" defaultPressed />
       <WishlistButton productName="Brass Loupe 10×" variant="button" icon={<BookmarkIcon aria-hidden="true" strokeWidth={1.75} />} labels={{ save: "Bookmark", saved: "Bookmarked" }} />

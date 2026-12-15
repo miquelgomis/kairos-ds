@@ -846,7 +846,7 @@ function AccountSwitcherDemo() {
       ]}
       onAddAccount={() => {}}
       onSignOutAll={() => {}}
-      className="w-72"
+      className="w-72 max-w-full"
     />
   );
 }

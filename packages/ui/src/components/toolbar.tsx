@@ -26,7 +26,7 @@ export function Toolbar({ variant = "plain", size = "sm", orientation = "horizon
       orientation={orientation}
       className={cn(
         "group/toolbar flex min-w-0 gap-1",
-        orientation === "vertical" ? "w-fit flex-col items-stretch" : "items-center",
+        orientation === "vertical" ? "w-fit flex-col items-stretch" : "flex-wrap items-center",
         variant === "outline" && "rounded-xl border border-border bg-background p-1",
         variant === "raised" && "rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-md",
         "[&_[data-icon]]:pointer-events-none [&_[data-icon]]:shrink-0",

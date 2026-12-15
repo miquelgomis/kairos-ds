@@ -28,8 +28,8 @@ export function ThemeLab() {
   const pasteable = useMemo(() => createThemeOverrides({ seed: themePresets[preset].seed, radius }), [preset, radius]);
 
   return (
-    <div className="grid gap-6">
-      <div className="grid gap-5 rounded-2xl bg-muted p-5 sm:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 rounded-2xl bg-muted p-5 sm:grid-cols-2">
         <fieldset className="grid gap-2 sm:col-span-2">
           <legend className="mb-2 text-caption font-semibold text-muted-foreground">Preset</legend>
           <div className="flex flex-wrap gap-1.5">
@@ -66,7 +66,7 @@ export function ThemeLab() {
 
       <style>{css}</style>
       <div
-        className="kairos-theme-lab grid gap-6 rounded-3xl border border-border bg-card p-5 text-foreground sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
+        className="kairos-theme-lab grid grid-cols-[minmax(0,1fr)] gap-6 rounded-3xl border border-border bg-card p-5 text-foreground sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
         data-density={density}
         data-intensity={intensity}
       >
@@ -84,7 +84,7 @@ export function ThemeLab() {
             <Button size="sm">Add to cart</Button>
           </CardFooter>
         </Card>
-        <div className="grid content-start gap-5">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5">
           <Field>
             <FieldLabel>Work email</FieldLabel>
             <Input placeholder="you@company.com" />

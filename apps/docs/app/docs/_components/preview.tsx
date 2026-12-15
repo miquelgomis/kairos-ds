@@ -31,7 +31,7 @@ export function Preview({ children, code, timed = false, clientOnly = false, lab
       </div>
       <TabsContent value="preview" className="mt-4">
         <div className="flex min-h-64 items-center justify-center rounded-3xl border border-border bg-card px-5 py-10 sm:px-10">
-          <div className="w-full min-w-0 [&>*]:mx-auto">
+          <div data-preview-stage="" className="w-full min-w-0 [&>*]:mx-auto">
             {clientOnly && !hydrated ? null : <Fragment key={run}>{children}</Fragment>}
           </div>
         </div>

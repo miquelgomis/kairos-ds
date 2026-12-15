@@ -133,7 +133,7 @@ export function Interrupt({
           {paused && pausedAt !== undefined ? <Elapsed since={pausedAt} className="shrink-0" /> : null}
           {!paused && startedAt !== undefined ? <Elapsed since={startedAt} className="shrink-0" /> : null}
         </span>
-        <span className="flex items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-1.5">
           {onSteer && !steering ? (
             <Button ref={steerRef} data-slot="interrupt-steer" size="sm" variant="ghost" aria-expanded={false} disabled={status === "stopping"} onClick={() => setSteering(true)}>
               Steer

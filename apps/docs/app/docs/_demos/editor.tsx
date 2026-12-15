@@ -329,6 +329,7 @@ function MentionPickerDemo() {
       />
       <div className="grid content-start gap-3">
         <MentionPicker
+          className="max-w-full"
           label="People"
           items={people}
           activeIndex={active}
@@ -336,6 +337,7 @@ function MentionPickerDemo() {
           onSelect={() => {}}
         />
         <MentionPicker
+          className="max-w-full"
           label="Pages"
           kind="page"
           items={pages.slice(0, 2)}

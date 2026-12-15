@@ -382,8 +382,8 @@ function ButtonGroupDemo() {
           <ChevronRight {...lucide} />
         </Button>
       </ButtonGroup>
-      <ButtonGroup aria-label="Invite">
-        <Input aria-label="Email" placeholder="teammate@company.com" className="w-56" />
+      <ButtonGroup aria-label="Invite" className="max-w-full">
+        <Input aria-label="Email" placeholder="teammate@company.com" className="w-56 min-w-0" />
         <Button variant="outline">
           <UserPlus {...lucide} /> Invite
         </Button>

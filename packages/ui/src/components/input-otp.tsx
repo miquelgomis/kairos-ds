@@ -33,7 +33,7 @@ export function InputOTP({ className, containerClassName, ...props }: InputOTPPr
 }
 
 export function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="input-otp-group" className={cn("flex items-center gap-1.5", className)} {...props} />;
+  return <div data-slot="input-otp-group" className={cn("flex min-w-0 items-center gap-1.5", className)} {...props} />;
 }
 
 export interface InputOTPSlotProps extends React.ComponentProps<"div"> {
@@ -52,7 +52,8 @@ export function InputOTPSlot({ index, className, ...props }: InputOTPSlotProps) 
       data-active={active || undefined}
       data-filled={char !== null || undefined}
       className={cn(
-        "relative flex h-11 w-10 items-center justify-center rounded-lg border border-input bg-card font-mono text-body-lg text-foreground tabular-nums shadow-xs",
+        // shrinks to 2rem a cell when six or more don't fit (narrow phones, large text)
+        "relative flex h-11 w-10 min-w-8 shrink items-center justify-center rounded-lg border border-input bg-card font-mono text-body-lg text-foreground tabular-nums shadow-xs",
         "transition-[border-color,box-shadow,scale] motion-release",
         "group-has-aria-invalid/otp:border-destructive",
         "data-filled:border-foreground",
@@ -74,7 +75,7 @@ export function InputOTPSlot({ index, className, ...props }: InputOTPSlotProps) 
 
 export function InputOTPSeparator({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div data-slot="input-otp-separator" role="separator" className={cn("text-muted-foreground", className)} {...props}>
+    <div data-slot="input-otp-separator" role="separator" className={cn("shrink-0 text-muted-foreground", className)} {...props}>
       <MinusIcon aria-hidden className="size-4" />
     </div>
   );

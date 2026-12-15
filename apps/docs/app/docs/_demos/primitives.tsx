@@ -658,7 +658,7 @@ function SkeletonDemo() {
         <div className={block}>
           <p className={cap}>Shapes</p>
           <div className="grid gap-4 rounded-2xl border border-border bg-card p-5">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <SkeletonCircle size="lg" />
               <SkeletonButton size="sm" />
               <SkeletonBadge />

@@ -309,6 +309,8 @@ export function AvailabilityCalendar({
         }}
         numberOfMonths={numberOfMonths}
         size={showPrices ? "lg" : "md"}
+        // cells shrink to fit a narrow container (the root is a size container; 1.5rem is the calendar's padding)
+        className={showPrices ? "[--cell-size:min(--spacing(12),calc((100cqi-1.5rem)/7))]" : "[--cell-size:min(--spacing(9),calc((100cqi-1.5rem)/7))]"}
         dayContent={dayContent}
         modifiers={modifiers}
         disabled={disabled}
@@ -325,6 +327,8 @@ export function AvailabilityCalendar({
         onSelect={(_, day) => pick(day)}
         numberOfMonths={numberOfMonths}
         size={showPrices ? "lg" : "md"}
+        // cells shrink to fit a narrow container (the root is a size container; 1.5rem is the calendar's padding)
+        className={showPrices ? "[--cell-size:min(--spacing(12),calc((100cqi-1.5rem)/7))]" : "[--cell-size:min(--spacing(9),calc((100cqi-1.5rem)/7))]"}
         dayContent={dayContent}
         modifiers={modifiers}
         disabled={disabled}
