@@ -147,7 +147,7 @@ export function CarouselDots({
   );
 }
 
-export interface CarouselProgressProps extends React.ComponentProps<"div"> {}
+export type CarouselProgressProps = React.ComponentProps<"div">;
 
 /**
  * A hairline that follows the scroll position continuously, for free-scrolling

@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 
 export type IdDocumentType = "passport" | "id-card" | "driving-licence" | "residence-permit";
 
+const noopSubscribe = () => () => {};
+
 const documentInfo: Record<IdDocumentType, { label: string; sides: 1 | 2; aspect: number; hint: string }> = {
   passport: { label: "Passport", sides: 1, aspect: 125 / 88, hint: "The photo page" },
   "id-card": { label: "National ID card", sides: 2, aspect: 85.6 / 54, hint: "Front and back" },
@@ -63,8 +65,8 @@ export function DocumentCapture({
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [camera, setCamera] = React.useState<"off" | "starting" | "on" | "denied">("off");
   const [warnings, setWarnings] = React.useState<readonly string[]>([]);
-  const [canUseCamera, setCanUseCamera] = React.useState(false);
-  React.useEffect(() => setCanUseCamera(!!navigator.mediaDevices?.getUserMedia), []);
+  // Feature-detected after hydration, so server and client agree.
+  const canUseCamera = React.useSyncExternalStore(noopSubscribe, () => !!navigator.mediaDevices?.getUserMedia, () => false);
 
   const stop = React.useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -148,7 +150,7 @@ export function DocumentCapture({
       ) : null}
       {camera === "denied" ? (
         <p role="alert" className="text-center text-body-sm text-muted-foreground">
-          We couldn't open the camera. Allow camera access in your browser settings{allowUpload ? ", or upload a photo" : ""}.
+          We couldn&apos;t open the camera. Allow camera access in your browser settings{allowUpload ? ", or upload a photo" : ""}.
         </p>
       ) : null}
       <div className="flex flex-wrap justify-center gap-2">

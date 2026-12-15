@@ -62,6 +62,16 @@ function clock(seconds: number): string {
  * media clock, captions, mute and full screen. Autoplay is always muted and
  * is skipped entirely when the user asks for reduced motion.
  */
+/** Shows or hides every captions and subtitles track of the video. */
+function showCaptions(video: HTMLVideoElement | null, on: boolean) {
+  const list = video?.textTracks;
+  if (!list) return;
+  for (let i = 0; i < list.length; i++) {
+    const track = list[i];
+    if (track && (track.kind === "captions" || track.kind === "subtitles")) track.mode = on ? "showing" : "hidden";
+  }
+}
+
 const finite = (n: number) => (Number.isFinite(n) ? n : 0);
 
 export function Video({
@@ -130,12 +140,7 @@ export function Video({
   }, []);
 
   React.useEffect(() => {
-    const list = videoRef.current?.textTracks;
-    if (!list) return;
-    for (let i = 0; i < list.length; i++) {
-      const track = list[i];
-      if (track && (track.kind === "captions" || track.kind === "subtitles")) track.mode = captionsOn ? "showing" : "hidden";
-    }
+    showCaptions(videoRef.current, captionsOn);
   }, [captionsOn]);
 
   const toggle = () => {

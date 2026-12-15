@@ -5,6 +5,7 @@ import { toIsoDate } from "../lib/format.ts";
 import { TruckIcon } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 export interface DeliveryEstimateProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** Earliest arrival. */
@@ -43,14 +44,14 @@ function formatCountdown(ms: number) {
 
 /** Minute clock that only starts after hydration, so server and client agree. */
 function useNow(enabled: boolean) {
-  const [now, setNow] = React.useState<number | null>(null);
+  const hydratedNow = useHydratedNow({ enabled });
+  const [tickNow, setNow] = React.useState<number | null>(null);
   React.useEffect(() => {
     if (!enabled) return;
-    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(id);
   }, [enabled]);
-  return now;
+  return hydratedNow === null ? null : Math.max(hydratedNow, tickNow ?? hydratedNow);
 }
 
 /**

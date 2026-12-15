@@ -128,7 +128,7 @@ export function ReportContentDialog({
               <DialogTitle>Thanks, we got your report</DialogTitle>
               <DialogDescription>{nextSteps}</DialogDescription>
             </DialogHeader>
-            {block && blockAuthor ? <p className="text-body-sm">You won't see posts from {blockAuthor} any more.</p> : null}
+            {block && blockAuthor ? <p className="text-body-sm">You won&apos;t see posts from {blockAuthor} any more.</p> : null}
             <DialogFooter>
               <DialogClose asChild>
                 <Button variant="secondary">Done</Button>

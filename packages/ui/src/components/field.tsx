@@ -52,6 +52,12 @@ export function useFieldControl(props: {
   };
 }
 
+const noopSubscribe = () => () => {};
+
+function findLabelFor(id: string): HTMLLabelElement | null {
+  return document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
+}
+
 /**
  * The id of the label naming a control that is not a labelable element (a
  * group, a slider thumb), for aria-labelledby: the Field's FieldLabel id, or
@@ -60,14 +66,20 @@ export function useFieldControl(props: {
 export function useLabelledBy(id: string | undefined, enabled: boolean): string | undefined {
   const field = React.useContext(FieldContext);
   const fromField = enabled && field?.labelId && id === field.id ? field.labelId : undefined;
-  const [found, setFound] = React.useState<string>();
+  const search = id && enabled && !fromField ? id : undefined;
+  // The document is read on the client only, after hydration; a label without an id gets one below.
+  const found = React.useSyncExternalStore(
+    noopSubscribe,
+    () => {
+      const label = search ? findLabelFor(search) : null;
+      return label ? label.id || `${search}-label` : undefined;
+    },
+    () => undefined,
+  );
   React.useEffect(() => {
-    if (!id || !enabled || fromField || typeof document === "undefined") return;
-    const label = document.querySelector<HTMLLabelElement>(`label[for="${id.replace(/["\\]/g, "\\$&")}"]`);
-    if (!label) return;
-    if (!label.id) label.id = `${id}-label`;
-    setFound(label.id);
-  }, [id, enabled, fromField]);
+    const label = search ? findLabelFor(search) : null;
+    if (label && !label.id) label.id = `${search}-label`;
+  });
   return fromField ?? (enabled ? found : undefined);
 }
 

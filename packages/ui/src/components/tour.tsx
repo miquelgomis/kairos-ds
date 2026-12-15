@@ -34,6 +34,8 @@ export interface TourProps {
   labels?: { next?: string; back?: string; done?: string; skip?: string; progress?: (current: number, total: number) => string };
 }
 
+const noopSubscribe = () => () => {};
+
 function resolve(target: TourStep["target"]): Element | null {
   if (!target || typeof document === "undefined") return null;
   if (typeof target === "string") return document.querySelector(target);
@@ -44,10 +46,7 @@ function resolve(target: TourStep["target"]): Element | null {
 function useRect(el: Element | null, active: boolean) {
   const [rect, setRect] = React.useState<DOMRect | null>(null);
   React.useLayoutEffect(() => {
-    if (!active || !el) {
-      setRect(null);
-      return;
-    }
+    if (!active || !el) return;
     const update = () => setRect(el.getBoundingClientRect());
     update();
     window.addEventListener("resize", update);
@@ -60,7 +59,7 @@ function useRect(el: Element | null, active: boolean) {
       ro?.disconnect();
     };
   }, [el, active]);
-  return rect;
+  return active && el ? rect : null;
 }
 
 /**
@@ -84,10 +83,12 @@ export function Tour({
   const { next = "Next", back = "Back", done = "Done", skip = "Skip tour", progress = (c: number, t: number) => `${c} of ${t}` } = labels;
   const [openState, setOpenState] = React.useState(defaultOpen);
   const [stepState, setStepState] = React.useState(defaultStep);
-  const [dismissed, setDismissed] = React.useState(false);
-  React.useEffect(() => {
-    if (storageKey && typeof localStorage !== "undefined" && localStorage.getItem(storageKey)) setDismissed(true);
-  }, [storageKey]);
+  // Read after hydration, so the server and the hydrating render agree.
+  const dismissed = React.useSyncExternalStore(
+    noopSubscribe,
+    () => Boolean(storageKey && localStorage.getItem(storageKey)),
+    () => false,
+  );
 
   const open = (openProp ?? openState) && !(openProp === undefined && dismissed) && steps.length > 0;
   const index = Math.min(stepProp ?? stepState, steps.length - 1);
@@ -115,19 +116,26 @@ export function Tour({
     if (!open) returnFocus.current = null;
   }, [open]);
 
-  const [target, setTarget] = React.useState<Element | null>(null);
+  // The step's element, looked up in the document (again after commit, if it mounted with the tour).
+  const target = React.useSyncExternalStore(
+    noopSubscribe,
+    () => (open && current ? resolve(current.target) : null),
+    () => null,
+  );
   React.useLayoutEffect(() => {
-    if (!open || !current) return;
-    const el = resolve(current.target);
-    setTarget(el);
-    el?.scrollIntoView?.({ block: "center", inline: "nearest", behavior: "smooth" });
-  }, [open, current]);
+    if (open && current) target?.scrollIntoView?.({ block: "center", inline: "nearest", behavior: "smooth" });
+  }, [open, current, target]);
   const rect = useRect(target, open);
-  const anchorRef = React.useRef<{ getBoundingClientRect: () => DOMRect }>({
-    getBoundingClientRect: () => rect ?? new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0),
-  });
-  anchorRef.current.getBoundingClientRect = () =>
-    rect ?? (typeof window !== "undefined" ? new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0) : new DOMRect());
+  // A new anchor object per rect, so the popover repositions when the target moves.
+  const virtualAnchor = React.useMemo(
+    () => ({
+      current: {
+        getBoundingClientRect: () =>
+          rect ?? (typeof window !== "undefined" ? new DOMRect(window.innerWidth / 2, window.innerHeight / 2, 0, 0) : new DOMRect()),
+      },
+    }),
+    [rect],
+  );
 
   if (!open || !current) return null;
   const last = index === steps.length - 1;
@@ -160,7 +168,7 @@ export function Tour({
           style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }}
         />
       ) : null}
-      <PopoverPrimitive.Anchor virtualRef={anchorRef as React.RefObject<{ getBoundingClientRect: () => DOMRect }>} />
+      <PopoverPrimitive.Anchor virtualRef={virtualAnchor} />
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           key={index}

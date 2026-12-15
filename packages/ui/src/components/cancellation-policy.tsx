@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatCurrency, formatDate, formatPercent } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 export interface RefundTier {
   /** The tier ends at this moment. The last tier usually ends at check-in. */
@@ -79,11 +80,8 @@ export function CancellationPolicy({
   const labels = { ...defaultCancellationLabels, ...labelsProp };
   const ctx = useLocale(locale);
   const currency = currencyProp ?? ctx.currency;
-  const [clock, setClock] = React.useState<number | null>(nowProp ? nowProp.valueOf() : null);
-  React.useEffect(() => {
-    if (!nowProp) setClock(Date.now());
-  }, [nowProp]);
-  const now = nowProp?.valueOf() ?? clock;
+  // The device clock is read after hydration, so server and client agree.
+  const now = useHydratedNow({ fixed: nowProp });
 
   // Tiers in order, then the no-refund stretch up to check-in if the last tier ends earlier.
   const steps = [...tiers].sort((a, b) => a.until.valueOf() - b.until.valueOf());

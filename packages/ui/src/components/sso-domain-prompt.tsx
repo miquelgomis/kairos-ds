@@ -54,7 +54,7 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
         <span aria-hidden="true" className="grid size-14 place-items-center rounded-2xl bg-foreground/10 [&_svg]:size-6"><KeyIcon /></span>
         <div className="grid gap-1.5">
           <p className="font-display text-heading-3">Taking you to {detection.provider}</p>
-          <p className="text-body-sm text-muted-foreground">Sign in there and you'll come straight back.</p>
+          <p className="text-body-sm text-muted-foreground">Sign in there and you&apos;ll come straight back.</p>
         </div>
         <div aria-hidden="true" className="relative h-1 w-40 overflow-hidden rounded-full bg-foreground/15">
           <span className="absolute inset-y-0 left-0 w-1/3 animate-progress rounded-full bg-foreground" />
@@ -141,7 +141,7 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
             onChange={(e) => setValue(e.target.value)}
           />
         )}
-        <FieldDescription>We'll send you to your company's sign-in page.</FieldDescription>
+        <FieldDescription>We&apos;ll send you to your company&apos;s sign-in page.</FieldDescription>
         <FieldError>{problem}</FieldError>
       </Field>
       <Button type="submit" size="lg" pending={state === "detecting"} className="w-full">

@@ -71,7 +71,9 @@ export function Sticky({
   const sentinelRef = React.useRef<HTMLSpanElement | null>(null);
   const [stuck, setStuck] = React.useState(false);
   const onStuckRef = React.useRef(onStuckChange);
-  onStuckRef.current = onStuckChange;
+  React.useLayoutEffect(() => {
+    onStuckRef.current = onStuckChange;
+  });
 
   const edge = side === "top" ? stickyTop(top, offset) : spaceValue(bottom);
 

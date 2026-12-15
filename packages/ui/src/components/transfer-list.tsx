@@ -83,7 +83,7 @@ export function TransferList<T extends TransferItem>({
   const sideOf = (id: SortableId): TransferSide | null =>
     source.some((i) => i.id === id) ? "source" : target.some((i) => i.id === id) ? "target" : null;
 
-  useFlip(() => nodes.current.entries(), glide.current, [source, target]);
+  useFlip(() => nodes.current.entries(), () => glide.current, [source, target]);
 
   const transfer = (from: TransferSide, ids: SortableId[], at?: number) => {
     const moving = lists[from].filter((i) => ids.includes(i.id) && !i.disabled);

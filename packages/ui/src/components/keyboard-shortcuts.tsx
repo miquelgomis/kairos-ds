@@ -21,6 +21,7 @@ export interface ShortcutGroup {
   shortcuts: readonly Shortcut[];
 }
 
+const noopSubscribe = () => () => {};
 const isApple = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
 
 const KEY_NAMES: Record<string, { apple: string; other: string; spoken: string }> = {
@@ -52,8 +53,8 @@ export function keyLabel(key: string, apple = isApple()): { text: string; spoken
 
 /** Render a shortcut as keycaps: "mod+k" → ⌘ K; "g i" → G then I. */
 export function ShortcutKeys({ keys, className }: { keys: string; className?: string }) {
-  const [apple, setApple] = React.useState(false);
-  React.useEffect(() => setApple(isApple()), []);
+  // The platform is read after hydration, so server and client agree.
+  const apple = React.useSyncExternalStore(noopSubscribe, isApple, () => false);
   const steps = keys.trim().split(/\s+/);
   return (
     <span data-slot="shortcut-keys" className={cn("inline-flex flex-wrap items-center gap-1.5", className)}>
@@ -165,7 +166,9 @@ export function createSequenceMatcher<S, I>(
  */
 export function useHotkey(keys: string, handler: (event: KeyboardEvent) => void, { enabled = true }: { enabled?: boolean } = {}) {
   const handlerRef = React.useRef(handler);
-  handlerRef.current = handler;
+  React.useLayoutEffect(() => {
+    handlerRef.current = handler;
+  });
   React.useEffect(() => {
     if (!enabled) return;
     const steps = keys.trim().toLowerCase().split(/\s+/);

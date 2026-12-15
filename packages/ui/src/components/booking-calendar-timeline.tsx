@@ -7,6 +7,7 @@ import { formatCurrency, formatDate, formatDateRange } from "../lib/format.ts";
 import { addDays, nightsBetween, startOfDay } from "./availability-calendar.tsx";
 import { initialsOf } from "./avatar.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 export interface TimelineListing {
   id: string;
@@ -95,10 +96,9 @@ export function BookingCalendarTimeline({
   const currency = currencyProp ?? ctx.currency;
   const start = startOfDay(startProp);
   const columns = Array.from({ length: days }, (_, i) => addDays(start, i));
-  const [today, setToday] = React.useState<Date | null>(todayProp ? startOfDay(todayProp) : null);
-  React.useEffect(() => {
-    if (!todayProp) setToday(startOfDay(new Date()));
-  }, [todayProp]);
+  // Today is read after hydration, so server and client agree.
+  const now = useHydratedNow({ fixed: todayProp });
+  const today = now === null ? null : startOfDay(new Date(now));
   const [drag, setDrag] = React.useState<{ id: string; mode: "move" | "end"; x: number; delta: number; width: number } | null>(null);
   const hintId = React.useId();
   // Distinguishes a click from the end of a drag.

@@ -27,8 +27,6 @@ export function useEditorFromContext<E extends EditorEventSource>(editor?: E | n
 
 /** Re-render when the selection or content changes, returning `selector(editor)`. Safe with a null editor; skips renders when the result is unchanged. */
 export function useEditorSelector<E extends EditorEventSource, T>(editor: E | null, selector: (editor: E) => T, fallback: T): T {
-  const selectorRef = React.useRef(selector);
-  selectorRef.current = selector;
   const fallbackRef = React.useRef(fallback);
   const cache = React.useRef<{ editor: E; key: string; value: T } | null>(null);
   const subscribe = React.useCallback(
@@ -45,7 +43,7 @@ export function useEditorSelector<E extends EditorEventSource, T>(editor: E | nu
   );
   const getSnapshot = () => {
     if (!editor || editor.isDestroyed) return fallbackRef.current;
-    const value = selectorRef.current(editor);
+    const value = selector(editor);
     const key = JSON.stringify(value);
     if (cache.current && cache.current.editor === editor && cache.current.key === key) return cache.current.value;
     cache.current = { editor, key, value };

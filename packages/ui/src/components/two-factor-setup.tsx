@@ -275,7 +275,7 @@ export function TwoFactorSetup({
       {step === "scan" ? (
         <div className="grid gap-5">
           <p className="text-body-sm text-pretty text-muted-foreground">
-            Open your authenticator app, add an account and scan this code. If you can't scan it, type the key instead.
+            Open your authenticator app, add an account and scan this code. If you can&apos;t scan it, type the key instead.
           </p>
           <div className="grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
             <figure data-slot="two-factor-setup-qr" className="mx-auto grid justify-items-center gap-2 sm:mx-0">
@@ -327,7 +327,7 @@ export function TwoFactorSetup({
       {step === "codes" ? (
         <div className="grid gap-4">
           <p className="text-body-sm text-pretty text-muted-foreground">
-            If you lose your phone, each of these codes signs you in once. We won't show them again.
+            If you lose your phone, each of these codes signs you in once. We won&apos;t show them again.
           </p>
           <RecoveryCodes codes={recoveryCodes} title={recoveryTitle} />
           <div className="flex items-start gap-2.5">
@@ -354,7 +354,7 @@ export function TwoFactorSetup({
         <div role="status" className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4">
           <span aria-hidden="true" className="grid size-9 shrink-0 animate-snap-in place-items-center rounded-full bg-success text-success-foreground"><CircleCheckIcon className="size-5" /></span>
           <p className="text-body-sm text-pretty">
-            Next time you sign in on a new device, we'll ask for a code from your authenticator app.
+            Next time you sign in on a new device, we&apos;ll ask for a code from your authenticator app.
           </p>
         </div>
       ) : null}
@@ -441,7 +441,7 @@ export function TwoFactorManage({
         recoveryCodesLeft <= 3 ? (
           <Alert variant="warning">
             <AlertDescription>
-              {recoveryCodesLeft === 0 ? "You have no recovery codes left." : recoveryCodesLeft === 1 ? "You have 1 recovery code left." : `You have ${recoveryCodesLeft} recovery codes left.`} Make new ones so you can't get locked out.
+              {recoveryCodesLeft === 0 ? "You have no recovery codes left." : recoveryCodesLeft === 1 ? "You have 1 recovery code left." : `You have ${recoveryCodesLeft} recovery codes left.`} Make new ones so you can&apos;t get locked out.
             </AlertDescription>
           </Alert>
         ) : (

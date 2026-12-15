@@ -32,6 +32,16 @@ export interface TableProps extends React.ComponentProps<"table"> {
   scrollLabel?: string;
 }
 
+/** One ref callback that fills both refs. */
+function mergeRefs<T>(...refs: (React.Ref<T> | undefined)[]): React.RefCallback<T> {
+  return (node) => {
+    for (const ref of refs) {
+      if (typeof ref === "function") ref(node);
+      else if (ref) (ref as React.RefObject<T | null>).current = node;
+    }
+  };
+}
+
 // Row fills are painted on the cells through --row-bg so sticky cells (which must be opaque)
 // tint exactly like the rest of the row. --table-surface is the colour under the table.
 
@@ -55,14 +65,7 @@ export function Table({
 }: TableProps) {
   const { className: containerClassName, ref: containerRef, ...container } = containerProps ?? {};
   const ownRef = React.useRef<HTMLDivElement>(null);
-  const setRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      ownRef.current = node;
-      if (typeof containerRef === "function") containerRef(node);
-      else if (containerRef) containerRef.current = node;
-    },
-    [containerRef],
-  );
+  const setRef = React.useMemo(() => mergeRefs(ownRef, containerRef), [containerRef]);
   const region = useScrollRegion(ownRef, { label: scrollLabel ?? props["aria-label"] });
   return (
     <div

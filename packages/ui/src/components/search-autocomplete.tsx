@@ -142,6 +142,8 @@ const iconSlot = cn(
   "[&>img]:size-full [&>img]:object-cover",
 );
 
+const noopSubscribe = () => () => {};
+
 function readRecent(key: string | null): string[] {
   if (!key || typeof window === "undefined") return [];
   try {
@@ -283,15 +285,17 @@ export function SearchAutocomplete({
   const baseId = React.useId();
   const inputId = inputProps?.id ?? `${baseId}-input`;
   const listId = `${baseId}-list`;
-  const formRef = React.useRef<HTMLFormElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const listRef = React.useRef<HTMLDivElement>(null);
   const sourceRef = React.useRef(getSuggestions);
-  sourceRef.current = getSuggestions;
+  React.useLayoutEffect(() => {
+    sourceRef.current = getSuggestions;
+  });
 
   const [internal, setInternal] = React.useState(defaultValue);
   const query = valueProp ?? internal;
-  const [enhanced, setEnhanced] = React.useState(false);
+  // Enhanced after hydration: the server and the hydrating render show a plain search field.
+  const enhanced = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [focused, setFocused] = React.useState(false);
   const [dismissed, setDismissed] = React.useState(false);
   const [status, setStatus] = React.useState<Status>("idle");
@@ -301,10 +305,12 @@ export function SearchAutocomplete({
   const [active, setActive] = React.useState(-1);
   const [retry, setRetry] = React.useState(0);
 
-  React.useEffect(() => {
-    setEnhanced(true);
+  // Recent searches are read once enhanced, and again when the key changes.
+  const [recentRead, setRecentRead] = React.useState<{ key: typeof recentKey } | null>(null);
+  if (enhanced && (!recentRead || recentRead.key !== recentKey)) {
+    setRecentRead({ key: recentKey });
     setRecent(readRecent(recentKey));
-  }, [recentKey]);
+  }
 
   const setQuery = (next: string) => {
     if (valueProp === undefined) setInternal(next);
@@ -314,14 +320,14 @@ export function SearchAutocomplete({
   const trimmed = query.trim();
   const wantsSuggestions = enhanced && !!getSuggestions && trimmed.length >= minLength;
 
+  // Too short (or no source): back to idle, with nothing listed.
+  if (!wantsSuggestions && (status !== "idle" || results.length)) {
+    setStatus("idle");
+    setResults([]);
+  }
+
   React.useEffect(() => {
-    if (!wantsSuggestions || !focused) {
-      if (!wantsSuggestions) {
-        setStatus("idle");
-        setResults([]);
-      }
-      return;
-    }
+    if (!wantsSuggestions || !focused) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setStatus("loading");
@@ -393,9 +399,12 @@ export function SearchAutocomplete({
     writeRecent(recentKey, next);
   };
 
-  const submit = () => formRef.current?.requestSubmit();
 
-  const choose = (option: Option) => {
+  const choose = (option: Option, from: Element) => {
+    // The form is found from the element that chose (so the options read no ref while they
+    // render), and before the re-render below can unmount that element.
+    const form = from.closest("form");
+    const submit = () => form?.requestSubmit();
     switch (option.type) {
       case "suggestion": {
         const s = option.suggestion;
@@ -465,7 +474,7 @@ export function SearchAutocomplete({
         const option = options[activeIndex];
         if (open && option) {
           event.preventDefault();
-          choose(option);
+          choose(option, event.currentTarget);
         }
         break;
       }
@@ -485,10 +494,14 @@ export function SearchAutocomplete({
     }
   };
 
-  let running = -1;
   const renderOption = (option: Option, content: React.ReactNode, extra?: { disabled?: boolean; className?: string; slot?: string }) => {
-    running += 1;
-    const index = running;
+    // Its place in `options`, which lists them in the order they render.
+    const index = indexOf(
+      (o) =>
+        o.type === option.type &&
+        (o.type !== "recent" || o.query === (option as { query: string }).query) &&
+        (o.type !== "suggestion" || o.suggestion === (option as { suggestion: SearchSuggestion }).suggestion),
+    );
     const selected = index === activeIndex;
     return (
       <div
@@ -503,7 +516,7 @@ export function SearchAutocomplete({
         className={cn(menuItem, "min-h-10 cursor-pointer gap-2.5 py-1.5", extra?.className)}
         onMouseDown={(event) => event.preventDefault()}
         onMouseMove={() => active !== index && setActive(index)}
-        onClick={() => choose(option)}
+        onClick={(event) => choose(option, event.currentTarget)}
       >
         {content}
       </div>
@@ -512,7 +525,6 @@ export function SearchAutocomplete({
 
   return (
     <form
-      ref={formRef}
       role="search"
       action={action}
       method="get"

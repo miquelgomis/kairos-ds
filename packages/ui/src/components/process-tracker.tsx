@@ -7,7 +7,7 @@ import { formatDate, formatDateRange, formatTime } from "../lib/format.ts";
 import { CheckIcon, ChevronDownIcon, ClockIcon, InfoIcon, OctagonAlertIcon, TriangleAlertIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { RelativeTime, useHydrationSafeTimeZone } from "./relative-time.tsx";
+import { RelativeTime, useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 /* -------------------------------------------------------------------------------------------------
  * Data model (provider-neutral)
@@ -214,14 +214,14 @@ export function useProcessTracker(): TrackerContextValue {
 
 /** Ticks after mount only, so server and client render the same text. */
 export function useTrackerClock(intervalMs = 30_000, enabled = true): number | null {
-  const [now, setNow] = React.useState<number | null>(null);
+  const hydratedNow = useHydratedNow();
+  const [tickNow, setNow] = React.useState<number | null>(null);
   React.useEffect(() => {
-    setNow(Date.now());
     if (!enabled) return;
     const id = setInterval(() => setNow(Date.now()), intervalMs);
     return () => clearInterval(id);
   }, [intervalMs, enabled]);
-  return now;
+  return hydratedNow === null ? null : Math.max(hydratedNow, tickNow ?? hydratedNow);
 }
 
 function resolveStages(stages: readonly TrackerStage[], current?: string): ResolvedStage[] {
@@ -658,7 +658,7 @@ export function ProcessTrackerStages({ orientation = "auto", className, ...props
  * Compact: one row for order lists and reservation cards
  * -----------------------------------------------------------------------------------------------*/
 
-export interface ProcessTrackerBarProps extends React.ComponentProps<"div"> {}
+export type ProcessTrackerBarProps = React.ComponentProps<"div">;
 
 /** A thin bar with one segment per stage. Decorative: the status text says the same. */
 export function ProcessTrackerBar({ className, ...props }: ProcessTrackerBarProps) {

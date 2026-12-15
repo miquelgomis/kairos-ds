@@ -82,28 +82,24 @@ export function Image({
   children,
   ...props
 }: ImageProps) {
-  const [status, setStatus] = React.useState<ImageStatus>("loading");
-  const statusRef = React.useRef(status);
-  const update = React.useCallback(
-    (next: ImageStatus) => {
-      if (statusRef.current === next) return;
-      statusRef.current = next;
-      setStatus(next);
-      onStatusChange?.(next);
-    },
-    [onStatusChange],
-  );
-
   const childSrc = asChild && React.isValidElement<{ src?: unknown }>(children) ? children.props.src : undefined;
   const sourceKey = String(src ?? (typeof childSrc === "string" ? childSrc : JSON.stringify(childSrc ?? "")));
 
-  // A new source starts over.
-  const lastKey = React.useRef(sourceKey);
-  if (lastKey.current !== sourceKey) {
-    lastKey.current = sourceKey;
-    statusRef.current = "loading";
-    if (status !== "loading") setStatus("loading");
-  }
+  // The status belongs to a source: a new source starts over at "loading".
+  const [entry, setEntry] = React.useState<{ key: string; status: ImageStatus }>({ key: sourceKey, status: "loading" });
+  const status = entry.key === sourceKey ? entry.status : "loading";
+  // The latest status set, so repeated events (onLoad after the ref saw a complete image) report once.
+  const statusRef = React.useRef(entry);
+  const update = React.useCallback(
+    (next: ImageStatus) => {
+      const current = statusRef.current.key === sourceKey ? statusRef.current.status : "loading";
+      if (current === next) return;
+      statusRef.current = { key: sourceKey, status: next };
+      setEntry(statusRef.current);
+      onStatusChange?.(next);
+    },
+    [onStatusChange, sourceKey],
+  );
 
   // Images that finished before hydration never fire onLoad: read their state from the element.
   const imgRef = React.useCallback(

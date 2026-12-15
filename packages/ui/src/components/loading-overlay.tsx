@@ -21,11 +21,10 @@ export interface LoadingOverlayProps extends React.ComponentProps<"div"> {
  */
 export function LoadingOverlay({ loading, label = "Loading", progress, delay = 150, className, children, ...props }: LoadingOverlayProps) {
   const [visible, setVisible] = React.useState(false);
+  // Each wait starts hidden again, so short waits never flash the veil.
+  if (!loading && visible) setVisible(false);
   React.useEffect(() => {
-    if (!loading) {
-      setVisible(false);
-      return;
-    }
+    if (!loading) return;
     const timer = setTimeout(() => {
       setVisible(true);
       announce(label);

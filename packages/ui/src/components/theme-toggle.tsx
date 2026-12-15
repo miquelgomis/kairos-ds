@@ -10,6 +10,7 @@ const themes: readonly ThemePreference[] = ["light", "dark", "system"];
 const CHANGE_EVENT = "kairos-theme-change";
 const DEFAULT_KEY = "kairos-theme";
 
+const noopSubscribe = () => () => {};
 const isTheme = (value: unknown): value is ThemePreference => typeof value === "string" && (themes as readonly string[]).includes(value);
 
 /** Read a stored preference: a bare string, or one field of a JSON object when `field` is set. */
@@ -68,10 +69,17 @@ export function themeScript(storageKey: string = DEFAULT_KEY, fallback: ThemePre
 /** The current preference, kept in sync with every ThemeToggle and other tabs. */
 export function useTheme(storageKey: string | null = DEFAULT_KEY, fallback: ThemePreference = "system", storageField?: string) {
   const [theme, setState] = React.useState<ThemePreference>(fallback);
-  React.useEffect(() => {
+  // Read storage and <html> after hydration (the server renders the fallback), and again when the source changes.
+  const hydrated = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const source = hydrated ? JSON.stringify([storageKey, storageField ?? null, fallback]) : null;
+  const [readFrom, setReadFrom] = React.useState<string | null>(null);
+  if (source !== null && source !== readFrom) {
+    setReadFrom(source);
     const stored = readStored(storageKey, storageField);
     const fromDom = document.documentElement.dataset.theme;
     setState(isTheme(stored) ? stored : isTheme(fromDom) ? fromDom : fallback);
+  }
+  React.useEffect(() => {
     const onChange = (event: Event) => {
       const next = (event as CustomEvent<ThemePreference>).detail;
       if (isTheme(next)) setState(next);

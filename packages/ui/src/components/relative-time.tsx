@@ -24,9 +24,19 @@ export function useHydrated(): boolean {
  */
 export function useHydratedNow(options: { enabled?: boolean; fixed?: Date | number } = {}): number | null {
   const { enabled = true, fixed } = options;
-  const hydrated = useHydrated();
-  const fixedMs = fixed === undefined ? undefined : new Date(fixed).valueOf();
-  return React.useMemo(() => (fixedMs !== undefined ? fixedMs : hydrated && enabled ? Date.now() : null), [fixedMs, hydrated, enabled]);
+  const pinned = fixed !== undefined;
+  // The clock is read in getSnapshot, which only runs on the client after hydration, and
+  // kept until `enabled` or `fixed` change, so every render returns the same instant.
+  const captured = React.useRef<number | null>(null);
+  const now = React.useSyncExternalStore(
+    noopSubscribe,
+    () => {
+      if (pinned || !enabled) return (captured.current = null);
+      return (captured.current ??= Date.now());
+    },
+    () => null,
+  );
+  return pinned ? new Date(fixed).valueOf() : now;
 }
 
 /**

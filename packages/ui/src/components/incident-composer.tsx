@@ -136,10 +136,11 @@ export function IncidentComposer({
   const [now] = React.useState(() => Date.now());
 
   // Until someone picks an impact, it follows the worst component state chosen.
-  React.useEffect(() => {
-    if (impactTouched || !affected.size) return;
+  const [impactFollows, setImpactFollows] = React.useState<Map<string, ComponentStatus> | null>(null);
+  if (!impactTouched && affected.size && impactFollows !== affected) {
+    setImpactFollows(affected);
     setImpact(statusToImpact(worstStatus(affected.values())) === "none" ? "minor" : statusToImpact(worstStatus(affected.values())));
-  }, [affected, impactTouched]);
+  }
 
   const toggle = (id: string, on: boolean) =>
     setAffected((prev) => {

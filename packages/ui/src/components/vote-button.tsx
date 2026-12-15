@@ -125,10 +125,12 @@ export function VoteButton({
           : `${labels.action}${item}`;
 
   // Replay the snap only when the number changes after the first paint.
-  const first = React.useRef(true);
-  React.useEffect(() => {
-    first.current = false;
-  }, []);
+  const [shownTotal, setShownTotal] = React.useState(total);
+  const [changed, setChanged] = React.useState(false);
+  if (total !== shownTotal) {
+    setShownTotal(total);
+    setChanged(true);
+  }
 
   const glyph = icon ?? <VoteGlyph className="transition-[scale] motion-release group-active/vote:scale-90" />;
 
@@ -137,7 +139,7 @@ export function VoteButton({
       key={total}
       data-slot="vote-button-count"
       aria-hidden="true"
-      className={cn("tabular-nums", !first.current && "animate-snap-in")}
+      className={cn("tabular-nums", changed && "animate-snap-in")}
     >
       {formatted}
     </span>

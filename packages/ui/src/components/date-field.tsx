@@ -368,12 +368,13 @@ function useSyncedSegments<T>(
   same: (a: T | null | undefined, b: T | null | undefined) => boolean,
 ) {
   const [segments, setSegments] = React.useState<Segments>(() => toSegments(value !== undefined ? value : defaultValue));
-  const last = React.useRef<T | null | undefined>(value !== undefined ? value : defaultValue);
-  if (value !== undefined && !same(value, last.current)) {
-    last.current = value;
+  // The last value typed or received: a new controlled value that differs resets the segments.
+  const [last, setLast] = React.useState<T | null | undefined>(value !== undefined ? value : defaultValue);
+  if (value !== undefined && !same(value, last)) {
+    setLast(value);
     setSegments(toSegments(value));
   }
-  return [segments, setSegments, last] as const;
+  return [segments, setSegments, last, setLast] as const;
 }
 
 const sameDate = (a: Date | null | undefined, b: Date | null | undefined) => (a?.getTime() ?? null) === (b?.getTime() ?? null);
@@ -422,8 +423,8 @@ export function DateField({
 }: DateFieldProps) {
   const ctx = useLocale(locale);
   const cycle = hourCycle ?? ctx.hourCycle;
-  const [segments, setSegments, last] = useSyncedSegments<Date>(value, defaultValue, (v) => segmentsFromDate(v, granularity, cycle), sameDate);
-  const current = value !== undefined ? value : last.current;
+  const [segments, setSegments, last, setLast] = useSyncedSegments<Date>(value, defaultValue, (v) => segmentsFromDate(v, granularity, cycle), sameDate);
+  const current = value !== undefined ? value : last;
   const outOfRange = !!current && ((minValue && current < minValue) || (maxValue && current > maxValue));
 
   return (
@@ -444,8 +445,8 @@ export function DateField({
               if (t) date = new Date(year, month - 1, day, t.hour, t.minute);
             } else date = new Date(year, month - 1, day);
           }
-          if (!sameDate(date, last.current)) {
-            last.current = date;
+          if (!sameDate(date, last)) {
+            setLast(date);
             onValueChange?.(date);
           }
         }}
@@ -476,8 +477,8 @@ export interface TimeFieldProps extends Omit<React.ComponentProps<"div">, "defau
 export function TimeField({ value, defaultValue, onValueChange, locale, hourCycle, name, ...props }: TimeFieldProps) {
   const ctx = useLocale(locale);
   const cycle = hourCycle ?? ctx.hourCycle;
-  const [segments, setSegments, last] = useSyncedSegments<TimeValue>(value, defaultValue, (v) => segmentsFromTime(v, cycle), sameTime);
-  const current = value !== undefined ? value : last.current;
+  const [segments, setSegments, last, setLast] = useSyncedSegments<TimeValue>(value, defaultValue, (v) => segmentsFromTime(v, cycle), sameTime);
+  const current = value !== undefined ? value : last;
   return (
     <>
       <SegmentedInput
@@ -489,8 +490,8 @@ export function TimeField({ value, defaultValue, onValueChange, locale, hourCycl
         onSegmentsChange={(next) => {
           setSegments(next);
           const t = timeFromSegments(next, cycle);
-          if (!sameTime(t, last.current)) {
-            last.current = t;
+          if (!sameTime(t, last)) {
+            setLast(t);
             onValueChange?.(t);
           }
         }}

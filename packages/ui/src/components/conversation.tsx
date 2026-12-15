@@ -63,7 +63,9 @@ export function Conversation({
   const seenAtRelease = React.useRef(0);
   const lastTop = React.useRef(0);
   const onFollowingChangeRef = React.useRef(onFollowingChange);
-  onFollowingChangeRef.current = onFollowingChange;
+  React.useLayoutEffect(() => {
+    onFollowingChangeRef.current = onFollowingChange;
+  });
 
   const setFollowing = React.useCallback((next: boolean) => {
     if (followingRef.current === next) return;

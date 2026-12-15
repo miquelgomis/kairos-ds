@@ -107,6 +107,7 @@ export function LineChart<T extends object>({
   const forecastIndex = forecast ? c.rows.findIndex((r) => r[index] === forecast.from) : -1;
   const { plotRows, aliases } = React.useMemo(() => {
     if (forecastIndex < 0) return { plotRows: c.rows, aliases: undefined };
+    const keys = c.resolved.map((s) => s.key);
     const map: Record<string, string> = {};
     for (const k of keys) map[`${k}__forecast`] = k;
     const rows = c.rows.map((r, i) => {
@@ -118,7 +119,7 @@ export function LineChart<T extends object>({
       return next;
     });
     return { plotRows: rows, aliases: map };
-  }, [c.rows, keys, forecastIndex]);
+  }, [c.rows, c.resolved, forecastIndex]);
   const last = c.rows[c.rows.length - 1];
 
   return (

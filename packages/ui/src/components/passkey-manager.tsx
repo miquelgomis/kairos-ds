@@ -87,7 +87,7 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
           <PasskeyIcon className="size-6 text-muted-foreground" />
           <p className="text-label">No passkeys yet</p>
           <p className="max-w-sm text-body-sm text-pretty text-muted-foreground">
-            Sign in with your fingerprint, face or screen lock instead of a password. Passkeys can't be phished.
+            Sign in with your fingerprint, face or screen lock instead of a password. Passkeys can&apos;t be phished.
           </p>
         </div>
       ) : (
@@ -191,7 +191,7 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
           <AlertDialogHeader>
             <AlertDialogTitle>Remove {removing?.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              You won't be able to sign in with it. The passkey stays on the device until you delete it there too.
+              You won&apos;t be able to sign in with it. The passkey stays on the device until you delete it there too.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

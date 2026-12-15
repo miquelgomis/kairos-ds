@@ -108,11 +108,14 @@ export function UptimeBar({
   const [active, setActive] = React.useState(visible.length - 1);
   const [open, setOpen] = React.useState<number | null>(null);
   const [pinned, setPinned] = React.useState(false);
-  React.useEffect(() => {
+  // A different number of days (range, narrow screens) keeps the cursor in range and closes the detail.
+  const [shownDays, setShownDays] = React.useState(visible.length);
+  if (visible.length !== shownDays) {
+    setShownDays(visible.length);
     setActive((a) => Math.min(Math.max(0, a), visible.length - 1));
     setOpen(null);
     setPinned(false);
-  }, [visible.length]);
+  }
 
   const dayLabel = (d: DailyUptime) => formatDate(parseDay(d.date), locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
   const describe = (d: DailyUptime) => {

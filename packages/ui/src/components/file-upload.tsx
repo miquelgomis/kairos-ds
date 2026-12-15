@@ -190,7 +190,7 @@ export interface FileUploadDropzoneProps extends Omit<React.ComponentProps<"butt
 
 /** The drop target. A real button: Enter or Space opens the file picker. */
 export function FileUploadDropzone({ className, title, hint, icon, children, onClick, ...props }: FileUploadDropzoneProps) {
-  const ctx = useFileUpload("FileUploadDropzone");
+  const { dropzoneRef, ...ctx } = useFileUpload("FileUploadDropzone");
   const { locale } = useLocale();
   const field = useFieldControl(props);
   const depth = React.useRef(0);
@@ -199,7 +199,7 @@ export function FileUploadDropzone({ className, title, hint, icon, children, onC
     .join(" · ");
   return (
     <button
-      ref={ctx.dropzoneRef}
+      ref={dropzoneRef}
       type="button"
       data-slot="file-upload-dropzone"
       data-state={ctx.dragging ? "dragging" : "idle"}

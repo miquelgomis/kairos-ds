@@ -25,9 +25,14 @@ export function useNow(active: boolean, ms = 60_000, initial?: number): number {
   const [now, setNow] = React.useState(() => initial ?? Date.now());
   React.useEffect(() => {
     if (!active || initial != null) return;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), ms);
-    return () => clearInterval(id);
+    const tick = () => setNow(Date.now());
+    // Catch up straight away when it starts ticking again.
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, ms);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
   }, [active, ms, initial]);
   return initial ?? now;
 }

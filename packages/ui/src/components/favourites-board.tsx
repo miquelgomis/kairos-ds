@@ -93,9 +93,12 @@ function NameDialog({
 }) {
   const [name, setName] = React.useState(initial);
   const id = React.useId();
-  React.useEffect(() => {
+  // Each opening (or a new initial name while open) starts from the initial name.
+  const [synced, setSynced] = React.useState({ open, initial });
+  if (synced.open !== open || synced.initial !== initial) {
+    setSynced({ open, initial });
     if (open) setName(initial);
-  }, [open, initial]);
+  }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">

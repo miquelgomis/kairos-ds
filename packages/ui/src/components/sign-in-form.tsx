@@ -27,6 +27,8 @@ export function useAuthSubmit<T>(
 ) {
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // A new array with the same codes is the same list: keep run stable.
+  const silentKey = silent.join();
   const run = React.useCallback(
     async (values: T): Promise<boolean> => {
       if (!handler) return true;
@@ -50,7 +52,7 @@ export function useAuthSubmit<T>(
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [handler, silent.join()],
+    [handler, silentKey],
   );
   return { pending, error, setError, run };
 }

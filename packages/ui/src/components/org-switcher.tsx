@@ -52,6 +52,7 @@ function OrgLogo({ org, className }: { org: Organization; className?: string }) 
   );
 }
 
+const noopSubscribe = () => () => {};
 const isMac = () => typeof navigator !== "undefined" && /Mac|iP(hone|ad)/.test(navigator.platform || navigator.userAgent);
 
 /**
@@ -72,11 +73,11 @@ export function OrgSwitcher({
   className,
 }: OrgSwitcherProps) {
   const [open, setOpen] = React.useState(false);
-  const [mac, setMac] = React.useState(false);
+  // The platform is read after hydration, so server and client agree.
+  const mac = React.useSyncExternalStore(noopSubscribe, isMac, () => false);
   const current = organizations.find((o) => o.id === value) ?? organizations[0];
   const listId = React.useId();
 
-  React.useEffect(() => setMac(isMac()), []);
 
   const select = React.useCallback(
     (org: Organization) => {

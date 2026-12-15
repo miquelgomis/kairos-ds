@@ -9,6 +9,7 @@ import { DateField, TimeField } from "./date-field.tsx";
 import { DatePickerButton } from "./date-picker.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 export interface DateTimePickerProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
   value?: Date | null;
@@ -63,10 +64,9 @@ export function DateTimePicker({
   };
   const [open, setOpen] = React.useState(false);
   const uid = React.useId();
-  const [zoneLabel, setZoneLabel] = React.useState("");
-  React.useEffect(() => {
-    setZoneLabel(formatTimeZone(date ?? new Date(), ctx.locale, zone, "short"));
-  }, [date, ctx.locale, zone]);
+  // The zone name depends on the browser, so it is read after hydration.
+  const now = useHydratedNow();
+  const zoneLabel = now === null ? "" : formatTimeZone(date ?? new Date(now), ctx.locale, zone, "short");
   const bounds: Matcher[] = [
     ...(minValue ? [{ before: minValue }] : []),
     ...(maxValue ? [{ after: maxValue }] : []),

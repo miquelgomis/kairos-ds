@@ -123,6 +123,10 @@ export interface FormErrorSummaryProps extends Omit<React.ComponentProps<"div">,
   headingLevel?: 2 | 3 | 4;
 }
 
+function followHash(target: string) {
+  window.location.hash = target;
+}
+
 function findControl(root: ParentNode, target: string): HTMLElement | null {
   const escaped = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(target) : target.replace(/["\\]/g, "\\$&");
   return (
@@ -186,7 +190,7 @@ export function FormErrorSummary({
     const el = findControl(root, target);
     if (!el) {
       // Nothing to focus: let the browser follow the #hash.
-      window.location.hash = target;
+      followHash(target);
       return;
     }
     el.focus();

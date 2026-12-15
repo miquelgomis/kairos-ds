@@ -177,7 +177,12 @@ export function useEmojiShortcodes(options: UseEmojiShortcodesOptions = {}): Emo
     };
   }, [open, place]);
 
-  React.useEffect(() => setActiveIndex(0), [match?.query]);
+  // A new query starts again from the first suggestion.
+  const [activeQuery, setActiveQuery] = React.useState(match?.query);
+  if (match?.query !== activeQuery) {
+    setActiveQuery(match?.query);
+    setActiveIndex(0);
+  }
 
   const lastCount = React.useRef(-1);
   React.useEffect(() => {

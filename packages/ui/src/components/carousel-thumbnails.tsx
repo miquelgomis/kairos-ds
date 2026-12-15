@@ -85,12 +85,25 @@ export function CarouselThumbnails({
 
 function useDirection(): "ltr" | "rtl" {
   const { api } = useCarousel();
-  const [dir, setDir] = React.useState<"ltr" | "rtl">("ltr");
-  React.useEffect(() => {
-    const root = api?.rootNode();
-    if (root) setDir(getComputedStyle(root).direction === "rtl" ? "rtl" : "ltr");
-  }, [api]);
-  return dir;
+  const subscribe = React.useCallback(
+    (onChange: () => void) => {
+      if (!api) return () => {};
+      api.on("reInit", onChange);
+      return () => {
+        api.off("reInit", onChange);
+      };
+    },
+    [api],
+  );
+  // Read from the rendered root, so the server and the hydrating render say ltr.
+  return React.useSyncExternalStore(
+    subscribe,
+    () => {
+      const root = api?.rootNode();
+      return root && getComputedStyle(root).direction === "rtl" ? "rtl" : "ltr";
+    },
+    () => "ltr",
+  );
 }
 
 export interface CarouselThumbnailProps extends Omit<React.ComponentProps<"button">, "children"> {

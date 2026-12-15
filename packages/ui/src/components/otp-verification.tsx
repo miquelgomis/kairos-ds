@@ -9,7 +9,7 @@ import { Button } from "./button.tsx";
 import { Field, FieldError, FieldLabel } from "./field.tsx";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot, REGEXP_ONLY_DIGITS } from "./input-otp.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { useHydrationSafeTimeZone } from "./relative-time.tsx";
+import { useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { useResendCooldown } from "./magic-link-sent.tsx";
 import type { AuthResult } from "./sign-in-form.tsx";
 
@@ -87,7 +87,17 @@ export function OtpVerification({
   const [error, setError] = React.useState<string | null>(null);
   const [verified, setVerified] = React.useState(false);
   const { remaining, ready, start } = useResendCooldown(cooldown, { startOnMount: channel !== "app" });
-  const locked = lockedUntil != null && lockedUntil.getTime() > Date.now();
+  // The clock is read after hydration, and again when the lock runs out.
+  const hydratedNow = useHydratedNow();
+  const [tickNow, setTickNow] = React.useState<number | null>(null);
+  const now = hydratedNow === null ? null : Math.max(hydratedNow, tickNow ?? hydratedNow);
+  const lockedUntilMs = lockedUntil?.getTime();
+  const locked = lockedUntilMs !== undefined && now !== null && lockedUntilMs > now;
+  React.useEffect(() => {
+    if (!locked || lockedUntilMs === undefined) return;
+    const id = setTimeout(() => setTickNow(Date.now()), Math.max(0, lockedUntilMs - Date.now()) + 50);
+    return () => clearTimeout(id);
+  }, [locked, lockedUntilMs]);
   const half = length % 2 === 0 && length >= 6 ? length / 2 : null;
 
   const verify = async (value: string) => {

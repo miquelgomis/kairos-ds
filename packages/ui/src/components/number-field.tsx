@@ -116,7 +116,9 @@ export function NumberField({
   const stopRepeat = () => clearTimeout(repeat.current);
   React.useEffect(() => stopRepeat, []);
   const nudgeRef = React.useRef(nudge);
-  nudgeRef.current = nudge;
+  React.useLayoutEffect(() => {
+    nudgeRef.current = nudge;
+  });
   const startRepeat = (delta: number) => {
     nudgeRef.current(delta);
     const tick = (delay: number) => {

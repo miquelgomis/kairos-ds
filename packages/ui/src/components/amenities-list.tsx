@@ -81,15 +81,16 @@ export function AmenitiesList({ amenities, limit = 10, columns = 2, hideShowAll,
   const labels = { ...defaultAmenitiesLabels, ...labelsProp };
   const ordered = [...amenities.filter((a) => a.available !== false), ...amenities.filter((a) => a.available === false)];
   const shown = ordered.slice(0, limit);
+  const notIncluded = labelsProp?.notIncluded ?? defaultAmenitiesLabels.notIncluded;
   const groups = React.useMemo(() => {
     const map = new Map<string, Amenity[]>();
     for (const a of amenities) {
-      const key = a.available === false ? labels.notIncluded : (a.group ?? "");
+      const key = a.available === false ? notIncluded : (a.group ?? "");
       map.set(key, [...(map.get(key) ?? []), a]);
     }
     // "Not included" last.
-    return [...map.entries()].sort(([a], [b]) => (a === labels.notIncluded ? 1 : b === labels.notIncluded ? -1 : 0));
-  }, [amenities, labels.notIncluded]);
+    return [...map.entries()].sort(([a], [b]) => (a === notIncluded ? 1 : b === notIncluded ? -1 : 0));
+  }, [amenities, notIncluded]);
 
   return (
     <div data-slot="amenities-list" className={cn("flex flex-col gap-5", className)} {...props}>

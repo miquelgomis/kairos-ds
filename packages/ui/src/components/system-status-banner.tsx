@@ -24,6 +24,8 @@ import { useNow } from "./incident-card.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { ComponentStatusGlyph } from "./status-legend.tsx";
 
+const noopSubscribe = () => () => {};
+
 const bannerVariant: Record<ComponentStatus, "neutral" | "info" | "warning" | "danger"> = {
   operational: "neutral",
   unknown: "neutral",
@@ -95,14 +97,17 @@ export function SystemStatusBanner({
   const status: ComponentStatus = computed === "operational" && upcoming ? "maintenance" : computed;
   const signature = [status, worstIncident?.id, worstIncident?.status, running?.id, upcoming?.id].join("|");
   const [dismissed, setDismissed] = React.useState<string | null>(null);
-  React.useEffect(() => {
-    if (!storageKey) return;
+  // The stored dismissal is read after hydration, and again when the key changes.
+  const hydrated = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [readFor, setReadFor] = React.useState<string | null>(null);
+  if (hydrated && storageKey && storageKey !== readFor) {
+    setReadFor(storageKey);
     try {
       setDismissed(window.localStorage.getItem(storageKey));
     } catch {
       // storage blocked: dismissal lasts for this view only
     }
-  }, [storageKey]);
+  }
 
   const visible = status !== "operational" && status !== "unknown" && dismissed !== signature;
   const headline =

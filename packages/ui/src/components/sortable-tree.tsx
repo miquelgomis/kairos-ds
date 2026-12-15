@@ -154,7 +154,7 @@ export function SortableTree<T extends SortableTreeNode>({
   const [collapsed, setCollapsed] = React.useState(() => new Set<SortableId>(defaultCollapsed));
   const [draft, setDraft] = React.useState<T[] | null>(null);
   const [lifted, setLifted] = React.useState<SortableId | null>(null);
-  const [drag, setDrag] = React.useState<{ activeId: SortableId; overId: SortableId; offset: number } | null>(null);
+  const [drag, setDrag] = React.useState<{ activeId: SortableId; overId: SortableId; offset: number; rtl: boolean } | null>(null);
   const origin = React.useRef<{ id: SortableId; parentId: SortableId | null; index: number } | null>(null);
   const listRef = React.useRef<HTMLUListElement>(null);
   const handles = React.useRef(new Map<SortableId, HTMLElement>());
@@ -170,7 +170,7 @@ export function SortableTree<T extends SortableTreeNode>({
   const rtl = () => !!listRef.current && getComputedStyle(listRef.current).direction === "rtl";
 
   const projection = drag
-    ? project(visible, drag.activeId, drag.overId, (flat.find((i) => i.id === drag.activeId)?.depth ?? 0) + Math.round(((rtl() ? -1 : 1) * drag.offset) / indent), maxDepth)
+    ? project(visible, drag.activeId, drag.overId, (flat.find((i) => i.id === drag.activeId)?.depth ?? 0) + Math.round(((drag.rtl ? -1 : 1) * drag.offset) / indent), maxDepth)
     : null;
 
   const labelOf = (id: SortableId, list = flat) => list.find((i) => i.id === id)?.node.label ?? String(id);
@@ -320,7 +320,8 @@ export function SortableTree<T extends SortableTreeNode>({
   const onDragStart = ({ active }: DragStartEvent) => {
     const d = detailOf(active.id, items, "pointer");
     origin.current = { id: active.id, parentId: d.parentId, index: d.index };
-    setDrag({ activeId: active.id, overId: active.id, offset: 0 });
+    // The direction is read once, when the drag starts.
+    setDrag({ activeId: active.id, overId: active.id, offset: 0, rtl: rtl() });
   };
   const onDragMove = ({ delta }: DragMoveEvent) => setDrag((d) => (d ? { ...d, offset: delta.x } : d));
   const onDragOver = ({ over }: DragOverEvent) => setDrag((d) => (d && over ? { ...d, overId: over.id } : d));

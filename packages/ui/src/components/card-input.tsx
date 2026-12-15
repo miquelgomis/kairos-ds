@@ -281,7 +281,9 @@ interface PartProps extends Omit<React.ComponentProps<"input">, "onChange" | "va
 function useReport(change: CardChange, onChange?: (c: CardChange) => void) {
   const key = JSON.stringify(change);
   const cb = React.useRef(onChange);
-  cb.current = onChange;
+  React.useLayoutEffect(() => {
+    cb.current = onChange;
+  });
   React.useEffect(() => {
     cb.current?.(JSON.parse(key) as CardChange);
   }, [key]);
@@ -290,7 +292,7 @@ function useReport(change: CardChange, onChange?: (c: CardChange) => void) {
 /** Card number with brand detection, grouping as you type and a Luhn check. Errors show after blur. */
 export function CardNumberInput({ onChange, messages, className, onBlur, ...props }: PartProps) {
   const msgs = { ...defaultCardMessages, ...messages };
-  const n = useCardNumber(msgs);
+  const { ref: inputRef, ...n } = useCardNumber(msgs);
   const field = useFieldControl(props);
   const [touched, setTouched] = React.useState(false);
   const shownError = touched || (n.complete && !n.valid) ? n.error : undefined;
@@ -298,7 +300,7 @@ export function CardNumberInput({ onChange, messages, className, onBlur, ...prop
   return (
     <div data-slot="card-number-input" data-brand={n.brand} className={framed(Boolean(shownError) || field["aria-invalid"] === true, className)}>
       <input
-        ref={n.ref}
+        ref={inputRef}
         type="text"
         inputMode="numeric"
         autoComplete="cc-number"
@@ -324,14 +326,14 @@ export function CardNumberInput({ onChange, messages, className, onBlur, ...prop
 /** Expiry as MM / YY. The slash arrives by itself; past dates are rejected. */
 export function CardExpiryInput({ onChange, messages, className, onBlur, ...props }: PartProps) {
   const msgs = { ...defaultCardMessages, ...messages };
-  const e = useCardExpiry(msgs);
+  const { ref: inputRef, ...e } = useCardExpiry(msgs);
   const field = useFieldControl(props);
   const [touched, setTouched] = React.useState(false);
   const shownError = touched || e.complete ? e.error : undefined;
   useReport({ brand: "unknown", complete: e.complete, valid: e.valid, errors: { expiry: e.error } }, onChange);
   return (
     <input
-      ref={e.ref}
+      ref={inputRef}
       data-slot="card-expiry-input"
       type="text"
       inputMode="numeric"
@@ -403,7 +405,7 @@ export interface CardCvcInputProps extends PartProps {
 
 export function CardCvcInput({ brand = "unknown", hint = true, onChange, messages, className, onBlur, ...props }: CardCvcInputProps) {
   const msgs = { ...defaultCardMessages, ...messages };
-  const c = useCardCvc(brand, msgs);
+  const { ref: inputRef, ...c } = useCardCvc(brand, msgs);
   const field = useFieldControl(props);
   const [touched, setTouched] = React.useState(false);
   const shownError = touched ? c.error : undefined;
@@ -411,7 +413,7 @@ export function CardCvcInput({ brand = "unknown", hint = true, onChange, message
   return (
     <div data-slot="card-cvc-input" className={framed(Boolean(shownError) || field["aria-invalid"] === true, cn("pr-1.5", className))}>
       <input
-        ref={c.ref}
+        ref={inputRef}
         type="text"
         inputMode="numeric"
         autoComplete="cc-csc"

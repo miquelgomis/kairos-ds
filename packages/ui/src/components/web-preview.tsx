@@ -39,6 +39,18 @@ export interface WebPreviewProps extends Omit<React.ComponentProps<"section">, "
   onLoad?: () => void;
 }
 
+const noopSubscribe = () => () => {};
+
+/** The time `key` last changed (first read: now). The clock is read in getSnapshot, not in render. */
+function useChangedAt(key: unknown): number {
+  const last = React.useRef<{ key: unknown; at: number } | null>(null);
+  const read = () => {
+    if (!last.current || !Object.is(last.current.key, key)) last.current = { key, at: Date.now() };
+    return last.current.at;
+  };
+  return React.useSyncExternalStore(noopSubscribe, read, read);
+}
+
 /**
  * A frame for a page the agent built or opened, with an address bar,
  * reload, device widths and an honest loading state: how long it has been
@@ -64,13 +76,16 @@ export function WebPreview({
   const [loadingSince, setLoadingSince] = React.useState<number | null>(() => Date.now());
   const urlId = React.useId();
   // Render the frame after hydration: a server-rendered iframe can finish loading before React listens for onLoad.
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
+  const mounted = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
 
-  React.useEffect(() => {
+  // A new src resets the address field and starts loading again.
+  const srcSince = useChangedAt(src);
+  const [prevSrc, setPrevSrc] = React.useState(src);
+  if (src !== prevSrc) {
+    setPrevSrc(src);
     setDraft(src);
-    setLoadingSince(Date.now());
-  }, [src]);
+    setLoadingSince(srcSince);
+  }
 
   const width = deviceWidth[device];
 

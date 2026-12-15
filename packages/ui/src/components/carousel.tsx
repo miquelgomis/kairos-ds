@@ -49,6 +49,8 @@ export function useCarousel() {
  * A row of slides moved one at a time. Every slide stays reachable without
  * dragging: buttons, arrow keys, and a counter that says where you are.
  */
+const idleCarouselState = { canScrollPrev: false, canScrollNext: false, selected: 0, count: 0 };
+
 export function Carousel({
   opts,
   plugins,
@@ -76,26 +78,37 @@ export function Carousel({
   }, [explicit]);
   const direction = explicit ?? inherited;
   const [carouselRef, api] = useEmblaCarousel({ ...opts, direction, axis: orientation === "horizontal" ? "x" : "y" }, plugins);
-  const [state, setState] = React.useState({ canScrollPrev: false, canScrollNext: false, selected: 0, count: 0 });
-
-  const onSelect = React.useCallback((embla: NonNullable<CarouselApi>) => {
-    setState({
-      canScrollPrev: embla.canScrollPrev(),
-      canScrollNext: embla.canScrollNext(),
-      selected: embla.selectedScrollSnap(),
-      count: embla.scrollSnapList().length,
-    });
-  }, []);
+  // Embla is an external store: read its position on select and reInit.
+  const subscribe = React.useCallback(
+    (onChange: () => void) => {
+      if (!api) return () => {};
+      api.on("reInit", onChange).on("select", onChange);
+      return () => {
+        api.off("reInit", onChange).off("select", onChange);
+      };
+    },
+    [api],
+  );
+  const snapshot = React.useRef(idleCarouselState);
+  const getSnapshot = () => {
+    if (!api) return idleCarouselState;
+    const next = {
+      canScrollPrev: api.canScrollPrev(),
+      canScrollNext: api.canScrollNext(),
+      selected: api.selectedScrollSnap(),
+      count: api.scrollSnapList().length,
+    };
+    const prev = snapshot.current;
+    // Same values, same object, or useSyncExternalStore would loop.
+    if (prev.canScrollPrev === next.canScrollPrev && prev.canScrollNext === next.canScrollNext && prev.selected === next.selected && prev.count === next.count) return prev;
+    snapshot.current = next;
+    return next;
+  };
+  const state = React.useSyncExternalStore(subscribe, getSnapshot, () => idleCarouselState);
 
   React.useEffect(() => {
-    if (!api) return;
-    setApi?.(api);
-    onSelect(api);
-    api.on("reInit", onSelect).on("select", onSelect);
-    return () => {
-      api.off("reInit", onSelect).off("select", onSelect);
-    };
-  }, [api, onSelect, setApi]);
+    if (api) setApi?.(api);
+  }, [api, setApi]);
 
   const scrollPrev = React.useCallback(() => api?.scrollPrev(), [api]);
   const scrollNext = React.useCallback(() => api?.scrollNext(), [api]);

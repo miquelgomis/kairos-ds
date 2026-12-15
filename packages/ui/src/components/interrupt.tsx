@@ -64,7 +64,9 @@ export function Interrupt({
   const ref = React.useRef<HTMLElement>(null);
 
   const handlers = React.useRef({ onStop, onPause });
-  handlers.current = { onStop, onPause };
+  React.useLayoutEffect(() => {
+    handlers.current = { onStop, onPause };
+  });
 
   React.useEffect(() => {
     if (escapeAction === "none" || (status !== "running" && status !== "paused")) return;

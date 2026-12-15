@@ -331,7 +331,9 @@ export function PromptInput({
   const latest = React.useRef<PromptAttachment[]>([]);
   const controllers = React.useRef(new Map<string, AbortController>());
   const callbacks = React.useRef({ onUpload, onReject, onAttachmentsChange });
-  callbacks.current = { onUpload, onReject, onAttachmentsChange };
+  React.useLayoutEffect(() => {
+    callbacks.current = { onUpload, onReject, onAttachmentsChange };
+  });
 
   const setAttachments = React.useCallback((update: (prev: PromptAttachment[]) => PromptAttachment[]) => {
     const next = update(latest.current);

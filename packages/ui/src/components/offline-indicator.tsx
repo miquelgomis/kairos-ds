@@ -66,21 +66,26 @@ export function OfflineIndicator({
   const detected = useOnline();
   const online = onlineProp ?? detected;
   const [state, setState] = React.useState<"online" | "offline" | "restored">(online ? "online" : "offline");
-  const previous = React.useRef(online);
+  const [wasOnline, setWasOnline] = React.useState(online);
+  if (online !== wasOnline) {
+    setWasOnline(online);
+    setState(online ? "restored" : "offline");
+  }
+
+  // Announce changes, never the state it mounted in.
+  const announced = React.useRef(online);
+  React.useEffect(() => {
+    if (announced.current === online) return;
+    announced.current = online;
+    if (!online) announce(typeof offlineMessage === "string" ? `${offlineMessage}. ${typeof offlineDetail === "string" ? offlineDetail : ""}` : "You're offline");
+    else announce(typeof onlineMessage === "string" ? onlineMessage : "Back online");
+  }, [online, offlineMessage, offlineDetail, onlineMessage]);
 
   React.useEffect(() => {
-    if (previous.current === online) return;
-    previous.current = online;
-    if (!online) {
-      setState("offline");
-      announce(typeof offlineMessage === "string" ? `${offlineMessage}. ${typeof offlineDetail === "string" ? offlineDetail : ""}` : "You're offline");
-      return;
-    }
-    setState("restored");
-    announce(typeof onlineMessage === "string" ? onlineMessage : "Back online");
+    if (state !== "restored") return;
     const timer = setTimeout(() => setState("online"), onlineDuration);
     return () => clearTimeout(timer);
-  }, [online, offlineMessage, offlineDetail, onlineMessage, onlineDuration]);
+  }, [state, onlineDuration]);
 
   if (state === "online") return null;
   const offline = state === "offline";

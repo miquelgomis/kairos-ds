@@ -123,14 +123,14 @@ export function BarChart<T extends object>({
       c.rows.map((r) => {
         let pos: string | undefined;
         let neg: string | undefined;
-        for (const k of keys) {
+        for (const k of c.resolved.map((s) => s.key)) {
           const v = Number(r[k]);
           if (v > 0) pos = k;
           if (v < 0) neg = k;
         }
         return { pos, neg };
       }),
-    [c.rows, keys],
+    [c.rows, c.resolved],
   );
 
   const shapeFor = (key: string) =>

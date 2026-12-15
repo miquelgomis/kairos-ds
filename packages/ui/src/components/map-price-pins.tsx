@@ -116,14 +116,17 @@ export function SchematicMap({
   labels: labelsProp,
 }: MapAdapterProps & { labels?: Partial<SchematicMapLabels> }) {
   const labels = { zoomIn: "Zoom in", zoomOut: "Zoom out", roledescription: "map", keyboardHint: "Arrow keys pan, plus and minus zoom.", ...labelsProp };
-  const base = React.useMemo(
-    () => boundsProp ?? boundsAround(markers.map((m) => m.position), 0.2, circle),
-    // Refit only when the requested bounds change, not when markers move.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [boundsProp?.north, boundsProp?.south, boundsProp?.east, boundsProp?.west, markers.length === 0, circle?.center.lat],
-  );
-  const [view, setView] = React.useState(base);
-  React.useEffect(() => setView(base), [base]);
+  const fitBounds = () => boundsProp ?? boundsAround(markers.map((m) => m.position), 0.2, circle);
+  // Refit only when the requested bounds change, not when markers move; the view follows a refit.
+  const baseKey = [boundsProp?.north, boundsProp?.south, boundsProp?.east, boundsProp?.west, markers.length === 0, circle?.center.lat].join("|");
+  const [fitted, setFitted] = React.useState(() => ({ key: baseKey, bounds: fitBounds() }));
+  const [view, setView] = React.useState(fitted.bounds);
+  if (fitted.key !== baseKey) {
+    const bounds = fitBounds();
+    setFitted({ key: baseKey, bounds });
+    setView(bounds);
+  }
+  const base = fitted.bounds;
   const surface = React.useRef<HTMLDivElement>(null);
   const drag = React.useRef<{ x: number; y: number; view: MapBounds } | null>(null);
   const hintId = React.useId();
@@ -394,10 +397,13 @@ export function MapPricePins({
   const initial = React.useMemo(() => boundsAround(items.map((i) => i.position)), [items]);
   const [fit, setFit] = React.useState<MapBounds>(initial);
   const [view, setView] = React.useState<MapBounds>(initial);
-  React.useEffect(() => {
+  // New items refit the map.
+  const [fittedTo, setFittedTo] = React.useState(initial);
+  if (fittedTo !== initial) {
+    setFittedTo(initial);
     setFit(initial);
     setView(initial);
-  }, [initial]);
+  }
 
   // Grid clustering in the current view: pins closer than ~1/8 of the width merge.
   const groups = React.useMemo(() => {

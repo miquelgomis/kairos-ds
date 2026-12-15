@@ -43,6 +43,11 @@ export function EditableFieldGroup({ openId: openProp, onOpenIdChange, className
   );
 }
 
+/** Calls the render-prop children in their own component: `close` is for handlers, never for render. */
+function RenderEditor({ render, close }: { render: (api: { close: () => void }) => React.ReactNode; close: () => void }) {
+  return render({ close });
+}
+
 export interface EditableFieldRowProps extends Omit<React.ComponentProps<"div">, "children" | "onSubmit"> {
   /** Unique within a group. Defaults to a generated id. */
   id?: string;
@@ -198,7 +203,7 @@ export function EditableFieldRow({
           className="grid animate-enter-content gap-4"
         >
           <div ref={editorRef} className="grid gap-3">
-            {typeof children === "function" ? children({ close: () => setOpen(false) }) : children}
+            {typeof children === "function" ? <RenderEditor render={children} close={() => setOpen(false)} /> : children}
           </div>
           {error ? <p role="alert" className="text-body-sm text-destructive">{error}</p> : null}
           {onSave ? (

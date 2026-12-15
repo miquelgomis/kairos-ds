@@ -104,9 +104,13 @@ export function StoryViewer({
   });
   const { reset } = autoplay;
   React.useEffect(() => reset(), [index, reset]);
-  React.useEffect(() => {
+  // Playing again, or another slide, clears the finished state.
+  const playKey = `${autoplay.playing}|${index}`;
+  const [prevPlayKey, setPrevPlayKey] = React.useState(playKey);
+  if (playKey !== prevPlayKey) {
+    setPrevPlayKey(playKey);
     if (autoplay.playing) setDone(false);
-  }, [autoplay.playing, index]);
+  }
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     onKeyDown?.(event);
@@ -200,39 +204,31 @@ export function StoryViewerPlayPause({ className, ...props }: Omit<React.Compone
   );
 }
 
-/**
- * Holds the stories and the two tap zones. The zones are real buttons
- * ("Previous story", "Next story"), so a keyboard or switch user gets the
- * same moves a thumb does. Press and hold either zone to pause.
- */
-export function StoryViewerContent({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { index, count, setCount, prev, next, autoplay } = useStoryViewer();
-  const items = React.Children.toArray(children).filter(React.isValidElement);
-  React.useLayoutEffect(() => setCount(items.length), [items.length, setCount]);
-
+/** Tap runs `action`; press and hold pauses (via `setHeld`) and swallows the click that follows. */
+function usePressAndHold(setHeld: (held: boolean) => void) {
   const hold = React.useRef<{ timer?: ReturnType<typeof setTimeout>; held: boolean }>({ held: false });
-  const pressHandlers = (action: () => void) => ({
+  return (action: () => void) => ({
     onPointerDown: (event: React.PointerEvent) => {
       if (event.button !== 0) return;
       hold.current.held = false;
       clearTimeout(hold.current.timer);
       hold.current.timer = setTimeout(() => {
         hold.current.held = true;
-        autoplay.setHeld(true);
+        setHeld(true);
       }, 220);
     },
     onPointerUp: () => {
       clearTimeout(hold.current.timer);
-      if (hold.current.held) autoplay.setHeld(false);
+      if (hold.current.held) setHeld(false);
     },
     onPointerCancel: () => {
       clearTimeout(hold.current.timer);
       hold.current.held = false;
-      autoplay.setHeld(false);
+      setHeld(false);
     },
     onPointerLeave: () => {
       clearTimeout(hold.current.timer);
-      if (hold.current.held) autoplay.setHeld(false);
+      if (hold.current.held) setHeld(false);
     },
     onClick: () => {
       // a long press was a pause, not a tap
@@ -244,6 +240,19 @@ export function StoryViewerContent({ className, children, ...props }: React.Comp
     },
     onContextMenu: (event: React.MouseEvent) => event.preventDefault(),
   });
+}
+
+/**
+ * Holds the stories and the two tap zones. The zones are real buttons
+ * ("Previous story", "Next story"), so a keyboard or switch user gets the
+ * same moves a thumb does. Press and hold either zone to pause.
+ */
+export function StoryViewerContent({ className, children, ...props }: React.ComponentProps<"div">) {
+  const { index, count, setCount, prev, next, autoplay } = useStoryViewer();
+  const items = React.Children.toArray(children).filter(React.isValidElement);
+  React.useLayoutEffect(() => setCount(items.length), [items.length, setCount]);
+
+  const pressHandlers = usePressAndHold(autoplay.setHeld);
 
   const zone =
     "absolute inset-y-0 z-20 cursor-pointer outline-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring";

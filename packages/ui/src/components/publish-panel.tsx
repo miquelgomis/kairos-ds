@@ -20,7 +20,7 @@ import { DateTimePicker } from "./date-time-picker.tsx";
 import { Field, FieldError, FieldLabel } from "./field.tsx";
 import { Input } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
-import { useHydrationSafeTimeZone } from "./relative-time.tsx";
+import { useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { RadioGroup, RadioGroupItem } from "./radio-group.tsx";
 import {
   SegmentedControl,
@@ -114,6 +114,18 @@ const visibilityCopy: Record<
 const host = (site: string) =>
   site.replace(/^https?:\/\//, "").replace(/\/?$/, "/");
 
+/** The clock for "is the schedule in the past": read after hydration, then every 30 s while scheduling. */
+function useScheduleClock(enabled: boolean): number | null {
+  const hydratedNow = useHydratedNow();
+  const [tickNow, setTickNow] = React.useState<number | null>(null);
+  React.useEffect(() => {
+    if (!enabled) return;
+    const id = setInterval(() => setTickNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, [enabled]);
+  return hydratedNow === null ? null : Math.max(hydratedNow, tickNow ?? hydratedNow);
+}
+
 /**
  * The publish flow of a post: now or on a date, who can read it, whether it
  * goes out by email and to whom, and its address. A review step spells out
@@ -168,10 +180,12 @@ export function PublishPanel({
   const segment = segments?.find((s) => s.value === value.segment);
   const emailing = value.email && !isUpdate && Boolean(segment);
   const scheduleMissing = value.when === "schedule" && !value.scheduledAt;
+  const now = useScheduleClock(value.when === "schedule");
   const scheduleInPast =
     value.when === "schedule" &&
     value.scheduledAt !== null &&
-    value.scheduledAt.valueOf() < Date.now();
+    now !== null &&
+    value.scheduledAt.valueOf() < now;
   const slugMissing = !value.slug;
   const address = `${host(siteUrl)}${value.slug}`;
   const whenText =

@@ -34,6 +34,8 @@ export function readCookieConsent(storageKey: string): StoredCookieConsent | nul
   }
 }
 
+const noopSubscribe = () => () => {};
+
 function allTo(categories: readonly CookieCategory[], value: boolean): CookiePreferences {
   return Object.fromEntries(categories.map((c) => [c.id, c.required ? true : value]));
 }
@@ -94,9 +96,12 @@ export function CookieConsent({
   const [preferences, setPreferences] = React.useState<CookiePreferences>(() => allTo(categories, false));
   const panelRef = React.useRef<HTMLDivElement>(null);
 
-  // Stored decisions are read after hydration so server and client agree.
-  React.useEffect(() => {
-    if (!storageKey) return;
+  // Stored decisions are read after hydration so server and client agree, once per key and version.
+  const hydrated = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [readFor, setReadFor] = React.useState<string | null>(null);
+  const readKey = hydrated && storageKey ? `${storageKey}@${version}` : null;
+  if (storageKey && readKey !== null && readKey !== readFor) {
+    setReadFor(readKey);
     const stored = readCookieConsent(storageKey);
     if (stored && stored.version === version) {
       setPreferences({ ...allTo(categories, false), ...stored.preferences });
@@ -104,7 +109,7 @@ export function CookieConsent({
     } else if (openProp === undefined) {
       setUncontrolledOpen(defaultOpen);
     }
-  }, [storageKey, version]);
+  }
 
   React.useEffect(() => {
     if (customising) panelRef.current?.querySelector<HTMLElement>("button[role=switch]:not(:disabled)")?.focus();

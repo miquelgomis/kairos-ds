@@ -9,7 +9,7 @@ import { useLocale } from "./locale-provider.tsx";
 
 const inset = "px-(--card-pad-x,var(--card-pad))";
 
-export interface ChartCardProps extends CardProps {}
+export type ChartCardProps = CardProps;
 
 /**
  * A card that frames one chart: a metric name, its value and change, a slot

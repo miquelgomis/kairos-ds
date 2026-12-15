@@ -10,6 +10,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { GuestPicker, emptyGuests, formatGuestSummary, type GuestCounts, type GuestPickerProps } from "./guest-picker.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "./sheet.tsx";
 
 export interface BookingSearchValue {
@@ -398,11 +399,13 @@ function DatesPanel({
   onDates: (d: DateRange | undefined) => void;
   onFlexibility: (n: number) => void;
 }) {
-  const [today, setToday] = React.useState<Date | undefined>(undefined);
-  React.useEffect(() => {
-    const now = new Date();
-    setToday(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
-  }, []);
+  // Today is read after hydration, so server and client agree.
+  const now = useHydratedNow();
+  const today = React.useMemo(() => {
+    if (now === null) return undefined;
+    const d = new Date(now);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }, [now]);
   return (
     <div data-slot="search-bar-booking-dates" className="flex flex-col items-center gap-3">
       <Calendar

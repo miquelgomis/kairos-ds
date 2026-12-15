@@ -449,7 +449,9 @@ export function EmojiPicker({
     : (rows.filter((r) => r.top <= scrollTop + 4).at(-1)?.section ?? sections.find((s) => s.items.length)?.id);
 
   const layoutRef = React.useRef(layout);
-  layoutRef.current = layout;
+  React.useLayoutEffect(() => {
+    layoutRef.current = layout;
+  });
   const jumpTo = (sectionId: string) => {
     const go = () => {
       const header = layoutRef.current.rows.find((r) => r.kind === "header" && r.section === sectionId);

@@ -24,7 +24,11 @@ export function DataTableSearch({ label = "Search rows", placeholder = "Searchâ€
   const table = useDataTable();
   const [value, setValue] = React.useState(table.state.search);
   // Keep in sync when the search changes elsewhere (chips, views).
-  React.useEffect(() => setValue(table.state.search), [table.state.search]);
+  const [syncedSearch, setSyncedSearch] = React.useState(table.state.search);
+  if (table.state.search !== syncedSearch) {
+    setSyncedSearch(table.state.search);
+    setValue(table.state.search);
+  }
   // Filter after a short pause so typing stays fluid on large tables.
   React.useEffect(() => {
     if (value === table.state.search) return;

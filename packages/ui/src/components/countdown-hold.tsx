@@ -5,6 +5,7 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { ClockIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 export interface CountdownHoldLabels {
   holding: string;
@@ -63,12 +64,14 @@ export function CountdownHold({
   ...props
 }: CountdownHoldProps) {
   const labels = { ...defaultCountdownHoldLabels, ...labelsProp };
-  const [now, setNow] = React.useState<number | null>(null);
+  // null until hydrated, so server and client agree; then a tick every second.
+  const hydratedNow = useHydratedNow();
+  const [tickNow, setNow] = React.useState<number | null>(null);
+  const now = hydratedNow === null ? null : Math.max(hydratedNow, tickNow ?? hydratedNow);
   const fired = React.useRef<{ warn: boolean; done: boolean }>({ warn: false, done: false });
 
   React.useEffect(() => {
     fired.current = { warn: false, done: false };
-    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [expiresAt]);

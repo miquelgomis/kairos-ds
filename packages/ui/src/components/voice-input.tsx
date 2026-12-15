@@ -28,6 +28,18 @@ export interface VoiceInputProps extends Omit<React.ComponentProps<"div">, "chil
   stopIcon?: React.ReactNode;
 }
 
+const noopSubscribe = () => () => {};
+
+/** The time `key` last changed (first read: now). The clock is read in getSnapshot, not in render. */
+function useChangedAt(key: unknown): number {
+  const last = React.useRef<{ key: unknown; at: number } | null>(null);
+  const read = () => {
+    if (!last.current || !Object.is(last.current.key, key)) last.current = { key, at: Date.now() };
+    return last.current.at;
+  };
+  return React.useSyncExternalStore(noopSubscribe, read, read);
+}
+
 /**
  * Dictation for a prompt. It never touches the microphone itself: you
  * pass the status and the live level, it draws a record control, the
@@ -51,16 +63,19 @@ export function VoiceInput({
   ...props
 }: VoiceInputProps) {
   const [history, setHistory] = React.useState<number[]>(() => Array(bars).fill(0));
-  const [since, setSince] = React.useState(() => Date.now());
-  const previous = React.useRef(status);
+  // When the status last changed: the timer counts from there.
+  const since = useChangedAt(status);
+  const [prevStatus, setPrevStatus] = React.useState(status);
+  if (status !== prevStatus) {
+    setPrevStatus(status);
+    if (status === "recording") setHistory(Array(bars).fill(0));
+  }
 
+  const previous = React.useRef(status);
   React.useEffect(() => {
     if (previous.current === status) return;
-    setSince(Date.now());
-    if (status === "recording") {
-      setHistory(Array(bars).fill(0));
-      announce("Recording. Press Escape to discard.");
-    } else if (status === "transcribing") announce("Recording stopped. Transcribing.");
+    if (status === "recording") announce("Recording. Press Escape to discard.");
+    else if (status === "transcribing") announce("Recording stopped. Transcribing.");
     else if (previous.current === "transcribing") announce("Transcription ready");
     else if (previous.current === "recording") announce("Recording discarded");
     previous.current = status;

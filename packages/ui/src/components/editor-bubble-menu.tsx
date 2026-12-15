@@ -67,7 +67,9 @@ export function EditorBubbleMenu({
   const ref = React.useRef<HTMLDivElement>(null);
   const inTable = useEditorSelector(editor, (e) => e.isActive("table"), false);
   const openRef = React.useRef(linkEditorOpen);
-  openRef.current = linkEditorOpen;
+  React.useLayoutEffect(() => {
+    openRef.current = linkEditorOpen;
+  });
 
   React.useEffect(() => {
     if (!editor) return;

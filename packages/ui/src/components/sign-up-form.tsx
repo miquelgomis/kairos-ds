@@ -112,7 +112,7 @@ export function SignUpForm({
             <AlertTitle>You already have an account</AlertTitle>
             <AlertDescription className="grid gap-2">
               <span>
-                {values.email.trim()} is registered. Sign in instead, or reset the password if you don't remember it.
+                {values.email.trim()} is registered. Sign in instead, or reset the password if you don&apos;t remember it.
               </span>
               {signIn || forgotPassword ? (
                 <span className="flex flex-wrap gap-x-4 gap-y-1 font-semibold [&_a]:rounded-xs [&_a]:underline [&_a]:decoration-primary [&_a]:decoration-2 [&_a]:underline-offset-4 [&_a]:focus-ring">

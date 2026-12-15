@@ -966,9 +966,17 @@ export function Confetti({
   ...props
 }: ConfettiProps) {
   const marker = React.useRef<HTMLSpanElement>(null);
-  const [playing, setPlaying] = React.useState(false);
+  // Playing from the render that sees a new truthy `fire` until the burst settles.
+  const [playing, setPlaying] = React.useState(Boolean(fire));
+  const [prevFire, setPrevFire] = React.useState(fire);
+  if (fire !== prevFire) {
+    setPrevFire(fire);
+    if (fire) setPlaying(true);
+  }
   const latest = React.useRef<ConfettiOptions & { onComplete?: () => void }>({});
-  latest.current = { preset, origin, particleCount, spread, angle, velocity, gravity, decay, duration, scalar, shapes, colors, zIndex, container, announce, motion, signal, onComplete };
+  React.useLayoutEffect(() => {
+    latest.current = { preset, origin, particleCount, spread, angle, velocity, gravity, decay, duration, scalar, shapes, colors, zIndex, container, announce, motion, signal, onComplete };
+  });
 
   React.useEffect(() => {
     if (!fire) return;
@@ -979,7 +987,6 @@ export function Confetti({
     const scopeEl = marker.current?.parentElement ?? undefined;
     const resolved: ConfettiOptions = { ...opts, signal: controller.signal };
     if (!opts.motion && scopeEl) resolved.motion = confettiMotion(scopeEl);
-    setPlaying(true);
     let cancelled = false;
     confettiFrom(scopeEl ?? null, resolved).then(() => {
       if (cancelled) return;

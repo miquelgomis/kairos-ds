@@ -118,6 +118,8 @@ export interface ColorPickerProps extends Omit<React.ComponentProps<"div">, "def
   disabled?: boolean;
 }
 
+const noopSubscribe = () => () => {};
+
 interface EyeDropperLike {
   open: () => Promise<{ sRGBHex: string }>;
 }
@@ -145,18 +147,20 @@ export function ColorPicker({
   const display = (hex: string, f: "hex" | "oklch") => (f === "hex" ? hex : formatOklch(hexToOklch(hex) ?? { l: 0, c: 0, h: 0 }));
   const [text, setText] = React.useState(display(value, format));
   const [invalid, setInvalid] = React.useState(false);
-  const [canDrop, setCanDrop] = React.useState(false);
-  React.useEffect(() => setCanDrop(eyedropper && typeof window !== "undefined" && "EyeDropper" in window), [eyedropper]);
+  // Feature-detected after hydration, so server and client agree.
+  const hasEyeDropper = React.useSyncExternalStore(noopSubscribe, () => "EyeDropper" in window, () => false);
+  const canDrop = eyedropper && hasEyeDropper;
 
   const commit = (hex: string) => {
     if (valueProp === undefined) setUncontrolled(hex);
     onValueChange?.(hex);
   };
   // Keep the text in step with outside changes, unless the person is mid-edit with an invalid value.
-  React.useEffect(() => {
+  const [synced, setSynced] = React.useState({ value, format });
+  if (synced.value !== value || synced.format !== format) {
+    setSynced({ value, format });
     if (!invalid) setText(display(value, format));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, format]);
+  }
 
   const parse = (input: string): string | null => {
     const hex = normalizeHex(input);

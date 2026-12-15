@@ -40,7 +40,9 @@ function RadarCursor({ index, count, outer, onAnchor }: { index: number | null; 
   }, [index, plot, count, outer]);
   const key = geometry ? `${Math.round(geometry.x)}:${Math.round(geometry.y)}` : "none";
   const ref = React.useRef(onAnchor);
-  ref.current = onAnchor;
+  React.useLayoutEffect(() => {
+    ref.current = onAnchor;
+  });
   React.useEffect(() => {
     if (!geometry) ref.current(null);
     else ref.current({ x: geometry.x, y: Math.max(0, geometry.y - 12) });

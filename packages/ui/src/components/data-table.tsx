@@ -126,9 +126,10 @@ function useVirtualRows(options: {
   headerRef: React.RefObject<HTMLElement | null>;
 }) {
   const { enabled, keys, estimate, overscan, scrollRef, headerRef } = options;
+  // Measured heights collect in a ref and are published to state once per frame.
   const sizes = React.useRef(new Map<string, number>());
-  const [version, bump] = React.useReducer((x: number) => x + 1, 0);
-  const [scroll, setScroll] = React.useState({ top: 0, height: 0 });
+  const [measured, setMeasured] = React.useState<ReadonlyMap<string, number>>(() => new Map());
+  const [scroll, setScroll] = React.useState({ top: 0, height: 0, header: 0 });
   const frame = React.useRef(0);
 
   React.useEffect(() => {
@@ -136,29 +137,29 @@ function useVirtualRows(options: {
     if (!enabled || !el) return;
     const update = () => {
       cancelAnimationFrame(frame.current);
-      frame.current = requestAnimationFrame(() => setScroll({ top: el.scrollTop, height: el.clientHeight }));
+      frame.current = requestAnimationFrame(() => setScroll({ top: el.scrollTop, height: el.clientHeight, header: headerRef.current?.offsetHeight ?? 0 }));
     };
-    setScroll({ top: el.scrollTop, height: el.clientHeight });
+    setScroll({ top: el.scrollTop, height: el.clientHeight, header: headerRef.current?.offsetHeight ?? 0 });
     el.addEventListener("scroll", update, { passive: true });
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     ro?.observe(el);
+    if (headerRef.current) ro?.observe(headerRef.current);
     return () => {
       el.removeEventListener("scroll", update);
       ro?.disconnect();
       cancelAnimationFrame(frame.current);
     };
-  }, [enabled, scrollRef]);
+  }, [enabled, scrollRef, headerRef]);
 
   const offsets = React.useMemo(() => {
     const out = new Float64Array(keys.length + 1);
-    for (let i = 0; i < keys.length; i++) out[i + 1] = out[i]! + (sizes.current.get(keys[i]!) ?? estimate);
+    for (let i = 0; i < keys.length; i++) out[i + 1] = out[i]! + (measured.get(keys[i]!) ?? estimate);
     return out;
-    // version: re-run when a measurement changes
-  }, [keys, estimate, version]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [keys, estimate, measured]);
 
   if (!enabled) return { start: 0, end: keys.length, before: 0, after: 0, measure: undefined, total: offsets[keys.length]! };
 
-  const headerHeight = headerRef.current?.offsetHeight ?? 0;
+  const headerHeight = scroll.header;
   const viewport = scroll.height || 640;
   const top = Math.max(0, scroll.top - headerHeight);
   const find = (y: number) => {
@@ -180,7 +181,7 @@ function useVirtualRows(options: {
     if (h > 0 && sizes.current.get(key) !== h) {
       sizes.current.set(key, h);
       cancelAnimationFrame(frame.current);
-      frame.current = requestAnimationFrame(() => bump());
+      frame.current = requestAnimationFrame(() => setMeasured(new Map(sizes.current)));
     }
   };
   return { start, end, before: offsets[start]!, after: total - offsets[end]!, measure, total };
@@ -551,7 +552,9 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
   /* ---- infinite scroll ---- */
   const sentinelRef = React.useRef<HTMLElement | null>(null);
   const loadMoreRef = React.useRef(onLoadMore);
-  loadMoreRef.current = onLoadMore;
+  React.useLayoutEffect(() => {
+    loadMoreRef.current = onLoadMore;
+  });
   React.useEffect(() => {
     const el = sentinelRef.current;
     if (!el || !hasMore || loadingMore || typeof IntersectionObserver === "undefined") return;

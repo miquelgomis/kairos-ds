@@ -26,12 +26,11 @@ export interface SearchInputProps
   icon?: React.ReactNode;
 }
 
+const noopSubscribe = () => () => {};
+
+/** The platform, read after hydration; the server and the hydrating render say Mac. */
 function useIsMac() {
-  const [mac, setMac] = React.useState(true);
-  React.useEffect(() => {
-    setMac(/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent));
-  }, []);
-  return mac;
+  return React.useSyncExternalStore(noopSubscribe, () => /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent), () => true);
 }
 
 /**

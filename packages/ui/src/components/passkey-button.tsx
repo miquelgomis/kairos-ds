@@ -13,25 +13,27 @@ export interface PasskeySupport {
   conditional: boolean;
 }
 
+const noopSubscribe = () => () => {};
+const publicKeyCredential = () =>
+  (globalThis as { PublicKeyCredential?: { isConditionalMediationAvailable?: () => Promise<boolean> } }).PublicKeyCredential;
+
 /** Detects WebAuthn and conditional mediation on the client. */
 export function usePasskeySupport(): PasskeySupport {
-  const [support, setSupport] = React.useState<PasskeySupport>({ supported: null, conditional: false });
+  // null on the server and while hydrating, so both render the same.
+  const supported = React.useSyncExternalStore(noopSubscribe, () => Boolean(publicKeyCredential()), () => null);
+  const [conditional, setConditional] = React.useState(false);
   React.useEffect(() => {
-    const PKC = (globalThis as { PublicKeyCredential?: { isConditionalMediationAvailable?: () => Promise<boolean> } }).PublicKeyCredential;
-    if (!PKC) {
-      setSupport({ supported: false, conditional: false });
-      return;
-    }
+    const PKC = publicKeyCredential();
+    if (!PKC) return;
     let live = true;
-    setSupport({ supported: true, conditional: false });
     PKC.isConditionalMediationAvailable?.()
-      .then((conditional) => live && setSupport({ supported: true, conditional }))
+      .then((available) => live && setConditional(available))
       .catch(() => {});
     return () => {
       live = false;
     };
   }, []);
-  return support;
+  return React.useMemo(() => ({ supported, conditional: supported === true && conditional }), [supported, conditional]);
 }
 
 export interface PasskeyButtonProps extends Omit<ButtonProps, "onClick" | "children"> {

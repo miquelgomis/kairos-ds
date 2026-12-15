@@ -90,10 +90,12 @@ export function AvatarUpload({
   const shown = removed ? undefined : (resultUrl ?? src);
 
   // A new src from outside wins over the local preview.
-  React.useEffect(() => {
+  const [prevSrc, setPrevSrc] = React.useState(src);
+  if (src !== prevSrc) {
+    setPrevSrc(src);
     setResult(null);
     setRemoved(false);
-  }, [src]);
+  }
 
   const pick = (files: File[]) => {
     if (disabled || files.length === 0) return;

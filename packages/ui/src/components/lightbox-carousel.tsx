@@ -121,11 +121,16 @@ export function LightboxCarousel({
   const zoomIn = () => zoomTo(ZOOM_STEPS.find((s) => s > zoom + 0.01) ?? maxZoom);
   const zoomOut = () => zoomTo([...ZOOM_STEPS].reverse().find((s) => s < zoom - 0.01) ?? 1);
 
-  const index = active ?? lastIndex.current;
+  // While closing (active is null) keep showing the last slide.
+  const [lastShown, setLastShown] = React.useState(active ?? 0);
+  if (active !== null && active !== lastShown) setLastShown(active);
+  const index = active ?? lastShown;
 
   // Stable options: changing them re-initialises Embla, which would jump.
   const zoomRef = React.useRef(zoom);
-  zoomRef.current = zoom;
+  React.useLayoutEffect(() => {
+    zoomRef.current = zoom;
+  });
   const watchDrag = React.useCallback(() => zoomRef.current === 1, []);
   // Where Embla starts: the image that opened the viewer, captured when it opens.
   const [openedAt, setOpenedAt] = React.useState(active ?? 0);
@@ -310,10 +315,9 @@ interface LightboxSlideProps {
 }
 
 function LightboxSlide({ image, index, zoom, pan, onPan, onZoom, maxZoom, near }: LightboxSlideProps) {
+  // Once near, the image stays mounted.
   const [seen, setSeen] = React.useState(near);
-  React.useEffect(() => {
-    if (near) setSeen(true);
-  }, [near]);
+  if (near && !seen) setSeen(true);
   const pointers = React.useRef(new Map<number, { x: number; y: number }>());
   const pinch = React.useRef<{ dist: number; zoom: number } | null>(null);
   const lastTap = React.useRef(0);

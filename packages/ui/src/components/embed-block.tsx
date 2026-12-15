@@ -161,9 +161,8 @@ export function EmbedBlock({
   const [loaded, setLoaded] = React.useState(
     () => consent === "granted" || consented.has(providerName)
   );
-  React.useEffect(() => {
-    if (consent === "granted") setLoaded(true);
-  }, [consent]);
+  // Granting consent from outside loads it, and it stays loaded.
+  if (consent === "granted" && !loaded) setLoaded(true);
   const ratio = parsed?.aspectRatio ?? metadata?.aspectRatio;
 
   if (!url || !parsed) {
@@ -429,15 +428,16 @@ function EmbedView({
   const url = node.attrs.url as string | null;
   const resolve = (extension.options as EmbedOptions).resolve;
   const [meta, setMeta] = React.useState<EmbedMetadata | null>(null);
-  const [loading, setLoading] = React.useState(false);
+  // Loading until the lookup for this url settles.
+  const [settledUrl, setSettledUrl] = React.useState<string | null>(null);
+  const loading = Boolean(url && resolve) && settledUrl !== url;
   React.useEffect(() => {
     if (!url || !resolve) return;
     const controller = new AbortController();
-    setLoading(true);
     resolve(url, { signal: controller.signal })
       .then((m) => !controller.signal.aborted && setMeta(m))
       .catch(() => !controller.signal.aborted && setMeta(null))
-      .finally(() => !controller.signal.aborted && setLoading(false));
+      .finally(() => !controller.signal.aborted && setSettledUrl(url));
     return () => controller.abort();
   }, [url, resolve]);
   return (

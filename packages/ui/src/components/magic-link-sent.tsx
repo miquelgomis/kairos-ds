@@ -5,18 +5,19 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { ExternalLinkIcon, MailIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 /**
  * A resend cooldown: `remaining` seconds tick down to 0, `start()` begins a
  * new wait. Starts running on mount, because the first message was just sent.
  */
 export function useResendCooldown(seconds = 30, { startOnMount = true }: { startOnMount?: boolean } = {}) {
-  const [until, setUntil] = React.useState<number | null>(null);
-  const [now, setNow] = React.useState(() => Date.now());
-  React.useEffect(() => {
-    if (startOnMount) setUntil(Date.now() + seconds * 1000);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // The clock is read after hydration, so server and client agree; the first wait starts then.
+  const hydratedNow = useHydratedNow();
+  const [tickNow, setNow] = React.useState<number | null>(null);
+  const [started, setUntil] = React.useState<number | null>(null);
+  const until = started ?? (startOnMount && hydratedNow !== null ? hydratedNow + seconds * 1000 : null);
+  const now = Math.max(hydratedNow ?? 0, tickNow ?? 0);
   React.useEffect(() => {
     if (until === null) return;
     const id = setInterval(() => {
@@ -24,11 +25,14 @@ export function useResendCooldown(seconds = 30, { startOnMount = true }: { start
       setNow(t);
       if (t >= until) clearInterval(id);
     }, 250);
-    setNow(Date.now());
     return () => clearInterval(id);
   }, [until]);
   const remaining = until === null ? 0 : Math.max(0, Math.ceil((until - now) / 1000));
-  const start = React.useCallback(() => setUntil(Date.now() + seconds * 1000), [seconds]);
+  const start = React.useCallback(() => {
+    const t = Date.now();
+    setNow(t);
+    setUntil(t + seconds * 1000);
+  }, [seconds]);
   return { remaining, ready: remaining === 0, start };
 }
 

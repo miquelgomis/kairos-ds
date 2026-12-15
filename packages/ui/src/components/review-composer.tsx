@@ -331,7 +331,7 @@ export function ReviewComposer({
         <Field className="flex items-start justify-between gap-4">
           <div className="grid gap-0.5">
             <FieldLabel>Post without my name</FieldLabel>
-            <FieldDescription className="text-caption">Shown as "Anonymous". We still know it's you, so we can contact you about it.</FieldDescription>
+            <FieldDescription className="text-caption">Shown as &quot;Anonymous&quot;. We still know it&apos;s you, so we can contact you about it.</FieldDescription>
           </div>
           <Switch checked={values.anonymous} onCheckedChange={(v) => update("anonymous", v)} disabled={busy} />
         </Field>

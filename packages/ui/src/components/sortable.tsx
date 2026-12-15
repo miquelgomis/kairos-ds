@@ -86,13 +86,15 @@ export function readLayoutMotion(el?: Element | null): { duration: number; easin
  * Smooth reflow for moves that re-render in a new order (keyboard moves,
  * buttons, cross-list moves): each node glides from where it was. Uses the
  * independent `translate` property, so it never fights a drag transform.
+ * `enabled` can be a function, read when the layout effect runs (for flags kept in refs).
  */
-export function useFlip(getNodes: () => Iterable<[SortableId, HTMLElement | null | undefined]>, enabled: boolean, deps: React.DependencyList) {
+export function useFlip(getNodes: () => Iterable<[SortableId, HTMLElement | null | undefined]>, enabled: boolean | (() => boolean), deps: React.DependencyList) {
   const previous = React.useRef(new Map<SortableId, DOMRect>());
   React.useLayoutEffect(() => {
     const next = new Map<SortableId, DOMRect>();
     const nodes = [...getNodes()];
-    const { duration, easing } = enabled ? readLayoutMotion(nodes[0]?.[1]) : { duration: 0, easing: "" };
+    const on = typeof enabled === "function" ? enabled() : enabled;
+    const { duration, easing } = on ? readLayoutMotion(nodes[0]?.[1]) : { duration: 0, easing: "" };
     for (const [id, el] of nodes) {
       if (!el) continue;
       const rect = el.getBoundingClientRect();
@@ -151,10 +153,11 @@ export const overlayClasses = cn(liftedClasses, "pointer-events-none cursor-grab
 export const sortableInstructions =
   "To pick this item up, press Space or Enter. Use the arrow keys to move it, Space or Enter to drop it, or Escape to cancel.";
 
+const noopSubscribe = () => () => {};
+
+/** False on the server and while hydrating, true after: gate anything that needs document. */
 export function useMounted() {
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
-  return mounted;
+  return React.useSyncExternalStore(noopSubscribe, () => true, () => false);
 }
 
 /** Portals the drag overlay to the body so no overflow or transform clips the lifted item. */
@@ -393,7 +396,7 @@ export function SortableList<T extends SortableKey>({
     el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }, [ids, liftedId]);
 
-  useFlip(() => ids.map((id) => [id, registry.current.get(id)?.node] as [SortableId, HTMLElement | null | undefined]), liftedId !== null || flipNext.current, [ids]);
+  useFlip(() => ids.map((id) => [id, registry.current.get(id)?.node] as [SortableId, HTMLElement | null | undefined]), () => liftedId !== null || flipNext.current, [ids]);
 
   const move = (id: SortableId, to: number) => {
     const from = ids.indexOf(id);
@@ -414,7 +417,12 @@ export function SortableList<T extends SortableKey>({
     onDragCancel: ({ active }) => `Move cancelled. ${label(active.id)} is back at ${position(active.id)}.`,
   };
 
-  const onDragStart = (event: DragStartEvent) => setActiveId(event.active.id);
+  // The overlay draws the item as it was when the drag started.
+  const [activeInfo, setActiveInfo] = React.useState<ItemInfo | undefined>(undefined);
+  const onDragStart = (event: DragStartEvent) => {
+    setActiveId(event.active.id);
+    setActiveInfo(registry.current.get(event.active.id));
+  };
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     setActiveId(null);
     if (!over || active.id === over.id) return;
@@ -441,7 +449,7 @@ export function SortableList<T extends SortableKey>({
     move,
   };
 
-  const active = activeId !== null ? registry.current.get(activeId) : undefined;
+  const active = activeId !== null ? activeInfo : undefined;
   const Comp = asChild ? Slot : "ul";
   const sortingStrategy =
     strategy === "vertical" ? verticalListSortingStrategy : strategy === "horizontal" ? horizontalListSortingStrategy : rectSortingStrategy;
@@ -638,20 +646,20 @@ export function SortableItem({
   );
 }
 
-export interface SortableHandleProps extends DragHandleProps {}
+export type SortableHandleProps = DragHandleProps;
 
 /**
  * The grip inside a SortableItem. Drag it with a mouse or a finger, or
  * focus it and press Space to lift.
  */
 export function SortableHandle({ label, onKeyDown, onBlur, ...props }: SortableHandleProps) {
-  const item = useSortableItem();
+  const { setActivator, ...item } = useSortableItem();
   if (item.overlay) {
     return <DragHandle label={label ?? `Reorder ${item.label}`} tabIndex={-1} aria-pressed data-state="lifted" {...props} />;
   }
   return (
     <DragHandle
-      ref={item.setActivator as React.Ref<HTMLButtonElement>}
+      ref={setActivator as React.Ref<HTMLButtonElement>}
       label={label ?? `Reorder ${item.label}`}
       {...item.attributes}
       {...(item.listeners as React.DOMAttributes<HTMLButtonElement>)}

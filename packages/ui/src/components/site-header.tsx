@@ -186,7 +186,7 @@ export function SiteHeaderBrand({ asChild = false, className, ...props }: SiteHe
   );
 }
 
-export interface SiteHeaderNavProps extends React.ComponentProps<typeof NavigationMenu> {}
+export type SiteHeaderNavProps = React.ComponentProps<typeof NavigationMenu>;
 
 /** The desktop navigation. Hidden below the collapse breakpoint, where SiteHeaderMobile takes over. */
 export function SiteHeaderNav({ className, children, "aria-label": ariaLabel = "Main", ...props }: SiteHeaderNavProps) {

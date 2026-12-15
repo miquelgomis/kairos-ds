@@ -1148,9 +1148,13 @@ export function useRichTextEditor(
     valueKey(value ?? defaultValue)
   );
   const onChangeRef = React.useRef(onValueChange);
-  onChangeRef.current = onValueChange;
+  React.useLayoutEffect(() => {
+    onChangeRef.current = onValueChange;
+  });
   const focusRef = React.useRef({ onFocus, onBlur });
-  focusRef.current = { onFocus, onBlur };
+  React.useLayoutEffect(() => {
+    focusRef.current = { onFocus, onBlur };
+  });
   const f = resolveFeatures(extOptions.features);
 
   const editor = useEditor(
@@ -1473,7 +1477,9 @@ export function RichTextEditor({
     onBlur,
   });
   const readyRef = React.useRef(onEditorReady);
-  readyRef.current = onEditorReady;
+  React.useLayoutEffect(() => {
+    readyRef.current = onEditorReady;
+  });
   React.useEffect(() => {
     readyRef.current?.(editor);
     return () => readyRef.current?.(null);

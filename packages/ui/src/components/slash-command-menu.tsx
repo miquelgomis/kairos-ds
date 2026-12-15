@@ -184,7 +184,12 @@ export function useListKeys(
   ref: React.Ref<SuggestionListHandle> | undefined
 ) {
   const [active, setActive] = React.useState(0);
-  React.useEffect(() => setActive(0), [count]);
+  // A new list starts again from the top.
+  const [listCount, setListCount] = React.useState(count);
+  if (count !== listCount) {
+    setListCount(count);
+    setActive(0);
+  }
   React.useImperativeHandle(ref, () => ({
     onKeyDown: (event) => {
       if (!count) return false;

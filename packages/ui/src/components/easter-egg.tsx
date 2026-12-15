@@ -155,7 +155,9 @@ export function useKeySequence(
   const [progress, setProgress] = React.useState(0);
   const [count, setCount] = React.useState(0);
   const latest = React.useRef({ onMatch, onProgress });
-  latest.current = { onMatch, onProgress };
+  React.useLayoutEffect(() => {
+    latest.current = { onMatch, onProgress };
+  });
   const keysRef = React.useRef<SequenceMatcher<string> | null>(null);
   const handleRef = React.useRef<((r: { progress: number; matched: boolean }, total: number, source: KeySequenceSource) => void) | null>(null);
   const doneRef = React.useRef(false);
@@ -503,6 +505,11 @@ export interface SecretCodeMatch {
   count: number;
 }
 
+/** Calls the render-prop children in their own component: trigger and reset are for handlers, never for render. */
+function RenderSecretCodeChildren({ render, state }: { render: (state: SecretCodeState) => React.ReactNode; state: SecretCodeState }) {
+  return render(state);
+}
+
 export interface SecretCodeProps
   extends Omit<React.ComponentProps<"div">, "children" | "onProgress">,
     Pick<KeySequenceOptions, "enabled" | "timeout" | "allowInInputs" | "once" | "touch"> {
@@ -574,7 +581,9 @@ export function SecretCode({
   const returnFocus = React.useRef<HTMLElement | null>(null);
   const effects = React.useMemo(() => (typeof effect === "string" ? [effect] : [...effect]), [typeof effect === "string" ? effect : effect.join(" ")]);
   const latest = React.useRef({ effects, scope, duration, colors, shapes, message, sound, onMatch, motion });
-  latest.current = { effects, scope, duration, colors, shapes, message, sound, onMatch, motion };
+  React.useLayoutEffect(() => {
+    latest.current = { effects, scope, duration, colors, shapes, message, sound, onMatch, motion };
+  });
 
   const play = React.useCallback((source: SecretCodeMatch["source"]) => {
     const o = latest.current;
@@ -648,7 +657,7 @@ export function SecretCode({
       {...props}
     >
       {hint ? <SecretCodeHint progress={detection.progress} total={detection.total} /> : null}
-      {typeof children === "function" ? children(state) : children}
+      {typeof children === "function" ? <RenderSecretCodeChildren render={children} state={state} /> : children}
       {effects.includes("takeover") ? <SecretCodeTakeoverDialog open={open} onOpenChange={setOpen} tier={tier} returnFocus={returnFocus} {...takeover} /> : null}
     </div>
   );

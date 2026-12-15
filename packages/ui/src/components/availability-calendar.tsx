@@ -8,6 +8,7 @@ import { Button } from "./button.tsx";
 import { Calendar, type DateRange, type Modifiers } from "./calendar.tsx";
 import { CurrencyInput } from "./currency-input.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 /* -------------------------------------------------------------------------------------------------
  * Date helpers (local calendar days, no time-zone drift)
@@ -170,11 +171,9 @@ export function AvailabilityCalendar({
   const selected = selectedProp ?? selInternal;
   const [message, setMessage] = React.useState<string | null>(null);
   const [price, setPrice] = React.useState<number | null>(null);
-  // Today is read after mount, so server and client agree.
-  const [today, setToday] = React.useState<Date | null>(fromDate ? startOfDay(fromDate) : null);
-  React.useEffect(() => {
-    if (!fromDate) setToday(startOfDay(new Date()));
-  }, [fromDate]);
+  // Today is read after hydration, so server and client agree.
+  const now = useHydratedNow({ fixed: fromDate });
+  const today = React.useMemo(() => (now === null ? null : startOfDay(new Date(now))), [now]);
 
   const info = React.useCallback((d: Date) => getDay(startOfDay(d)) ?? {}, [getDay]);
   const unavailable = (d: Date) => {
@@ -184,6 +183,7 @@ export function AvailabilityCalendar({
   const minFor = (d: Date) => info(d).minNights ?? defaultMin;
 
   /** The first unavailable night after check-in; the latest possible check-out day. */
+  const checkInKey = range?.from?.valueOf();
   const lastCheckout = React.useMemo(() => {
     if (!range?.from || range.to) return undefined;
     for (let i = 1; i <= 366; i++) {
@@ -192,7 +192,7 @@ export function AvailabilityCalendar({
     }
     return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range?.from?.valueOf(), range?.to, getDay]);
+  }, [checkInKey, range?.to, getDay]);
 
   const setRange = (next: DateRange | undefined) => {
     if (valueProp === undefined) setInternal(next);

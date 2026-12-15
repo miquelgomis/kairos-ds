@@ -497,7 +497,9 @@ export function useFilterUrlState(facets: readonly FilterFacet[], options: Filte
   const [value, setValueState] = React.useState<FilterValues>({});
   const [sort, setSortState] = React.useState<string | undefined>(defaultSort);
   const facetsRef = React.useRef(facets);
-  facetsRef.current = facets;
+  React.useLayoutEffect(() => {
+    facetsRef.current = facets;
+  });
 
   React.useEffect(() => {
     const read = () => {

@@ -6,6 +6,7 @@ import { formatNumber } from "../lib/format.ts";
 import { ClockIcon, CloseIcon, ExternalLinkIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 import { Rating } from "./rating.tsx";
 
 const DAY = 86_400_000;
@@ -68,10 +69,8 @@ export function ReviewRequest({
   const { locale } = useLocale();
   const Heading = `h${headingLevel}` as "h3";
   const headingId = React.useId();
-  const [clientNow, setClientNow] = React.useState<number | null>(now ? now.valueOf() : null);
-  React.useEffect(() => {
-    if (!now) setClientNow(Date.now());
-  }, [now]);
+  // The device clock is read after hydration, so server and client agree.
+  const clientNow = useHydratedNow({ fixed: now });
   const daysLeft = deadline && clientNow !== null ? Math.max(0, Math.ceil((deadline.valueOf() - clientNow) / DAY)) : null;
   const inline = variant === "inline";
 

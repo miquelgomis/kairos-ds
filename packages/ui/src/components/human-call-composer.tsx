@@ -114,8 +114,8 @@ export function HumanCallComposer({
 
   React.useEffect(() => {
     if (!focusKey) return;
+    // Keys are never reused, so the last one can stay set.
     formRef.current?.querySelector<HTMLInputElement>(`[data-option-label="${CSS.escape(focusKey)}"]`)?.focus();
-    setFocusKey(null);
   }, [focusKey]);
 
   const validateTo = (value: string) =>

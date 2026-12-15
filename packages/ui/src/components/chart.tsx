@@ -144,7 +144,9 @@ export function ChartKeyboardCursor({ value, y, layout = "vertical", kind = "ban
   }
   const key = geometry ? `${Math.round(geometry.ax)}:${Math.round(geometry.ay)}` : "none";
   const anchorRef = React.useRef(onAnchor);
-  anchorRef.current = onAnchor;
+  React.useLayoutEffect(() => {
+    anchorRef.current = onAnchor;
+  });
   React.useEffect(() => {
     if (key === "none") anchorRef.current(null);
     else {

@@ -74,7 +74,9 @@ export function CommentComposerLite({
   const [error, setError] = React.useState<string | null>(null);
   const submitRef = React.useRef<() => void>(() => {});
   const cancelRef = React.useRef(onCancel);
-  cancelRef.current = onCancel;
+  React.useLayoutEffect(() => {
+    cancelRef.current = onCancel;
+  });
   const keys = React.useMemo(
     () =>
       Extension.create({
@@ -138,7 +140,9 @@ export function CommentComposerLite({
       setPending(false);
     }
   };
-  submitRef.current = () => void submit();
+  React.useLayoutEffect(() => {
+    submitRef.current = () => void submit();
+  });
 
   return (
     <EditorRoot

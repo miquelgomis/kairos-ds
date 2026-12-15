@@ -6,6 +6,17 @@ import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
 import { ArrowRightIcon, CloseIcon } from "../lib/icons.tsx";
 
+const noopSubscribe = () => () => {};
+
+function readDismissed(storageKey: string | undefined): boolean {
+  if (!storageKey) return false;
+  try {
+    return window.localStorage.getItem(storageKey) === "dismissed";
+  } catch {
+    return false; // storage unavailable: show it
+  }
+}
+
 export const announcementBarVariants = cva(
   "@container/announcement relative w-full border-b text-body-sm",
   {
@@ -50,17 +61,14 @@ export function AnnouncementBar({
   ...props
 }: AnnouncementBarProps) {
   const [dismissed, setDismissed] = React.useState(false);
+  // Read from storage only on the client, after hydration, so server and client agree.
+  const storedDismissed = React.useSyncExternalStore(
+    noopSubscribe,
+    () => readDismissed(storageKey),
+    () => false,
+  );
 
-  React.useEffect(() => {
-    if (!storageKey) return;
-    try {
-      if (window.localStorage.getItem(storageKey) === "dismissed") setDismissed(true);
-    } catch {
-      // storage unavailable: show it
-    }
-  }, [storageKey]);
-
-  if (dismissed) return null;
+  if (dismissed || storedDismissed) return null;
 
   return (
     <div

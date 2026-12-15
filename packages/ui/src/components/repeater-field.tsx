@@ -145,6 +145,25 @@ export interface RepeaterFieldProps<T extends object> extends Omit<React.Compone
   emptyText?: React.ReactNode;
 }
 
+/** Calls renderRow as a component, so the row's remove and update callbacks are handlers, not render-time calls. */
+function RenderRepeaterRow<T>({ render, ctx }: { render: (ctx: RepeaterRowContext<T>) => React.ReactNode; ctx: RepeaterRowContext<T> }) {
+  return render(ctx);
+}
+
+interface RowKeys {
+  keys: string[];
+  /** The number in the next key made. */
+  next: number;
+}
+
+/** Drop keys past `length`, or add new ones up to it. */
+function resizeKeys(state: RowKeys, length: number): RowKeys {
+  const keys = state.keys.slice(0, length);
+  let next = state.next;
+  while (keys.length < length) keys.push(`k${next++}`);
+  return { keys, next };
+}
+
 /**
  * Repeating groups of fields: line items, guests, phone numbers, links.
  * Add, remove and reorder rows (drag, keyboard or move buttons) within min
@@ -178,9 +197,6 @@ export function RepeaterField<T extends object>({
   ...props
 }: RepeaterFieldProps<T>) {
   const baseId = React.useId();
-  // Per-instance counter: the same keys on the server and the client.
-  const seed = React.useRef(0);
-  const newKey = () => `k${seed.current++}`;
   const controlled = value !== undefined;
   const [internal, setInternal] = React.useState<T[]>(() => {
     const start = [...(defaultValue ?? [])];
@@ -190,20 +206,19 @@ export function RepeaterField<T extends object>({
   const rows = (controlled ? value : internal) as readonly T[];
 
   // Internal keys follow the rows through our own operations; external changes resync by length.
-  const keysRef = React.useRef<string[]>([]);
-  if (!getRowId) {
-    const keys = keysRef.current;
-    if (keys.length > rows.length) keys.length = rows.length;
-    while (keys.length < rows.length) keys.push(newKey());
-  }
-  const ids = rows.map((row, i) => (getRowId ? getRowId(row, i) : keysRef.current[i]!));
+  // A per-instance counter names them: the same keys on the server and the client.
+  const [keyState, setKeyState] = React.useState<RowKeys>(() => resizeKeys({ keys: [], next: 0 }, rows.length));
+  const synced = !getRowId && keyState.keys.length !== rows.length ? resizeKeys(keyState, rows.length) : keyState;
+  if (synced !== keyState) setKeyState(synced);
+  const keys = synced.keys;
+  const ids = rows.map((row, i) => (getRowId ? getRowId(row, i) : keys[i]!));
 
   const rootRef = React.useRef<HTMLFieldSetElement>(null);
   const addRef = React.useRef<HTMLButtonElement>(null);
   const pendingFocus = React.useRef<{ id: string } | "add" | null>(null);
 
-  const commit = (next: T[], nextKeys?: string[]) => {
-    if (nextKeys && !getRowId) keysRef.current = nextKeys;
+  const commit = (next: T[], nextKeys?: string[], nextKeyNumber = synced.next) => {
+    if (nextKeys && !getRowId) setKeyState({ keys: nextKeys, next: nextKeyNumber });
     if (!controlled) setInternal(next);
     onValueChange?.(next);
   };
@@ -215,11 +230,11 @@ export function RepeaterField<T extends object>({
     if (!canAdd) return;
     const row = createRow();
     const next = [...rows, row];
-    const key = newKey();
-    const nextKeys = [...keysRef.current, key];
+    const key = `k${synced.next}`;
+    const nextKeys = [...keys, key];
     const id = getRowId ? getRowId(row, next.length - 1) : key;
     pendingFocus.current = { id };
-    commit(next, nextKeys);
+    commit(next, nextKeys, synced.next + 1);
     announce(`${itemLabel(row, next.length - 1)} added. ${next.length} ${next.length === 1 ? "item" : "items"}.`);
   };
 
@@ -227,7 +242,7 @@ export function RepeaterField<T extends object>({
     if (!canRemove) return;
     const label = itemLabel(rows[index]!, index);
     const next = rows.filter((_, i) => i !== index);
-    const nextKeys = keysRef.current.filter((_, i) => i !== index);
+    const nextKeys = keys.filter((_, i) => i !== index);
     const nextIds = ids.filter((_, i) => i !== index);
     // Focus the row that took its place, else the one before, else Add.
     const neighbour = nextIds[index] ?? nextIds[index - 1];
@@ -241,7 +256,7 @@ export function RepeaterField<T extends object>({
     const order = nextIds.map((id) => byId.get(String(id))!);
     commit(
       order.map((i) => rows[i]!),
-      order.map((i) => keysRef.current[i]!),
+      order.map((i) => keys[i]!),
     );
   };
 
@@ -307,7 +322,7 @@ export function RepeaterField<T extends object>({
         canRemove={canRemove}
         onRemove={() => remove(index)}
       >
-        {renderRow(ctx)}
+        <RenderRepeaterRow render={renderRow} ctx={ctx} />
       </RepeaterRow>
     );
   });

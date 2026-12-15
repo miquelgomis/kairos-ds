@@ -27,6 +27,8 @@ export interface FileDropOverlayProps extends Omit<React.ComponentProps<"div">, 
   children?: React.ReactNode;
 }
 
+const noopSubscribe = () => () => {};
+
 /**
  * The "drop anywhere" layer of a chat or an inbox: it appears only while
  * files are dragged over the window (or a region), says what will happen,
@@ -53,12 +55,14 @@ export function FileDropOverlay({
 }: FileDropOverlayProps) {
   const { locale } = useLocale();
   const [state, setState] = React.useState<"hidden" | "accept" | "reject" | "partial">("hidden");
-  const [mounted, setMounted] = React.useState(false);
+  // The portal needs document.body, so nothing renders on the server or while hydrating.
+  const mounted = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
   const rules = React.useMemo(() => ({ accept, maxSize, minSize, maxFiles, count, multiple }), [accept, maxSize, minSize, maxFiles, count, multiple]);
   const latest = React.useRef({ onFilesAccepted, onFilesRejected, rules, locale, disabled });
-  latest.current = { onFilesAccepted, onFilesRejected, rules, locale, disabled };
+  React.useLayoutEffect(() => {
+    latest.current = { onFilesAccepted, onFilesRejected, rules, locale, disabled };
+  });
 
-  React.useEffect(() => setMounted(true), []);
 
   React.useEffect(() => {
     const el: EventTarget | null = target === "window" ? window : target.current;

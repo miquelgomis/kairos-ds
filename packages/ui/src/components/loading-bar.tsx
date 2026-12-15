@@ -26,6 +26,17 @@ export function LoadingBar({ loading, progress, position = "fixed", tone = "defa
   const [value, setValue] = React.useState(0);
   const [phase, setPhase] = React.useState<"idle" | "running" | "done">("idle");
 
+  // When loading stops while the bar runs, it jumps to the end in the same render.
+  const [wasLoading, setWasLoading] = React.useState(loading);
+  if (loading !== wasLoading) {
+    setWasLoading(loading);
+    if (!loading && phase === "running") {
+      setValue(1);
+      setPhase("done");
+    }
+  }
+  const finishing = !loading && phase === "done";
+
   React.useEffect(() => {
     if (loading) {
       const show = setTimeout(() => {
@@ -34,9 +45,7 @@ export function LoadingBar({ loading, progress, position = "fixed", tone = "defa
       }, delay);
       return () => clearTimeout(show);
     }
-    if (phase === "running") {
-      setValue(1);
-      setPhase("done");
+    if (finishing) {
       const hide = setTimeout(() => {
         setPhase("idle");
         setValue(0);
@@ -44,8 +53,7 @@ export function LoadingBar({ loading, progress, position = "fixed", tone = "defa
       return () => clearTimeout(hide);
     }
     return undefined;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, delay]);
+  }, [loading, delay, finishing]);
 
   // Trickle: smaller steps the closer it gets, never past 90% on its own.
   React.useEffect(() => {

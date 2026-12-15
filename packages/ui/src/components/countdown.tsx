@@ -5,6 +5,7 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { formatList, formatUnit, getUnitLabel } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 type Unit = "day" | "hour" | "minute" | "second";
 
@@ -80,16 +81,19 @@ export function Countdown({
 }: CountdownProps) {
   const { locale } = useLocale(localeProp);
   const target = React.useMemo(() => new Date(to).getTime(), [to]);
-  // null until mounted: the server and the client never disagree about "now".
-  const [now, setNow] = React.useState<number | null>(null);
+  // null until hydrated: the server and the client never disagree about "now".
+  const hydratedNow = useHydratedNow();
+  const [tickNow, setNow] = React.useState<number | null>(null);
+  const now = hydratedNow === null ? null : Math.max(hydratedNow, tickNow ?? hydratedNow);
   const done = now !== null && target - now <= 0;
   const completeRef = React.useRef(onComplete);
-  completeRef.current = onComplete;
+  React.useLayoutEffect(() => {
+    completeRef.current = onComplete;
+  });
   const fired = React.useRef(false);
 
   React.useEffect(() => {
     fired.current = false;
-    setNow(Date.now());
     const step = precision === "second" ? 1000 : 60_000;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {

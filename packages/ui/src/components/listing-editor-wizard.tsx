@@ -34,7 +34,7 @@ export const defaultWizardLabels: ListingEditorWizardLabels = {
 };
 
 interface WizardContextValue {
-  current: string;
+  currentId: string;
   stepIndex: number;
   steps: readonly WizardStep[];
   headingRef: React.RefObject<HTMLHeadingElement | null>;
@@ -138,7 +138,7 @@ export function ListingEditorWizard({
   }, [steps]);
 
   return (
-    <WizardContext value={{ current, stepIndex, steps, headingRef }}>
+    <WizardContext value={{ currentId: current, stepIndex, steps, headingRef }}>
       <div
         data-slot="listing-editor-wizard"
         data-step={current}
@@ -225,12 +225,13 @@ export interface ListingEditorWizardStepProps extends Omit<React.ComponentProps<
 /** One step's content. Its heading takes focus when the step arrives. */
 export function ListingEditorWizardStep({ id, title, description, className, children, ...props }: ListingEditorWizardStepProps) {
   const ctx = React.useContext(WizardContext);
-  if (!ctx || ctx.current !== id) return null;
+  if (!ctx || ctx.currentId !== id) return null;
+  const { headingRef } = ctx;
   const step = ctx.steps.find((s) => s.id === id);
   return (
     <section data-slot="listing-editor-wizard-step" data-step={id} className={cn("flex animate-fade-in flex-col gap-6", className)} {...props}>
       <div className="flex flex-col gap-2">
-        <h2 ref={ctx.headingRef} tabIndex={-1} className="font-display text-heading-2 text-balance outline-none">
+        <h2 ref={headingRef} tabIndex={-1} className="font-display text-heading-2 text-balance outline-none">
           {title ?? step?.title}
         </h2>
         {description ? <p className="max-w-[60ch] text-body text-pretty text-muted-foreground">{description}</p> : null}

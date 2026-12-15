@@ -755,7 +755,8 @@ export function ChartFrame({
   const legendNode = legend && state !== "loading" && state !== "empty" ? legend : null;
   const [domAnchor, setDomAnchor] = React.useState<{ x: number; y: number } | null>(null);
   React.useLayoutEffect(() => {
-    if (keyboardAnchor !== undefined || activeIndex == null) return setDomAnchor(null);
+    // Unused then (no tooltip, or the keyboard anchor wins); measured again before it shows.
+    if (keyboardAnchor !== undefined || activeIndex == null) return;
     const plot = plotRef.current;
     const mark = plot?.querySelector(`[data-chart-index="${activeIndex}"]`);
     if (!plot || !mark) return setDomAnchor(null);

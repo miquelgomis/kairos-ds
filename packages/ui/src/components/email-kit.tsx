@@ -36,6 +36,10 @@ function settingsContext() {
   SettingsContext ??= React.createContext<Partial<EmailSettings>>({});
   return SettingsContext;
 }
+/** The same context object every render (a module singleton), so it is not a component made during render. */
+function SettingsProvider({ value, children }: { value: Partial<EmailSettings>; children: React.ReactNode }) {
+  return React.createElement(settingsContext(), { value }, children);
+}
 function useEmail(): EmailSettings {
   return { ...defaultSettings, ...React.useContext(settingsContext()) };
 }
@@ -189,7 +193,6 @@ export function EmailLayout({ preheader, subject, brand, footer, lang = "en", di
   const theme = mergeTheme(outer.theme ?? defaultEmailTheme, themeProp);
   const settings: EmailSettings = { theme, dir, locale: localeProp ?? outer.locale ?? lang };
   const p = theme.light;
-  const Ctx = settingsContext();
   const align = start(dir);
   const brandNode = isBrand(brand) ? (
     <a href={brand.href} className={k.fg} style={{ color: p.foreground, textDecoration: "none", fontFamily: theme.fonts.display, fontSize: 18, lineHeight: "24px", fontWeight: 700 }}>
@@ -210,7 +213,7 @@ export function EmailLayout({ preheader, subject, brand, footer, lang = "en", di
   );
 
   return (
-    <Ctx value={settings}>
+    <SettingsProvider value={settings}>
       <html lang={lang} dir={dir} {...legacy({ xmlns: "http://www.w3.org/1999/xhtml", "xmlns:v": "urn:schemas-microsoft-com:vml", "xmlns:o": "urn:schemas-microsoft-com:office:office" })}>
         <head>
           <meta httpEquiv="Content-Type" content="text/html; charset=UTF-8" />
@@ -284,7 +287,7 @@ export function EmailLayout({ preheader, subject, brand, footer, lang = "en", di
           </table>
         </body>
       </html>
-    </Ctx>
+    </SettingsProvider>
   );
 }
 
@@ -1200,12 +1203,11 @@ export interface RenderedEmail {
  */
 export async function renderEmail(element: React.ReactElement, options: RenderEmailOptions = {}): Promise<RenderedEmail> {
   const render = options.renderToStaticMarkup ?? (await import("react-dom/server")).renderToStaticMarkup;
-  const Ctx = settingsContext();
   const settings: Partial<EmailSettings> = {};
   if (options.locale) settings.locale = options.locale;
   if (options.dir) settings.dir = options.dir;
   if (options.theme) settings.theme = mergeTheme(defaultEmailTheme, options.theme);
-  const markup = render(<Ctx value={settings}>{element}</Ctx>).replace(/<kairos-raw>([\s\S]*?)<\/kairos-raw>/g, "$1");
+  const markup = render(<SettingsProvider value={settings}>{element}</SettingsProvider>).replace(/<kairos-raw>([\s\S]*?)<\/kairos-raw>/g, "$1");
   const text = emailToText(markup);
   const title = /<title data-k="subject">([\s\S]*?)<\/title>/.exec(markup)?.[1];
   const pre = /<div[^>]*data-k="preheader"[^>]*>([\s\S]*?)<\/div>/.exec(markup)?.[1];

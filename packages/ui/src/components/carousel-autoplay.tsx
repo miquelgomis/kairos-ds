@@ -309,7 +309,7 @@ export function CarouselAutoplay({
       else api.scrollTo(0);
     },
   });
-  const { reset, playing, running, rootProps } = autoplay;
+  const { reset, playing, running, rootProps, progressRef } = autoplay;
 
   // Manual navigation restarts the clock; hover and focus on the whole carousel count.
   React.useEffect(() => {
@@ -324,7 +324,9 @@ export function CarouselAutoplay({
   }, [api, reset]);
 
   const handlers = React.useRef(rootProps);
-  handlers.current = rootProps;
+  React.useLayoutEffect(() => {
+    handlers.current = rootProps;
+  });
   React.useEffect(() => {
     const root = ref.current?.closest<HTMLElement>("[data-slot='carousel']");
     if (!root) return;
@@ -360,7 +362,7 @@ export function CarouselAutoplay({
       {showProgress ? (
         <span
           aria-hidden="true"
-          ref={autoplay.progressRef}
+          ref={progressRef}
           data-slot="carousel-autoplay-progress"
           className="pointer-events-none absolute inset-x-2 -bottom-2 h-1 overflow-hidden rounded-full bg-foreground/15"
         >

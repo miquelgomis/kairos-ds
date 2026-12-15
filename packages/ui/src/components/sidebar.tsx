@@ -12,6 +12,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "./skeleton.tsx";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip.tsx";
 
+const noopSubscribe = () => () => {};
+
 const MOBILE_QUERY = "(max-width: 767px)";
 
 function subscribeMobile(onChange: () => void) {
@@ -82,15 +84,18 @@ export function SidebarProvider({
   const open = openProp ?? uncontrolled;
   const sidebarId = React.useId();
 
-  React.useEffect(() => {
-    if (!storageKey || openProp !== undefined) return;
+  // The stored state is read after hydration (the server renders defaultOpen), once per key.
+  const hydrated = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [readFor, setReadFor] = React.useState<string | null>(null);
+  if (hydrated && storageKey && openProp === undefined && storageKey !== readFor) {
+    setReadFor(storageKey);
     try {
       const stored = window.localStorage.getItem(storageKey);
       if (stored === "true" || stored === "false") setUncontrolled(stored === "true");
     } catch {
       // Storage can be unavailable (privacy mode); the default stands.
     }
-  }, [storageKey, openProp]);
+  }
 
   const setOpen = React.useCallback(
     (next: boolean) => {

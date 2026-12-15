@@ -18,6 +18,7 @@ import {
 import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 
 export interface AccountSession {
   id: string;
@@ -59,6 +60,8 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
   const { locale } = useLocale();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+  // "Active now" needs the clock, read after hydration so server and client agree.
+  const now = useHydratedNow();
   const sorted = [...sessions].sort((a, b) => (a.current ? -1 : b.current ? 1 : b.lastActiveAt.getTime() - a.lastActiveAt.getTime()));
   const others = sessions.filter((s) => !s.current).length;
 
@@ -77,7 +80,7 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
       <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
         {sorted.map((s) => {
           const Icon = kindIcons[s.kind ?? "desktop"];
-          const active = s.current || Date.now() - s.lastActiveAt.getTime() < activeWindow;
+          const active = s.current || (now !== null && now - s.lastActiveAt.getTime() < activeWindow);
           const meta = [s.browser && s.os ? `${s.browser} on ${s.os}` : s.browser ?? s.os, s.location].filter(Boolean).join(" · ");
           return (
             <li key={s.id} data-slot="session" data-current={s.current || undefined} className="flex items-start gap-3 p-4 sm:items-center">
@@ -123,7 +126,7 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
       </ul>
       {onRevokeOthers && others > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-body-sm text-muted-foreground">Don't recognise a device? Sign it out and change your password.</p>
+          <p className="text-body-sm text-muted-foreground">Don&apos;t recognise a device? Sign it out and change your password.</p>
           <Button type="button" variant="outline" onClick={() => setConfirmOpen(true)}>
             Sign out of all other sessions
           </Button>
@@ -133,7 +136,7 @@ export function SessionList({ sessions, onRevoke, onRevokeOthers, showIp = true,
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Sign out of {others === 1 ? "1 other session" : `${others} other sessions`}?</AlertDialogTitle>
-            <AlertDialogDescription>You'll stay signed in here. Everywhere else will need your password again.</AlertDialogDescription>
+            <AlertDialogDescription>You&apos;ll stay signed in here. Everywhere else will need your password again.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

@@ -118,7 +118,7 @@ export function ReauthDialog({
         >
           <DialogHeader>
             <span aria-hidden="true" className="mb-1 grid size-11 place-items-center rounded-xl bg-foreground/10 [&_svg]:size-5"><LockIcon /></span>
-            <DialogTitle className="font-display text-heading-3">Confirm it's you</DialogTitle>
+            <DialogTitle className="font-display text-heading-3">Confirm it&apos;s you</DialogTitle>
             <DialogDescription>
               {method === "password" && <>To {action}, enter your password.</>}
               {method === "otp" && <>To {action}, enter the code from {otpDestination}.</>}

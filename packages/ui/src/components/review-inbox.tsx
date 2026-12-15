@@ -6,6 +6,7 @@ import { formatNumber, formatPercent, formatUnit } from "../lib/format.ts";
 import { InboxIcon, ReplyIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydratedNow } from "./relative-time.tsx";
 import { ReviewCard, renderReviewText, type ReviewData } from "./review-card.tsx";
 import { reviewChipClass } from "./review-list.tsx";
 import { ReviewReply, ReviewReplyComposer, type ReviewReplyTemplate } from "./review-reply.tsx";
@@ -83,10 +84,8 @@ export function ReviewInbox({
   const filter = filterProp ?? internalFilter;
   const [replies, setReplies] = React.useState<Record<string, { text: string; date: Date }>>({});
   const [openId, setOpenId] = React.useState<string | null>(null);
-  const [clientNow, setClientNow] = React.useState<number | null>(now ? now.valueOf() : null);
-  React.useEffect(() => {
-    if (!now) setClientNow(Date.now());
-  }, [now]);
+  // The device clock is read after hydration, so server and client agree.
+  const clientNow = useHydratedNow({ fixed: now });
 
   const withLocal = items.map((i) => {
     const local = replies[i.review.id];

@@ -96,9 +96,12 @@ export function PermissionsMatrix({
   const value = valueProp ?? internal;
   const [baseline, setBaseline] = React.useState<CheckboxMatrixValue>(savedValue ?? value);
   const [saving, setSaving] = React.useState(false);
-  React.useEffect(() => {
+  // A new saved value from outside becomes the baseline.
+  const [syncedSaved, setSyncedSaved] = React.useState(savedValue);
+  if (savedValue !== syncedSaved) {
+    setSyncedSaved(savedValue);
     if (savedValue) setBaseline(savedValue);
-  }, [savedValue]);
+  }
 
   const permissionLabel = React.useMemo(() => new Map(groups.flatMap((g) => g.permissions.map((p) => [p.id, `${g.label}: ${p.label}`] as const))), [groups]);
   const roleLabel = React.useMemo(() => new Map(roles.map((r) => [r.id, r.label] as const)), [roles]);

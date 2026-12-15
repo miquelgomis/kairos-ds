@@ -672,7 +672,9 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
   const controlled = options.state;
   const state = React.useMemo<DataTableState>(() => ({ ...inner, ...controlled }), [inner, controlled]);
   const stateRef = React.useRef(state);
-  stateRef.current = state;
+  React.useLayoutEffect(() => {
+    stateRef.current = state;
+  });
 
   const setState = React.useCallback(
     (update: DataTableStateUpdate | ((s: DataTableState) => DataTableStateUpdate)) => {
@@ -687,12 +689,14 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
 
   const [edits, setEdits] = React.useState<Map<string, DataTableCellEdit>>(() => new Map());
   // New data supersedes accepted edits: the source of truth has caught up.
-  React.useEffect(() => {
+  const [editsData, setEditsData] = React.useState(data);
+  if (data !== editsData) {
+    setEditsData(data);
     setEdits((m) => {
       if (![...m.values()].some((e) => e.status === "saved")) return m;
       return new Map([...m].filter(([, e]) => e.status !== "saved"));
     });
-  }, [data]);
+  }
   const editKey = (rowId: string, columnId: string) => `${rowId}\u0000${columnId}`;
 
   const allColumns = React.useMemo(() => resolveColumns(columns, data, state), [columns, data, state]);
@@ -781,22 +785,25 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
   );
 
   const matchesGroup = React.useCallback(
-    (node: Node<TRow>, group: DataTableFilterGroup, skipId?: string): boolean => {
-      const test = (child: DataTableFilterCondition | DataTableFilterGroup): boolean => {
-        if (child.kind === "group") return matchesGroup(node, child, skipId);
-        const column = byId.get(child.column);
-        if (!column) return true;
-        return matchCondition(column.type, getValue(node.original, column.id, node.id), child);
+    (node: Node<TRow>, root: DataTableFilterGroup, skipId?: string): boolean => {
+      const matches = (group: DataTableFilterGroup): boolean => {
+        const test = (child: DataTableFilterCondition | DataTableFilterGroup): boolean => {
+          if (child.kind === "group") return matches(child);
+          const column = byId.get(child.column);
+          if (!column) return true;
+          return matchCondition(column.type, getValue(node.original, column.id, node.id), child);
+        };
+        const live = group.children
+          .filter((child) => child.id !== skipId)
+          .filter((child) => (child.kind === "group" ? child.children.length > 0 : isConditionActive(child)));
+        // Faceted filters always narrow (AND), whatever join the builder set on the rest.
+        const facets = live.filter((c) => c.id.startsWith("facet:"));
+        const rest = live.filter((c) => !c.id.startsWith("facet:"));
+        if (!facets.every(test)) return false;
+        if (rest.length === 0) return true;
+        return group.join === "and" ? rest.every(test) : rest.some(test);
       };
-      const live = group.children
-        .filter((child) => child.id !== skipId)
-        .filter((child) => (child.kind === "group" ? child.children.length > 0 : isConditionActive(child)));
-      // Faceted filters always narrow (AND), whatever join the builder set on the rest.
-      const facets = live.filter((c) => c.id.startsWith("facet:"));
-      const rest = live.filter((c) => !c.id.startsWith("facet:"));
-      if (!facets.every(test)) return false;
-      if (rest.length === 0) return true;
-      return group.join === "and" ? rest.every(test) : rest.some(test);
+      return matches(root);
     },
     [byId, getValue],
   );
@@ -806,13 +813,16 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
 
   const filterTree = React.useCallback(
     (nodes: Node<TRow>[], skipId?: string): Node<TRow>[] => {
-      const out: Node<TRow>[] = [];
-      for (const node of nodes) {
-        const children = node.children.length ? filterTree(node.children, skipId) : [];
-        const self = (!query || searchText(node.original, node.id).includes(query)) && matchesGroup(node, state.filters, skipId);
-        if (self || children.length) out.push({ ...node, children });
-      }
-      return out;
+      const walk = (list: Node<TRow>[]): Node<TRow>[] => {
+        const out: Node<TRow>[] = [];
+        for (const node of list) {
+          const children = node.children.length ? walk(node.children) : [];
+          const self = (!query || searchText(node.original, node.id).includes(query)) && matchesGroup(node, state.filters, skipId);
+          if (self || children.length) out.push({ ...node, children });
+        }
+        return out;
+      };
+      return walk(nodes);
     },
     [query, searchText, matchesGroup, state.filters],
   );
@@ -1227,11 +1237,12 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
  * Context
  * ----------------------------------------------------------------------------------------------*/
 
-const DataTableContext = React.createContext<DataTableInstance<any> | null>(null);
+// The row type is erased here and restored by the hooks below, which the caller types.
+const DataTableContext = React.createContext<DataTableInstance<unknown> | null>(null);
 
 /** Share an engine with the DataTable* pieces (toolbar, filters, pagination…). */
 export function DataTableProvider<TRow>({ table, children }: { table: DataTableInstance<TRow>; children?: React.ReactNode }) {
-  return <DataTableContext value={table}>{children}</DataTableContext>;
+  return <DataTableContext value={table as DataTableInstance<unknown>}>{children}</DataTableContext>;
 }
 
 /** The nearest DataTable's engine. */

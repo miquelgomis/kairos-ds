@@ -2,7 +2,7 @@
 
 import { DonutChart, type DonutChartProps } from "./donut-chart.tsx";
 
-export interface PieChartProps<T extends object> extends Omit<DonutChartProps<T>, "variant" | "centerLabel" | "centerValue"> {}
+export type PieChartProps<T extends object> = Omit<DonutChartProps<T>, "variant" | "centerLabel" | "centerValue">;
 
 /**
  * A pie: parts of one whole with no hole. Same API as DonutChart; hover or

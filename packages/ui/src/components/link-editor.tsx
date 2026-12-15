@@ -78,13 +78,14 @@ export function LinkEditor({
   const listId = React.useId();
   const editing = Boolean(defaultValue?.url);
 
+  // Only words are searched; an address (scheme, path or a dot) clears the list.
+  const query = url.trim();
+  const searchable = Boolean(searchLinks) && Boolean(query) && !/^[a-z]+:|^\/|\./i.test(query);
+  if (searchLinks && !searchable && results.length) setResults([]);
+
   React.useEffect(() => {
-    if (!searchLinks) return;
-    const q = url.trim();
-    if (!q || /^[a-z]+:|^\/|\./i.test(q)) {
-      setResults([]);
-      return;
-    }
+    if (!searchLinks || !searchable) return;
+    const q = query;
     let live = true;
     const t = setTimeout(async () => {
       const found = await searchLinks(q);
@@ -97,7 +98,7 @@ export function LinkEditor({
       live = false;
       clearTimeout(t);
     };
-  }, [url, searchLinks]);
+  }, [query, searchable, searchLinks]);
 
   const submit = (override?: LinkSuggestion) => {
     const target = override?.url ?? url;
@@ -272,7 +273,10 @@ export function EditorLinkPopover({
   });
   const [initial, setInitial] = React.useState<Partial<LinkValue>>({});
   const range = React.useRef({ from: 0, to: 0 });
+  const selected = React.useRef<Partial<LinkValue>>({});
 
+  // Opening reads the selection from the editor (an external system) before paint: the range
+  // and anchor for positioning, and the link already there to prefill the form.
   React.useLayoutEffect(() => {
     if (!open) return;
     const { state, view } = editor;
@@ -294,11 +298,12 @@ export function EditorLinkPopover({
           end.bottom - start.top
         ),
     };
-    setInitial({
+    selected.current = {
       url: href ?? "",
       text: editor.state.doc.textBetween(from, to, " "),
       newTab: editor.getAttributes("link").target === "_blank",
-    });
+    };
+    setInitial(selected.current);
   }, [open, editor]);
 
   const close = () => {

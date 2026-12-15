@@ -151,7 +151,7 @@ export function PricingPeriodToggle({
   );
 }
 
-export interface PricingPlansProps extends React.ComponentProps<"ul"> {}
+export type PricingPlansProps = React.ComponentProps<"ul">;
 
 /** The plan cards. One column on phones, then as many as fit. */
 export function PricingPlans({ className, ...props }: PricingPlansProps) {

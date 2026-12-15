@@ -29,6 +29,7 @@ export interface LogoMarqueeProps extends React.ComponentProps<"section"> {
 const gaps = { md: "gap-6", lg: "gap-10", xl: "gap-16" } as const;
 const padEnd = { md: "pe-6", lg: "pe-10", xl: "pe-16" } as const;
 
+const noopSubscribe = () => () => {};
 /**
  * A slow, continuous row of logos or quotes. It is one list for assistive
  * technology (the loop copy is hidden and inert), pausable with a visible
@@ -60,20 +61,19 @@ export function LogoMarquee({
   const playing = playingProp ?? internal;
   const [hovered, setHovered] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
-  const [canAnimate, setCanAnimate] = React.useState(false);
+  // Feature-detected after hydration, so the server and the hydrating render show the still row.
+  const canAnimate = React.useSyncExternalStore(noopSubscribe, () => typeof Element.prototype.animate === "function", () => false);
   const still = reduced || !canAnimate;
   const running = playing && !(pauseOnHover && hovered) && !focused;
   const runningRef = React.useRef(running);
-  runningRef.current = running;
+  React.useLayoutEffect(() => {
+    runningRef.current = running;
+  });
 
   const setPlaying = (next: boolean) => {
     if (playingProp === undefined) setInternal(next);
     onPlayingChange?.(next);
   };
-
-  React.useEffect(() => {
-    setCanAnimate(typeof Element !== "undefined" && typeof Element.prototype.animate === "function");
-  }, []);
 
   // Build the loop: one copy's width per cycle, at `speed` px/s. Rebuilt when the size changes.
   React.useEffect(() => {

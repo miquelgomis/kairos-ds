@@ -136,11 +136,11 @@ export function DonutChart<T extends object>({
   const start = half ? -Math.PI / 2 : 0;
   const sweep = half ? Math.PI : TAU;
 
-  let acc = 0;
   const arcs = parts.map((p, i) => {
-    const a0 = start + (total ? (acc / total) * sweep : 0);
-    acc += p.value;
-    const a1 = start + (total ? (acc / total) * sweep : 0);
+    // Summed in order, so the angles are the same as a running total.
+    const before = parts.slice(0, i).reduce((a, q) => a + q.value, 0);
+    const a0 = start + (total ? (before / total) * sweep : 0);
+    const a1 = start + (total ? ((before + p.value) / total) * sweep : 0);
     const mid = (a0 + a1) / 2;
     return { ...p, i, a0, a1, mid };
   });

@@ -18,15 +18,16 @@ const daysBetween = (a: Date, b: Date) => Math.round((startOfDay(b).getTime() - 
 const resolve = <T,>(v: T | (() => T)): T => (typeof v === "function" ? (v as () => T)() : v);
 
 function useMediaQuery(query: string, fallback: boolean) {
-  const [matches, setMatches] = React.useState(fallback);
-  React.useEffect(() => {
-    const mql = window.matchMedia(query);
-    setMatches(mql.matches);
-    const onChange = () => setMatches(mql.matches);
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, [query]);
-  return matches;
+  const subscribe = React.useCallback(
+    (onChange: () => void) => {
+      const mql = window.matchMedia(query);
+      mql.addEventListener("change", onChange);
+      return () => mql.removeEventListener("change", onChange);
+    },
+    [query],
+  );
+  // The server and the hydrating render use the fallback.
+  return React.useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => fallback);
 }
 
 /** Ready-made presets. Functions, so "today" is evaluated when the picker opens. */
