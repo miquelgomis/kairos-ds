@@ -22,12 +22,21 @@ import { useLocale } from "./locale-provider.tsx";
 import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export interface DangerZoneProps extends Omit<React.ComponentProps<"section">, "title"> {
-  /** Default "Danger zone". */
+  /** Default labels.title, "Danger zone". */
   title?: React.ReactNode;
+  /** Every string, for translation. `title` wins. Defaults in defaultDangerZoneLabels. */
+  labels?: Partial<DangerZoneLabels>;
 }
 
+export interface DangerZoneLabels {
+  title: string;
+}
+
+export const defaultDangerZoneLabels: DangerZoneLabels = { title: "Danger zone" };
+
 /** The destructive block at the end of settings: a framed list of irreversible actions. */
-export function DangerZone({ title = "Danger zone", className, children, ...props }: DangerZoneProps) {
+export function DangerZone({ title: titleProp, labels: labelsProp, className, children, ...props }: DangerZoneProps) {
+  const title = titleProp ?? labelsProp?.title ?? defaultDangerZoneLabels.title;
   const id = React.useId();
   return (
     <section data-slot="danger-zone" aria-labelledby={id} className={cn("grid gap-3", className)} {...props}>
@@ -77,7 +86,23 @@ export interface DangerConfirmProps {
   /** Your own trigger element. */
   trigger?: React.ReactNode;
   disabled?: boolean;
+  /** Every string, for translation. Defaults in defaultDangerConfirmLabels. */
+  labels?: Partial<DangerConfirmLabels>;
 }
+
+export interface DangerConfirmLabels {
+  /** Announced after onConfirm; `action` is the confirm label. */
+  done: (action: string) => string;
+  /** `text` is the styled word to type. */
+  typeToConfirm: (text: React.ReactNode) => React.ReactNode;
+  cancel: string;
+}
+
+export const defaultDangerConfirmLabels: DangerConfirmLabels = {
+  done: (action) => `${action}: done.`,
+  typeToConfirm: (text) => <>Type {text} to confirm</>,
+  cancel: "Cancel",
+};
 
 /**
  * A destructive action behind a dialog that lists the consequences and,
@@ -96,7 +121,9 @@ export function DangerConfirm({
   variant = "destructive",
   trigger,
   disabled,
+  labels: labelsProp,
 }: DangerConfirmProps) {
+  const l = { ...defaultDangerConfirmLabels, ...labelsProp };
   const [open, setOpen] = React.useState(false);
   const [typed, setTyped] = React.useState("");
   const [pending, setPending] = React.useState(false);
@@ -127,7 +154,7 @@ export function DangerConfirm({
             setPending(true);
             try {
               await onConfirm?.();
-              announce(`${confirmLabel}: done.`);
+              announce(l.done(confirmLabel));
               setOpen(false);
               setTyped("");
             } finally {
@@ -153,13 +180,13 @@ export function DangerConfirm({
           {confirmText ? (
             <Field>
               <FieldLabel className="block font-normal text-body-sm">
-                Type <strong className="font-mono font-semibold break-all select-all">{confirmText}</strong> to confirm
+                {l.typeToConfirm(<strong className="font-mono font-semibold break-all select-all">{confirmText}</strong>)}
               </FieldLabel>
               <Input autoComplete="off" autoCapitalize="none" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
             </Field>
           ) : null}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={pending}>{l.cancel}</AlertDialogCancel>
             <Button type="submit" variant={variant === "destructive" ? "destructive" : "primary"} disabled={!matches} pending={pending}>
               {confirmLabel}
             </Button>
@@ -174,21 +201,42 @@ export interface PendingDeletionProps extends React.ComponentProps<"div"> {
   /** When the deletion happens. */
   date: Date;
   onCancel?: () => void | Promise<void>;
-  /** What is being deleted. Default "Your account". */
+  /** What is being deleted. Default labels.subject, "Your account". */
   subject?: string;
+  /** Every string, for translation. Defaults in defaultPendingDeletionLabels. */
+  labels?: Partial<PendingDeletionLabels>;
 }
 
+export interface PendingDeletionLabels {
+  subject: string;
+  /** `date` arrives formatted in the locale. */
+  willBeDeleted: (subject: string, date: string) => string;
+  changeMind: string;
+  cancel: string;
+  cancelled: string;
+}
+
+export const defaultPendingDeletionLabels: PendingDeletionLabels = {
+  subject: "Your account",
+  willBeDeleted: (subject, date) => `${subject} will be deleted on ${date}.`,
+  changeMind: "Until then you can change your mind and keep everything.",
+  cancel: "Cancel deletion",
+  cancelled: "Deletion cancelled.",
+};
+
 /** The grace period: "Your account will be deleted on 14 Jan 2027 · Cancel deletion". */
-export function PendingDeletion({ date, onCancel, subject = "Your account", className, ...props }: PendingDeletionProps) {
+export function PendingDeletion({ date, onCancel, subject: subjectProp, labels: labelsProp, className, ...props }: PendingDeletionProps) {
   const { locale } = useLocale();
+  const l = { ...defaultPendingDeletionLabels, ...labelsProp };
+  const subject = subjectProp ?? l.subject;
   const timeZone = useHydrationSafeTimeZone();
   const [pending, setPending] = React.useState(false);
   return (
     <div data-slot="pending-deletion" role="status" className={cn("flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/50 bg-card p-4", className)} {...props}>
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-destructive text-destructive-foreground"><ClockIcon /></span>
       <p className="min-w-0 flex-1 basis-56 text-body-sm text-pretty">
-        <strong className="font-semibold">{subject} will be deleted on {formatDate(date, locale, { dateStyle: "long", timeZone })}.</strong>{" "}
-        <span className="text-muted-foreground">Until then you can change your mind and keep everything.</span>
+        <strong className="font-semibold">{l.willBeDeleted(subject, formatDate(date, locale, { dateStyle: "long", timeZone }))}</strong>{" "}
+        <span className="text-muted-foreground">{l.changeMind}</span>
       </p>
       {onCancel ? (
         <Button
@@ -199,13 +247,13 @@ export function PendingDeletion({ date, onCancel, subject = "Your account", clas
             setPending(true);
             try {
               await onCancel();
-              announce("Deletion cancelled.");
+              announce(l.cancelled);
             } finally {
               setPending(false);
             }
           }}
         >
-          Cancel deletion
+          {l.cancel}
         </Button>
       ) : null}
     </div>

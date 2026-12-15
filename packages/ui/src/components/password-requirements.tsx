@@ -12,27 +12,13 @@ export interface PasswordRule {
   test: (password: string) => boolean;
 }
 
-/**
- * Length first, as NIST 800-63B advises, then a little variety. Replace
- * them with your own policy; keep the list short.
- */
-export const defaultPasswordRules: readonly PasswordRule[] = [
-  { id: "length", label: "At least 12 characters", test: (p) => [...p].length >= 12 },
-  { id: "case", label: "Upper and lower case letters", test: (p) => /\p{Ll}/u.test(p) && /\p{Lu}/u.test(p) },
-  { id: "number", label: "A number or a symbol", test: (p) => /[\d\p{P}\p{S}]/u.test(p) },
-];
-
-/** Which rules a password meets, and whether it meets them all. */
-export function checkPassword(password: string, rules: readonly PasswordRule[] = defaultPasswordRules) {
-  const met = rules.map((rule) => rule.test(password));
-  return { met, valid: met.every(Boolean) };
-}
-
 export interface PasswordRequirementsLabels {
   /** Accessible name of the list. */
   title: string;
-  /** Text of a rule; translate the default rules by id ("length", "case", "number"). */
+  /** Text of a rule. Default: the words in `rules` for the default rules, otherwise rule.label. */
   rule: (rule: PasswordRule) => string;
+  /** Words of the default rules, by id. */
+  rules: Record<"length" | "case" | "number", string>;
   /** Announced when rules become met: "At least 12 characters: done." */
   done: (rules: string[]) => string;
   met: string;
@@ -45,6 +31,7 @@ export interface PasswordRequirementsLabels {
 export const defaultPasswordRequirementsLabels: PasswordRequirementsLabels = {
   title: "Password requirements",
   rule: (rule) => rule.label,
+  rules: { length: "At least 12 characters", case: "Upper and lower case letters", number: "A number or a symbol" },
   done: (rules) => `${rules.join(", ")}: done.`,
   met: " (met)",
   unmet: " (not met yet)",
@@ -52,6 +39,24 @@ export const defaultPasswordRequirementsLabels: PasswordRequirementsLabels = {
   notBreached: "Not found in known data breaches",
   checking: "Checking known data breaches…",
 };
+
+const ruleWords = defaultPasswordRequirementsLabels.rules;
+
+/**
+ * Length first, as NIST 800-63B advises, then a little variety. Replace
+ * them with your own policy; keep the list short. Their words follow labels.rules.
+ */
+export const defaultPasswordRules: readonly PasswordRule[] = [
+  { id: "length", label: ruleWords.length, test: (p) => [...p].length >= 12 },
+  { id: "case", label: ruleWords.case, test: (p) => /\p{Ll}/u.test(p) && /\p{Lu}/u.test(p) },
+  { id: "number", label: ruleWords.number, test: (p) => /[\d\p{P}\p{S}]/u.test(p) },
+];
+
+/** Which rules a password meets, and whether it meets them all. */
+export function checkPassword(password: string, rules: readonly PasswordRule[] = defaultPasswordRules) {
+  const met = rules.map((rule) => rule.test(password));
+  return { met, valid: met.every(Boolean) };
+}
 
 export interface PasswordRequirementsProps extends React.ComponentProps<"ul"> {
   password: string;
@@ -64,7 +69,7 @@ export interface PasswordRequirementsProps extends React.ComponentProps<"ul"> {
   breached?: boolean | "checking";
   /** Speak each rule as it becomes met. Default true. */
   announceChanges?: boolean;
-  labels?: Partial<PasswordRequirementsLabels>;
+  labels?: Partial<Omit<PasswordRequirementsLabels, "rules">> & { rules?: Partial<PasswordRequirementsLabels["rules"]> };
 }
 
 /**
@@ -80,7 +85,15 @@ export function PasswordRequirements({
   className,
   ...props
 }: PasswordRequirementsProps) {
-  const labels = { ...defaultPasswordRequirementsLabels, ...labelsProp };
+  const rulesText = { ...defaultPasswordRequirementsLabels.rules, ...labelsProp?.rules };
+  const labels = {
+    ...defaultPasswordRequirementsLabels,
+    ...labelsProp,
+    rules: rulesText,
+    rule:
+      labelsProp?.rule ??
+      ((rule: PasswordRule) => (defaultPasswordRules.includes(rule) ? rulesText[rule.id as keyof typeof rulesText] : rule.label)),
+  };
   const { met } = checkPassword(password, rules);
   const previous = React.useRef<boolean[]>(met);
   const key = met.join();

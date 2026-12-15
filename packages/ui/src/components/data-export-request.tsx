@@ -30,13 +30,54 @@ export interface DataExportRequestProps extends Omit<React.ComponentProps<"div">
   onRequest?: () => void | Promise<void>;
   /** Download handler when there's no href. */
   onDownload?: (id: string) => void;
-  /** "Usually ready within 24 hours". */
+  /** "Usually ready within 24 hours". Wins over labels.estimate. */
   estimate?: string;
   /** What the archive holds: "Profile, bookings, messages, reviews and payments". */
   contents?: string;
+  /** Every string, for translation. Defaults in defaultDataExportRequestLabels. */
+  labels?: Partial<DataExportRequestLabels>;
 }
 
-const statusLabel: Record<DataExport["status"], string> = { preparing: "Preparing", ready: "Ready", expired: "Expired", failed: "Failed" };
+export interface DataExportRequestLabels {
+  /** Badges of earlier exports. */
+  status: Record<DataExport["status"], string>;
+  estimate: string;
+  requested: string;
+  /** `size` arrives formatted in the locale, or undefined. */
+  download: (size: string | undefined) => string;
+  failedTitle: string;
+  expiredTitle: string;
+  idleTitle: string;
+  /** What the zip holds; `contents` is the prop, or undefined. Followed by the estimate. */
+  archive: (contents: string | undefined) => string;
+  preparingTitle: string;
+  /** `when` is relative ("3 minutes ago") or a date. */
+  requestedAgo: (when: string) => string;
+  readyTitle: string;
+  /** `date` arrives formatted in the locale, or undefined without expiresAt. */
+  downloadBefore: (date: string | undefined) => string;
+  request: string;
+  requestNew: string;
+  earlier: string;
+}
+
+export const defaultDataExportRequestLabels: DataExportRequestLabels = {
+  status: { preparing: "Preparing", ready: "Ready", expired: "Expired", failed: "Failed" },
+  estimate: "Usually ready within 24 hours. We'll email you.",
+  requested: "Export requested. We'll email you when it's ready.",
+  download: (size) => `Download${size ? ` (${size})` : ""}`,
+  failedTitle: "The last export failed",
+  expiredTitle: "Your last export expired",
+  idleTitle: "Get a copy of your data",
+  archive: (contents) => (contents ? `${contents}, as JSON and CSV files in one zip.` : "A zip with your data as JSON and CSV files."),
+  preparingTitle: "Preparing your export",
+  requestedAgo: (when) => `Requested ${when}.`,
+  readyTitle: "Your export is ready",
+  downloadBefore: (date) => (date ? `Download it before ${date}. After that, request a new one.` : "Download it below."),
+  request: "Request export",
+  requestNew: "Request a new export",
+  earlier: "Earlier exports",
+};
 
 /**
  * "Download your data": request an archive, see it being prepared, download
@@ -47,12 +88,15 @@ export function DataExportRequest({
   history = [],
   onRequest,
   onDownload,
-  estimate = "Usually ready within 24 hours. We'll email you.",
+  estimate: estimateProp,
   contents,
+  labels: labelsProp,
   className,
   ...props
 }: DataExportRequestProps) {
   const { locale } = useLocale();
+  const l = { ...defaultDataExportRequestLabels, ...labelsProp, status: { ...defaultDataExportRequestLabels.status, ...labelsProp?.status } };
+  const estimate = estimateProp ?? l.estimate;
   const timeZone = useHydrationSafeTimeZone();
   // "Requested 3 minutes ago" needs the clock: the date until hydration, so the server render reads none.
   const now = useHydratedNow();
@@ -63,7 +107,7 @@ export function DataExportRequest({
     setPending(true);
     try {
       await onRequest?.();
-      announce("Export requested. We'll email you when it's ready.");
+      announce(l.requested);
     } finally {
       setPending(false);
     }
@@ -74,13 +118,13 @@ export function DataExportRequest({
       <Button asChild variant="primary">
         <a href={item.href} download>
           <DownloadIcon />
-          Download{item.size ? ` (${formatBytes(item.size, locale)})` : ""}
+          {l.download(item.size ? formatBytes(item.size, locale) : undefined)}
         </a>
       </Button>
     ) : (
       <Button type="button" onClick={() => onDownload?.(item.id)}>
         <DownloadIcon />
-        Download{item.size ? ` (${formatBytes(item.size, locale)})` : ""}
+        {l.download(item.size ? formatBytes(item.size, locale) : undefined)}
       </Button>
     );
 
@@ -92,17 +136,17 @@ export function DataExportRequest({
           <div className="grid min-w-0 flex-1 gap-0.5" aria-live="polite">
             {status === "idle" || status === "expired" || status === "failed" ? (
               <>
-                <p className="text-label">{status === "failed" ? "The last export failed" : status === "expired" ? "Your last export expired" : "Get a copy of your data"}</p>
+                <p className="text-label">{status === "failed" ? l.failedTitle : status === "expired" ? l.expiredTitle : l.idleTitle}</p>
                 <p className="text-body-sm text-pretty text-muted-foreground">
-                  {contents ? `${contents}, as JSON and CSV files in one zip. ` : "A zip with your data as JSON and CSV files. "}
+                  {`${l.archive(contents)} `}
                   {estimate}
                 </p>
               </>
             ) : status === "preparing" && current ? (
               <>
-                <p className="text-label">Preparing your export</p>
+                <p className="text-label">{l.preparingTitle}</p>
                 <p className="text-body-sm text-muted-foreground" suppressHydrationWarning>
-                  Requested {now === null ? formatHydrationSafeDate(current.requestedAt, locale, timeZone) : formatRelativeTime(current.requestedAt, locale, { now })}. {estimate}
+                  {l.requestedAgo(now === null ? formatHydrationSafeDate(current.requestedAt, locale, timeZone) : formatRelativeTime(current.requestedAt, locale, { now }))} {estimate}
                 </p>
                 <div aria-hidden="true" className="relative mt-2 h-1 w-full max-w-xs overflow-hidden rounded-full bg-foreground/15">
                   <span className="absolute inset-y-0 left-0 w-1/3 animate-progress rounded-full bg-foreground" />
@@ -110,9 +154,9 @@ export function DataExportRequest({
               </>
             ) : current ? (
               <>
-                <p className="text-label">Your export is ready</p>
+                <p className="text-label">{l.readyTitle}</p>
                 <p className="text-body-sm text-muted-foreground">
-                  {current.expiresAt ? `Download it before ${formatDateTime(current.expiresAt, locale, { timeZone })}. After that, request a new one.` : "Download it below."}
+                  {l.downloadBefore(current.expiresAt ? formatDateTime(current.expiresAt, locale, { timeZone }) : undefined)}
                 </p>
               </>
             ) : null}
@@ -122,14 +166,14 @@ export function DataExportRequest({
           {status === "ready" && current ? download(current) : null}
           {status !== "preparing" && status !== "ready" && onRequest ? (
             <Button type="button" variant={status === "idle" ? "primary" : "secondary"} pending={pending} onClick={() => void request()}>
-              {status === "idle" ? "Request export" : "Request a new export"}
+              {status === "idle" ? l.request : l.requestNew}
             </Button>
           ) : null}
         </div>
       </div>
       {history.length ? (
         <div className="grid gap-2">
-          <h3 className="text-label">Earlier exports</h3>
+          <h3 className="text-label">{l.earlier}</h3>
           <ul className="divide-y divide-border rounded-2xl border border-border">
             {history.map((item) => (
               <li key={item.id} data-slot="data-export-item" data-status={item.status} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-body-sm">
@@ -137,7 +181,7 @@ export function DataExportRequest({
                   {formatDate(item.requestedAt, locale, { dateStyle: "medium", timeZone })}
                 </time>
                 {item.size ? <span className="font-mono text-caption text-muted-foreground tabular-nums">{formatBytes(item.size, locale)}</span> : null}
-                <Badge variant={item.status === "failed" ? "danger" : item.status === "ready" ? "success" : "outline"}>{statusLabel[item.status]}</Badge>
+                <Badge variant={item.status === "failed" ? "danger" : item.status === "ready" ? "success" : "outline"}>{l.status[item.status]}</Badge>
               </li>
             ))}
           </ul>

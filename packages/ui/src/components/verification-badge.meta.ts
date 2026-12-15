@@ -70,6 +70,7 @@ export default defineMeta({
     }
   ],
   props: [
+    { name: "labels", type: "VerificationBadgeLabelsInput", description: "Every string, for translation: badge text by kind for verified, pending, unverified and expired; tier texts; the details popover. label, levelName and methodologyLabel win. VerificationCriteria takes its own labels (headings, status words). Numbers and dates arrive in the locale. Defaults in defaultVerificationBadgeLabels and defaultVerificationCriteriaLabels." },
     {
       "name": "label",
       "type": "string",

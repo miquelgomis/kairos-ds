@@ -46,6 +46,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<SettingsNavLabels>", description: "Every string, for translation: the nav name (aria-label wins), search box and no-match line. SettingsLayout takes Partial<SettingsLayoutLabels> for its back button (backLabel wins). Defaults in defaultSettingsNavLabels and defaultSettingsLayoutLabels." },
     { "name": "SettingsLayout.headingAs", "type": "\"h1\" | \"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\"", "default": "\"h1\"", "description": "Element for the title. Default \"h1\"; \"h2\" under another h1." },
     {
       "name": "groups",

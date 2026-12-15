@@ -35,7 +35,32 @@ export interface AccountSwitcherProps {
   /** "full" shows name and email in the trigger; "avatar" only the picture. */
   trigger?: "full" | "avatar";
   className?: string;
+  /** Every string, for translation. Defaults in defaultAccountSwitcherLabels. */
+  labels?: Partial<AccountSwitcherLabels>;
 }
+
+export interface AccountSwitcherLabels {
+  /** Name of the avatar-only trigger. */
+  trigger: (current: string) => string;
+  signedInAs: string;
+  current: string;
+  switchTo: string;
+  signedOut: string;
+  addAccount: string;
+  signOutAll: string;
+  signOut: string;
+}
+
+export const defaultAccountSwitcherLabels: AccountSwitcherLabels = {
+  trigger: (current) => `Switch account, current: ${current}`,
+  signedInAs: "Signed in as",
+  current: "Current account",
+  switchTo: "Switch to",
+  signedOut: "Signed out",
+  addAccount: "Add another account",
+  signOutAll: "Sign out of all accounts",
+  signOut: "Sign out",
+};
 
 function AccountAvatar({ account, size = "md" }: { account: SwitchableAccount; size?: "sm" | "md" | "lg" }) {
   return (
@@ -50,7 +75,8 @@ function AccountAvatar({ account, size = "md" }: { account: SwitchableAccount; s
  * Switch between signed-in accounts (Google's account chooser, Airbnb's
  * host/guest switch): the current one, the others, add one, sign out of all.
  */
-export function AccountSwitcher({ accounts, value, onValueChange, onAddAccount, onSignOutAll, align = "start", trigger = "full", className }: AccountSwitcherProps) {
+export function AccountSwitcher({ accounts, value, onValueChange, onAddAccount, onSignOutAll, align = "start", trigger = "full", className, labels: labelsProp }: AccountSwitcherProps) {
+  const l = { ...defaultAccountSwitcherLabels, ...labelsProp };
   const current = accounts.find((a) => a.id === value) ?? accounts[0];
   if (!current) return null;
   const others = accounts.filter((a) => a.id !== current.id);
@@ -61,7 +87,7 @@ export function AccountSwitcher({ accounts, value, onValueChange, onAddAccount, 
         <button
           type="button"
           data-slot="account-switcher-trigger"
-          aria-label={trigger === "avatar" ? `Switch account, current: ${current.name}` : undefined}
+          aria-label={trigger === "avatar" ? l.trigger(current.name) : undefined}
           className={cn(
             "flex min-w-0 items-center gap-3 rounded-xl p-2 text-left pressable focus-ring hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent",
             trigger === "avatar" && "rounded-full p-1",
@@ -81,7 +107,7 @@ export function AccountSwitcher({ accounts, value, onValueChange, onAddAccount, 
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent data-slot="account-switcher" align={align} className="w-72">
-        <DropdownMenuLabel className="text-caption font-semibold text-muted-foreground">Signed in as</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-caption font-semibold text-muted-foreground">{l.signedInAs}</DropdownMenuLabel>
         <DropdownMenuItem data-state="active" className="gap-3" onSelect={() => onValueChange?.(current.id)}>
           <AccountAvatar account={current} />
           <span className="grid min-w-0 flex-1">
@@ -91,12 +117,12 @@ export function AccountSwitcher({ accounts, value, onValueChange, onAddAccount, 
             </span>
             {current.email ? <span className="truncate text-caption text-muted-foreground">{current.email}</span> : null}
           </span>
-          <CheckIcon aria-label="Current account" className="text-primary" />
+          <CheckIcon aria-label={l.current} className="text-primary" />
         </DropdownMenuItem>
         {others.length ? (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-caption font-semibold text-muted-foreground">Switch to</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-caption font-semibold text-muted-foreground">{l.switchTo}</DropdownMenuLabel>
             {others.map((a) => (
               <DropdownMenuItem key={a.id} className="gap-3" onSelect={() => onValueChange?.(a.id)}>
                 <AccountAvatar account={a} />
@@ -105,7 +131,7 @@ export function AccountSwitcher({ accounts, value, onValueChange, onAddAccount, 
                     {a.name}
                     {a.tag ? <span className="rounded-full border border-border px-1.5 text-caption font-medium text-muted-foreground">{a.tag}</span> : null}
                   </span>
-                  <span className="truncate text-caption text-muted-foreground">{a.signedOut ? "Signed out" : a.email}</span>
+                  <span className="truncate text-caption text-muted-foreground">{a.signedOut ? l.signedOut : a.email}</span>
                 </span>
               </DropdownMenuItem>
             ))}
@@ -115,13 +141,13 @@ export function AccountSwitcher({ accounts, value, onValueChange, onAddAccount, 
         {onAddAccount ? (
           <DropdownMenuItem onSelect={onAddAccount}>
             <PlusIcon />
-            Add another account
+            {l.addAccount}
           </DropdownMenuItem>
         ) : null}
         {onSignOutAll ? (
           <DropdownMenuItem onSelect={onSignOutAll}>
             <LogOutIcon />
-            {accounts.length > 1 ? "Sign out of all accounts" : "Sign out"}
+            {accounts.length > 1 ? l.signOutAll : l.signOut}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

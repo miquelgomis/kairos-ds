@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<InviteMembersLabels>", description: "Every string, for translation: fields, validation, the outside-domain warning, seat counts, send button, announcements; roleSelect goes to the role picker. Counts and lists arrive in the locale. Defaults in defaultInviteMembersLabels." },
     {
       "name": "roles / defaultRole",
       "type": "RoleOption[] / string",

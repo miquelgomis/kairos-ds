@@ -34,7 +34,22 @@ export interface ProfileCardProps extends Omit<React.ComponentProps<"article">, 
   onReport?: () => void;
   /** "card": Airbnb's meet-your-host card. "header": a full-width header for the profile page. */
   variant?: "card" | "header";
+  /** Every string, for translation. Defaults in defaultProfileCardLabels. */
+  labels?: Partial<ProfileCardLabels>;
 }
+
+export interface ProfileCardLabels {
+  livesIn: (location: string) => string;
+  /** `languages` arrives as a locale list ("English and Spanish"). */
+  speaks: (languages: string) => string;
+  report: string;
+}
+
+export const defaultProfileCardLabels: ProfileCardLabels = {
+  livesIn: (location) => `Lives in ${location}`,
+  speaks: (languages) => `Speaks ${languages}`,
+  report: "Report this profile",
+};
 
 /**
  * A person's public profile: who they are, what has been verified, the
@@ -53,14 +68,16 @@ export function ProfileCard({
   actions,
   onReport,
   variant = "card",
+  labels: labelsProp,
   className,
   ...props
 }: ProfileCardProps) {
   const { locale } = useLocale();
+  const l = { ...defaultProfileCardLabels, ...labelsProp };
   const id = React.useId();
   const facts = [
-    location ? { key: "location", icon: <GlobeIcon />, node: <>Lives in {location}</> } : null,
-    languages?.length ? { key: "languages", icon: <MessageCircleIcon />, node: <>Speaks {formatList(languages, locale)}</> } : null,
+    location ? { key: "location", icon: <GlobeIcon />, node: l.livesIn(location) } : null,
+    languages?.length ? { key: "languages", icon: <MessageCircleIcon />, node: l.speaks(formatList(languages, locale)) } : null,
     joined ? { key: "joined", icon: <CalendarIcon />, node: joined } : null,
   ].filter(Boolean) as { key: string; icon: React.ReactNode; node: React.ReactNode }[];
 
@@ -126,7 +143,7 @@ export function ProfileCard({
           <div className="flex flex-wrap gap-2">{actions}</div>
           {onReport ? (
             <Button type="button" variant="link" className="text-body-sm text-muted-foreground" onClick={onReport}>
-              Report this profile
+              {l.report}
             </Button>
           ) : null}
         </div>

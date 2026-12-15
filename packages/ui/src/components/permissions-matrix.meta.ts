@@ -26,6 +26,7 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "labels", type: "Partial<PermissionsMatrixLabels>", description: "Every string, for translation: caption, corner, locked and inherited reasons, the review bar and its lines, announcements; matrix goes to the CheckboxMatrix. Counts and lists arrive in the locale. Defaults in defaultPermissionsMatrixLabels." },
     {
       "name": "roles",
       "type": "{ id, label, description?, locked?, inherits? }[]",

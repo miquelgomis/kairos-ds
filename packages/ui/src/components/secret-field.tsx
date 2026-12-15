@@ -40,15 +40,39 @@ export interface SecretFieldProps extends Omit<React.ComponentProps<"div">, "onC
   copyable?: boolean;
   /** "Shown only once" state: revealed, with a warning to store it now. */
   once?: boolean;
-  /** Message for the once state. */
+  /** Message for the once state. Wins over labels.once. */
   onceMessage?: React.ReactNode;
   /** Regenerate (roll) the secret. The button is labelled with regenerateLabel. */
   onRegenerate?: () => void;
+  /** Wins over labels.regenerate. */
   regenerateLabel?: string;
   /** Helper text under the field. */
   description?: React.ReactNode;
   onCopy?: (value: string) => void;
+  /** Every string, for translation; most take the field's label. Defaults in defaultSecretFieldLabels. */
+  labels?: Partial<SecretFieldLabels>;
 }
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+export interface SecretFieldLabels {
+  /** Name of the masked value. */
+  hidden: (label: string) => string;
+  show: (label: string) => string;
+  hide: (label: string) => string;
+  copy: (label: string) => string;
+  once: string;
+  regenerate: string;
+}
+
+export const defaultSecretFieldLabels: SecretFieldLabels = {
+  hidden: (label) => `${label}, hidden`,
+  show: (label) => `Show ${lowerFirst(label)}`,
+  hide: (label) => `Hide ${lowerFirst(label)}`,
+  copy: (label) => `Copy ${lowerFirst(label)}`,
+  once: "Copy this key now. For your security it will not be shown again.",
+  regenerate: "Regenerate",
+};
 
 /** A masked API key, token or signing secret with reveal, copy, a "shown only once" state and regenerate. */
 export function SecretField({
@@ -62,14 +86,18 @@ export function SecretField({
   revealable = true,
   copyable = true,
   once = false,
-  onceMessage = "Copy this key now. For your security it will not be shown again.",
+  onceMessage: onceMessageProp,
   onRegenerate,
-  regenerateLabel = "Regenerate",
+  regenerateLabel: regenerateLabelProp,
   description,
   onCopy,
+  labels: labelsProp,
   className,
   ...props
 }: SecretFieldProps) {
+  const l = { ...defaultSecretFieldLabels, ...labelsProp };
+  const onceMessage = onceMessageProp ?? l.once;
+  const regenerateLabel = regenerateLabelProp ?? l.regenerate;
   const id = React.useId();
   const [uncontrolled, setUncontrolled] = React.useState(defaultRevealed || once);
   const revealed = revealedProp ?? uncontrolled;
@@ -78,7 +106,6 @@ export function SecretField({
     onRevealedChange?.(next);
   };
   const shown = revealed ? value : maskSecret(value, { prefix, visibleEnd });
-  const lower = label.charAt(0).toLowerCase() + label.slice(1);
   return (
     <div data-slot="secret-field" data-state={revealed ? "revealed" : "masked"} data-once={once || undefined} className={cn("grid w-full min-w-0 gap-1.5", className)} {...props}>
       <div className="flex items-center justify-between gap-2">
@@ -107,7 +134,7 @@ export function SecretField({
           className={cn("min-w-0 flex-1 truncate font-mono text-code select-all", !revealed && "text-muted-foreground select-none")}
           translate="no"
         >
-          {revealed ? shown : <span aria-label={`${label}, hidden`}>{shown}</span>}
+          {revealed ? shown : <span aria-label={l.hidden(label)}>{shown}</span>}
         </output>
         {revealable && !once ? (
           <Button
@@ -115,14 +142,14 @@ export function SecretField({
             variant="ghost"
             size="icon-sm"
             aria-pressed={revealed}
-            aria-label={revealed ? `Hide ${lower}` : `Show ${lower}`}
+            aria-label={revealed ? l.hide(label) : l.show(label)}
             aria-controls={`${id}-value`}
             onClick={() => setRevealed(!revealed)}
           >
             {revealed ? <EyeOffIcon /> : <EyeIcon />}
           </Button>
         ) : null}
-        {copyable ? <CopyButton value={value} label={`Copy ${lower}`} onCopy={onCopy} /> : null}
+        {copyable ? <CopyButton value={value} label={l.copy(label)} onCopy={onCopy} /> : null}
       </div>
       {once ? (
         <p id={`${id}-help`} data-slot="secret-field-once" className={cn("flex items-start gap-1.5 text-body-sm text-foreground", iconHost)}>

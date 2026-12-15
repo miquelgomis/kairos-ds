@@ -36,6 +36,7 @@ export default defineMeta({
     }
   ],
   props: [
+    { name: "labels", type: "Partial<AccountSwitcherLabels>", description: "Every string, for translation: trigger name, menu labels, Signed out, add and sign-out items. Defaults in defaultAccountSwitcherLabels." },
     {
       "name": "accounts",
       "type": "{ id, name, email?, avatarSrc?, tag?, signedOut? }[]",

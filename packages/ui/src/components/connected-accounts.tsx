@@ -30,14 +30,44 @@ export interface ConnectedAccountsProps extends Omit<React.ComponentProps<"ul">,
   onDisconnect?: (id: string) => void | Promise<void>;
   /** The account also has a password. If not, the last sign-in provider can't be disconnected. */
   hasPassword?: boolean;
+  /** Every string, for translation. Defaults in defaultConnectedAccountsLabels. */
+  labels?: Partial<ConnectedAccountsLabels>;
 }
+
+export interface ConnectedAccountsLabels {
+  connectedAnnouncement: (name: string) => string;
+  disconnectedAnnouncement: (name: string) => string;
+  /** `date` arrives formatted in the locale. */
+  connectedOn: (date: string) => string;
+  connected: string;
+  notConnected: string;
+  onlyWay: string;
+  disconnect: string;
+  disconnectName: (name: string) => string;
+  connect: string;
+  connectName: (name: string) => string;
+}
+
+export const defaultConnectedAccountsLabels: ConnectedAccountsLabels = {
+  connectedAnnouncement: (name) => `${name} connected.`,
+  disconnectedAnnouncement: (name) => `${name} disconnected.`,
+  connectedOn: (date) => `connected ${date}`,
+  connected: "Connected",
+  notConnected: "Not connected",
+  onlyWay: "Your only way to sign in. Add a password or another provider before disconnecting.",
+  disconnect: "Disconnect",
+  disconnectName: (name) => `Disconnect ${name}`,
+  connect: "Connect",
+  connectName: (name) => `Connect ${name}`,
+};
 
 /**
  * Linked sign-in providers and integrations, with a guard that keeps the
  * last way to sign in from being removed.
  */
-export function ConnectedAccounts({ accounts, onConnect, onDisconnect, hasPassword = false, className, ...props }: ConnectedAccountsProps) {
+export function ConnectedAccounts({ accounts, onConnect, onDisconnect, hasPassword = false, labels: labelsProp, className, ...props }: ConnectedAccountsProps) {
   const { locale } = useLocale();
+  const l = { ...defaultConnectedAccountsLabels, ...labelsProp };
   const timeZone = useHydrationSafeTimeZone();
   const [busy, setBusy] = React.useState<string | null>(null);
   const signInMethods = accounts.filter((a) => a.connected && a.signIn !== false).length + (hasPassword ? 1 : 0);
@@ -46,7 +76,7 @@ export function ConnectedAccounts({ accounts, onConnect, onDisconnect, hasPasswo
     setBusy(account.id);
     try {
       await (connect ? onConnect : onDisconnect)?.(account.id);
-      announce(connect ? `${account.name} connected.` : `${account.name} disconnected.`);
+      announce(connect ? l.connectedAnnouncement(account.name) : l.disconnectedAnnouncement(account.name));
     } finally {
       setBusy(null);
     }
@@ -66,12 +96,12 @@ export function ConnectedAccounts({ accounts, onConnect, onDisconnect, hasPasswo
               <span className="text-label">{a.name}</span>
               <span className="truncate text-body-sm text-muted-foreground">
                 {a.connected
-                  ? [a.account, a.connectedAt ? `connected ${formatDate(a.connectedAt, locale, { timeZone })}` : null].filter(Boolean).join(" · ") || "Connected"
-                  : a.description ?? "Not connected"}
+                  ? [a.account, a.connectedAt ? l.connectedOn(formatDate(a.connectedAt, locale, { timeZone })) : null].filter(Boolean).join(" · ") || l.connected
+                  : a.description ?? l.notConnected}
               </span>
               {isLast ? (
                 <span id={guardId} className="text-caption text-muted-foreground">
-                  Your only way to sign in. Add a password or another provider before disconnecting.
+                  {l.onlyWay}
                 </span>
               ) : null}
             </div>
@@ -84,15 +114,15 @@ export function ConnectedAccounts({ accounts, onConnect, onDisconnect, hasPasswo
                   pending={busy === a.id}
                   disabled={isLast}
                   aria-describedby={isLast ? guardId : undefined}
-                  aria-label={`Disconnect ${a.name}`}
+                  aria-label={l.disconnectName(a.name)}
                   onClick={() => void run(a, false)}
                 >
-                  Disconnect
+                  {l.disconnect}
                 </Button>
               ) : null
             ) : onConnect ? (
-              <Button type="button" variant="secondary" size="sm" pending={busy === a.id} aria-label={`Connect ${a.name}`} onClick={() => void run(a, true)}>
-                Connect
+              <Button type="button" variant="secondary" size="sm" pending={busy === a.id} aria-label={l.connectName(a.name)} onClick={() => void run(a, true)}>
+                {l.connect}
               </Button>
             ) : null}
           </li>

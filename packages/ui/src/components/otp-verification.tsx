@@ -3,7 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatTime } from "../lib/format.ts";
+import { formatNumber, formatTime } from "../lib/format.ts";
 import { Alert, AlertDescription } from "./alert.tsx";
 import { Button } from "./button.tsx";
 import { Field, FieldError, FieldLabel } from "./field.tsx";
@@ -47,16 +47,57 @@ export interface OtpVerificationProps extends Omit<React.ComponentProps<"form">,
   attemptsLeft?: number;
   /** Accept letters too, for recovery codes. Default digits only. */
   pattern?: string;
+  /** Hidden label of the slots. Wins over labels.label. */
   label?: string;
   /** Focus the first slot on mount. Use it on a page that is only this step. */
   autoFocus?: boolean;
+  /** Every string, for translation. Defaults in defaultOtpVerificationLabels. */
+  labels?: Partial<OtpVerificationLabels>;
 }
 
-const channelCopy = {
-  sms: "We texted a code to",
-  email: "We emailed a code to",
-  app: "Enter the code from your authenticator app",
-} as const;
+export interface OtpVerificationLabels {
+  /** Hidden label of the slots. */
+  label: string;
+  /** Where the code went; `destination` is the styled masked address, or undefined. */
+  sentTo: (channel: "sms" | "email", destination: React.ReactNode | undefined) => React.ReactNode;
+  /** The line for channel "app". */
+  fromApp: string;
+  /** `time` arrives formatted in the locale. */
+  locked: (time: string) => string;
+  accepted: string;
+  /** Shown when onVerify throws without an Error. */
+  failed: string;
+  /** `count` arrives formatted in the locale. */
+  triesLeft: (n: number, count: string) => string;
+  verify: string;
+  checking: string;
+  newCodeSent: (destination: string | undefined) => string;
+  sendNewCode: string;
+  /** `seconds` is the styled countdown. */
+  newCodeIn: (seconds: React.ReactNode) => React.ReactNode;
+  useAnotherMethod: string;
+}
+
+export const defaultOtpVerificationLabels: OtpVerificationLabels = {
+  label: "Verification code",
+  sentTo: (channel, destination) => (
+    <>
+      {channel === "sms" ? "We texted a code to" : "We emailed a code to"}
+      {destination ? <> {destination}.</> : null}
+    </>
+  ),
+  fromApp: "Enter the code from your authenticator app.",
+  locked: (time) => `Too many tries. You can try again at ${time}.`,
+  accepted: "Code accepted.",
+  failed: "That code didn't work. Try again.",
+  triesLeft: (n, count) => (n === 1 ? "1 try left." : `${count} tries left.`),
+  verify: "Verify",
+  checking: "Checking the code…",
+  newCodeSent: (destination) => `New code sent${destination ? ` to ${destination}` : ""}.`,
+  sendNewCode: "Send a new code",
+  newCodeIn: (seconds) => <>New code in {seconds} s</>,
+  useAnotherMethod: "Use another method",
+};
 
 /**
  * A one-time code step: where the code went, slots that auto-submit when
@@ -75,12 +116,15 @@ export function OtpVerification({
   lockedUntil,
   attemptsLeft,
   pattern = REGEXP_ONLY_DIGITS,
-  label = "Verification code",
+  label: labelProp,
   autoFocus = false,
+  labels: labelsProp,
   className,
   ...props
 }: OtpVerificationProps) {
   const { locale, hourCycle } = useLocale();
+  const l = { ...defaultOtpVerificationLabels, ...labelsProp };
+  const label = labelProp ?? l.label;
   const timeZone = useHydrationSafeTimeZone();
   const [code, setCode] = React.useState("");
   const [pending, setPending] = React.useState(false);
@@ -112,10 +156,10 @@ export function OtpVerification({
         announce(result, "assertive");
       } else {
         setVerified(true);
-        announce("Code accepted.");
+        announce(l.accepted);
       }
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "That code didn't work. Try again.";
+      const message = cause instanceof Error ? cause.message : l.failed;
       setError(message);
       setCode("");
       announce(message, "assertive");
@@ -138,18 +182,14 @@ export function OtpVerification({
       {...props}
     >
       <p data-slot="otp-verification-destination" className="text-body text-pretty text-muted-foreground">
-        {channelCopy[channel]}
-        {channel !== "app" && destination ? (
-          <>
-            {" "}
-            <strong className="font-semibold whitespace-nowrap text-foreground">{destination}</strong>.
-          </>
-        ) : channel === "app" ? "." : null}
+        {channel === "app"
+          ? l.fromApp
+          : l.sentTo(channel, destination ? <strong className="font-semibold whitespace-nowrap text-foreground">{destination}</strong> : undefined)}
       </p>
       {locked && lockedUntil ? (
         <Alert variant="warning" data-slot="otp-verification-locked">
           <AlertDescription>
-            Too many tries. You can try again at {formatTime(lockedUntil, locale, { hour: "numeric", minute: "2-digit", hourCycle, timeZone })}.
+            {l.locked(formatTime(lockedUntil, locale, { hour: "numeric", minute: "2-digit", hourCycle, timeZone }))}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -186,15 +226,15 @@ export function OtpVerification({
         </InputOTP>
         <FieldError className="justify-center">
           {error}
-          {error && attemptsLeft !== undefined ? ` ${attemptsLeft === 1 ? "1 try left." : `${attemptsLeft} tries left.`}` : null}
+          {error && attemptsLeft !== undefined ? ` ${l.triesLeft(attemptsLeft, formatNumber(attemptsLeft, locale))}` : null}
         </FieldError>
       </Field>
       {!autoSubmit ? (
         <Button type="submit" size="lg" pending={pending} disabled={code.length !== length || locked} className="w-full">
-          Verify
+          {l.verify}
         </Button>
       ) : pending ? (
-        <p role="status" className="text-center text-body-sm text-muted-foreground">Checking the code…</p>
+        <p role="status" className="text-center text-body-sm text-muted-foreground">{l.checking}</p>
       ) : null}
       <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-body-sm text-muted-foreground">
         {onResend && channel !== "app" ? (
@@ -207,16 +247,16 @@ export function OtpVerification({
             onClick={async () => {
               await onResend();
               start();
-              announce(`New code sent${destination ? ` to ${destination}` : ""}.`);
+              announce(l.newCodeSent(destination));
             }}
             className="text-body-sm disabled:opacity-60"
           >
-            {ready ? "Send a new code" : <>New code in <span className="font-mono tabular-nums">{remaining}</span> s</>}
+            {ready ? l.sendNewCode : l.newCodeIn(<span className="font-mono tabular-nums">{formatNumber(remaining, locale)}</span>)}
           </Button>
         ) : null}
         {onUseAnotherMethod ? (
           <Button type="button" variant="link" onClick={onUseAnotherMethod} className="text-body-sm">
-            Use another method
+            {l.useAnotherMethod}
           </Button>
         ) : null}
       </div>

@@ -19,6 +19,7 @@ export default defineMeta({
 
   ],
   props: [
+    { name: "labels", type: "Partial<SecretFieldLabels>", description: "Every string, for translation: show, hide, copy and hidden names (functions of label), the once message and Regenerate. onceMessage and regenerateLabel win. Defaults in defaultSecretFieldLabels." },
     { name: "value", type: "string", description: "The secret." },
     { name: "label", type: "string", description: "Visible label; also names the buttons." },
     { name: "prefix", type: "string | number", description: "Kept visible when masked: a known prefix (\"sk_live_\") or a count of leading characters." },

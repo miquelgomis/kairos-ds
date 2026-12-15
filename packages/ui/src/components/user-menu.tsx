@@ -47,7 +47,26 @@ export interface UserMenuProps {
   align?: "start" | "center" | "end";
   side?: "top" | "right" | "bottom" | "left";
   className?: string;
+  /** Every string, for translation. Defaults in defaultUserMenuLabels. */
+  labels?: Partial<Omit<UserMenuLabels, "themes">> & { themes?: Partial<UserMenuLabels["themes"]> };
 }
+
+export interface UserMenuLabels {
+  /** Name of the avatar trigger. */
+  trigger: (name: string) => string;
+  theme: string;
+  themes: Record<ThemePreference, string>;
+  language: string;
+  signOut: string;
+}
+
+export const defaultUserMenuLabels: UserMenuLabels = {
+  trigger: (name) => `Account menu for ${name}`,
+  theme: "Theme",
+  themes: { light: "Light", dark: "Dark", system: "System" },
+  language: "Language",
+  signOut: "Sign out",
+};
 
 /**
  * The account menu on the avatar: who is signed in, your links, theme and
@@ -65,7 +84,9 @@ export function UserMenu({
   align = "end",
   side,
   className,
+  labels: labelsProp,
 }: UserMenuProps) {
+  const l = { ...defaultUserMenuLabels, ...labelsProp, themes: { ...defaultUserMenuLabels.themes, ...labelsProp?.themes } };
   const [storedTheme, setStoredTheme] = useTheme();
   const theme = themeProp ?? storedTheme;
   const setTheme = onThemeChange ?? setStoredTheme;
@@ -91,7 +112,7 @@ export function UserMenu({
           <button
             type="button"
             data-slot="user-menu-trigger"
-            aria-label={`Account menu for ${user.name}`}
+            aria-label={l.trigger(user.name)}
             className={cn("grid size-10 place-items-center rounded-full pressable focus-ring hover:bg-accent", className)}
           >
             {avatar("md", true)}
@@ -133,13 +154,13 @@ export function UserMenu({
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               {theme === "dark" ? <MoonIcon /> : theme === "light" ? <SunIcon /> : <MonitorIcon />}
-              Theme
+              {l.theme}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemePreference)}>
-                <DropdownMenuRadioItem value="light">Light</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="dark">Dark</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="system">System</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="light">{l.themes.light}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="dark">{l.themes.dark}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="system">{l.themes.system}</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
@@ -148,7 +169,7 @@ export function UserMenu({
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
               <GlobeIcon />
-              Language
+              {l.language}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
               <DropdownMenuRadioGroup value={language.value} onValueChange={language.onValueChange}>
@@ -166,7 +187,7 @@ export function UserMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={onSignOut}>
               <LogOutIcon />
-              Sign out
+              {l.signOut}
             </DropdownMenuItem>
           </>
         ) : null}

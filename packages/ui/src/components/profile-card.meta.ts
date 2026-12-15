@@ -52,6 +52,7 @@ export default defineMeta({
     }
   ],
   props: [
+    { name: "labels", type: "Partial<ProfileCardLabels>", description: "Every string, for translation: Lives in, Speaks (with a locale list), Report this profile. Defaults in defaultProfileCardLabels." },
     {
       "name": "name / avatarSrc / title",
       "type": "string / string / ReactNode",

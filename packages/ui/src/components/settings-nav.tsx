@@ -33,14 +33,33 @@ export interface SettingsNavProps extends Omit<React.ComponentProps<"nav">, "onC
   searchable?: boolean;
   /** Render links through your router: ({ href, children, ...props }) => <Link …/>. */
   renderLink?: (props: React.ComponentProps<"a"> & { href: string }) => React.ReactNode;
+  /** Every string, for translation. aria-label wins over labels.nav. Defaults in defaultSettingsNavLabels. */
+  labels?: Partial<SettingsNavLabels>;
 }
+
+export interface SettingsNavLabels {
+  /** Name of the nav. */
+  nav: string;
+  search: string;
+  searchPlaceholder: string;
+  noMatch: (query: string) => string;
+}
+
+export const defaultSettingsNavLabels: SettingsNavLabels = {
+  nav: "Settings",
+  search: "Search settings",
+  searchPlaceholder: "Search settings",
+  noMatch: (query) => `No settings match “${query}”.`,
+};
 
 /**
  * The settings menu: grouped links with icons, an optional filter, and the
  * current page marked. On phones it reads as a full-width list; pair it with
  * SettingsLayout for the list → detail flow.
  */
-export function SettingsNav({ groups, value, onValueChange, searchable, renderLink, className, "aria-label": ariaLabel = "Settings", ...props }: SettingsNavProps) {
+export function SettingsNav({ groups, value, onValueChange, searchable, renderLink, labels: labelsProp, className, "aria-label": ariaLabelProp, ...props }: SettingsNavProps) {
+  const l = { ...defaultSettingsNavLabels, ...labelsProp };
+  const ariaLabel = ariaLabelProp ?? l.nav;
   const [query, setQuery] = React.useState("");
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const showSearch = searchable ?? total > 8;
@@ -56,15 +75,15 @@ export function SettingsNav({ groups, value, onValueChange, searchable, renderLi
           <SearchIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
-            aria-label="Search settings"
-            placeholder="Search settings"
+            aria-label={l.search}
+            placeholder={l.searchPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="h-9 w-full rounded-lg border border-input bg-card ps-9 pe-3 text-body-sm shadow-xs outline-none placeholder:text-muted-foreground hover:border-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
         </div>
       ) : null}
-      {filtered.length === 0 ? <p className="px-3 text-body-sm text-muted-foreground">No settings match “{query}”.</p> : null}
+      {filtered.length === 0 ? <p className="px-3 text-body-sm text-muted-foreground">{l.noMatch(query)}</p> : null}
       {filtered.map((group, gi) => (
         <div key={group.label ?? gi} data-slot="settings-nav-group" className="grid gap-1">
           {group.label ? <p className="px-3 pb-1 text-caption font-semibold text-muted-foreground">{group.label}</p> : null}
@@ -129,16 +148,27 @@ export interface SettingsLayoutProps extends Omit<React.ComponentProps<"div">, "
   showContent?: boolean;
   /** "Back to settings" on phones. */
   onBack?: () => void;
+  /** Default labels.back, "Settings". */
   backLabel?: string;
+  /** Every string, for translation. Defaults in defaultSettingsLayoutLabels. */
+  labels?: Partial<SettingsLayoutLabels>;
   /** Element for the title. Default "h1"; "h2" when the layout sits under another h1. */
   headingAs?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 }
+
+export interface SettingsLayoutLabels {
+  /** The back button on phones. */
+  back: string;
+}
+
+export const defaultSettingsLayoutLabels: SettingsLayoutLabels = { back: "Settings" };
 
 /**
  * Menu beside content when there's room (a container query, 48rem); narrower,
  * a list that opens a page with a back button, the way iOS Settings and Airbnb's account area work.
  */
-export function SettingsLayout({ nav, title, showContent = false, onBack, backLabel = "Settings", headingAs: Heading = "h1", className, children, ...props }: SettingsLayoutProps) {
+export function SettingsLayout({ nav, title, showContent = false, onBack, backLabel: backLabelProp, labels: labelsProp, headingAs: Heading = "h1", className, children, ...props }: SettingsLayoutProps) {
+  const backLabel = backLabelProp ?? labelsProp?.back ?? defaultSettingsLayoutLabels.back;
   return (
     <div data-slot="settings-layout" data-view={showContent ? "content" : "nav"} className={cn("@container/settings grid gap-6", className)} {...props}>
       {title ? <Heading className={cn("font-display text-heading-2", showContent && "@max-3xl/settings:hidden")}>{title}</Heading> : null}

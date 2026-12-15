@@ -40,6 +40,7 @@ export default defineMeta({
     }
   ],
   props: [
+    { name: "labels", type: "Partial<RoleSelectLabels>", description: "Every string, for translation: placeholder and the Custom tag; placeholder wins over labels.placeholder. Defaults in defaultRoleSelectLabels." },
     {
       "name": "roles",
       "type": "{ value, label, description?, custom?, disabled?, icon? }[]",

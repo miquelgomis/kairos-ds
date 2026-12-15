@@ -35,6 +35,7 @@ export default defineMeta({
     }
   ],
   props: [
+    { name: "labels", type: "Partial<UserMenuLabels>", description: "Every string, for translation: trigger name, Theme and its three choices (themes: { light, dark, system }), Language, Sign out. Defaults in defaultUserMenuLabels." },
     {
       "name": "user",
       "type": "{ name, email?, avatarSrc? }",

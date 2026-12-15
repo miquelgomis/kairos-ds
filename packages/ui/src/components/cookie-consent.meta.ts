@@ -15,6 +15,7 @@ export default defineMeta({
   ],
   variants: [{ name: "position", values: ["bottom", "corner", "inline"], default: "bottom" }],
   props: [
+    { name: "labels", type: "Partial<CookieConsentLabels>", description: "Every string, for translation: title, description, the four buttons, the categories group name and Always on. title, description and the *Label props win. Defaults in defaultCookieConsentLabels." },
     { name: "categories", type: "{ id: string; label: string; description?: ReactNode; required?: boolean }[]", description: "Cookie categories." },
     { name: "onDecision", type: "(preferences: Record<string, boolean>, decision: \"accept-all\" | \"reject-all\" | \"custom\") => void", description: "Called once per decision." },
     { name: "open / defaultOpen / onOpenChange", type: "boolean", description: "Visibility; reopen it from a \"Cookie settings\" link." },
