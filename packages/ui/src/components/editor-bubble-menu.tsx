@@ -21,6 +21,7 @@ import {
   EditorBlockTypeMenu,
   EditorToolbarButton,
   type EditorToolbarItem,
+  type EditorToolbarLabels,
 } from "./editor-toolbar.tsx";
 import {
   commandAllowed,
@@ -28,6 +29,41 @@ import {
   useEditorSelector,
   useRichTextEditorContext,
 } from "./rich-text-editor.tsx";
+
+export interface EditorTableMenuLabels {
+  table: string;
+  addRowAbove: string;
+  addRowBelow: string;
+  addColumnLeft: string;
+  addColumnRight: string;
+  toggleHeaderRow: string;
+  deleteRow: string;
+  deleteColumn: string;
+  deleteTable: string;
+}
+
+export const defaultEditorTableMenuLabels: EditorTableMenuLabels = {
+  table: "Table",
+  addRowAbove: "Add row above",
+  addRowBelow: "Add row below",
+  addColumnLeft: "Add column left",
+  addColumnRight: "Add column right",
+  toggleHeaderRow: "Toggle header row",
+  deleteRow: "Delete row",
+  deleteColumn: "Delete column",
+  deleteTable: "Delete table",
+};
+
+export interface EditorBubbleMenuLabels {
+  toolbar: string;
+  /** The "Turn into" menu (EditorToolbarLabels blockType and turnInto). */
+  blockType?: Partial<EditorToolbarLabels>;
+  table?: Partial<EditorTableMenuLabels>;
+}
+
+export const defaultEditorBubbleMenuLabels: EditorBubbleMenuLabels = {
+  toolbar: "Selection formatting",
+};
 
 export interface EditorBubbleMenuProps
   extends Omit<React.ComponentProps<"div">, "children"> {
@@ -38,6 +74,8 @@ export interface EditorBubbleMenuProps
   blockType?: boolean;
   /** Extra controls after the built-in ones (a "Comment" button, an AI action). */
   children?: React.ReactNode;
+  /** Strings of the menu, for translation. Command names come from the editor's commands. Defaults in defaultEditorBubbleMenuLabels. */
+  labels?: Partial<EditorBubbleMenuLabels>;
 }
 
 const defaultItems: readonly EditorToolbarItem[] = [
@@ -60,8 +98,10 @@ export function EditorBubbleMenu({
   blockType = true,
   className,
   children,
+  labels: labelsProp,
   ...props
 }: EditorBubbleMenuProps) {
+  const t = { ...defaultEditorBubbleMenuLabels, ...labelsProp };
   const editor = useEditorFromProps(editorProp);
   const { features, linkEditorOpen } = useRichTextEditorContext();
   const ref = React.useRef<HTMLDivElement>(null);
@@ -122,7 +162,7 @@ export function EditorBubbleMenu({
     >
       <TooltipProvider delayDuration={400}>
         <ToolbarPrimitive.Root
-          aria-label="Selection formatting"
+          aria-label={t.toolbar}
           className="flex items-center gap-0.5 overflow-x-auto p-1"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
@@ -133,7 +173,7 @@ export function EditorBubbleMenu({
         >
           {blockType ? (
             <>
-              <EditorBlockTypeMenu editor={editor} />
+              <EditorBlockTypeMenu editor={editor} labels={t.blockType} />
               <ToolbarPrimitive.Separator className="mx-0.5 h-5 w-px shrink-0 bg-border" />
             </>
           ) : null}
@@ -147,7 +187,7 @@ export function EditorBubbleMenu({
           {inTable && features.table ? (
             <>
               <ToolbarPrimitive.Separator className="mx-0.5 h-5 w-px shrink-0 bg-border" />
-              <EditorTableMenu editor={editor} />
+              <EditorTableMenu editor={editor} labels={t.table} />
             </>
           ) : null}
           {children}
@@ -160,10 +200,14 @@ export function EditorBubbleMenu({
 /** Row, column and header actions for the table under the caret. */
 export function EditorTableMenu({
   editor: editorProp,
+  labels,
 }: {
   editor?: Editor | null;
+  /** Every string, for translation. Defaults in defaultEditorTableMenuLabels. */
+  labels?: Partial<EditorTableMenuLabels>;
 }) {
   const editor = useEditorFromProps(editorProp);
+  const t = { ...defaultEditorTableMenuLabels, ...labels };
   if (!editor) return null;
   const run = (
     fn: (c: ReturnType<Editor["chain"]>) => ReturnType<Editor["chain"]>
@@ -178,43 +222,44 @@ export function EditorTableMenu({
           onMouseDown={(event) => event.preventDefault()}
         >
           <TableIcon aria-hidden strokeWidth={1.75} />
-          <span>Table</span>
+          <span>{t.table}</span>
         </ToolbarPrimitive.Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-52">
         <DropdownMenuItem onSelect={() => run((c) => c.addRowBefore())}>
-          Add row above
+          {t.addRowAbove}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run((c) => c.addRowAfter())}>
-          Add row below
+          {t.addRowBelow}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run((c) => c.addColumnBefore())}>
-          Add column left
+          {t.addColumnLeft}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run((c) => c.addColumnAfter())}>
-          Add column right
+          {t.addColumnRight}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => run((c) => c.toggleHeaderRow())}>
-          Toggle header row
+          {t.toggleHeaderRow}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => run((c) => c.deleteRow())}
         >
-          Delete row
+          {t.deleteRow}
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => run((c) => c.deleteColumn())}
         >
-          Delete column
+          {t.deleteColumn}
         </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => run((c) => c.deleteTable())}
         >
-          Delete table
+          {t.deleteTable}
+
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

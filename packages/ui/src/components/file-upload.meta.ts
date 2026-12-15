@@ -26,6 +26,7 @@ export default defineMeta({
     { name: "startedAt / endedAt (item)", type: "number", description: "Epoch ms; drive the elapsed time and the rate." },
     { name: "onRemove / onRetry (item)", type: "() => void", description: "Show the remove (cancel while uploading) and retry buttons." },
     { name: "icon (dropzone / item)", type: "ReactNode", description: "Replace the upload or file glyph. Any source: svg, icon font in a data-icon span, img." },
+    { name: "labels", type: "Partial<FileUploadLabels>", description: "Every string, for translation, on FileUpload (read by its parts; FileUploadDropzone and FileUploadItem take labels too): rejection sentences, announcements, dropTitle(browse), release, size limit, item detail and buttons, valueText, duration and spokenDuration. Sizes, counts and percentages in the locale. Defaults in defaultFileUploadLabels." },
   ],
   states: ["data-dragging", "data-state (dropzone: idle | dragging)", "data-status (item)", "data-disabled"],
   tokens: ["input", "border", "card", "secondary", "foreground", "muted-foreground", "accent", "primary", "ring", "destructive", "destructive-foreground", "radius-2xl", "radius-xl", "radius-lg", "radius-full"],

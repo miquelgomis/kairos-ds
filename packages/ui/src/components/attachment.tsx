@@ -5,6 +5,8 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { CloseIcon } from "../lib/icons.tsx";
+import { formatPercent } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 /** "820 B", "14 KB", "2.4 MB". */
 export function formatBytes(bytes: number): string {
@@ -30,13 +32,46 @@ function extensionOf(name: string, type?: string) {
 
 export type AttachmentStatus = "uploading" | "ready" | "error";
 
+export interface AttachmentLabels {
+  /** Name of the Attachments list. Its aria-label prop wins. */
+  list: string;
+  uploaded: (name: string) => string;
+  failed: (name: string, error?: string) => string;
+  removed: (name: string) => string;
+  uploading: string;
+  /** percent comes formatted in the locale. */
+  uploadingPercent: (percent: string) => string;
+  uploadFailed: string;
+  /** File size in the meta line. Default formatBytes ("2.4 MB"). */
+  size: (bytes: number) => string;
+  retry: string;
+  retryName: (name: string) => string;
+  remove: (name: string) => string;
+  progress: (name: string) => string;
+}
+
+export const defaultAttachmentLabels: AttachmentLabels = {
+  list: "Attachments",
+  uploaded: (name) => `${name} uploaded`,
+  failed: (name, error) => `${name} could not be attached${error ? `: ${error}` : ""}`,
+  removed: (name) => `${name} removed`,
+  uploading: "Uploading",
+  uploadingPercent: (percent) => `Uploading ${percent}`,
+  uploadFailed: "Upload failed",
+  size: formatBytes,
+  retry: "Retry",
+  retryName: (name) => `Retry ${name}`,
+  remove: (name) => `Remove ${name}`,
+  progress: (name) => `Uploading ${name}`,
+};
+
 /** A list of attachments: under a prompt before sending, or inside a sent message. */
-export function Attachments({ className, ...props }: React.ComponentProps<"ul">) {
+export function Attachments({ className, labels, ...props }: React.ComponentProps<"ul"> & { labels?: Partial<Pick<AttachmentLabels, "list">> }) {
   return (
     <ul
       data-slot="attachments"
       tabIndex={-1}
-      aria-label={props["aria-label"] ?? "Attachments"}
+      aria-label={props["aria-label"] ?? labels?.list ?? defaultAttachmentLabels.list}
       className={cn("flex flex-wrap gap-2 outline-none", className)}
       {...props}
     />
@@ -82,6 +117,8 @@ export interface AttachmentProps extends Omit<React.ComponentProps<"li">, "child
    * (lucide, heroicons…), an icon font span marked `data-icon`, or an `<img>`.
    */
   icon?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultAttachmentLabels. */
+  labels?: Partial<AttachmentLabels>;
 }
 
 /**
@@ -103,27 +140,35 @@ export function Attachment({
   actions,
   icon,
   variant = "chip",
+  labels,
   className,
   ...props
 }: AttachmentProps) {
+  const { locale } = useLocale();
+  const t = { ...defaultAttachmentLabels, ...labels };
+  // Read by the announcing effect, which only re-runs when the status changes.
+  const wording = React.useRef(t);
+  React.useLayoutEffect(() => {
+    wording.current = t;
+  });
   const ref = React.useRef<HTMLLIElement>(null);
   const isImage = !!previewUrl && (!type || type.startsWith("image/"));
   const pct = progress === undefined ? undefined : Math.round(Math.min(1, Math.max(0, progress)) * 100);
   const previous = React.useRef(status);
   React.useEffect(() => {
-    if (previous.current === "uploading" && status === "ready") announce(`${name} uploaded`);
-    if (previous.current !== "error" && status === "error") announce(`${name} could not be attached${error ? `: ${error}` : ""}`);
+    if (previous.current === "uploading" && status === "ready") announce(wording.current.uploaded(name));
+    if (previous.current !== "error" && status === "error") announce(wording.current.failed(name, error));
     previous.current = status;
   }, [status, name, error]);
 
   const meta =
     status === "uploading"
       ? pct === undefined
-        ? "Uploading"
-        : `Uploading ${pct}%`
+        ? t.uploading
+        : t.uploadingPercent(formatPercent(pct / 100, locale, { maximumFractionDigits: 0 }))
       : status === "error"
-        ? error ?? "Upload failed"
-        : [extensionOf(name, type), size !== undefined ? formatBytes(size) : null].filter(Boolean).join(" · ");
+        ? error ?? t.uploadFailed
+        : [extensionOf(name, type), size !== undefined ? t.size(size) : null].filter(Boolean).join(" · ");
 
   const remove = () => {
     const item = ref.current;
@@ -133,7 +178,7 @@ export function Attachment({
     );
     const field = item?.closest("form")?.querySelector<HTMLElement>("textarea, input:not([type=file])");
     onRemove?.();
-    announce(`${name} removed`);
+    announce(t.removed(name));
     // Next file, else the list, else the composer's field: never the top of the page.
     requestAnimationFrame(() => {
       const target = [neighbour, list, field].find((el) => el?.isConnected);
@@ -200,10 +245,10 @@ export function Attachment({
             // Retry leaves with the error; keep focus on this file.
             requestAnimationFrame(() => ref.current?.querySelector<HTMLElement>('[data-slot="attachment-remove"]')?.focus());
           }}
-          aria-label={`Retry ${name}`}
+          aria-label={t.retryName(name)}
           className="inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-label text-foreground pressable hover:bg-accent hover:text-accent-foreground focus-ring"
         >
-          Retry
+          {t.retry}
         </button>
       ) : null}
       {actions}
@@ -212,7 +257,7 @@ export function Attachment({
           type="button"
           data-slot="attachment-remove"
           onClick={remove}
-          aria-label={`Remove ${name}`}
+          aria-label={t.remove(name)}
           className={cn(
             "grid size-7 shrink-0 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring",
             variant === "tile" && "absolute right-1 bottom-1.5",
@@ -225,7 +270,8 @@ export function Attachment({
         <span
           data-slot="attachment-progress"
           role="progressbar"
-          aria-label={`Uploading ${name}`}
+          aria-label={t.progress(name)}
+
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}

@@ -31,6 +31,7 @@ export default defineMeta({
     { name: "caption", type: "ReactNode", description: "Wraps the player in a figure." },
     { name: "autoPlay", type: "boolean", default: "false", description: "Always muted; ignored under prefers-reduced-motion." },
     { name: "frameClassName", type: "string", description: "Classes for the player; className goes to the <video>." },
+    { name: "labels", type: "Partial<VideoLabels>", description: "Every string of the custom controls, for translation: player(title), play, pause, seek, position(current, total), duration(ms) for spoken times (default describeDuration, English), captions, mute, unmute, full screen. Defaults in defaultVideoLabels." },
   ],
   states: ["data-state", "data-controls"],
   tokens: ["card", "muted", "popover", "border", "foreground", "muted-foreground", "accent", "ring", "ink", "font-mono"],

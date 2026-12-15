@@ -71,6 +71,29 @@ export function useCopy({ timeout = 2000, copiedMessage = "Copied to clipboard",
   return { state, copy };
 }
 
+export interface CopyButtonLabels {
+  /** Name and visible label. The label prop wins. */
+  copy: string;
+  /** While confirmed. The copiedLabel prop wins. */
+  copied: string;
+  failed: string;
+  /** Spoken on success. The copiedMessage prop wins. */
+  copiedMessage: string;
+  /** Spoken on failure. The errorMessage prop wins. */
+  errorMessage: string;
+  /** CopyField's button: "Copy webhook URL". */
+  copyField: (label: string) => string;
+}
+
+export const defaultCopyButtonLabels: CopyButtonLabels = {
+  copy: "Copy",
+  copied: "Copied",
+  failed: "Copy failed",
+  copiedMessage: "Copied to clipboard",
+  errorMessage: "Could not copy. Select the text and copy it manually.",
+  copyField: (label) => `Copy ${label.charAt(0).toLowerCase()}${label.slice(1)}`,
+};
+
 export interface CopyButtonProps extends Omit<ButtonProps, "value" | "onCopy" | "onError">, UseCopyOptions {
   /** What to copy: a string, or a function that returns it (read at click time). */
   value: string | (() => string | Promise<string>);
@@ -82,13 +105,15 @@ export interface CopyButtonProps extends Omit<ButtonProps, "value" | "onCopy" | 
   showLabel?: boolean;
   /** Replace the copy glyph, from any icon source. */
   icon?: React.ReactNode;
+  /** Every string, for translation; label, copiedLabel, copiedMessage and errorMessage still win. Defaults in defaultCopyButtonLabels. */
+  labels?: Partial<CopyButtonLabels>;
 }
 
 /** Copies a value, confirms with a check and a polite announcement, and falls back when the Clipboard API is denied. */
 export function CopyButton({
   value,
-  label = "Copy",
-  copiedLabel = "Copied",
+  label: labelProp,
+  copiedLabel: copiedLabelProp,
   showLabel = false,
   icon,
   timeout,
@@ -101,16 +126,26 @@ export function CopyButton({
   className,
   onClick,
   children,
+  labels,
   ...props
 }: CopyButtonProps) {
-  const { state, copy } = useCopy({ timeout, copiedMessage, errorMessage, onCopy, onError });
+  const t = { ...defaultCopyButtonLabels, ...labels };
+  const label = labelProp ?? t.copy;
+  const copiedLabel = copiedLabelProp ?? t.copied;
+  const { state, copy } = useCopy({
+    timeout,
+    copiedMessage: copiedMessage ?? t.copiedMessage,
+    errorMessage: errorMessage ?? t.errorMessage,
+    onCopy,
+    onError,
+  });
   const glyph =
     state === "copied" ? (
       <CheckIcon key="done" className="animate-snap-in" />
     ) : (
       <span key="idle" className="inline-flex">{icon ?? <CopyIcon />}</span>
     );
-  const text = state === "copied" ? copiedLabel : state === "error" ? "Copy failed" : label;
+  const text = state === "copied" ? copiedLabel : state === "error" ? t.failed : label;
   const iconOnly = !showLabel && children == null;
   return (
     <Button
@@ -142,10 +177,13 @@ export interface CopyFieldProps extends Omit<React.ComponentProps<"div">, "onCop
   /** Machine text (IDs, URLs, keys) is mono. Default true. */
   mono?: boolean;
   onCopy?: (value: string) => void;
+  /** Strings of the copy button. Defaults in defaultCopyButtonLabels. */
+  labels?: Partial<CopyButtonLabels>;
 }
 
 /** A read-only value with a copy button attached: IDs, URLs, webhook endpoints. Selecting the field selects the whole value. */
-export function CopyField({ value, label, mono = true, onCopy, className, ...props }: CopyFieldProps) {
+export function CopyField({ value, label, mono = true, onCopy, labels, className, ...props }: CopyFieldProps) {
+  const copyField = labels?.copyField ?? defaultCopyButtonLabels.copyField;
   return (
     <div data-slot="copy-field" className={cn("flex w-full min-w-0 items-center gap-1", className)} {...props}>
       <input
@@ -156,7 +194,8 @@ export function CopyField({ value, label, mono = true, onCopy, className, ...pro
         onFocus={(e) => e.currentTarget.select()}
         className={cn(controlClasses, "h-9 flex-1 px-3 read-only:bg-card", mono && "font-mono text-code")}
       />
-      <CopyButton value={value} label={`Copy ${label.charAt(0).toLowerCase()}${label.slice(1)}`} variant="outline" size="icon" onCopy={onCopy} />
+      <CopyButton value={value} label={copyField(label)} labels={labels} variant="outline" size="icon" onCopy={onCopy} />
+
     </div>
   );
 }

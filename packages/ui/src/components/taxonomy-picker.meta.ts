@@ -72,6 +72,7 @@ export default defineMeta({
       type: "string",
       description: "Hidden inputs for native forms.",
     },
+    { name: "labels", type: "Partial<TaxonomyPickerLabels>", description: "Every string, for translation: list name, add/search/create/empty copy, primary, remove, announcements, limit(max) with the number in the locale. Defaults from taxonomyPickerLabels(kind, kindPlural); defaultTaxonomyPickerLabels for tags." },
   ],
   states: ["data-primary", "data-disabled", "aria-checked"],
   tokens: [

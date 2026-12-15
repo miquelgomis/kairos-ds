@@ -29,6 +29,7 @@ export default defineMeta({
     { name: "activeIndex / onActiveIndexChange", type: "number | null", description: "Controlled open image." },
     { name: "renderImage", type: "(image, { variant, index }) => ReactElement", description: "Render with next/image." },
     { name: "label", type: "string", default: '"Gallery"', description: "Accessible name of the list." },
+    { name: "labels", type: "Partial<GalleryLabels>", description: "Every string, for translation: list name, position(current, total) with numbers in the locale, moved(position, alt) announcement, lightbox title and description(position), previous, next, close. label still wins. Defaults in defaultGalleryLabels." },
   ],
   states: ["data-state (image)"],
   tokens: ["background", "popover", "border", "accent", "muted-foreground", "ring"],

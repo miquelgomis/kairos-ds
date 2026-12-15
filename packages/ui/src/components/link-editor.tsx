@@ -38,6 +38,39 @@ export function normalizeLinkUrl(input: string): string | null {
   return null;
 }
 
+export interface LinkEditorLabels {
+  link: string;
+  /** Address placeholder with searchLinks. */
+  searchPlaceholder: string;
+  placeholder: string;
+  invalid: string;
+  required: string;
+  pages: string;
+  text: string;
+  textPlaceholder: string;
+  newTab: string;
+  remove: string;
+  cancel: string;
+  update: string;
+  add: string;
+}
+
+export const defaultLinkEditorLabels: LinkEditorLabels = {
+  link: "Link",
+  searchPlaceholder: "Paste a link or search pages",
+  placeholder: "example.com/page",
+  invalid: "Enter a full web address, like example.com/page",
+  required: "Enter a web address",
+  pages: "Pages",
+  text: "Text",
+  textPlaceholder: "Shown instead of the address",
+  newTab: "Open in a new tab",
+  remove: "Remove link",
+  cancel: "Cancel",
+  update: "Update link",
+  add: "Add link",
+};
+
 export interface LinkEditorProps
   extends Omit<React.ComponentProps<"form">, "onSubmit" | "defaultValue"> {
   /** The link being edited. Empty url for a new link. */
@@ -52,6 +85,8 @@ export interface LinkEditorProps
   searchLinks?: (
     query: string
   ) => Promise<readonly LinkSuggestion[]> | readonly LinkSuggestion[];
+  /** Every string, for translation. Defaults in defaultLinkEditorLabels. */
+  labels?: Partial<LinkEditorLabels>;
 }
 
 /**
@@ -66,9 +101,11 @@ export function LinkEditor({
   onRemove,
   onCancel,
   searchLinks,
+  labels: labelsProp,
   className,
   ...props
 }: LinkEditorProps) {
+  const t = { ...defaultLinkEditorLabels, ...labelsProp };
   const [url, setUrl] = React.useState(defaultValue?.url ?? "");
   const [text, setText] = React.useState(defaultValue?.text ?? "");
   const [newTab, setNewTab] = React.useState(defaultValue?.newTab ?? false);
@@ -105,9 +142,7 @@ export function LinkEditor({
     const normalized = normalizeLinkUrl(target);
     if (!normalized) {
       setError(
-        target.trim()
-          ? "Enter a full web address, like example.com/page"
-          : "Enter a web address"
+        target.trim() ? t.invalid : t.required
       );
       return;
     }
@@ -137,7 +172,7 @@ export function LinkEditor({
       {...props}
     >
       <Field invalid={Boolean(error)}>
-        <FieldLabel>Link</FieldLabel>
+        <FieldLabel>{t.link}</FieldLabel>
         <Input
           data-slot="link-editor-url"
           type="text"
@@ -146,7 +181,7 @@ export function LinkEditor({
           spellCheck={false}
           autoFocus
           placeholder={
-            searchLinks ? "Paste a link or search pages" : "example.com/page"
+            searchLinks ? t.searchPlaceholder : t.placeholder
           }
           value={url}
           role={searchLinks ? "combobox" : undefined}
@@ -176,7 +211,7 @@ export function LinkEditor({
           <ul
             id={listId}
             role="listbox"
-            aria-label="Pages"
+            aria-label={t.pages}
             data-slot="link-editor-results"
             className="-mx-1 grid gap-0.5"
           >
@@ -205,11 +240,11 @@ export function LinkEditor({
       </Field>
       {showText ? (
         <Field>
-          <FieldLabel>Text</FieldLabel>
+          <FieldLabel>{t.text}</FieldLabel>
           <Input
             data-slot="link-editor-text"
             value={text}
-            placeholder="Shown instead of the address"
+            placeholder={t.textPlaceholder}
             onChange={(event) => setText(event.target.value)}
           />
         </Field>
@@ -220,7 +255,7 @@ export function LinkEditor({
           checked={newTab}
           onCheckedChange={(v) => setNewTab(v === true)}
         />
-        Open in a new tab
+        {t.newTab}
         <ExternalLink
           aria-hidden
           strokeWidth={1.75}
@@ -237,17 +272,17 @@ export function LinkEditor({
             onClick={onRemove}
           >
             <Unlink aria-hidden strokeWidth={1.75} />
-            Remove link
+            {t.remove}
           </Button>
         ) : null}
         <span className="flex-1" />
         {onCancel ? (
           <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-            Cancel
+            {t.cancel}
           </Button>
         ) : null}
         <Button type="submit" size="sm">
-          {editing ? "Update link" : "Add link"}
+          {editing ? t.update : t.add}
         </Button>
       </div>
     </form>
@@ -259,6 +294,8 @@ export interface EditorLinkPopoverProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   searchLinks?: LinkEditorProps["searchLinks"];
+  /** Strings of the link form. Defaults in defaultLinkEditorLabels. */
+  labels?: Partial<LinkEditorLabels>;
 }
 
 /** LinkEditor anchored to the selection. EditorRoot mounts it; Mod+K, the toolbar and the bubble menu open it. */
@@ -267,6 +304,7 @@ export function EditorLinkPopover({
   open,
   onOpenChange,
   searchLinks,
+  labels,
 }: EditorLinkPopoverProps) {
   const anchor = React.useRef<{ getBoundingClientRect: () => DOMRect }>({
     getBoundingClientRect: () => new DOMRect(),
@@ -329,7 +367,9 @@ export function EditorLinkPopover({
             key={`${initial.url}|${initial.text}`}
             defaultValue={initial}
             searchLinks={searchLinks}
+            labels={labels}
             onCancel={close}
+
             onRemove={() => {
               editor
                 .chain()

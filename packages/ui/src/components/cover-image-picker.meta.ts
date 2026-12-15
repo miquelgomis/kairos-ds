@@ -71,6 +71,7 @@ export default defineMeta({
       default: "true",
       description: "Extra previews and fields.",
     },
+    { name: "labels", type: "Partial<CoverImagePickerLabels>", description: "Every string, for translation: drop prompt, buttons, focalPoint(x, y) with percentages in the locale, crop names, field labels and placeholders, announcements. browseLabel still wins. Defaults in defaultCoverImagePickerLabels." },
   ],
   states: ["data-state", "data-drag-over"],
   tokens: [

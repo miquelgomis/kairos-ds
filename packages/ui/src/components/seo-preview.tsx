@@ -19,6 +19,53 @@ export function truncateForPreview(text: string, max: number): string {
   )}…`;
 }
 
+export type SeoLengthStatus = "empty" | "short" | "good" | "long";
+
+export interface SeoLengthMeterLabels {
+  status: Record<SeoLengthStatus, string>;
+  /** The meter's name: "Title length". */
+  length: (label: string) => string;
+  /** Spoken value; count comes formatted in the locale. */
+  valueText: (count: string, message: string) => string;
+}
+
+export const defaultSeoLengthMeterLabels: SeoLengthMeterLabels = {
+  status: {
+    empty: "Missing",
+    short: "A little short",
+    good: "Good length",
+    long: "Will be cut off",
+  },
+  length: (label) => `${label} length`,
+  valueText: (count, message) => `${count} characters, ${message.toLowerCase()}`,
+};
+
+export interface SeoPreviewLabels {
+  untitled: string;
+  /** Search result without a description. */
+  noSnippet: string;
+  /** Social card without an image. */
+  noImage: string;
+  tabs: string;
+  searchTab: string;
+  socialTab: string;
+  title: string;
+  description: string;
+  /** Strings of the two length meters. */
+  meter?: Partial<SeoLengthMeterLabels>;
+}
+
+export const defaultSeoPreviewLabels: SeoPreviewLabels = {
+  untitled: "Untitled",
+  noSnippet: "Search engines will pick a passage from the page.",
+  noImage: "No social image: the cover image is used, or nothing",
+  tabs: "Preview",
+  searchTab: "Search result",
+  socialTab: "Social card",
+  title: "Title",
+  description: "Description",
+};
+
 export interface SeoLengthMeterProps
   extends Omit<React.ComponentProps<"div">, "children"> {
   /** "Title", "Description". */
@@ -29,6 +76,8 @@ export interface SeoLengthMeterProps
   /** Longer than this gets cut off. */
   max: number;
   locale?: string;
+  /** Every string, for translation. Defaults in defaultSeoLengthMeterLabels. */
+  labels?: Partial<SeoLengthMeterLabels>;
 }
 
 /** Characters used against the range search engines show in full: too short, good, or cut off. */
@@ -38,10 +87,12 @@ export function SeoLengthMeter({
   min,
   max,
   locale: localeProp,
+  labels: labelsProp,
   className,
   ...props
 }: SeoLengthMeterProps) {
   const { locale } = useLocale(localeProp);
+  const t = { ...defaultSeoLengthMeterLabels, ...labelsProp };
   const status =
     length === 0
       ? "empty"
@@ -50,12 +101,7 @@ export function SeoLengthMeter({
       : length > max
       ? "long"
       : "good";
-  const message = {
-    empty: "Missing",
-    short: "A little short",
-    good: "Good length",
-    long: "Will be cut off",
-  }[status];
+  const message = t.status[status];
   const scale = max * 1.25;
   return (
     <div
@@ -78,11 +124,11 @@ export function SeoLengthMeter({
       </div>
       <div
         role="meter"
-        aria-label={`${label} length`}
+        aria-label={t.length(label)}
         aria-valuemin={0}
         aria-valuemax={max}
         aria-valuenow={Math.min(length, max)}
-        aria-valuetext={`${length} characters, ${message.toLowerCase()}`}
+        aria-valuetext={t.valueText(formatNumber(length, locale), message)}
         className="relative h-1.5 overflow-hidden rounded-full bg-foreground/15"
       >
         <span
@@ -130,6 +176,8 @@ export interface SeoPreviewProps
   /** Character ranges. Defaults: title 30–60, description 70–160. */
   limits?: { title?: [number, number]; description?: [number, number] };
   locale?: string;
+  /** Every string, for translation. Defaults in defaultSeoPreviewLabels. */
+  labels?: Partial<SeoPreviewLabels>;
 }
 
 function breadcrumb(url: string): { host: string; path: string[] } {
@@ -152,10 +200,12 @@ export function SeoSearchResult({
   favicon,
   date,
   locale,
+  labels,
 }: Pick<
   SeoPreviewProps,
-  "title" | "description" | "url" | "siteName" | "favicon" | "date"
+  "title" | "description" | "url" | "siteName" | "favicon" | "date" | "labels"
 > & { locale: string }) {
+  const t = { ...defaultSeoPreviewLabels, ...labels };
   const { host, path } = breadcrumb(url);
   const when = date ? new Date(date) : null;
   return (
@@ -180,7 +230,7 @@ export function SeoSearchResult({
         </span>
       </div>
       <p className="mt-1 text-[1.25rem] leading-snug font-medium text-pretty text-foreground underline-offset-2">
-        {truncateForPreview(title || "Untitled", 60)}
+        {truncateForPreview(title || t.untitled, 60)}
       </p>
       <p className="text-body-sm text-pretty text-muted-foreground">
         {when && !Number.isNaN(when.valueOf()) ? (
@@ -191,7 +241,7 @@ export function SeoSearchResult({
         {description ? (
           truncateForPreview(description, 160)
         ) : (
-          <span>Search engines will pick a passage from the page.</span>
+          <span>{t.noSnippet}</span>
         )}
       </p>
     </div>
@@ -204,10 +254,12 @@ export function SeoSocialCard({
   url,
   siteName,
   image,
+  labels,
 }: Pick<
   SeoPreviewProps,
-  "title" | "description" | "url" | "siteName" | "image"
+  "title" | "description" | "url" | "siteName" | "image" | "labels"
 >) {
+  const t = { ...defaultSeoPreviewLabels, ...labels };
   const { host } = breadcrumb(url);
   return (
     <div
@@ -219,7 +271,7 @@ export function SeoSocialCard({
           <img src={image} alt="" className="size-full object-cover" />
         ) : (
           <span className="absolute inset-0 grid place-items-center text-caption text-muted-foreground">
-            No social image: the cover image is used, or nothing
+            {t.noImage}
           </span>
         )}
       </div>
@@ -228,7 +280,7 @@ export function SeoSocialCard({
           {siteName ? `${host} · ${siteName}` : host}
         </span>
         <span className="line-clamp-2 font-semibold text-pretty">
-          {truncateForPreview(title || "Untitled", 70)}
+          {truncateForPreview(title || t.untitled, 70)}
         </span>
         {description ? (
           <span className="line-clamp-2 text-body-sm text-muted-foreground">
@@ -257,10 +309,12 @@ export function SeoPreview({
   meters = true,
   limits,
   locale: localeProp,
+  labels: labelsProp,
   className,
   ...props
 }: SeoPreviewProps) {
   const { locale } = useLocale(localeProp);
+  const t = { ...defaultSeoPreviewLabels, ...labelsProp };
   const [tMin, tMax] = limits?.title ?? [30, 60];
   const [dMin, dMax] = limits?.description ?? [70, 160];
   const search = (
@@ -272,6 +326,7 @@ export function SeoPreview({
       favicon={favicon}
       date={date}
       locale={locale}
+      labels={labelsProp}
     />
   );
   const social = (
@@ -281,6 +336,7 @@ export function SeoPreview({
       url={url}
       siteName={siteName}
       image={image}
+      labels={labelsProp}
     />
   );
   return (
@@ -291,18 +347,18 @@ export function SeoPreview({
     >
       {show === "both" ? (
         <Tabs defaultValue="search">
-          <TabsList aria-label="Preview">
+          <TabsList aria-label={t.tabs}>
             <TabsTrigger
               value="search"
               startIcon={<Search strokeWidth={1.75} />}
             >
-              Search result
+              {t.searchTab}
             </TabsTrigger>
             <TabsTrigger
               value="social"
               startIcon={<Share2 strokeWidth={1.75} />}
             >
-              Social card
+              {t.socialTab}
             </TabsTrigger>
           </TabsList>
           <TabsContent value="search">{search}</TabsContent>
@@ -319,18 +375,21 @@ export function SeoPreview({
           className="grid max-w-[37.5rem] gap-3"
         >
           <SeoLengthMeter
-            label="Title"
+            label={t.title}
             length={title.trim().length}
             min={tMin}
             max={tMax}
             locale={locale}
+            labels={t.meter}
           />
           <SeoLengthMeter
-            label="Description"
+            label={t.description}
             length={description.trim().length}
             min={dMin}
             max={dMax}
             locale={locale}
+            labels={t.meter}
+
           />
         </div>
       ) : null}

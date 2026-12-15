@@ -5,7 +5,7 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { CloseIcon, FileIcon, ReloadIcon, UploadIcon } from "../lib/icons.tsx";
 import { describeDuration, formatDuration } from "../lib/time.ts";
-import { formatBytes } from "../lib/format.ts";
+import { formatBytes, formatNumber, formatPercent } from "../lib/format.ts";
 import { useFieldControl } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
@@ -38,6 +38,57 @@ function matchesAccept(file: File, accept: string | undefined) {
     });
 }
 
+/** Sizes and durations come formatted; counts as text (nText) and raw (n) for plurals. */
+export interface FileUploadLabels {
+  notAccepted: (name: string, accept: string) => string;
+  tooLarge: (name: string, size: string, limit: string) => string;
+  count: (name: string, limitText: string, limit: number) => string;
+  added: (nText: string, n: number) => string;
+  notAdded: (nText: string, n: number, firstReason: string) => string;
+  /** Dropzone main line; browse is the styled "browse" word. The title prop wins. */
+  dropTitle: (browse: React.ReactNode) => React.ReactNode;
+  browse: string;
+  release: string;
+  sizeLimit: (size: string) => string;
+  uploadFailed: string;
+  progress: (sent: string, total: string) => string;
+  rate: (perSecond: string) => string;
+  queued: (size: string) => string;
+  retry: (name: string) => string;
+  cancel: (name: string) => string;
+  remove: (name: string) => string;
+  uploading: (name: string) => string;
+  /** Spoken progress; elapsed is a spoken duration or undefined. */
+  valueText: (percent: string, sent: string, total: string, elapsed?: string) => string;
+  /** Short elapsed time: "3.1 s". Default formatDuration. */
+  duration: (ms: number) => string;
+  /** Spoken elapsed time. Default describeDuration (English). */
+  spokenDuration: (ms: number) => string;
+}
+
+export const defaultFileUploadLabels: FileUploadLabels = {
+  notAccepted: (name, accept) => `${name} is not an accepted type. Use ${accept}.`,
+  tooLarge: (name, size, limit) => `${name} is ${size}. The limit is ${limit}.`,
+  count: (name, limitText, limit) => `${name} was not added: ${limit === 1 ? "one file" : `${limitText} files`} at a time.`,
+  added: (nText, n) => `${nText} ${n === 1 ? "file" : "files"} added.`,
+  notAdded: (nText, _n, first) => `${nText} not added. ${first}`,
+  dropTitle: (browse) => <>Drop files or {browse}</>,
+  browse: "browse",
+  release: "Release to add",
+  sizeLimit: (size) => `up to ${size}`,
+  uploadFailed: "Upload failed",
+  progress: (sent, total) => `${sent} of ${total}`,
+  rate: (perSecond) => `${perSecond}/s`,
+  queued: (size) => `${size} · queued`,
+  retry: (name) => `Retry ${name}`,
+  cancel: (name) => `Cancel ${name}`,
+  remove: (name) => `Remove ${name}`,
+  uploading: (name) => `Uploading ${name}`,
+  valueText: (percent, sent, total, elapsed) => `${percent}, ${sent} of ${total}${elapsed !== undefined ? `, ${elapsed} elapsed` : ""}`,
+  duration: formatDuration,
+  spokenDuration: describeDuration,
+};
+
 interface FileUploadContextValue {
   inputId: string;
   dropzoneRef: React.RefObject<HTMLButtonElement | null>;
@@ -49,6 +100,7 @@ interface FileUploadContextValue {
   accept?: string;
   multiple: boolean;
   maxSize?: number;
+  labels?: Partial<FileUploadLabels>;
 }
 
 const FileUploadContext = React.createContext<FileUploadContextValue | null>(null);
@@ -74,6 +126,8 @@ export interface FileUploadProps extends Omit<React.ComponentProps<"div">, "onDr
   onFilesRejected?: (rejections: FileRejection[]) => void;
   /** Name for the native file input, for plain form posts. */
   name?: string;
+  /** Every string, for translation; the parts read it too. Defaults in defaultFileUploadLabels. */
+  labels?: Partial<FileUploadLabels>;
 }
 
 /**
@@ -90,11 +144,17 @@ export function FileUpload({
   onFilesAdded,
   onFilesRejected,
   name,
+  labels,
   className,
   children,
   ...props
 }: FileUploadProps) {
   const { locale } = useLocale();
+  // Read in addFiles without making it change every render.
+  const wording = React.useRef({ ...defaultFileUploadLabels, ...labels });
+  React.useLayoutEffect(() => {
+    wording.current = { ...defaultFileUploadLabels, ...labels };
+  });
   const size = React.useCallback((n: number) => formatFileSize(n, locale), [locale]);
   const inputId = React.useId();
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -107,13 +167,15 @@ export function FileUpload({
       const accepted: File[] = [];
       const rejected: FileRejection[] = [];
       const limit = multiple ? (maxFiles ?? Infinity) : 1;
+      const t = wording.current;
+      const num = (n: number) => formatNumber(n, locale);
       for (const file of files) {
         if (!matchesAccept(file, accept)) {
-          rejected.push({ file, reason: "type", message: `${file.name} is not an accepted type. Use ${accept}.` });
+          rejected.push({ file, reason: "type", message: t.notAccepted(file.name, String(accept)) });
         } else if (maxSize !== undefined && file.size > maxSize) {
-          rejected.push({ file, reason: "size", message: `${file.name} is ${size(file.size)}. The limit is ${size(maxSize)}.` });
+          rejected.push({ file, reason: "size", message: t.tooLarge(file.name, size(file.size), size(maxSize)) });
         } else if (accepted.length >= limit) {
-          rejected.push({ file, reason: "count", message: `${file.name} was not added: ${limit === 1 ? "one file" : `${limit} files`} at a time.` });
+          rejected.push({ file, reason: "count", message: t.count(file.name, num(limit), limit) });
         } else {
           accepted.push(file);
         }
@@ -122,14 +184,14 @@ export function FileUpload({
       if (rejected.length) onFilesRejected?.(rejected);
       announce(
         [
-          accepted.length ? `${accepted.length} ${accepted.length === 1 ? "file" : "files"} added.` : "",
-          rejected.length ? `${rejected.length} not added. ${rejected[0]!.message}` : "",
+          accepted.length ? t.added(num(accepted.length), accepted.length) : "",
+          rejected.length ? t.notAdded(num(rejected.length), rejected.length, rejected[0]!.message) : "",
         ]
           .filter(Boolean)
           .join(" "),
       );
     },
-    [accept, disabled, maxFiles, maxSize, multiple, onFilesAdded, onFilesRejected, size],
+    [accept, disabled, maxFiles, maxSize, multiple, onFilesAdded, onFilesRejected, size, locale],
   );
 
   const value = React.useMemo(
@@ -144,8 +206,9 @@ export function FileUpload({
       accept,
       multiple,
       maxSize,
+      labels,
     }),
-    [inputId, addFiles, dragging, disabled, accept, multiple, maxSize],
+    [inputId, addFiles, dragging, disabled, accept, multiple, maxSize, labels],
   );
 
   return (
@@ -186,15 +249,18 @@ export interface FileUploadDropzoneProps extends Omit<React.ComponentProps<"butt
   hint?: React.ReactNode;
   /** Replace the upload glyph (any source: svg, icon font in a data-icon span, img). */
   icon?: React.ReactNode;
+  /** Strings, over FileUpload's labels. */
+  labels?: Partial<FileUploadLabels>;
 }
 
 /** The drop target. A real button: Enter or Space opens the file picker. */
-export function FileUploadDropzone({ className, title, hint, icon, children, onClick, ...props }: FileUploadDropzoneProps) {
+export function FileUploadDropzone({ className, title, hint, icon, children, onClick, labels, ...props }: FileUploadDropzoneProps) {
   const { dropzoneRef, ...ctx } = useFileUpload("FileUploadDropzone");
   const { locale } = useLocale();
+  const t = { ...defaultFileUploadLabels, ...ctx.labels, ...labels };
   const field = useFieldControl(props);
   const depth = React.useRef(0);
-  const defaultHint = [ctx.accept?.split(",").map((s) => s.trim()).join(" "), ctx.maxSize && `up to ${formatFileSize(ctx.maxSize, locale)}`]
+  const defaultHint = [ctx.accept?.split(",").map((s) => s.trim()).join(" "), ctx.maxSize && t.sizeLimit(formatFileSize(ctx.maxSize, locale))]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -252,12 +318,10 @@ export function FileUploadDropzone({ className, title, hint, icon, children, onC
             {icon ?? <UploadIcon />}
           </span>
           <span className="text-label">
-            {title ?? (
-              <>
-                {ctx.dragging ? "Release to add" : "Drop files or "}
-                {!ctx.dragging && <span className="underline decoration-primary decoration-2 underline-offset-4">browse</span>}
-              </>
-            )}
+            {title ??
+              (ctx.dragging
+                ? t.release
+                : t.dropTitle(<span className="underline decoration-primary decoration-2 underline-offset-4">{t.browse}</span>))}
           </span>
           {(hint ?? defaultHint) && <span className="text-caption text-muted-foreground">{hint ?? defaultHint}</span>}
         </>
@@ -291,6 +355,8 @@ export interface FileUploadItemProps extends Omit<React.ComponentProps<"li">, "c
   onRetry?: () => void;
   /** Leading visual. Default: a file glyph. */
   icon?: React.ReactNode;
+  /** Strings, over FileUpload's labels. */
+  labels?: Partial<FileUploadLabels>;
 }
 
 const noopSubscribe = () => () => {};
@@ -327,11 +393,13 @@ export function FileUploadItem({
   onRemove,
   onRetry,
   icon,
+  labels,
   className,
   ...props
 }: FileUploadItemProps) {
   const ctx = React.useContext(FileUploadContext);
   const { locale } = useLocale();
+  const t = { ...defaultFileUploadLabels, ...ctx?.labels, ...labels };
   const fmt = (n: number) => formatFileSize(n, locale);
   const now = useNow(status === "uploading" && startedAt !== undefined);
   const sent = status === "done" ? size : Math.min(loaded, size);
@@ -351,18 +419,18 @@ export function FileUploadItem({
 
   const detail =
     status === "error"
-      ? (error ?? "Upload failed")
+      ? (error ?? t.uploadFailed)
       : status === "done"
-        ? [fmt(size), elapsed !== undefined && formatDuration(elapsed)].filter(Boolean).join(" · ")
+        ? [fmt(size), elapsed !== undefined && t.duration(elapsed)].filter(Boolean).join(" · ")
         : status === "uploading"
           ? [
-              `${fmt(sent)} of ${fmt(size)}`,
-              elapsed !== undefined && formatDuration(elapsed),
-              rate && `${fmt(Math.round(rate))}/s`,
+              t.progress(fmt(sent), fmt(size)),
+              elapsed !== undefined && t.duration(elapsed),
+              rate && t.rate(fmt(Math.round(rate))),
             ]
               .filter(Boolean)
               .join(" · ")
-          : `${fmt(size)} · queued`;
+          : t.queued(fmt(size));
 
   return (
     <li
@@ -399,7 +467,7 @@ export function FileUploadItem({
       </span>
       <span className="flex items-center gap-1">
         {status === "error" && onRetry && (
-          <button type="button" data-slot="file-upload-retry" aria-label={`Retry ${name}`} onClick={onRetry} className={iconButton}>
+          <button type="button" data-slot="file-upload-retry" aria-label={t.retry(name)} onClick={onRetry} className={iconButton}>
             <ReloadIcon aria-hidden className="size-4" />
           </button>
         )}
@@ -407,7 +475,7 @@ export function FileUploadItem({
           <button
             type="button"
             data-slot="file-upload-remove"
-            aria-label={`${status === "uploading" ? "Cancel" : "Remove"} ${name}`}
+            aria-label={status === "uploading" ? t.cancel(name) : t.remove(name)}
             onClick={remove}
             className={iconButton}
           >
@@ -418,11 +486,17 @@ export function FileUploadItem({
       {(status === "uploading" || status === "queued") && (
         <div
           role="progressbar"
-          aria-label={`Uploading ${name}`}
+          aria-label={t.uploading(name)}
           aria-valuemin={0}
           aria-valuemax={size}
           aria-valuenow={sent}
-          aria-valuetext={`${Math.round(ratio * 100)}%, ${fmt(sent)} of ${fmt(size)}${elapsed !== undefined ? `, ${describeDuration(elapsed)} elapsed` : ""}`}
+          aria-valuetext={t.valueText(
+            formatPercent(ratio, locale, { maximumFractionDigits: 0 }),
+            fmt(sent),
+            fmt(size),
+            elapsed !== undefined ? t.spokenDuration(elapsed) : undefined,
+          )}
+
           className="col-span-3 h-1 overflow-hidden rounded-full bg-foreground/15"
         >
           <div

@@ -27,6 +27,7 @@ export default defineMeta({
     { name: "copiedMessage / errorMessage", type: "string", description: "What screen readers hear on success and failure." },
     { name: "onCopy / onError", type: "function", description: "Callbacks." },
     { name: "copyText(text) / useCopy()", type: "function / hook", description: "The clipboard helper with its fallback, and the state machine, for your own controls." },
+    { name: "labels", type: "Partial<CopyButtonLabels>", description: "Every string, for translation: copy, copied, failed, the spoken copiedMessage and errorMessage, copyField(label) for CopyField's button (CopyField takes labels too). The single props still win. Defaults in defaultCopyButtonLabels." },
   ],
   states: ["data-state=idle|copied|error"],
   tokens: ["accent", "accent-foreground", "foreground", "ring"],

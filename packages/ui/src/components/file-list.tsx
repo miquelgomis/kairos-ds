@@ -3,7 +3,8 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatBytes } from "../lib/format.ts";
+import { formatBytes, formatPercent } from "../lib/format.ts";
+
 import {
   CloseIcon,
   DownloadIcon,
@@ -94,6 +95,38 @@ export function FileList({ className, ...props }: React.ComponentProps<"ul">) {
 
 export type FileListStatus = "idle" | "queued" | "uploading" | "processing" | "done" | "error";
 
+/** Sizes and percentages come formatted in the locale. */
+export interface FileListItemLabels {
+  removed: (name: string) => string;
+  uploadFailed: string;
+  progress: (sent: string, total: string) => string;
+  uploading: string;
+  queued: string;
+  processing: string;
+  download: (name: string) => string;
+  retry: (name: string) => string;
+  cancel: (name: string) => string;
+  remove: (name: string) => string;
+  /** The progress bar's name. */
+  progressName: (name: string, processing: boolean) => string;
+  valueText: (percent: string, sent: string, total: string) => string;
+}
+
+export const defaultFileListItemLabels: FileListItemLabels = {
+  removed: (name) => `${name} removed.`,
+  uploadFailed: "Upload failed",
+  progress: (sent, total) => `${sent} of ${total}`,
+  uploading: "Uploading",
+  queued: "Queued",
+  processing: "Processing",
+  download: (name) => `Download ${name}`,
+  retry: (name) => `Retry ${name}`,
+  cancel: (name) => `Cancel ${name}`,
+  remove: (name) => `Remove ${name}`,
+  progressName: (name, processing) => `${processing ? "Processing" : "Uploading"} ${name}`,
+  valueText: (percent, sent, total) => `${percent}, ${sent} of ${total}`,
+};
+
 export interface FileListItemProps extends Omit<React.ComponentProps<"li">, "children"> {
   name: string;
   /** Size in bytes. */
@@ -119,6 +152,8 @@ export interface FileListItemProps extends Omit<React.ComponentProps<"li">, "chi
   onRetry?: () => void;
   /** More actions, after the built-in ones. */
   actions?: React.ReactNode;
+  /** Every string, for translation. Defaults in defaultFileListItemLabels. */
+  labels?: Partial<FileListItemLabels>;
 }
 
 /** Splits "quarterly-report-final.pdf" so the base truncates and ".pdf" always shows. */
@@ -168,10 +203,12 @@ export function FileListItem({
   onRemove,
   onRetry,
   actions,
+  labels,
   className,
   ...props
 }: FileListItemProps) {
   const { locale } = useLocale();
+  const t = { ...defaultFileListItemLabels, ...labels };
   const category = categoryProp ?? getFileCategory({ name, type });
   const fmt = (n: number) => formatBytes(n, locale);
   const ref = React.useRef<HTMLLIElement>(null);
@@ -185,21 +222,21 @@ export function FileListItem({
     const sibling = (li?.nextElementSibling ?? li?.previousElementSibling) as HTMLElement | null;
     const target = sibling?.querySelector<HTMLElement>("[data-slot=file-list-remove]");
     onRemove?.();
-    announce(`${name} removed.`);
+    announce(t.removed(name));
     requestAnimationFrame(() => target?.focus());
   };
 
   const statusText =
     status === "error"
-      ? (error ?? "Upload failed")
+      ? (error ?? t.uploadFailed)
       : status === "uploading"
         ? size
-          ? `${fmt(sent)} of ${fmt(size)}`
-          : "Uploading"
+          ? t.progress(fmt(sent), fmt(size))
+          : t.uploading
         : status === "queued"
-          ? "Queued"
+          ? t.queued
           : status === "processing"
-            ? "Processing"
+            ? t.processing
             : null;
 
   return (
@@ -240,12 +277,12 @@ export function FileListItem({
       <span data-slot="file-list-actions" className="flex items-center gap-0.5">
         {actions}
         {href && (status === "done" || status === "idle") && (
-          <a href={href} download={name} aria-label={`Download ${name}`} className={iconButton}>
+          <a href={href} download={name} aria-label={t.download(name)} className={iconButton}>
             <DownloadIcon />
           </a>
         )}
         {status === "error" && onRetry && (
-          <button type="button" data-slot="file-list-retry" aria-label={`Retry ${name}`} onClick={onRetry} className={iconButton}>
+          <button type="button" data-slot="file-list-retry" aria-label={t.retry(name)} onClick={onRetry} className={iconButton}>
             <ReloadIcon />
           </button>
         )}
@@ -253,7 +290,7 @@ export function FileListItem({
           <button
             type="button"
             data-slot="file-list-remove"
-            aria-label={`${status === "uploading" ? "Cancel" : "Remove"} ${name}`}
+            aria-label={status === "uploading" ? t.cancel(name) : t.remove(name)}
             onClick={remove}
             className={iconButton}
           >
@@ -264,11 +301,11 @@ export function FileListItem({
       {(status === "uploading" || status === "processing") && (
         <span
           role="progressbar"
-          aria-label={`${status === "processing" ? "Processing" : "Uploading"} ${name}`}
+          aria-label={t.progressName(name, status === "processing")}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={status === "processing" ? undefined : Math.round(ratio * 100)}
-          aria-valuetext={status === "processing" ? "Processing" : size ? `${Math.round(ratio * 100)}%, ${fmt(sent)} of ${fmt(size)}` : undefined}
+          aria-valuetext={status === "processing" ? t.processing : size ? t.valueText(formatPercent(ratio, locale, { maximumFractionDigits: 0 }), fmt(sent), fmt(size)) : undefined}
           className="absolute inset-x-3 bottom-2 h-1.5 overflow-hidden rounded-full bg-foreground/15"
         >
           <span

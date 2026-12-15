@@ -19,16 +19,23 @@ import {
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import {
   CoverImagePicker,
+  type CoverImagePickerLabels,
   type CoverImageValue,
 } from "./cover-image-picker.tsx";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field.tsx";
 import { Input } from "./input.tsx";
-import { SeoPreview } from "./seo-preview.tsx";
+import { SeoPreview, type SeoPreviewLabels } from "./seo-preview.tsx";
 import { Switch } from "./switch.tsx";
-import { TaxonomyPicker, type TaxonomyTerm } from "./taxonomy-picker.tsx";
+import {
+  TaxonomyPicker,
+  type TaxonomyPickerLabels,
+  type TaxonomyTerm,
+} from "./taxonomy-picker.tsx";
 import { Textarea } from "./textarea.tsx";
 import { WordCount } from "./word-count.tsx";
 import { slugify } from "./publish-panel.tsx";
+import { formatNumber } from "../lib/format.ts";
+import { useLocale } from "./locale-provider.tsx";
 
 export interface PostSettings {
   slug: string;
@@ -74,6 +81,65 @@ export type PostSettingsSection =
   | "seo"
   | "advanced";
 
+export interface PostSettingsPanelLabels {
+  /** Section headings. */
+  sections: Record<PostSettingsSection, string>;
+  address: string;
+  addressPlaceholder: string;
+  excerpt: string;
+  excerptPlaceholder: string;
+  featured: string;
+  featuredDescription: string;
+  tags: string;
+  tagsHint: string;
+  categories: string;
+  authors: string;
+  authorsHint: string;
+  metaTitle: string;
+  metaTitlePlaceholder: string;
+  metaDescription: string;
+  metaDescriptionPlaceholder: string;
+  canonicalUrl: string;
+  canonicalPlaceholder: string;
+  canonicalDescription: string;
+  canonicalInvalid: string;
+  /** Strings of the parts inside, passed on as their labels. */
+  cover?: Partial<CoverImagePickerLabels>;
+  tagPicker?: Partial<TaxonomyPickerLabels>;
+  categoryPicker?: Partial<TaxonomyPickerLabels>;
+  seo?: Partial<SeoPreviewLabels>;
+}
+
+export const defaultPostSettingsPanelLabels: PostSettingsPanelLabels = {
+  sections: {
+    general: "Post",
+    cover: "Cover image",
+    taxonomy: "Tags and categories",
+    authors: "Authors",
+    seo: "Search and social",
+    advanced: "Advanced",
+  },
+  address: "Address",
+  addressPlaceholder: "post-address",
+  excerpt: "Excerpt",
+  excerptPlaceholder: "One or two sentences for post lists and emails",
+  featured: "Featured",
+  featuredDescription: "Pinned to the top of the home page.",
+  tags: "Tags",
+  tagsHint: "The first tag is the primary one: it sets the post’s section.",
+  categories: "Categories",
+  authors: "Authors",
+  authorsHint: "Bylines follow the order you pick them in.",
+  metaTitle: "Meta title",
+  metaTitlePlaceholder: "Same as the post title",
+  metaDescription: "Meta description",
+  metaDescriptionPlaceholder: "Same as the excerpt",
+  canonicalUrl: "Canonical URL",
+  canonicalPlaceholder: "https://original-site.com/post",
+  canonicalDescription: "Only when this post first ran somewhere else.",
+  canonicalInvalid: "Enter a full address starting with https://",
+};
+
 export interface PostSettingsPanelProps
   extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
   value?: PostSettings;
@@ -95,18 +161,17 @@ export interface PostSettingsPanelProps
   sections?: readonly PostSettingsSection[];
   /** Sections open at first. Default general, cover and taxonomy. */
   defaultOpen?: readonly PostSettingsSection[];
+  /** Every string, for translation, with the inner parts' labels nested. Defaults in defaultPostSettingsPanelLabels. */
+  labels?: Partial<PostSettingsPanelLabels>;
 }
 
-const sectionMeta: Record<
-  PostSettingsSection,
-  { label: string; icon: React.ReactNode }
-> = {
-  general: { label: "Post", icon: <FileText strokeWidth={1.75} /> },
-  cover: { label: "Cover image", icon: <ImageIcon strokeWidth={1.75} /> },
-  taxonomy: { label: "Tags and categories", icon: <Tags strokeWidth={1.75} /> },
-  authors: { label: "Authors", icon: <UserRound strokeWidth={1.75} /> },
-  seo: { label: "Search and social", icon: <Search strokeWidth={1.75} /> },
-  advanced: { label: "Advanced", icon: <Link2 strokeWidth={1.75} /> },
+const sectionIcons: Record<PostSettingsSection, React.ReactNode> = {
+  general: <FileText strokeWidth={1.75} />,
+  cover: <ImageIcon strokeWidth={1.75} />,
+  taxonomy: <Tags strokeWidth={1.75} />,
+  authors: <UserRound strokeWidth={1.75} />,
+  seo: <Search strokeWidth={1.75} />,
+  advanced: <Link2 strokeWidth={1.75} />,
 };
 
 const isUrl = (v: string) => {
@@ -138,9 +203,12 @@ export function PostSettingsPanel({
   onCoverBrowse,
   sections = ["general", "cover", "taxonomy", "authors", "seo", "advanced"],
   defaultOpen = ["general", "cover", "taxonomy"],
+  labels: labelsProp,
   className,
   ...props
 }: PostSettingsPanelProps) {
+  const t = { ...defaultPostSettingsPanelLabels, ...labelsProp };
+  const { locale } = useLocale();
   const [internal, setInternal] = React.useState<PostSettings>({
     ...emptyPostSettings,
     ...defaultValue,
@@ -161,10 +229,10 @@ export function PostSettingsPanel({
     general: (
       <div className="grid gap-4">
         <Field>
-          <FieldLabel>Address</FieldLabel>
+          <FieldLabel>{t.address}</FieldLabel>
           <Input
             value={value.slug}
-            placeholder={slugify(postTitle) || "post-address"}
+            placeholder={slugify(postTitle) || t.addressPlaceholder}
             spellCheck={false}
             className="font-mono"
             onChange={(event) =>
@@ -182,26 +250,26 @@ export function PostSettingsPanel({
           </FieldDescription>
         </Field>
         <Field>
-          <FieldLabel>Excerpt</FieldLabel>
+          <FieldLabel>{t.excerpt}</FieldLabel>
           <Textarea
             value={value.excerpt}
             rows={3}
-            placeholder="One or two sentences for post lists and emails"
+            placeholder={t.excerptPlaceholder}
             onChange={(event) => set({ excerpt: event.target.value })}
           />
           <WordCount text={value.excerpt} limit={300} show={["characters"]} />
         </Field>
         <label className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
           <span className="grid gap-0.5">
-            <span className="text-label">Featured</span>
+            <span className="text-label">{t.featured}</span>
             <span className="text-body-sm text-muted-foreground">
-              Pinned to the top of the home page.
+              {t.featuredDescription}
             </span>
           </span>
           <Switch
             checked={value.featured}
             onCheckedChange={(featured) => set({ featured })}
-            aria-label="Featured"
+            aria-label={t.featured}
           />
         </label>
       </div>
@@ -213,13 +281,14 @@ export function PostSettingsPanel({
         onUpload={onCoverUpload}
         onBrowse={onCoverBrowse}
         cropPreviews={false}
+        labels={t.cover}
       />
     ),
     taxonomy: (
       <div className="grid gap-4">
         <div className="grid gap-1.5">
           <span id="post-settings-tags" className="text-label">
-            Tags
+            {t.tags}
           </span>
           <TaxonomyPicker
             aria-labelledby="post-settings-tags"
@@ -229,15 +298,16 @@ export function PostSettingsPanel({
             onCreate={onCreateTag}
             kind="tag"
             primary
+            labels={t.tagPicker}
           />
           <span className="text-caption text-muted-foreground">
-            The first tag is the primary one: it sets the post’s section.
+            {t.tagsHint}
           </span>
         </div>
         {categoryTerms ? (
           <div className="grid gap-1.5">
             <span id="post-settings-categories" className="text-label">
-              Categories
+              {t.categories}
             </span>
             <TaxonomyPicker
               aria-labelledby="post-settings-categories"
@@ -247,13 +317,14 @@ export function PostSettingsPanel({
               onCreate={onCreateCategory}
               kind="category"
               kindPlural="categories"
+              labels={t.categoryPicker}
             />
           </div>
         ) : null}
       </div>
     ),
     authors: authors?.length ? (
-      <div role="group" aria-label="Authors" className="grid gap-1.5">
+      <div role="group" aria-label={t.authors} className="grid gap-1.5">
         {authors.map((a) => {
           const on = value.authors.includes(a.id);
           const order = value.authors.indexOf(a.id);
@@ -296,32 +367,32 @@ export function PostSettingsPanel({
                   on && "border-primary bg-primary text-primary-foreground"
                 )}
               >
-                {on ? order + 1 : ""}
+                {on ? formatNumber(order + 1, locale) : ""}
               </span>
             </label>
           );
         })}
         <span className="text-caption text-muted-foreground">
-          Bylines follow the order you pick them in.
+          {t.authorsHint}
         </span>
       </div>
     ) : null,
     seo: (
       <div className="grid gap-4">
         <Field>
-          <FieldLabel>Meta title</FieldLabel>
+          <FieldLabel>{t.metaTitle}</FieldLabel>
           <Input
             value={value.metaTitle}
-            placeholder={postTitle || "Same as the post title"}
+            placeholder={postTitle || t.metaTitlePlaceholder}
             onChange={(event) => set({ metaTitle: event.target.value })}
           />
         </Field>
         <Field>
-          <FieldLabel>Meta description</FieldLabel>
+          <FieldLabel>{t.metaDescription}</FieldLabel>
           <Textarea
             value={value.metaDescription}
             rows={3}
-            placeholder={value.excerpt || "Same as the excerpt"}
+            placeholder={value.excerpt || t.metaDescriptionPlaceholder}
             onChange={(event) => set({ metaDescription: event.target.value })}
           />
         </Field>
@@ -331,28 +402,25 @@ export function PostSettingsPanel({
           url={`${base}${slug}`}
           siteName={siteName}
           image={value.cover?.src}
+          labels={t.seo}
         />
       </div>
     ),
     advanced: (
       <Field invalid={canonicalInvalid}>
-        <FieldLabel>Canonical URL</FieldLabel>
+        <FieldLabel>{t.canonicalUrl}</FieldLabel>
         <Input
           type="url"
           inputMode="url"
           value={value.canonicalUrl}
-          placeholder="https://original-site.com/post"
+          placeholder={t.canonicalPlaceholder}
           spellCheck={false}
           onChange={(event) => set({ canonicalUrl: event.target.value.trim() })}
         />
         <FieldDescription>
-          Only when this post first ran somewhere else.
+          {t.canonicalDescription}
         </FieldDescription>
-        <FieldError>
-          {canonicalInvalid
-            ? "Enter a full address starting with https://"
-            : null}
-        </FieldError>
+        <FieldError>{canonicalInvalid ? t.canonicalInvalid : null}</FieldError>
       </Field>
     ),
   };
@@ -371,8 +439,9 @@ export function PostSettingsPanel({
             data-slot="post-settings-panel-section"
             data-section={s}
           >
-            <AccordionTrigger startIcon={sectionMeta[s].icon}>
-              {sectionMeta[s].label}
+            <AccordionTrigger startIcon={sectionIcons[s]}>
+              {t.sections[s]}
+
             </AccordionTrigger>
             <AccordionContent>{content[s]}</AccordionContent>
           </AccordionItem>

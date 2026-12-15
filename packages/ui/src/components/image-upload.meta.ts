@@ -25,6 +25,7 @@ export default defineMeta({
     { name: "ratio / minItemWidth", type: "number / string", default: '1 / "8.5rem"', description: "Tile shape and size." },
     { name: "coverLabel", type: "string", default: '"Cover"', description: "Name of the first image's role." },
     { name: "createId", type: "() => string", description: "Ids for new images." },
+    { name: "labels", type: "Partial<ImageUploadLabels>", description: "Every string, for translation: cover, add tile, summary line, tile actions, reorder handle, alt field, announcements, and dropzone (DropzoneLabels for refused files). Numbers come formatted in the locale. coverLabel still wins. Defaults in defaultImageUploadLabels." },
   ],
   states: ["data-state=idle|accept|partial|reject|disabled", "data-cover", "data-status on tiles"],
   tokens: ["raised", "border", "foreground", "background", "popover", "destructive", "input", "warning", "ring"],

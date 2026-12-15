@@ -22,6 +22,7 @@ export default defineMeta({
     { name: "onFilesRejected", type: "(rejections) => void", description: "Refused files with reasons." },
     { name: "name", type: "string", description: "Native input name; dropped and pasted files are written into it so plain form posts carry them." },
     { name: "placeholder / buttonLabel", type: "string", description: "Texts." },
+    { name: "labels", type: "Partial<FileInputLabels>", description: "Every string, for translation: placeholder, button, count(nText, n), drag states, required/invalid, remove, announcements, and fileCheck (FileCheckMessages). placeholder and buttonLabel still win. Defaults in defaultFileInputLabels." },
   ],
   states: ["data-state=idle|accept|partial|reject|disabled", "data-empty", "data-invalid (button)"],
   tokens: ["input", "secondary", "raised", "muted-foreground", "warning", "destructive", "ring"],

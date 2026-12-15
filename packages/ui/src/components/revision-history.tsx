@@ -139,6 +139,70 @@ function wordCount(parts: DiffPart[][], type: "add" | "remove") {
  * Component
  * -----------------------------------------------------------------------------------------------*/
 
+export interface RevisionHistoryLabels {
+  kinds: Record<Revision["kind"], string>;
+  today: string;
+  yesterday: string;
+  /** The list's name and the back button on phones. */
+  versions: string;
+  restore: string;
+  latest: string;
+  show: string;
+  compareCurrent: string;
+  comparePrevious: string;
+  preview: string;
+  /** count is formatted in the locale; n is the raw number for plurals. */
+  added: (count: string, n: number) => string;
+  removed: (count: string, n: number) => string;
+  fromCurrent: string;
+  fromPrevious: string;
+  noDifferences: string;
+  /** Screen-reader prefixes of inserted and deleted text. */
+  addedPrefix: string;
+  removedPrefix: string;
+  restoreTitle: string;
+  /** label is the version's name if it has one; when is its formatted date and time. */
+  restoreDescription: (version: { label?: string; when: string }) => string;
+  cancel: string;
+  restored: string;
+  restoreVersion: string;
+  empty: string;
+}
+
+export const defaultRevisionHistoryLabels: RevisionHistoryLabels = {
+  kinds: {
+    autosave: "Autosave",
+    manual: "Saved",
+    published: "Published",
+    restored: "Restored",
+  },
+  today: "Today",
+  yesterday: "Yesterday",
+  versions: "Versions",
+  restore: "Restore",
+  latest: "Latest version",
+  show: "Show",
+  compareCurrent: "Compare with now",
+  comparePrevious: "Changes made",
+  preview: "Preview",
+  added: (count, n) => `${count} ${n === 1 ? "word" : "words"} added`,
+  removed: (count) => `${count} removed`,
+  fromCurrent: "From this version to the text now",
+  fromPrevious: "From the version before to this one",
+  noDifferences: "No differences.",
+  addedPrefix: "[added] ",
+  removedPrefix: "[removed] ",
+  restoreTitle: "Restore this version?",
+  restoreDescription: ({ label, when }) =>
+    `The post goes back to ${
+      label ? `“${label}”` : `the version from ${when}`
+    }. The text you have now is kept as a version, so you can undo this.`,
+  cancel: "Cancel",
+  restored: "Version restored",
+  restoreVersion: "Restore version",
+  empty: "No versions yet. They appear as you write.",
+};
+
 export interface RevisionHistoryProps
   extends Omit<React.ComponentProps<"div">, "onSelect"> {
   /** Newest first. */
@@ -153,14 +217,9 @@ export interface RevisionHistoryProps
   /** Render a version for "Preview" (e.g. with Prose or Markdown). Default: paragraphs of text. */
   renderPreview?: (revision: Revision) => React.ReactNode;
   locale?: string;
+  /** Every string, for translation. Defaults in defaultRevisionHistoryLabels. */
+  labels?: Partial<RevisionHistoryLabels>;
 }
-
-const kindLabel: Record<Revision["kind"], string> = {
-  autosave: "Autosave",
-  manual: "Saved",
-  published: "Published",
-  restored: "Restored",
-};
 
 /**
  * Saved versions of a post: who and when, autosave or deliberate, a
@@ -177,10 +236,13 @@ export function RevisionHistory({
   onRestore,
   renderPreview,
   locale: localeProp,
+  labels: labelsProp,
   className,
   ...props
 }: RevisionHistoryProps) {
   const { locale } = useLocale(localeProp);
+  const t = { ...defaultRevisionHistoryLabels, ...labelsProp };
+  const kindLabel = t.kinds;
   const timeZone = useHydrationSafeTimeZone();
   const [internal, setInternal] = React.useState(
     defaultSelectedId ?? revisions[0]?.id
@@ -226,9 +288,9 @@ export function RevisionHistory({
     const yesterday =
       today !== null && d.toDateString() === new Date(today.valueOf() - 864e5).toDateString();
     const day = sameDay
-      ? "Today"
+      ? t.today
       : yesterday
-      ? "Yesterday"
+      ? t.yesterday
       : formatDate(d, locale, { dateStyle: "medium", timeZone });
     const g = groups[groups.length - 1];
     if (g?.day === day) g.items.push(r);
@@ -255,7 +317,7 @@ export function RevisionHistory({
       {...props}
     >
       <nav
-        aria-label="Versions"
+        aria-label={t.versions}
         data-slot="revision-history-list"
         className={cn("min-w-0", mobileDetail && "max-md:hidden")}
       >
@@ -355,7 +417,7 @@ export function RevisionHistory({
                 onClick={() => setMobileDetail(false)}
               >
                 <ArrowLeft aria-hidden strokeWidth={1.75} />
-                Versions
+                {t.versions}
               </Button>
               <div className="grid min-w-0 flex-1 basis-full gap-1 sm:basis-auto">
                 <h3
@@ -392,10 +454,10 @@ export function RevisionHistory({
                   onClick={() => setConfirming(true)}
                 >
                   <RotateCcw aria-hidden strokeWidth={1.75} />
-                  Restore
+                  {t.restore}
                 </Button>
               ) : index === 0 ? (
-                <Badge variant="neutral">Latest version</Badge>
+                <Badge variant="neutral">{t.latest}</Badge>
               ) : null}
             </div>
 
@@ -403,16 +465,16 @@ export function RevisionHistory({
               size="sm"
               value={compare}
               onValueChange={(v) => setCompare(v as typeof compare)}
-              aria-label="Show"
+              aria-label={t.show}
             >
               <SegmentedControlItem value="current">
-                Compare with now
+                {t.compareCurrent}
               </SegmentedControlItem>
               <SegmentedControlItem value="previous" disabled={!previous}>
-                Changes made
+                {t.comparePrevious}
               </SegmentedControlItem>
               <SegmentedControlItem value="preview">
-                Preview
+                {t.preview}
               </SegmentedControlItem>
             </SegmentedControl>
 
@@ -444,20 +506,17 @@ export function RevisionHistory({
                       aria-hidden="true"
                       className="me-1 inline-block size-2 rounded-full bg-success align-middle"
                     />
-                    {formatNumber(added, locale)}{" "}
-                    {added === 1 ? "word" : "words"} added
+                    {t.added(formatNumber(added, locale), added)}
                   </span>
                   <span>
                     <span
                       aria-hidden="true"
                       className="me-1 inline-block size-2 rounded-full bg-destructive align-middle"
                     />
-                    {formatNumber(removed, locale)} removed
+                    {t.removed(formatNumber(removed, locale), removed)}
                   </span>
                   <span>
-                    {compare === "current"
-                      ? "From this version to the text now"
-                      : "From the version before to this one"}
+                    {compare === "current" ? t.fromCurrent : t.fromPrevious}
                   </span>
                 </p>
                 <div
@@ -465,7 +524,7 @@ export function RevisionHistory({
                   className="grid min-w-0 gap-3 rounded-2xl border border-border bg-card p-5 text-body text-pretty"
                 >
                   {added === 0 && removed === 0 ? (
-                    <p className="text-muted-foreground">No differences.</p>
+                    <p className="text-muted-foreground">{t.noDifferences}</p>
                   ) : (
                     parts.map((para, i) => {
                       const changed = para.some((p) => p.type !== "same");
@@ -494,7 +553,7 @@ export function RevisionHistory({
                                 key={k}
                                 className="rounded-xs bg-success/20 underline decoration-success decoration-2 underline-offset-2"
                               >
-                                <span className="sr-only">[added] </span>
+                                <span className="sr-only">{t.addedPrefix}</span>
                                 {p.text}
                               </ins>
                             ) : (
@@ -502,7 +561,7 @@ export function RevisionHistory({
                                 key={k}
                                 className="me-0.5 rounded-xs bg-destructive/15 text-muted-foreground decoration-destructive"
                               >
-                                <span className="sr-only">[removed] </span>
+                                <span className="sr-only">{t.removedPrefix}</span>
                                 {p.text}
                               </del>
                             )
@@ -518,19 +577,17 @@ export function RevisionHistory({
             <AlertDialog open={confirming} onOpenChange={setConfirming}>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Restore this version?</AlertDialogTitle>
+                  <AlertDialogTitle>{t.restoreTitle}</AlertDialogTitle>
                   <AlertDialogDescription suppressHydrationWarning>
-                    The post goes back to{" "}
-                    {selected.label
-                      ? `“${selected.label}”`
-                      : `the version from ${when(selected)}`}
-                    . The text you have now is kept as a version, so you can
-                    undo this.
+                    {t.restoreDescription({
+                      label: selected.label,
+                      when: when(selected),
+                    })}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel disabled={restoring}>
-                    Cancel
+                    {t.cancel}
                   </AlertDialogCancel>
                   <AlertDialogAction
                     aria-busy={restoring || undefined}
@@ -540,14 +597,14 @@ export function RevisionHistory({
                       setRestoring(true);
                       try {
                         await onRestore?.(selected);
-                        announce("Version restored");
+                        announce(t.restored);
                         setConfirming(false);
                       } finally {
                         setRestoring(false);
                       }
                     }}
                   >
-                    Restore version
+                    {t.restoreVersion}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -555,7 +612,8 @@ export function RevisionHistory({
           </>
         ) : (
           <p className="text-body-sm text-muted-foreground">
-            No versions yet. They appear as you write.
+            {t.empty}
+
           </p>
         )}
       </section>

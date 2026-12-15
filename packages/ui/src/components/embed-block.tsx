@@ -111,6 +111,43 @@ export type EmbedResolver = (
 
 const consented = new Set<string>();
 
+export type EmbedMediaKind = "post" | "video";
+
+export interface EmbedBlockLabels {
+  heading: string;
+  invalidLink: string;
+  linkField: string;
+  linkPlaceholder: string;
+  embed: string;
+  cancel: string;
+  remove: string;
+  /** Frame title. */
+  frameTitle: (provider: string, title?: string) => string;
+  /** The consent placeholder. */
+  consent: (provider: string, kind: EmbedMediaKind) => string;
+  load: (kind: EmbedMediaKind) => string;
+  alwaysLoad: (provider: string) => string;
+  loaded: (provider: string) => string;
+  loadingPreview: string;
+}
+
+export const defaultEmbedBlockLabels: EmbedBlockLabels = {
+  heading: "Embed",
+  invalidLink: "Paste a full link, like youtube.com/watch?v=…",
+  linkField: "Link to embed",
+  linkPlaceholder: "Paste a YouTube, Vimeo, X or any link",
+  embed: "Embed",
+  cancel: "Cancel",
+  remove: "Remove embed",
+  frameTitle: (provider, title) => (title ? `${provider}: ${title}` : `${provider} embed`),
+  consent: (provider, kind) =>
+    `This ${kind} is hosted by ${provider}. Loading it shares your visit with ${provider}.`,
+  load: (kind) => `Load ${kind}`,
+  alwaysLoad: (provider) => `Always load ${provider} here`,
+  loaded: (provider) => `${provider} content loaded`,
+  loadingPreview: "Loading preview…",
+};
+
 export interface EmbedBlockProps
   extends Omit<React.ComponentProps<"figure">, "onChange"> {
   url: string | null;
@@ -128,6 +165,8 @@ export interface EmbedBlockProps
   selected?: boolean;
   /** Focus the link field when the empty block appears (set by the editor on insert). */
   autoFocusInput?: boolean;
+  /** Every string, for translation. Defaults in defaultEmbedBlockLabels. */
+  labels?: Partial<EmbedBlockLabels>;
 }
 
 /**
@@ -146,9 +185,11 @@ export function EmbedBlock({
   editable = false,
   selected = false,
   autoFocusInput = false,
+  labels: labelsProp,
   className,
   ...props
 }: EmbedBlockProps) {
+  const t = { ...defaultEmbedBlockLabels, ...labelsProp };
   const [draft, setDraft] = React.useState("");
   const [draftError, setDraftError] = React.useState<string | null>(null);
   const [remember, setRemember] = React.useState(false);
@@ -184,7 +225,7 @@ export function EmbedBlock({
             strokeWidth={1.75}
             className="size-4 text-muted-foreground"
           />
-          Embed
+          {t.heading}
         </div>
         {editable ? (
           <form
@@ -199,14 +240,14 @@ export function EmbedBlock({
                 );
                 onUrlChange?.(u.toString());
               } catch {
-                setDraftError("Paste a full link, like youtube.com/watch?v=…");
+                setDraftError(t.invalidLink);
               }
             }}
           >
             <Input
-              aria-label="Link to embed"
+              aria-label={t.linkField}
               aria-invalid={draftError ? true : undefined}
-              placeholder="Paste a YouTube, Vimeo, X or any link"
+              placeholder={t.linkPlaceholder}
               value={draft}
               autoFocus={autoFocusInput}
               onChange={(event) => {
@@ -216,11 +257,11 @@ export function EmbedBlock({
             />
             <div className="flex gap-2">
               <Button type="submit" size="md" variant="secondary">
-                Embed
+                {t.embed}
               </Button>
               {onRemove ? (
                 <Button type="button" variant="ghost" onClick={onRemove}>
-                  Cancel
+                  {t.cancel}
                 </Button>
               ) : null}
             </div>
@@ -237,7 +278,7 @@ export function EmbedBlock({
     editable && onRemove ? (
       <button
         type="button"
-        aria-label="Remove embed"
+        aria-label={t.remove}
         contentEditable={false}
         className="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-full border border-border bg-card text-muted-foreground opacity-0 shadow-sm pressable focus-ring group-hover/embed:opacity-100 focus-visible:opacity-100 hover:text-destructive [&_svg]:size-4"
         onClick={onRemove}
@@ -277,11 +318,7 @@ export function EmbedBlock({
           {loaded ? (
             <iframe
               src={embedUrl}
-              title={
-                metadata?.title
-                  ? `${providerName}: ${metadata.title}`
-                  : `${providerName} embed`
-              }
+              title={t.frameTitle(providerName, metadata?.title || undefined)}
               loading="lazy"
               referrerPolicy="strict-origin-when-cross-origin"
               sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
@@ -304,9 +341,7 @@ export function EmbedBlock({
               ) : null}
               <div className="relative grid justify-items-center gap-3">
                 <p className="max-w-[40ch] text-body-sm text-pretty">
-                  This {parsed.provider === "x" ? "post" : "video"} is hosted by{" "}
-                  {providerName}. Loading it shares your visit with{" "}
-                  {providerName}.
+                  {t.consent(providerName, parsed.provider === "x" ? "post" : "video")}
                 </p>
                 <Button
                   type="button"
@@ -316,11 +351,11 @@ export function EmbedBlock({
                     setLoaded(true);
                     if (remember) consented.add(providerName);
                     onConsent?.(providerName, remember);
-                    announce(`${providerName} content loaded`);
+                    announce(t.loaded(providerName));
                   }}
                 >
                   <Play aria-hidden strokeWidth={1.75} />
-                  Load {parsed.provider === "x" ? "post" : "video"}
+                  {t.load(parsed.provider === "x" ? "post" : "video")}
                 </Button>
                 <label className="flex items-center gap-2 text-caption">
                   <Checkbox
@@ -328,7 +363,7 @@ export function EmbedBlock({
                     onCheckedChange={(v) => setRemember(v === true)}
                     className="border-ink-foreground/60"
                   />
-                  Always load {providerName} here
+                  {t.alwaysLoad(providerName)}
                 </label>
               </div>
             </div>
@@ -375,7 +410,7 @@ export function EmbedBlock({
       >
         <span className="grid min-w-0 flex-1 content-center gap-1 p-4">
           <span className="line-clamp-2 font-semibold text-pretty">
-            {loading ? "Loading preview…" : metadata?.title ?? url}
+            {loading ? t.loadingPreview : metadata?.title ?? url}
           </span>
           {metadata?.description ? (
             <span className="line-clamp-2 text-body-sm text-muted-foreground">
@@ -426,7 +461,7 @@ function EmbedView({
   extension,
 }: ReactNodeViewProps) {
   const url = node.attrs.url as string | null;
-  const resolve = (extension.options as EmbedOptions).resolve;
+  const { resolve, labels } = extension.options as EmbedOptions;
   const [meta, setMeta] = React.useState<EmbedMetadata | null>(null);
   // Loading until the lookup for this url settles.
   const [settledUrl, setSettledUrl] = React.useState<string | null>(null);
@@ -451,6 +486,7 @@ function EmbedView({
         autoFocusInput={!url}
         onUrlChange={(next) => updateAttributes({ url: next })}
         onRemove={deleteNode}
+        labels={labels}
       />
     </NodeViewWrapper>
   );
@@ -461,6 +497,8 @@ export interface EmbedOptions {
   resolve: EmbedResolver | null;
   /** Turn a pasted YouTube, Vimeo or X link on an empty line into an embed. Default true. */
   pasteToEmbed: boolean;
+  /** Strings of the block, for translation. Defaults in defaultEmbedBlockLabels. */
+  labels?: Partial<EmbedBlockLabels>;
 }
 
 /** Tiptap node `embed`. Serialises to `<div data-type="embed" data-url>` with a plain link inside for readers without JS. */
@@ -472,7 +510,8 @@ export const EmbedExtension = TiptapNode.create<EmbedOptions>({
   selectable: true,
 
   addOptions() {
-    return { resolve: null, pasteToEmbed: true };
+    return { resolve: null, pasteToEmbed: true, labels: undefined };
+
   },
 
   addAttributes() {

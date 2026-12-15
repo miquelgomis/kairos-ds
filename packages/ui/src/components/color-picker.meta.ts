@@ -29,6 +29,7 @@ export default defineMeta({
     { name: "label", type: "string", default: "\"Colour\"", description: "" },
     { name: "disabled", type: "boolean", default: "false", description: "" },
     { name: "hexToOklch / oklchToHex / parseOklch / formatOklch / normalizeHex", type: "function", description: "Conversions (sRGB gamut, chroma reduced to fit)." },
+    { name: "labels", type: "Partial<ColorPickerLabels>", description: "Every string, for translation: group label, presets(label), swatch(name, hex), input(label, format), format switch and names, eyedropper, hints. label still wins. Defaults in defaultColorPickerLabels." },
   ],
   states: ["data-state=checked (swatch)", "aria-invalid"],
   tokens: ["input", "foreground", "ring", "background", "destructive"],

@@ -47,6 +47,7 @@ export default defineMeta({
       type: "ReactNode",
       description: "Extra controls (a comment or AI action).",
     },
+    { name: "labels", type: "Partial<EditorBubbleMenuLabels>", description: "Strings of the menu, for translation: toolbar name, blockType (EditorToolbarLabels for Turn into) and table (EditorTableMenuLabels, also EditorTableMenu's labels). Command names come from the editor's commands. Defaults in defaultEditorBubbleMenuLabels and defaultEditorTableMenuLabels." },
   ],
   states: ["aria-pressed on toggles"],
   tokens: [

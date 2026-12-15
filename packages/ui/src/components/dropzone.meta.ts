@@ -26,6 +26,7 @@ export default defineMeta({
     { name: "onFilesAccepted / onFilesRejected", type: "(files) / (rejections) => void", description: "Results of the checks." },
     { name: "showRejections", type: "boolean", default: "true", description: "List refused files under the area." },
     { name: "children", type: "ReactNode | ({ state, preview }) => ReactNode", description: "Custom content." },
+    { name: "labels", type: "Partial<DropzoneLabels>", description: "Every string, for translation: title({ directory, multiple, browse }), browse, paste, limits, drag headlines and preview, announcements, rejection list, and fileCheck (FileCheckMessages, also the fourth argument of checkFiles). Counts come formatted in the locale. title and hint still win. Defaults in defaultDropzoneLabels and defaultFileCheckMessages." },
   ],
   states: ["data-state=idle|accept|partial|reject|disabled", "data-invalid (area)"],
   tokens: ["input", "foreground", "raised", "muted-foreground", "warning", "destructive", "background", "border", "ring"],

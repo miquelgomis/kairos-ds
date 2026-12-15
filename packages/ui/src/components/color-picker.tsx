@@ -102,6 +102,34 @@ export interface ColorSwatch {
   name?: string;
 }
 
+export type ColorFormat = "hex" | "oklch";
+
+export interface ColorPickerLabels {
+  /** Names the control group. The label prop wins. */
+  label: string;
+  presets: (label: string) => string;
+  /** A named swatch: "Raspberry (#b71971)". */
+  swatch: (name: string, hex: string) => string;
+  /** The text input's name. */
+  input: (label: string, format: ColorFormat) => string;
+  format: string;
+  /** Format names in the switch. */
+  formats: Record<ColorFormat, string>;
+  eyedropper: string;
+  hint: Record<ColorFormat, string>;
+}
+
+export const defaultColorPickerLabels: ColorPickerLabels = {
+  label: "Colour",
+  presets: (label) => `${label} presets`,
+  swatch: (name, hex) => `${name} (${hex})`,
+  input: (label, format) => `${label} as ${format === "hex" ? "hex code" : "OKLCH"}`,
+  format: "Colour format",
+  formats: { hex: "Hex", oklch: "OKLCH" },
+  eyedropper: "Pick a colour from the screen",
+  hint: { hex: "Use a hex code like #b71971.", oklch: "Use OKLCH like oklch(55% 0.2 350)." },
+};
+
 export interface ColorPickerProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
   /** "#rrggbb". */
   value?: string;
@@ -116,6 +144,8 @@ export interface ColorPickerProps extends Omit<React.ComponentProps<"div">, "def
   /** Names the control group. Default "Colour". */
   label?: string;
   disabled?: boolean;
+  /** Every string, for translation. label still wins. Defaults in defaultColorPickerLabels. */
+  labels?: Partial<ColorPickerLabels>;
 }
 
 const noopSubscribe = () => () => {};
@@ -135,11 +165,14 @@ export function ColorPicker({
   swatches = [],
   formats = ["hex", "oklch"],
   eyedropper = true,
-  label = "Colour",
+  label: labelProp,
   disabled = false,
+  labels: labelsProp,
   className,
   ...props
 }: ColorPickerProps) {
+  const t = { ...defaultColorPickerLabels, ...labelsProp };
+  const label = labelProp ?? t.label;
   const id = React.useId();
   const [uncontrolled, setUncontrolled] = React.useState(normalizeHex(defaultValue) ?? "#000000");
   const value = normalizeHex(valueProp ?? "") ?? uncontrolled;
@@ -177,7 +210,7 @@ export function ColorPicker({
       {items.length > 0 ? (
         <RadioGroupPrimitive.Root
           data-slot="color-picker-swatches"
-          aria-label={`${label} presets`}
+          aria-label={t.presets(label)}
           value={matched}
           onValueChange={(v) => {
             setInvalid(false);
@@ -193,7 +226,7 @@ export function ColorPicker({
               <RadioGroupPrimitive.Item
                 key={s.value}
                 value={s.value}
-                aria-label={s.name ? `${s.name} (${s.value})` : s.value}
+                aria-label={s.name ? t.swatch(s.name, s.value) : s.value}
                 title={s.name ?? s.value}
                 data-slot="color-picker-swatch"
                 className={cn(
@@ -220,7 +253,7 @@ export function ColorPicker({
         />
         <div className="relative flex min-w-0 flex-1">
           <label htmlFor={`${id}-input`} className="sr-only">
-            {label} as {format === "hex" ? "hex code" : "OKLCH"}
+            {t.input(label, format)}
           </label>
           <input
             id={`${id}-input`}
@@ -244,7 +277,7 @@ export function ColorPicker({
           />
           {formats.length > 1 ? (
             <select
-              aria-label="Colour format"
+              aria-label={t.format}
               data-slot="color-picker-format"
               value={format}
               disabled={disabled}
@@ -258,7 +291,7 @@ export function ColorPicker({
             >
               {formats.map((f) => (
                 <option key={f} value={f}>
-                  {f === "hex" ? "Hex" : "OKLCH"}
+                  {t.formats[f]}
                 </option>
               ))}
             </select>
@@ -268,7 +301,7 @@ export function ColorPicker({
           <button
             type="button"
             data-slot="color-picker-eyedropper"
-            aria-label="Pick a colour from the screen"
+            aria-label={t.eyedropper}
             disabled={disabled}
             onClick={async () => {
               try {
@@ -292,7 +325,8 @@ export function ColorPicker({
       </div>
       {invalid ? (
         <p id={`${id}-error`} data-slot="color-picker-error" className="flex items-center gap-1.5 text-body-sm font-medium text-destructive before:size-1.5 before:shrink-0 before:rounded-full before:bg-destructive before:content-['']">
-          {format === "hex" ? "Use a hex code like #b71971." : "Use OKLCH like oklch(55% 0.2 350)."}
+          {t.hint[format]}
+
         </p>
       ) : null}
     </div>

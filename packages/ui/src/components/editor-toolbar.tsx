@@ -47,27 +47,68 @@ export interface EditorToolbarGroupSpec {
   items: readonly EditorToolbarItem[];
 }
 
-/** The default groups, in the order they collapse into "More" (last first). */
-export function defaultToolbarGroups(): EditorToolbarGroupSpec[] {
+export type EditorToolbarGroupId =
+  | "marks"
+  | "link"
+  | "lists"
+  | "blocks"
+  | "insert"
+  | "history";
+
+/** Strings of the toolbar itself. Command names come from the editor's commands. */
+export interface EditorToolbarLabels {
+  /** Names of the default groups. */
+  groups: Record<EditorToolbarGroupId, string>;
+  /** The toolbar's name. The aria-label prop wins. */
+  toolbar: string;
+  /** The block type button: "Block type: Heading 2". */
+  blockType: (current: string) => string;
+  turnInto: string;
+  more: string;
+  /** Hidden text that sizes the block type button: the longest block name. */
+  measure: string;
+}
+
+export const defaultEditorToolbarLabels: EditorToolbarLabels = {
+  groups: {
+    marks: "Text style",
+    link: "Link",
+    lists: "Lists",
+    blocks: "Blocks",
+    insert: "Insert",
+    history: "History",
+  },
+  toolbar: "Formatting",
+  blockType: (current) => `Block type: ${current}`,
+  turnInto: "Turn into",
+  more: "More formatting",
+  measure: "Heading 2",
+};
+
+/** The default groups, in the order they collapse into "More" (last first). Pass group names to translate them. */
+export function defaultToolbarGroups(
+  names: Partial<Record<EditorToolbarGroupId, string>> = {}
+): EditorToolbarGroupSpec[] {
+  const n = { ...defaultEditorToolbarLabels.groups, ...names };
   return [
     {
       id: "marks",
-      label: "Text style",
+      label: n.marks,
       items: ["bold", "italic", "underline", "strike", "code"],
     },
-    { id: "link", label: "Link", items: ["link"] },
+    { id: "link", label: n.link, items: ["link"] },
     {
       id: "lists",
-      label: "Lists",
+      label: n.lists,
       items: ["bulletList", "orderedList", "taskList"],
     },
     {
       id: "blocks",
-      label: "Blocks",
+      label: n.blocks,
       items: ["blockquote", "codeBlock", "horizontalRule"],
     },
-    { id: "insert", label: "Insert", items: ["image", "embed", "table"] },
-    { id: "history", label: "History", items: ["undo", "redo"] },
+    { id: "insert", label: n.insert, items: ["image", "embed", "table"] },
+    { id: "history", label: n.history, items: ["undo", "redo"] },
   ];
 }
 
@@ -214,6 +255,8 @@ export function EditorToolbarButton({
 export interface EditorBlockTypeMenuProps
   extends Omit<React.ComponentProps<"button">, "children"> {
   editor?: Editor | null;
+  /** Uses blockType and turnInto. Defaults in defaultEditorToolbarLabels. */
+  labels?: Partial<EditorToolbarLabels>;
 }
 
 /** "Text ▾": shows the block under the caret and turns it into another. */
@@ -221,8 +264,10 @@ export function EditorBlockTypeMenu({
   editor: editorProp,
   className,
   disabled,
+  labels,
   ...props
 }: EditorBlockTypeMenuProps) {
+  const t = { ...defaultEditorToolbarLabels, ...labels };
   const editor = useEditorFromProps(editorProp);
   const { features } = useRichTextEditorContext();
   const ids = blockTypeIds.filter((id) => commandAllowed(id, features));
@@ -235,7 +280,7 @@ export function EditorBlockTypeMenu({
         <ToolbarPrimitive.Button
           type="button"
           data-slot="editor-block-type-menu"
-          aria-label={`Block type: ${current.label}`}
+          aria-label={t.blockType(current.label)}
           disabled={disabled ?? !editor?.isEditable}
           className={cn(
             toolbarItemClasses,
@@ -260,7 +305,7 @@ export function EditorBlockTypeMenu({
           editor?.commands.focus();
         }}
       >
-        <DropdownMenuLabel>Turn into</DropdownMenuLabel>
+        <DropdownMenuLabel>{t.turnInto}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={current.id}
           onValueChange={(id) =>
@@ -295,6 +340,8 @@ export interface EditorToolbarProps
   blockType?: boolean;
   /** Pinned at the far end and never collapsed: a save status, a publish button. */
   end?: React.ReactNode;
+  /** Strings of the toolbar, for translation; aria-label still wins. Defaults in defaultEditorToolbarLabels. */
+  labels?: Partial<EditorToolbarLabels>;
 }
 
 /**
@@ -308,14 +355,23 @@ export function EditorToolbar({
   blockType = true,
   end,
   className,
-  "aria-label": ariaLabel = "Formatting",
+  "aria-label": ariaLabelProp,
+  labels,
   ...props
 }: EditorToolbarProps) {
   const editor = useEditorFromProps(editorProp);
   const { features } = useRichTextEditorContext();
+  const t = { ...defaultEditorToolbarLabels, ...labels };
+  const ariaLabel = ariaLabelProp ?? t.toolbar;
+  // Keyed on the group names' text, so a new labels object each render doesn't re-measure.
+  const groupNames = JSON.stringify(t.groups);
   const resolved = React.useMemo(
-    () => filterGroups(groups ?? defaultToolbarGroups(), features),
-    [groups, features]
+    () =>
+      filterGroups(
+        groups ?? defaultToolbarGroups(JSON.parse(groupNames)),
+        features
+      ),
+    [groups, features, groupNames]
   );
   const all = React.useMemo(
     () => resolved.flatMap((g) => g.items.map(resolve)),
@@ -403,7 +459,7 @@ export function EditorToolbar({
       >
         {blockType ? (
           <>
-            <EditorBlockTypeMenu editor={editor} />
+            <EditorBlockTypeMenu editor={editor} labels={labels} />
             <ToolbarPrimitive.Separator className="mx-0.5 h-5 w-px shrink-0 bg-border" />
           </>
         ) : null}
@@ -439,7 +495,7 @@ export function EditorToolbar({
               <ToolbarPrimitive.Button
                 type="button"
                 data-slot="editor-toolbar-more"
-                aria-label="More formatting"
+                aria-label={t.more}
                 className={cn(toolbarItemClasses, "w-8 px-0")}
                 disabled={!editor}
                 onMouseDown={(event) => event.preventDefault()}
@@ -516,7 +572,8 @@ export function EditorToolbar({
               className={cn(toolbarItemClasses, "w-auto gap-1.5 px-2")}
             >
               <span className="size-4" />
-              <span className="max-sm:hidden">Heading 2</span>
+              <span className="max-sm:hidden">{t.measure}</span>
+
               <span className="size-3.5" />
             </span>
           ) : null}

@@ -78,6 +78,7 @@ export default defineMeta({
       type: "(input) => string | null",
       description: "Adds https:// or mailto:, refuses javascript: and spaces.",
     },
+    { name: "labels", type: "Partial<LinkEditorLabels>", description: "Every string, for translation: field labels and placeholders, validation errors, pages list, new tab, remove, cancel, add/update. EditorLinkPopover takes labels too. Defaults in defaultLinkEditorLabels." },
   ],
   states: ["aria-invalid on the address"],
   tokens: [
