@@ -15,6 +15,7 @@ import {
   readJsonFile,
   readPaths,
   type KairosConfig,
+  type PackageManagerInfo,
 } from "./project.ts";
 import { bundledManifest, searchComponents, type Manifest, type ManifestComponent } from "./mcp-data.ts";
 import { removeStarterCss } from "./starter-css.ts";
@@ -29,6 +30,9 @@ export interface Options {
   log: (line: string) => void;
 }
 
+/** A change's line: done, or in a dry run what would be done (a ✓ there reads as written). */
+export const did = (options: Pick<Options, "dryRun">, done: string, would: string) => (options.dryRun ? `→ would ${would}` : `✓ ${done}`);
+
 const TOKENS_IMPORT = '@import "@kairos-ds/tokens/theme.css";';
 
 /** Rewrite registry imports (@/components/ui, @/lib) to the project's aliases. */
@@ -39,14 +43,36 @@ export function rewriteImports(source: string, aliases: KairosConfig["aliases"])
     .replace(/(["'])@\/lib\//g, `$1${aliases.lib}/`);
 }
 
-function install(cwd: string, packages: string[], options: Options) {
+/**
+ * The package manager this project installs with, checked before anything is written: a run that
+ * copies files and then can't install leaves a half-set-up project.
+ */
+export function packageManager(options: Options): PackageManagerInfo {
+  const info = detectPackageManager(options.cwd);
+  for (const warning of info.warnings) options.log(`! ${warning}`);
+  if (options.install && !options.dryRun) {
+    const probe = spawnSync(info.pm, ["--version"], { cwd: options.cwd, stdio: "ignore", shell: process.platform === "win32" });
+    if (probe.error || probe.status !== 0) {
+      throw new Error(
+        `${info.pm} not found${info.root !== options.cwd ? ` (this project installs with it: ${relative(options.cwd, info.root) || "."})` : ""}. ` +
+          (info.pm === "npm" ? "Install Node.js with npm" : `Enable it with corepack enable, or install ${info.pm}`) +
+          ", or run again with --no-install and install the packages yourself.",
+      );
+    }
+  }
+  return info;
+}
+
+function install(info: PackageManagerInfo, packages: string[], options: Options, dev = false) {
   if (packages.length === 0) return;
-  const pm = detectPackageManager(cwd);
-  const args = [pm === "npm" ? "install" : "add", ...packages];
-  options.log(`  ${pm} ${args.join(" ")}`);
+  const { pm } = info;
+  const args = [pm === "npm" ? "install" : "add", ...(dev ? [pm === "npm" ? "--save-dev" : "-D"] : []), ...info.addArgs, ...packages];
+  const command = `${pm} ${args.map((a) => (/[\s^<>|&]/.test(a) ? `"${a}"` : a)).join(" ")}`;
+  options.log(`  ${command}`);
   if (options.dryRun || !options.install) return;
-  const result = spawnSync(pm, args, { cwd, stdio: "inherit", shell: process.platform === "win32" });
-  if (result.status !== 0) throw new Error(`${pm} exited with ${result.status}. Install manually: ${pm} ${args.join(" ")}`);
+  const result = spawnSync(pm, args, { cwd: options.cwd, stdio: "inherit", shell: process.platform === "win32" });
+  if (result.error) throw new Error(`${pm} couldn't start (${result.error.message}). Install manually: ${command}`);
+  if (result.status !== 0) throw new Error(`${pm} exited with ${result.status ?? result.signal}. Install manually: ${command}`);
 }
 
 async function write(path: string, content: string, options: Options): Promise<"written" | "skipped" | "unchanged"> {
@@ -78,6 +104,13 @@ export async function init(options: Options): Promise<void> {
     throw new Error(`${CONFIG_FILE} points "css" at ${configured}, which doesn't exist. Fix the path (e.g. src/app/globals.css) and run again.`);
   }
   const css = configured ?? findCss(cwd);
+  // kairos.json must not point at a file that isn't there: theme and the docs would follow it nowhere.
+  if (!css) {
+    throw new Error(
+      `No global CSS that imports Tailwind (looked in app/, src/ and styles/). Create ${defaultCss(cwd)} with @import "tailwindcss"; ` +
+        `and import it from your root layout, then run again.`,
+    );
+  }
   let cssSource: string | null = null;
   if (css) {
     cssSource = await readFile(resolve(cwd, css), "utf8");
@@ -102,11 +135,13 @@ export async function init(options: Options): Promise<void> {
     aliases,
   };
 
+  const pm = packageManager(options);
+
   if (existing) {
     log(`✓ ${CONFIG_FILE} already exists (aliases ${existing.aliases.components}, ${existing.aliases.lib})`);
   } else {
     if (!options.dryRun) await writeFile(join(cwd, CONFIG_FILE), `${JSON.stringify(config, null, 2)}\n`);
-    log(`✓ wrote ${CONFIG_FILE} (aliases ${aliases.components}, ${aliases.lib})`);
+    log(did(options, `wrote ${CONFIG_FILE}`, `write ${CONFIG_FILE}`) + ` (aliases ${aliases.components}, ${aliases.lib})`);
   }
 
   if (css && cssSource !== null) {
@@ -118,12 +153,12 @@ export async function init(options: Options): Promise<void> {
       const tw = lines.findIndex((l) => /@import\s+["']tailwindcss["']/.test(l));
       lines.splice(tw + 1, 0, TOKENS_IMPORT);
       next = lines.join("\n");
-      log(`✓ added the Kairos theme to ${css}`);
+      log(did(options, `added the Kairos theme to ${css}`, `add the Kairos theme to ${css}`));
     }
     const cleaned = removeStarterCss(next);
     if (cleaned.removed.length) {
       next = cleaned.css;
-      log(`✓ removed create-next-app's ${cleaned.removed.join(", ")} from ${css}: they overrode the Kairos colours and font`);
+      log(did(options, "removed", "remove") + ` create-next-app's ${cleaned.removed.join(", ")} from ${css}: they overrode the Kairos colours and font`);
     }
     for (const line of cleaned.conflicts) log(`! ${css}:${line} redefines a colour or font Kairos sets; remove it, or Kairos's background and type won't apply`);
     if (next !== cssSource && !options.dryRun) await writeFile(resolve(cwd, css), next);
@@ -132,7 +167,8 @@ export async function init(options: Options): Promise<void> {
   }
 
   const result = await addItems(["utils"], { ...options, install: false }, config);
-  install(cwd, ["@kairos-ds/tokens", ...result.dependencies], options);
+  const tokens = result.versions.get("@kairos-ds/tokens");
+  install(pm, [tokens ? `@kairos-ds/tokens@${tokens}` : "@kairos-ds/tokens", ...result.dependencies], options);
   log("");
   log("Next: load the fonts and providers (https://kairos.miquelgomis.es/docs/installation#layout),");
   log("then add components: npx kairos-ds add approval");
@@ -140,28 +176,55 @@ export async function init(options: Options): Promise<void> {
 
 const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
 
+/** npm ranges we pass on as they are: ^1.2.3, ~1.2, >=1, 1.x. */
+const RANGE = /^[\^~>=<]*\d[\w.+-]*(?:\s*[<>=]+\s*\d[\w.+-]*)*$/;
+
 async function addItems(names: string[], options: Options, config: KairosConfig) {
   const { cwd, log } = options;
+  const versions = new Map<string, string>();
   const paths = await readPaths(cwd);
   const items = await resolveItems(options.registry ?? config.registry, names);
-  const dependencies = new Set<string>();
+  const dependencies = new Map<string, string | undefined>();
   const target = (file: RegistryFile) => fileTarget(cwd, config, paths, file);
   for (const item of items) {
     for (const dep of item.dependencies ?? []) {
       // A malformed name would make the whole install fail with a cryptic 404.
-      if (NPM_NAME.test(dep)) dependencies.add(dep);
-      else log(`! ${item.name}: skipped invalid dependency ${JSON.stringify(dep.slice(0, 40))}`);
+      if (!NPM_NAME.test(dep)) {
+        log(`! ${item.name}: skipped invalid dependency ${JSON.stringify(dep.slice(0, 40))}`);
+        continue;
+      }
+      // The range the release was tested with, when the registry says (a bare name installs whatever is latest).
+      const range = item.meta?.versions?.[dep];
+      dependencies.set(dep, typeof range === "string" && RANGE.test(range) ? range : dependencies.get(dep));
+    }
+    for (const [dep, range] of Object.entries(item.meta?.versions ?? {})) {
+      if (!dependencies.has(dep) && NPM_NAME.test(dep) && typeof range === "string" && RANGE.test(range)) versions.set(dep, range);
     }
     for (const file of item.files) {
       const path = target(file);
       const status = await write(path, rewriteImports(file.content, config.aliases), options);
       const rel = relative(cwd, path);
-      if (status === "written") log(`✓ ${rel}`);
+      if (status === "written") log(did(options, rel, `write ${rel}`));
       else if (status === "unchanged") log(`· ${rel} (up to date)`);
       else log(`– ${rel} exists and differs; kept yours (use --overwrite, or see: npx kairos-ds diff ${item.name})`);
     }
   }
-  return { items, dependencies: [...dependencies] };
+  // react-dom is a peer every Next app has, so the registry doesn't list it: look at the code.
+  const importsReactDom = items.some((i) => i.files.some((f) => /from ["']react-dom["']/.test(f.content)));
+  return { items, importsReactDom, dependencies: [...dependencies].map(([dep, range]) => (range ? `${dep}@${range}` : dep)), versions };
+}
+
+/**
+ * Components that import react-dom need its types under TypeScript; create-next-app has them, a
+ * hand-made project may not (TS7016 at build).
+ */
+async function typesFor(cwd: string, importsReactDom: boolean): Promise<string[]> {
+  if (!importsReactDom || !existsSync(join(cwd, "tsconfig.json"))) return [];
+  const pkg = await readJsonFile<{ dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>(join(cwd, "package.json"));
+  const deps = { ...pkg?.dependencies, ...pkg?.devDependencies };
+  if (deps["@types/react-dom"]) return [];
+  const major = /\d+/.exec(deps["react-dom"] ?? "")?.[0] ?? "19";
+  return [`@types/react-dom@^${major}`];
 }
 
 /** "Button", "date picker" → "button", "date-picker": the registry's names. */
@@ -232,8 +295,10 @@ export async function add(names: string[], options: Options): Promise<void> {
       throw new Error(lines.join("\n  "));
     }
   }
-  const { dependencies } = await addItems(wanted, options, config);
-  install(options.cwd, dependencies, options);
+  const pm = packageManager(options);
+  const { dependencies, importsReactDom } = await addItems(wanted, options, config);
+  install(pm, dependencies, options);
+  install(pm, await typesFor(options.cwd, importsReactDom), options, true);
 }
 
 export async function list(filters: string[], options: Options): Promise<void> {

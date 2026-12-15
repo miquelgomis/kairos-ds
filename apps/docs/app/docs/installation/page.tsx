@@ -62,6 +62,12 @@ export default function Installation() {
         </p>
         <CodeBlock code={`npx kairos-ds init\nnpx kairos-ds add approval tool-call prompt-input`} />
         <p>
+          It installs with the package manager your project uses, pinned to the versions Kairos was built with. In a
+          monorepo, run it in the app&apos;s folder: it finds the lockfile at the workspace root (or the{" "}
+          <Code>packageManager</Code> field) and installs into that app, not with npm next to it. <Code>pnpm dlx kairos-ds</Code>,{" "}
+          <Code>yarn dlx</Code> and <Code>bunx</Code> work as well as <Code>npx</Code>.
+        </p>
+        <p>
           Already on shadcn/ui? The registry is compatible: <Code>npx shadcn add https://kairos.miquelgomis.es/r/shadcn/approval.json</Code>.
           It also installs <Code>@kairos-ds/tokens</Code> and adds <Code>@import &quot;@kairos-ds/tokens/theme.css&quot;</Code> to your
           CSS: the components use Kairos colours, type sizes and utilities that a shadcn theme doesn&apos;t define. Your own
@@ -75,8 +81,9 @@ export default function Installation() {
       <Section id="brand" title="Your colours and fonts">
         <p>
           <Code>theme</Code> makes Kairos look like your product. Give it your brand colour and it builds every palette from
-          it, checks contrast for light and dark, and writes the result into your global CSS between two marked comments, so
-          running it again replaces the block instead of stacking a second one. Fonts load through <Code>next/font</Code> and
+          it, checks contrast for light and dark, and writes the result into your global CSS between two marked comments. Each run adds to the
+          last: <Code>--radius small</Code> after <Code>--preset cobalt</Code> keeps cobalt, and <Code>--preset kairos</Code>{" "}
+          goes back to the default colours. If you edit inside the block, it stops instead of overwriting your edits. Fonts load through <Code>next/font</Code> and
           get wired into your root layout for you.
         </p>
         <CodeBlock

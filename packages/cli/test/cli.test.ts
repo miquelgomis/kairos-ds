@@ -3,13 +3,18 @@ import { existsSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { add, closest, diff, init, lineDiff, list, rewriteImports, toItemName, type Options } from "../src/commands.ts";
-import { aliasProblem, aliasToDir, aliasesFromPaths, parseJsonc, readPaths } from "../src/project.ts";
+import { aliasProblem, aliasToDir, aliasesFromPaths, detectPackageManager, parseJsonc, readPaths } from "../src/project.ts";
 import { fetchRegistry } from "../src/registry.ts";
 import { removeStarterCss } from "../src/starter-css.ts";
 
 const registry = join(import.meta.dirname, "../../ui/dist/registry");
+
+// Tests run under pnpm, which says so in the user agent: projects without a lockfile would read as pnpm.
+beforeAll(() => {
+  vi.stubEnv("npm_config_user_agent", "");
+});
 
 const CNA_CSS = `@import "tailwindcss";
 
@@ -170,11 +175,26 @@ describe("init and add", () => {
     }
   });
 
-  it("points kairos.json at src/app when the CSS is missing in a src project", async () => {
-    const { cwd, options, lines } = await project({ css: null });
+  it("stops without a global CSS instead of pointing kairos.json at nothing", async () => {
+    const { cwd, options } = await project({ css: null });
+    await expect(init(options)).rejects.toThrow(/No global CSS that imports Tailwind.*Create src\/app\/globals.css/);
+    expect(existsSync(join(cwd, "kairos.json"))).toBe(false);
+  });
+
+  it("finds a global CSS outside the usual places by its Tailwind import", async () => {
+    const { cwd, options } = await project({ css: null });
+    await mkdir(join(cwd, "src/styles"), { recursive: true });
+    await writeFile(join(cwd, "src/styles/plain.css"), "body {}\n");
+    await writeFile(join(cwd, "src/styles/index.css"), '@import "tailwindcss";\n');
     await init(options);
-    expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).css).toBe("src/app/globals.css");
-    expect(lines.join("\n")).toContain("No global CSS found at src/app/globals.css");
+    expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).css).toBe("src/styles/index.css");
+    expect(await readFile(join(cwd, "src/styles/index.css"), "utf8")).toContain("@kairos-ds/tokens/theme.css");
+  });
+
+  it("accepts @/* → ./src/* before the src folder exists", async () => {
+    const cwd = await mkdtemp(join(tmpdir(), "kairos-cli-"));
+    await mkdir(join(cwd, "app"));
+    expect(aliasesFromPaths(cwd, { "@/*": ["./src/*"] })).toEqual({ components: "@/components/ui", lib: "@/lib", utils: "@/lib/utils" });
   });
 
   it("removes create-next-app's colours and font, and reports the user's own", async () => {
@@ -323,5 +343,94 @@ describe("init and add", () => {
     const { options } = await project();
     await init(options);
     await expect(add(["nope"], options)).rejects.toThrow('"nope" is not in the registry');
+  });
+});
+
+describe("package manager", () => {
+  async function tree(files: Record<string, string>) {
+    const root = await mkdtemp(join(tmpdir(), "kairos-pm-"));
+    await mkdir(join(root, ".git"));
+    for (const [file, content] of Object.entries(files)) {
+      await mkdir(join(root, file, ".."), { recursive: true });
+      await writeFile(join(root, file), content);
+    }
+    return root;
+  }
+
+  it("finds the monorepo's lockfile above the app", async () => {
+    const root = await tree({ "pnpm-lock.yaml": "", "pnpm-workspace.yaml": "packages: [apps/*]", "package.json": "{}", "apps/web/package.json": "{}" });
+    const info = detectPackageManager(join(root, "apps/web"), {});
+    expect(info.pm).toBe("pnpm");
+    expect(info.root).toBe(root);
+    expect(info.addArgs).toEqual([]);
+  });
+
+  it("reads packageManager, then the tool that ran it, before falling back to npm", async () => {
+    const declared = await tree({ "package.json": '{"packageManager":"pnpm@10.28.0"}' });
+    expect(detectPackageManager(declared, {}).pm).toBe("pnpm");
+    const bare = await tree({ "package.json": "{}" });
+    expect(detectPackageManager(bare, { npm_config_user_agent: "pnpm/10.28.0 npm/? node/v24" }).pm).toBe("pnpm");
+    expect(detectPackageManager(bare, {}).pm).toBe("npm");
+  });
+
+  it("warns about several lockfiles and follows packageManager", async () => {
+    const root = await tree({ "pnpm-lock.yaml": "", "yarn.lock": "# yarn lockfile v1\n", "package-lock.json": "{}", "package.json": '{"packageManager":"yarn@1.22.22"}' });
+    const info = detectPackageManager(root, {});
+    expect(info.pm).toBe("yarn");
+    expect(info.warnings[0]).toMatch(/lockfiles for pnpm and yarn and npm; using yarn/);
+  });
+
+  it("adds -W at a yarn classic workspace root, not in its packages or with berry", async () => {
+    const classic = await tree({ "yarn.lock": "# yarn lockfile v1\n", "package.json": '{"workspaces":["apps/*"]}', "apps/web/package.json": "{}" });
+    expect(detectPackageManager(classic, {}).addArgs).toEqual(["-W"]);
+    expect(detectPackageManager(join(classic, "apps/web"), {}).addArgs).toEqual([]);
+    const berry = await tree({ "yarn.lock": "__metadata:\n  version: 8\n", "package.json": '{"workspaces":["apps/*"]}' });
+    expect(detectPackageManager(berry, {}).addArgs).toEqual([]);
+  });
+
+  it("doesn't climb past the repository into an unrelated lockfile", async () => {
+    const outer = await mkdtemp(join(tmpdir(), "kairos-pm-"));
+    await writeFile(join(outer, "yarn.lock"), "");
+    await mkdir(join(outer, "repo", ".git"), { recursive: true });
+    await writeFile(join(outer, "repo", "package.json"), "{}");
+    expect(detectPackageManager(join(outer, "repo"), {}).pm).toBe("npm");
+  });
+
+  it("init in a monorepo app installs with the root's manager and pinned ranges; dry run writes nothing", async () => {
+    const { cwd, options, lines } = await project();
+    await writeFile(join(cwd, "pnpm-lock.yaml"), "");
+    await init(options);
+    const line = lines.find((l) => /^\s+pnpm add /.test(l))!;
+    expect(line).toMatch(/"@kairos-ds\/tokens@\^\d+\.\d+\.\d+"/);
+    expect(line).toMatch(/"clsx@\^/);
+    lines.length = 0;
+    await add(["sortable"], options);
+    expect(lines.filter((l) => l.includes("dnd-kit")).join("\n")).toMatch(/pnpm add .*"@dnd-kit\/core@\^/);
+  });
+
+  it("adds @types/react-dom for components that import react-dom in a TypeScript project without it", async () => {
+    const { cwd, options, lines } = await project();
+    await init(options);
+    lines.length = 0;
+    await add(["sortable"], options);
+    expect(lines.some((l) => /npm install --save-dev "@types\/react-dom@\^19"/.test(l))).toBe(true);
+    const pkg = JSON.parse(await readFile(join(cwd, "package.json"), "utf8"));
+    await writeFile(join(cwd, "package.json"), JSON.stringify({ ...pkg, devDependencies: { ...pkg.devDependencies, "@types/react-dom": "^19" } }));
+    lines.length = 0;
+    await add(["sortable"], options);
+    expect(lines.some((l) => l.includes("@types/react-dom"))).toBe(false);
+  });
+
+  it("stops before writing anything when the package manager is missing", async () => {
+    const { cwd } = await project();
+    await writeFile(join(cwd, "pnpm-lock.yaml"), "");
+    const run = spawnSync(process.execPath, [join(import.meta.dirname, "../src/index.ts"), "init", "--registry", registry], {
+      cwd,
+      encoding: "utf8",
+      env: { PATH: "/nonexistent" },
+    });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toMatch(/pnpm not found.*corepack enable.*--no-install/);
+    expect(existsSync(join(cwd, "kairos.json"))).toBe(false);
   });
 });

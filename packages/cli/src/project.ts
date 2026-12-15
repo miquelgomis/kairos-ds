@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, type Dirent } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
 
@@ -107,7 +107,9 @@ export function aliasesFromPaths(cwd: string, paths: Record<string, string[]>): 
   const candidates = Object.entries(paths)
     .filter(([pattern, targets]) => pattern.endsWith("/*") && targets[0]?.endsWith("/*"))
     .map(([pattern, targets]) => ({ prefix: pattern.slice(0, -1), dir: resolve(cwd, targets[0]!.slice(0, -2)) }));
-  const best = candidates.find((c) => c.dir === resolve(cwd, base)) ?? candidates.find((c) => c.dir === resolve(cwd));
+  // "@/*" → ./src/* with the app still at the root is a valid alias too: files go where it points.
+  const best =
+    candidates.find((c) => c.dir === resolve(cwd, base)) ?? candidates.find((c) => c.dir === resolve(cwd)) ?? candidates.find((c) => c.dir === resolve(cwd, "src"));
   if (best) return { components: `${best.prefix}components/ui`, lib: `${best.prefix}lib`, utils: `${best.prefix}lib/utils` };
   // Per-folder aliases: "@components/*" → src/components, "@lib/*" → src/lib.
   const to = (dir: string) => candidates.find((c) => c.dir === resolve(cwd, base, dir) || c.dir === resolve(cwd, dir));
@@ -177,11 +179,85 @@ export function aliasToDir(cwd: string, alias: string, paths: Record<string, str
   return resolve(cwd, existsSync(join(cwd, "src")) ? "src" : ".", alias.replace(/^[@~]\/?/, ""));
 }
 
-export function detectPackageManager(cwd: string): "pnpm" | "yarn" | "bun" | "npm" {
-  if (existsSync(join(cwd, "pnpm-lock.yaml"))) return "pnpm";
-  if (existsSync(join(cwd, "yarn.lock"))) return "yarn";
-  if (existsSync(join(cwd, "bun.lock")) || existsSync(join(cwd, "bun.lockb"))) return "bun";
-  return "npm";
+export type PackageManager = "pnpm" | "yarn" | "bun" | "npm";
+
+export interface PackageManagerInfo {
+  pm: PackageManager;
+  /** The folder whose lockfile or workspace config decided it (cwd, or a monorepo root above it). */
+  root: string;
+  /** Extra arguments `add` needs here: yarn classic refuses to add to a workspace root without -W. */
+  addArgs: string[];
+  /** Why the choice may be wrong, e.g. two lockfiles. */
+  warnings: string[];
+}
+
+const LOCKFILES: [string, PackageManager][] = [
+  ["pnpm-lock.yaml", "pnpm"],
+  ["yarn.lock", "yarn"],
+  ["bun.lock", "bun"],
+  ["bun.lockb", "bun"],
+  ["package-lock.json", "npm"],
+  ["npm-shrinkwrap.json", "npm"],
+];
+
+function readPackageJson(dir: string): { packageManager?: string; workspaces?: unknown } | null {
+  try {
+    return JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { packageManager?: string; workspaces?: unknown };
+  } catch {
+    return null;
+  }
+}
+
+const pmName = (spec: string | undefined): PackageManager | null => {
+  const name = spec?.split("@")[0];
+  return name === "pnpm" || name === "yarn" || name === "bun" || name === "npm" ? name : null;
+};
+
+/**
+ * Which package manager installs into this project. A monorepo app has no lockfile of its own, so
+ * look up to the folder that has one (or pnpm-workspace.yaml, or package.json "workspaces"); then
+ * the "packageManager" field (corepack); then the tool that ran us (pnpm dlx, yarn dlx, bunx); else npm.
+ */
+export function detectPackageManager(cwd: string, env: NodeJS.ProcessEnv = process.env): PackageManagerInfo {
+  const warnings: string[] = [];
+  let root: string | null = null;
+  let declared: PackageManager | null = null;
+  let declaredSpec: string | undefined;
+  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
+    const pkg = readPackageJson(dir);
+    if (!declared && pmName(pkg?.packageManager)) {
+      declared = pmName(pkg?.packageManager);
+      declaredSpec = pkg?.packageManager;
+    }
+    const marked =
+      LOCKFILES.some(([file]) => existsSync(join(dir, file))) || existsSync(join(dir, "pnpm-workspace.yaml")) || (pkg !== null && pkg.workspaces !== undefined);
+    if (marked && !root) root = dir;
+    if (root && declared) break;
+    // The repository's top is as far as a project goes: a lockfile in a parent folder belongs to something else.
+    if (dirname(dir) === dir || existsSync(join(dir, ".git"))) break;
+  }
+  const base = root ?? resolve(cwd);
+  const locked = [...new Set(LOCKFILES.filter(([file]) => existsSync(join(base, file))).map(([, pm]) => pm))];
+  let pm: PackageManager;
+  if (locked.length === 1) pm = locked[0]!;
+  else if (locked.length > 1) {
+    pm = declared && locked.includes(declared) ? declared : locked[0]!;
+    warnings.push(
+      `${relative(cwd, base) || "this folder"} has lockfiles for ${locked.join(" and ")}; using ${pm}${declared === pm ? ` (packageManager says so)` : ""}. Delete the ones you don't use.`,
+    );
+  } else if (existsSync(join(base, "pnpm-workspace.yaml"))) pm = "pnpm";
+  else if (declared) pm = declared;
+  else pm = pmName(env.npm_config_user_agent?.split("/")[0]) ?? "npm";
+
+  // yarn 1 (classic) needs -W to add to the workspace root itself; berry and pnpm 10 don't.
+  const addArgs: string[] = [];
+  const here = readPackageJson(cwd);
+  if (pm === "yarn" && here?.workspaces !== undefined && resolve(cwd) === base) {
+    const lock = existsSync(join(base, "yarn.lock")) ? readFileSync(join(base, "yarn.lock"), "utf8").slice(0, 200) : "";
+    const classic = /yarn lockfile v1/.test(lock) || /^yarn@1\./.test(declaredSpec ?? "") || (!lock && !declaredSpec);
+    if (classic) addArgs.push("-W");
+  }
+  return { pm, root: base, addArgs, warnings };
 }
 
 /** Where the global CSS lives by default: src/app when the app uses src/. */
@@ -189,9 +265,36 @@ export function defaultCss(cwd: string): string {
   return existsSync(join(cwd, "src", "app")) || existsSync(join(cwd, "src")) ? "src/app/globals.css" : "app/globals.css";
 }
 
+/**
+ * The global CSS: a usual place first, else the first stylesheet that imports Tailwind in the app's
+ * folders (src/styles/index.css, app/(site)/global.css...). A bounded walk: node_modules and dot
+ * folders are skipped and it stops a few levels down.
+ */
 export function findCss(cwd: string): string | null {
   for (const file of ["app/globals.css", "src/app/globals.css", "styles/globals.css", "src/styles/globals.css"]) {
     if (existsSync(join(cwd, file))) return file;
   }
-  return null;
+  const found: string[] = [];
+  const walk = (dir: string, depth: number) => {
+    let entries: Dirent[];
+    try {
+      entries = readdirSync(join(cwd, dir), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const rel = dir ? `${dir}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (depth < 4 && !entry.name.startsWith(".") && entry.name !== "node_modules" && entry.name !== "public") walk(rel, depth + 1);
+      } else if (entry.name.endsWith(".css")) {
+        try {
+          if (/@import\s+["']tailwindcss["']/.test(readFileSync(join(cwd, rel), "utf8"))) found.push(rel);
+        } catch {
+          // unreadable: not ours
+        }
+      }
+    }
+  };
+  for (const dir of ["app", "src", "styles"]) walk(dir, 1);
+  return found[0] ?? null;
 }

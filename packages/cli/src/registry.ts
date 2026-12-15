@@ -17,7 +17,8 @@ export interface RegistryItem {
   dependencies?: string[];
   registryDependencies?: string[];
   files: RegistryFile[];
-  meta?: { kind?: string };
+  /** versions: the npm ranges the release was built with (since 0.4.5). */
+  meta?: { kind?: string; versions?: Record<string, string> };
 }
 
 export interface RegistryIndex {

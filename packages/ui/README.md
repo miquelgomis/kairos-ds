@@ -21,7 +21,7 @@ npm i @kairos-ds/ui
 import { Approval, ApprovalTitle, ApprovalActions, ApprovalApprove, ApprovalReject } from "@kairos-ds/ui";
 ```
 
-Requires React 19 and Tailwind CSS v4. Prefer owning the source? Use the CLI: `npx kairos-ds add approval`.
+Requires React 19, Tailwind CSS v4 and Node 20 or later. The package is ES modules only: bundlers and Next.js load it as is; a CommonJS test runner (Jest without ESM) needs Node 22.12+ for `require()` of ES modules, or Vitest. Prefer owning the source? Use the CLI: `npx kairos-ds add approval`.
 
 ## Optional features
 
