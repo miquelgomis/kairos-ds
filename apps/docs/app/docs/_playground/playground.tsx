@@ -138,7 +138,7 @@ function codeFor(slug: string, name: string, controls: Control[], values: Values
     const v = values[c.name];
     if (c.name === "children" || v === "") continue;
     // At its default a prop is left out, unless the default is the playground's own sample value.
-    if (v === c.default && !(c.printDefault && c.kind !== "boolean" && c.kind !== "node")) continue;
+    if (v === c.default && !(c.printDefault && c.kind !== "node" && (c.kind !== "boolean" || v === true))) continue;
     if (c.kind === "boolean") attrs.push(v ? c.name : `${c.name}={false}`);
     else if (c.kind === "node") attrs.push(`${c.name}={${entry?.nodeCode?.[c.name] ?? "<Icon />"}}`);
     else if (c.kind === "number") attrs.push(`${c.name}={${String(v)}}`);
