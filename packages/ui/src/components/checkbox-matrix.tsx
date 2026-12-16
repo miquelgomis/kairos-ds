@@ -106,6 +106,13 @@ function setCell(value: CheckboxMatrixValue, row: string, col: string, on: boole
  * between cells. The primitive behind notification preferences and
  * permission matrices; on phones each row stacks with its column names.
  */
+
+/** A cell hidden by the layout (the column toggles on phones) is not a place for focus. */
+function shown(el: HTMLElement): boolean {
+  // checkVisibility is false under display:none; without it (no layout engine) every cell counts.
+  return typeof el.checkVisibility === "function" ? el.checkVisibility() : true;
+}
+
 export function CheckboxMatrix({
   columns,
   groups,
@@ -169,9 +176,9 @@ export function CheckboxMatrix({
   React.useEffect(() => {
     const table = tableRef.current;
     if (!table) return;
-    const current = active && table.querySelector(`[data-matrix-cell][data-r="${active.r}"][data-c="${active.c}"]:not(:disabled)`);
-    if (current) return;
-    const first = table.querySelector<HTMLElement>("[data-matrix-cell]:not(:disabled)");
+    const current = active && table.querySelector<HTMLElement>(`[data-matrix-cell][data-r="${active.r}"][data-c="${active.c}"]:not(:disabled)`);
+    if (current && shown(current)) return;
+    const first = [...table.querySelectorAll<HTMLElement>("[data-matrix-cell]:not(:disabled)")].find(shown);
     if (first) setActive({ r: Number(first.dataset.r), c: Number(first.dataset.c) });
   }, [active, columns, groups, value, getCell, columnToggles, groupToggles]);
 
@@ -183,7 +190,10 @@ export function CheckboxMatrix({
     const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
     const table = tableRef.current;
     if (!table) return;
-    const find = (rr: number, ccc: number) => table.querySelector<HTMLElement>(`[data-matrix-cell][data-r="${rr}"][data-c="${ccc}"]:not(:disabled)`);
+    const find = (rr: number, ccc: number) => {
+      const cell = table.querySelector<HTMLElement>(`[data-matrix-cell][data-r="${rr}"][data-c="${ccc}"]:not(:disabled)`);
+      return cell && shown(cell) ? cell : null;
+    };
     let next: HTMLElement | null = null;
     if (event.key in moves) {
       const [dr, dc] = moves[event.key]!;
@@ -231,12 +241,16 @@ export function CheckboxMatrix({
                   {col.icon ? <span aria-hidden="true">{col.icon}</span> : null}
                   <span title={col.description}>{col.label}</span>
                   {all !== null ? (
+                    // Phones hide the header (each row names its columns), so the column toggles go with it:
+                    // left focusable inside an invisible header, keyboard users would land on nothing.
+                    <span className="contents max-sm:hidden">
                     <Checkbox
                       {...nav(0, ci)}
                       checked={all}
                       aria-label={labels.allColumn(col.label)}
                       onCheckedChange={(v) => setMany(groups.flatMap((g) => g.rows), col.id, v === true, labels.allColumn(col.label))}
                     />
+                    </span>
                   ) : null}
                 </span>
               </th>

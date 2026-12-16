@@ -13,13 +13,14 @@ export const bannerVariants = cva(
   {
     variants: {
       // Quiet notices sit on a raised tone; warnings and failures are status fills (warning is never text).
+      // On a fill the pink focus ring would vanish (or clash): it takes the fill's text colour.
       variant: {
         neutral: "border-b border-border bg-raised text-foreground [&>svg]:text-muted-foreground",
         info: "border-b border-border bg-raised text-foreground [&>svg]:text-info",
-        warning: "bg-warning text-warning-foreground",
-        danger: "bg-destructive text-destructive-foreground",
+        warning: "bg-warning text-warning-foreground [--ring:var(--warning-foreground)]",
+        danger: "bg-destructive text-destructive-foreground [--ring:var(--destructive-foreground)]",
         /** Something needs a person: the pink fill. One at a time. */
-        moment: "bg-highlight text-highlight-foreground",
+        moment: "bg-highlight text-highlight-foreground [--ring:var(--highlight-foreground)]",
       },
     },
     defaultVariants: { variant: "neutral" },

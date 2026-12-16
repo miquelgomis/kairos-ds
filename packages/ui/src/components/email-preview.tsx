@@ -180,7 +180,8 @@ export function EmailPreview({
             srcDoc={srcDoc}
             sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             onLoad={measure}
-            className="mx-auto block max-w-none shrink-0 rounded-lg border border-border bg-background transition-[width] motion-layout"
+            // Tab stops on the frame (its scroll); :focus-visible doesn't match an iframe, so :focus draws the ring.
+            className="mx-auto block max-w-none shrink-0 rounded-lg border border-border bg-background transition-[width] motion-layout focus:outline-2 focus:outline-solid focus:outline-offset-2 focus:outline-ring"
             style={{ width: widths[width], maxWidth: width === "mobile" ? "100%" : undefined, height }}
           />
         </TabsContent>

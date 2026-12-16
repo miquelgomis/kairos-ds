@@ -1294,6 +1294,8 @@ export const editorSurfaceClasses = cn(
   "[&_li[data-checked]]:flex [&_li[data-checked]]:items-start [&_li[data-checked]]:gap-2 [&_li[data-checked]]:pl-0",
   "[&_li[data-checked]>label]:mt-[0.3em] [&_li[data-checked]>label]:inline-flex [&_li[data-checked]>label]:shrink-0 [&_li[data-checked]>div]:min-w-0 [&_li[data-checked]>div]:flex-1",
   "[&_li[data-checked]_input]:size-4 [&_li[data-checked]_input]:cursor-pointer [&_li[data-checked]_input]:accent-primary",
+  // The task checkbox is a native input inside the editing surface, where Chrome paints no outline: a shadow draws the ring.
+  "[&_li[data-checked]_input:focus-visible]:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--ring)] forced-colors:[&_li[data-checked]_input:focus-visible]:outline-2 forced-colors:[&_li[data-checked]_input:focus-visible]:outline-solid",
   "[&_li[data-checked=true]>div]:text-muted-foreground [&_li[data-checked=true]>div]:line-through",
   // tables: scroll sideways instead of overflowing a phone
   "[&_.tableWrapper]:my-[1.25em] [&_.tableWrapper]:overflow-x-auto [&_table]:min-w-[28rem] [&_table]:table-fixed",
