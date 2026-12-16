@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { revealPastStickyStart } from "../lib/sticky-focus.ts";
 import { announce } from "../lib/announce.ts";
-import { formatNumber, fromZonedWallTime, toIsoDate } from "../lib/format.ts";
+import { formatNumber, formatNumberInput, fromZonedWallTime, parseNumberInput, toIsoDate } from "../lib/format.ts";
 import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { CheckIcon, ChevronRightIcon, MinusIcon, MoreHorizontalIcon, TriangleAlertIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
@@ -329,7 +329,10 @@ function CellEditor<TRow>({
   const kind = editor.input ?? (column.type === "number" ? "number" : column.type === "select" ? "select" : "text");
   // Dates are edited as the calendar day the cell shows (its zone), not the UTC day of the instant.
   const zone = useHydrationSafeTimeZone();
-  const [text, setText] = React.useState(valueToText(initial instanceof Date ? toIsoDate(initial, zone) : initial));
+  // Numbers are edited as the table's locale writes them ("1,5" in de-DE) and parsed back the same way.
+  const [text, setText] = React.useState(
+    initial instanceof Date ? toIsoDate(initial, zone) : kind === "number" && typeof initial === "number" ? formatNumberInput(initial, table.locale) : valueToText(initial),
+  );
   const [error, setError] = React.useState<string | null>(null);
   const errorId = React.useId();
   const done = React.useRef(false);
@@ -342,7 +345,7 @@ function CellEditor<TRow>({
     editor.parse
       ? editor.parse(s)
       : kind === "number"
-        ? s.trim() === "" ? null : Number(s)
+        ? s.trim() === "" ? null : (parseNumberInput(s, table.locale) ?? Number.NaN)
         : initial instanceof Date || column.type === "date"
           ? parseDay(s)
           : s;

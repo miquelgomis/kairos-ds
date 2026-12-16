@@ -44,6 +44,12 @@ export function zonedDayKey(ms: number, timeZone?: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
 }
 
+/** "2026-03-30" moved by `days` calendar days ("2026-03-29" for -1), whatever the zone. */
+function shiftDayKey(key: string, days: number): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d! + days)).toISOString().slice(0, 10);
+}
+
 export interface IncidentHistoryProps extends Omit<React.ComponentProps<"section">, "children"> {
   incidents: readonly Incident[];
   /**
@@ -148,7 +154,9 @@ export function IncidentHistory({
   );
 
   if (mode === "days") {
-    const keys = today === null ? [] : Array.from({ length: days }, (_, i) => zonedDayKey(today - i * 86_400_000, timeZone));
+    // Step back by calendar days from today's key, not by 24 hours: across a DST change that skips or repeats a day.
+    const todayKey = today === null ? null : zonedDayKey(today, timeZone);
+    const keys = todayKey === null ? [] : Array.from({ length: days }, (_, i) => shiftDayKey(todayKey, -i));
     return (
       <section data-slot="incident-history" data-mode="days" className={cn("grid", className)} {...props}>
         <ol className="grid">{keys.map((k) => dayBlock(k, byDay.get(k) ?? []))}</ol>

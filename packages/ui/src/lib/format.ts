@@ -178,6 +178,16 @@ export function formatNumber(value: number, locale = "en", options?: Intl.Number
   return new Intl.NumberFormat(locale, options).format(value);
 }
 
+/**
+ * A number as editable text in the locale ("1,5" in de-DE): every digit it
+ * has, no grouping separators, so parseNumberInput(text, locale) gives the
+ * same number back. For edit drafts and copied cells.
+ */
+export function formatNumberInput(value: number, locale = "en"): string {
+  if (!Number.isFinite(value)) return String(value);
+  return new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 }).format(value);
+}
+
 export interface CurrencyFormatOptions extends Omit<Intl.NumberFormatOptions, "style" | "currency"> {
   /** Negative amounts in parentheses, as accountants write them: ($5.00). */
   accounting?: boolean;

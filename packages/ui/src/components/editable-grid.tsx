@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { announce } from "../lib/announce.ts";
-import { formatNumber, parseNumberInput } from "../lib/format.ts";
+import { formatNumber, formatNumberInput, parseNumberInput } from "../lib/format.ts";
 import { controlClasses } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
@@ -129,6 +129,9 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
     return String(v);
   };
 
+  // Numbers as the locale writes them ("1,5" in de-DE), so the draft and copied text parse back the same.
+  const asText = (v: EditableGridValue | undefined): string => (v == null ? "" : typeof v === "number" ? formatNumberInput(v, locale) : String(v));
+
   const coerce = (col: EditableGridColumn, text: string): { value: EditableGridValue; error?: string } => {
     const t = text.trim();
     if (col.type === "number") {
@@ -164,7 +167,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
       return;
     }
     const v = rows[active.r]?.[col.id];
-    setEditing({ draft: initial ?? (v == null ? "" : String(v)) });
+    setEditing({ draft: initial ?? asText(v) });
   };
 
   const commitEdit = (then?: Pos) => {
@@ -365,14 +368,14 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
         onCopy={(e) => {
           if (editing) return;
           e.preventDefault();
-          e.clipboardData.setData("text/plain", toTsv(rangeCells()));
+          e.clipboardData.setData("text/plain", toTsv(rangeCells().map((line) => line.map(asText))));
           const h = range.r1 - range.r0 + 1;
           announce(w.copied(h, range.c1 - range.c0 + 1));
         }}
         onCut={(e) => {
           if (editing) return;
           e.preventDefault();
-          e.clipboardData.setData("text/plain", toTsv(rangeCells()));
+          e.clipboardData.setData("text/plain", toTsv(rangeCells().map((line) => line.map(asText))));
           clearRange();
         }}
         onPaste={(e) => {

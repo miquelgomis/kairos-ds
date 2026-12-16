@@ -162,20 +162,6 @@ export function Heatmap<T extends object>({
   const fmt = useChartFormatter(valueFormatter, format);
   const [active, setActive] = React.useState<number | null>(null);
   const rows = data as unknown as Record<string, unknown>[];
-  const values = rows.map((r) => Number(r[value])).filter(Number.isFinite);
-  const max = Math.max(0, ...values);
-  const min = Math.min(0, ...values);
-  const spread = Math.max(Math.abs(max - center), Math.abs(min - center)) || 1;
-
-  const level = (v: number | undefined) => {
-    if (v == null || !Number.isFinite(v)) return null;
-    if (scale === "diverging") return Math.round(((v - center) / spread) * levels) / levels;
-    if (v <= 0) return 0;
-    return Math.max(1, Math.ceil((v / (max || 1)) * levels)) / levels;
-  };
-  const colorOf = (lv: number | null) =>
-    lv == null ? "transparent" : scale === "diverging" ? divergingColor(lv) : lv === 0 ? "color-mix(in oklab, var(--color-foreground) 15%, var(--chart-surface, var(--color-card)))" : sequentialColor(lv, tone);
-  const inkOn = (lv: number | null) => (lv != null && Math.abs(lv) > 0.55 ? "var(--chart-surface, var(--color-card))" : "var(--color-foreground)");
   const dateFmt = React.useMemo(() => new Intl.DateTimeFormat(locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" }), [locale]);
   const monthFmt = React.useMemo(() => new Intl.DateTimeFormat(locale, { month: "short" }), [locale]);
 
@@ -205,6 +191,24 @@ export function Heatmap<T extends object>({
     });
     return { cells, weeks, start, end, byDay };
   }, [variant, index, rows, value, from, to, weekStartsOn]);
+
+  // The scale spans what cells show: per-day sums in the calendar (rows on one day add up), raw values otherwise.
+  const values = calendar
+    ? calendar.cells.flatMap((c) => (c.value === undefined ? [] : [c.value]))
+    : rows.map((r) => Number(r[value])).filter(Number.isFinite);
+  const max = Math.max(0, ...values);
+  const min = Math.min(0, ...values);
+  const spread = Math.max(Math.abs(max - center), Math.abs(min - center)) || 1;
+
+  const level = (v: number | undefined) => {
+    if (v == null || !Number.isFinite(v)) return null;
+    if (scale === "diverging") return Math.round(((v - center) / spread) * levels) / levels;
+    if (v <= 0) return 0;
+    return Math.max(1, Math.ceil((v / (max || 1)) * levels)) / levels;
+  };
+  const colorOf = (lv: number | null) =>
+    lv == null ? "transparent" : scale === "diverging" ? divergingColor(lv) : lv === 0 ? "color-mix(in oklab, var(--color-foreground) 15%, var(--chart-surface, var(--color-card)))" : sequentialColor(lv, tone);
+  const inkOn = (lv: number | null) => (lv != null && Math.abs(lv) > 0.55 ? "var(--chart-surface, var(--color-card))" : "var(--color-foreground)");
 
   /* ---- Matrix ------------------------------------------------------------ */
   const matrix = React.useMemo(() => {

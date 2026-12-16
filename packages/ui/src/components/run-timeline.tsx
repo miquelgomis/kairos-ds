@@ -177,8 +177,9 @@ export function RunTimeline({
   for (const e of visible) if (e.at <= position) current = e;
 
   const seek = React.useCallback(
-    (next: number, opts: { scroll?: boolean } = {}) => {
-      const clamped = Math.min(Math.max(Math.round(next), 0), total);
+    (next: number, opts: { scroll?: boolean; exact?: boolean } = {}) => {
+      // Whole milliseconds, except an event's own start: rounding 100.4 down would land before the event.
+      const clamped = Math.min(Math.max(opts.exact ? next : Math.round(next), 0), total);
       setFollowing(live && clamped >= total);
       setUncontrolled(clamped);
       onPositionChange?.(clamped);
@@ -219,14 +220,17 @@ export function RunTimeline({
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const starts = visible.map((e) => e.at);
     let next: number | undefined;
+    let exact = false;
     switch (logicalKey(event)) {
       case "ArrowRight":
       case "ArrowUp":
         next = event.shiftKey ? position + 1000 : starts.find((s) => s > position) ?? total;
+        exact = !event.shiftKey;
         break;
       case "ArrowLeft":
       case "ArrowDown":
         next = event.shiftKey ? position - 1000 : [...starts].reverse().find((s) => s < position) ?? 0;
+        exact = !event.shiftKey;
         break;
       case "PageUp":
         next = position + total / 10;
@@ -243,7 +247,7 @@ export function RunTimeline({
     }
     if (next === undefined) return;
     event.preventDefault();
-    seek(next, { scroll: true });
+    seek(next, { scroll: true, exact });
   };
 
   const pct = (ms: number) => `${(Math.min(Math.max(ms, 0), total) / total) * 100}%`;
@@ -442,7 +446,7 @@ export function RunTimeline({
               <button
                 type="button"
                 aria-current={isCurrent || undefined}
-                onClick={() => seek(e.at)}
+                onClick={() => seek(e.at, { exact: true })}
                 className={cn(
                   "relative grid w-full grid-cols-[4.75rem_1rem_minmax(0,1fr)_3.5rem] items-center gap-x-2.5 rounded-lg px-2.5 py-2 text-start sm:grid-cols-[5.5rem_1rem_minmax(0,1fr)_8rem_4.5rem] sm:gap-x-3",
                   "transition-[background-color] motion-hover hover:bg-accent focus-ring",

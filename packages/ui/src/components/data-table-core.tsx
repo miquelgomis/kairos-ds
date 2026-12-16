@@ -18,6 +18,8 @@ import {
   formatNumber,
   formatPercent,
   formatRelativeTime,
+  fromZonedWallTime,
+  toIsoDate,
 } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { formatHydrationSafeDate, useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
@@ -429,21 +431,22 @@ function defaultCompare(a: DataTableValue, b: DataTableValue): number {
 
 const isEmptyValue = (v: DataTableValue) => v == null || v === "" || (typeof v === "number" && Number.isNaN(v));
 
-function toTime(v: unknown): number | undefined {
+/** The instant a "YYYY-MM-DD" day starts in `timeZone` (default: the runtime's zone), `offset` days later. */
+function dayStartIn(day: string, timeZone: string | undefined, offset = 0): number | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) return undefined;
+  return fromZonedWallTime(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + offset), timeZone).getTime();
+}
+
+function toTime(v: unknown, timeZone: string | undefined): number | undefined {
   if (v instanceof Date) return v.getTime();
   if (typeof v === "number") return v;
   if (typeof v === "string" && v) {
-    const t = Date.parse(v.length === 10 ? `${v}T00:00:00` : v);
+    const t = dayStartIn(v, timeZone) ?? Date.parse(v);
     return Number.isNaN(t) ? undefined : t;
   }
   return undefined;
 }
-
-const dayStart = (t: number) => {
-  const d = new Date(t);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-};
 
 function toNumber(v: unknown): number | undefined {
   if (v == null || v === "") return undefined;
@@ -451,8 +454,11 @@ function toNumber(v: unknown): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
-/** Does one value satisfy one condition? */
-export function matchCondition(type: DataTableColumnType, value: DataTableValue, c: DataTableFilterCondition): boolean {
+/**
+ * Does one value satisfy one condition? Date conditions compare calendar days
+ * ("2026-01-06") in `timeZone`, the zone the cells print in (default: the runtime's).
+ */
+export function matchCondition(type: DataTableColumnType, value: DataTableValue, c: DataTableFilterCondition, timeZone?: string): boolean {
   if (!isConditionActive(c)) return true;
   const op = c.operator;
   if (op === "isEmpty") return isEmptyValue(value);
@@ -465,21 +471,21 @@ export function matchCondition(type: DataTableColumnType, value: DataTableValue,
     return op === "in" ? hit : !hit;
   }
   if (type === "number" || type === "date") {
-    const conv = type === "date" ? toTime : toNumber;
+    const conv = type === "date" ? (x: unknown) => toTime(x, timeZone) : toNumber;
     const v = conv(value);
     if (op === "between") {
       const [lo, hi] = (c.value as unknown[]) ?? [];
       const a = conv(lo);
-      let b = conv(hi);
-      // A date range includes the whole last day.
-      if (type === "date" && b !== undefined && typeof hi === "string" && hi.length === 10) b += 86_399_999;
+      // A date range includes the whole last day, up to the next day's start in the zone (23 or 25 hours across DST).
+      const nextDay = type === "date" && typeof hi === "string" ? dayStartIn(hi, timeZone, 1) : undefined;
+      const b = nextDay !== undefined ? nextDay - 1 : conv(hi);
       if (v === undefined) return false;
       return (a === undefined || v >= a) && (b === undefined || v <= b);
     }
     const target = conv(c.value);
     if (v === undefined || target === undefined) return false;
     if (type === "date" && (op === "equals" || op === "notEquals")) {
-      const same = dayStart(v) === dayStart(target);
+      const same = toIsoDate(v, timeZone) === toIsoDate(target, timeZone);
       return op === "equals" ? same : !same;
     }
     switch (op) {
@@ -612,7 +618,7 @@ export interface DataTableInstance<TRow> {
   removeFilter: (id: string) => void;
   clearFilters: () => void;
   activeFilterCount: number;
-  /** value → count for a column, ignoring that column's own filter. */
+  /** value → count for a column, ignoring that column's own filter. A boolean column counts rows with no value under "false", as the isFalse filter ("is no") matches them. */
   getFacets: (columnId: string) => Map<string, number>;
   /* columns */
   setColumnVisible: (columnId: string, visible: boolean) => void;
@@ -766,7 +772,8 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
     [onStateChange],
   );
 
-  const [edits, setEdits] = React.useState<Map<string, DataTableCellEdit>>(() => new Map());
+  // A saved edit remembers the data it was made against (`base`): once data is newer, data is the truth.
+  const [edits, setEdits] = React.useState<Map<string, DataTableCellEdit & { base?: readonly TRow[] }>>(() => new Map());
   // New data supersedes accepted edits: the source of truth has caught up.
   const [editsData, setEditsData] = React.useState(data);
   if (data !== editsData) {
@@ -777,6 +784,15 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
     });
   }
   const editKey = (rowId: string, columnId: string) => `${rowId}\u0000${columnId}`;
+  // A save that resolves after data already changed (a synchronous onCellEdit that updates, and maybe
+  // normalizes, the value) must not leave its typed value over what data now holds.
+  const liveEdit = React.useCallback(
+    (key: string) => {
+      const edit = edits.get(key);
+      return edit && edit.status === "saved" && edit.base !== data ? undefined : edit;
+    },
+    [edits, data],
+  );
 
   const allColumns = React.useMemo(() => resolveColumns(columns, data, state), [columns, data, state]);
   const byId = React.useMemo(() => new Map(allColumns.map((c) => [c.id, c])), [allColumns]);
@@ -800,12 +816,12 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
   const getValue = React.useCallback(
     (row: TRow, columnId: string, rowId?: string): DataTableValue => {
       if (rowId !== undefined) {
-        const edit = edits.get(editKey(rowId, columnId));
+        const edit = liveEdit(editKey(rowId, columnId));
         if (edit && edit.status !== "error") return edit.value;
       }
       return byId.get(columnId)?.accessor?.(row);
     },
-    [byId, edits],
+    [byId, liveEdit],
   );
 
   const formatValue = React.useCallback(
@@ -870,7 +886,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
           if (child.kind === "group") return matches(child);
           const column = byId.get(child.column);
           if (!column) return true;
-          return matchCondition(column.type, getValue(node.original, column.id, node.id), child);
+          return matchCondition(column.type, getValue(node.original, column.id, node.id), child, displayZone);
         };
         const live = group.children
           .filter((child) => child.id !== skipId)
@@ -884,7 +900,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
       };
       return matches(root);
     },
-    [byId, getValue],
+    [byId, getValue, displayZone],
   );
 
   const query = state.search.trim().toLowerCase();
@@ -1059,9 +1075,11 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
       const column = byId.get(columnId);
       if (!column?.accessor) return counts;
       const base = manual ? tree : filterTree(tree, facetId(columnId));
+      // A boolean with no value counts as "No", as the isFalse filter matches it.
+      const keyOf = (v: DataTableValue) => (column.type === "boolean" && v == null ? "false" : valueToText(v));
       const walk = (nodes: Node<TRow>[]) => {
         for (const n of nodes) {
-          const key = valueToText(getValue(n.original, columnId, n.id));
+          const key = keyOf(getValue(n.original, columnId, n.id));
           counts.set(key, (counts.get(key) ?? 0) + 1);
           if (n.children.length) walk(n.children);
         }
@@ -1271,14 +1289,15 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
     setPageIndex: (i) => setState({ pageIndex: Math.max(0, Math.min(i, pageCount - 1)) }),
     setPageSize: (size) => setState({ pageSize: size, pageIndex: 0 }),
     setDensity: (density) => setState({ density }),
-    getEdit: (rowId, columnId) => edits.get(editKey(rowId, columnId)),
+    getEdit: (rowId, columnId) => liveEdit(editKey(rowId, columnId)),
     commitEdit: async (rowId, columnId, value) => {
       const row = allNodes.get(rowId);
       const column = byId.get(columnId);
       if (row === undefined || !column) return false;
       const previous = column.accessor?.(row);
       const key = editKey(rowId, columnId);
-      const set = (edit: DataTableCellEdit | null) =>
+      const base = data;
+      const set = (edit: (DataTableCellEdit & { base?: readonly TRow[] }) | null) =>
         setEdits((m) => {
           const next = new Map(m);
           if (edit) next.set(key, edit);
@@ -1288,7 +1307,7 @@ export function useDataTableEngine<TRow>(options: DataTableEngineOptions<TRow>):
       set({ value, status: "pending" });
       try {
         await onCellEdit?.({ row, rowId, columnId, value, previous });
-        set({ value, status: "saved" });
+        set({ value, status: "saved", base });
         return true;
       } catch (error) {
         const message = error instanceof Error ? error.message : wordingRef.current.couldNotSave;
