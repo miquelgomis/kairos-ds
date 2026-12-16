@@ -7,12 +7,15 @@ import {
   getDateFieldOrder,
   getFieldName,
   getSeparators,
+  fromZonedWallTime,
   hiddenDateValue,
+  toZonedWallTime,
   type DateSegmentType,
   type HourCycle,
 } from "../lib/format.ts";
 import { useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrated } from "./relative-time.tsx";
 
 /** A time of day without a date. */
 export interface TimeValue {
@@ -411,6 +414,14 @@ export interface DateFieldProps
   name?: string;
   /** Content at the end of the box, e.g. a calendar button. */
   trailing?: React.ReactNode;
+  /**
+   * At minute granularity, the IANA zone the segments show and edit
+   * ("America/New_York"): typing 10:30 means 10:30 there, whatever the
+   * device's zone. Default: the provider's zone, or the device's. Without
+   * one (and always at day granularity) a value is only shown after
+   * hydration, since the server's zone may give another day or hour.
+   */
+  timeZone?: string;
 }
 
 /**
@@ -428,19 +439,30 @@ export function DateField({
   locale,
   hourCycle,
   name,
+  timeZone,
   ...props
 }: DateFieldProps) {
   const ctx = useLocale(locale);
   const cycle = hourCycle ?? ctx.hourCycle;
-  const [segments, setSegments, last, setLast] = useSyncedSegments<Date>(value, defaultValue, (v) => segmentsFromDate(v, granularity, cycle), sameDate);
+  // A day is a local calendar date (local midnight), so only a time of day is read in a zone.
+  const zone = granularity === "minute" ? timeZone ?? ctx.timeZone : undefined;
+  const [segments, setSegments, last, setLast] = useSyncedSegments<Date>(
+    value,
+    defaultValue,
+    (v) => segmentsFromDate(v ? toZonedWallTime(v, zone) : v, granularity, cycle),
+    sameDate,
+  );
   const current = value !== undefined ? value : last;
+  // Without a fixed zone the segments come from the runtime's zone, which may differ between server and browser.
+  const hydrated = useHydrated();
+  const settled = hydrated || zone !== undefined;
   const outOfRange = !!current && ((minValue && current < minValue) || (maxValue && current > maxValue));
 
   return (
     <>
       <SegmentedInput
         granularity={granularity}
-        segments={segments}
+        segments={settled ? segments : {}}
         locale={ctx.locale}
         hourCycle={cycle}
         invalid={!!outOfRange}
@@ -451,8 +473,8 @@ export function DateField({
           if (year !== undefined && month !== undefined && day !== undefined && year >= 1000 && month >= 1 && day >= 1) {
             if (granularity === "minute") {
               const t = timeFromSegments(next, cycle);
-              if (t) date = new Date(year, month - 1, day, t.hour, t.minute);
-            } else date = new Date(year, month - 1, day);
+              if (t) date = fromZonedWallTime(new Date(year, month - 1, day, t.hour, t.minute), zone);
+            } else date = fromZonedWallTime(new Date(year, month - 1, day), zone);
           }
           if (!sameDate(date, last)) {
             setLast(date);
@@ -461,7 +483,14 @@ export function DateField({
         }}
         {...props}
       />
-      {name && <input type="hidden" name={name} value={hiddenDateValue(current, granularity)} disabled={props.disabled} />}
+      {name && (
+        <input
+          type="hidden"
+          name={name}
+          value={settled ? hiddenDateValue(current, granularity) : ""}
+          disabled={props.disabled}
+        />
+      )}
     </>
   );
 }

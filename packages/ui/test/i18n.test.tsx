@@ -231,6 +231,7 @@ describe("locale guard", () => {
   // Calls where the tag cannot change the output, each with its reason.
   const allowed: Record<string, string> = {
     'Intl.DateTimeFormat("en-CA"': "ISO yyyy-mm-dd day keys, never shown",
+    'Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23"': "numeric parts of a zone's wall clock (formatToParts), never shown",
     'Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()': "reads a currency's minor digits, which no locale changes",
     'Intl.Segmenter(undefined, { granularity: "grapheme"': "grapheme clusters are the same in every locale",
   };

@@ -11,6 +11,7 @@ import { DatePickerButton, DatePickerPresets, DatePickerTrigger, type DatePreset
 import { FieldBoundary, useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
+import { useHydrated } from "./relative-time.tsx";
 
 const DAY = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -147,7 +148,9 @@ export function DateRangePicker({
     onValueChange?.(next);
   };
   const [openState, setOpenState] = React.useState(false);
-  const open = openProp ?? openState;
+  // Disabled while open (a form that starts sending): close, so nothing can still be picked.
+  if (disabled && openState) setOpenState(false);
+  const open = !disabled && (openProp ?? openState);
   const [draft, setDraft] = React.useState<DateRange | undefined>(range);
   const [picking, setPicking] = React.useState<"start" | "end">("start");
   const setOpen = (next: boolean) => {
@@ -176,7 +179,11 @@ export function DateRangePicker({
     ...(maxValue ? [{ after: maxValue }] : []),
     ...(disabledDays ? (Array.isArray(disabledDays) ? disabledDays : [disabledDays]) : []),
   ];
-  const label = range?.from
+  // A Date's day depends on the runtime's zone, which may differ between server and browser: shown after hydration.
+  const hydrated = useHydrated();
+  const label = !hydrated && range?.from
+    ? "\u00a0"
+    : range?.from
     ? range.to && !sameDay(range.from, range.to)
       ? formatDateRange(range.from, range.to, ctx.locale, "medium")
       : formatDate(range.from, ctx.locale, "medium")
@@ -228,8 +235,8 @@ export function DateRangePicker({
 
   const hidden = name && (
     <>
-      <input type="hidden" name={`${name}.from`} value={hiddenDateValue(range?.from)} disabled={disabled} />
-      <input type="hidden" name={`${name}.to`} value={hiddenDateValue(range?.to)} disabled={disabled} />
+      <input type="hidden" name={`${name}.from`} value={hydrated ? hiddenDateValue(range?.from) : ""} disabled={disabled} />
+      <input type="hidden" name={`${name}.to`} value={hydrated ? hiddenDateValue(range?.to) : ""} disabled={disabled} />
     </>
   );
 

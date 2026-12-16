@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
-import { formatDateTime, formatTimeZone, type HourCycle } from "../lib/format.ts";
+import { formatDateTime, formatTimeZone, fromZonedWallTime, toZonedWallTime, type HourCycle } from "../lib/format.ts";
 import { Calendar } from "./calendar.tsx";
 import { DateField, TimeField } from "./date-field.tsx";
 import { DatePickerButton } from "./date-picker.tsx";
@@ -18,7 +18,11 @@ export interface DateTimePickerProps extends Omit<React.ComponentProps<"div">, "
   /** Default: the nearest LocaleProvider. */
   locale?: string;
   hourCycle?: HourCycle;
-  /** Shown next to the field so nobody guesses which zone a time is in. Default: the provider's zone or the device's. */
+  /**
+   * The zone the time is typed and picked in, shown next to the field so
+   * nobody guesses which zone a time is in: 10:30 with "America/New_York" is
+   * 10:30 in New York. Default: the provider's zone or the device's.
+   */
   timeZone?: string;
   /** Show the zone label. Default true. */
   showTimeZone?: boolean;
@@ -80,6 +84,9 @@ export function DateTimePicker({
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
   };
+  // The calendar and time field edit local fields: hand them the wall clock in `zone`, and read their answer back in it.
+  const wall = date ? toZonedWallTime(date, zone) : null;
+  const setWall = (next: Date) => set(fromZonedWallTime(next, zone));
   const [open, setOpen] = React.useState(false);
   const uid = React.useId();
   // The zone name depends on the browser, so it is read after hydration.
@@ -101,6 +108,7 @@ export function DateTimePicker({
             onValueChange={set}
             locale={ctx.locale}
             hourCycle={hourCycle}
+            timeZone={zone}
             minValue={minValue}
             maxValue={maxValue}
             name={name}
@@ -132,14 +140,14 @@ export function DateTimePicker({
         <Calendar
           mode="single"
           locale={ctx.locale}
-          selected={date ?? undefined}
-          defaultMonth={date ?? undefined}
+          selected={wall ?? undefined}
+          defaultMonth={wall ?? undefined}
           disabled={bounds}
           autoFocus
           onSelect={(day) => {
             if (!day) return;
-            const base = date ?? new Date(new Date().setMinutes(0, 0, 0));
-            set(new Date(day.getFullYear(), day.getMonth(), day.getDate(), base.getHours(), base.getMinutes()));
+            const base = wall ?? new Date(toZonedWallTime(new Date(), zone).setMinutes(0, 0, 0));
+            setWall(new Date(day.getFullYear(), day.getMonth(), day.getDate(), base.getHours(), base.getMinutes()));
           }}
         />
         <div className="grid gap-1.5 border-t border-border p-3">
@@ -152,11 +160,11 @@ export function DateTimePicker({
             aria-label={t.time}
             locale={ctx.locale}
             hourCycle={hourCycle}
-            value={date ? { hour: date.getHours(), minute: date.getMinutes() } : null}
+            value={wall ? { hour: wall.getHours(), minute: wall.getMinutes() } : null}
             onValueChange={(t) => {
               if (!t) return;
-              const base = date ?? new Date();
-              set(new Date(base.getFullYear(), base.getMonth(), base.getDate(), t.hour, t.minute));
+              const base = wall ?? toZonedWallTime(new Date(), zone);
+              setWall(new Date(base.getFullYear(), base.getMonth(), base.getDate(), t.hour, t.minute));
             }}
             size="sm"
           />

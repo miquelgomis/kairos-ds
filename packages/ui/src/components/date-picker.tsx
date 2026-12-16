@@ -3,7 +3,7 @@
 import * as React from "react";
 import type { Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
-import { formatDate, formatRelativeTime, hiddenDateValue, type HourCycle } from "../lib/format.ts";
+import { formatDate, formatRelativeTime, fromZonedWallTime, hiddenDateValue, toZonedWallTime, type HourCycle } from "../lib/format.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
 import { Calendar } from "./calendar.tsx";
 import { DateField } from "./date-field.tsx";
@@ -11,7 +11,7 @@ import { useFieldControl } from "./field.tsx";
 import { controlClasses } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
-import { useHydratedNow } from "./relative-time.tsx";
+import { useHydrated, useHydratedNow } from "./relative-time.tsx";
 
 /** Icon hosts: SVGs and non-SVG icons wrapped in [data-icon] get a 16px box. */
 const iconHost =
@@ -240,16 +240,26 @@ export function DatePicker({
     onValueChange?.(next);
   };
   const [openState, setOpenState] = React.useState(false);
-  const open = openProp ?? openState;
+  // Disabled while open (a form that starts sending): close, so nothing can still be picked.
+  if (disabled && openState) setOpenState(false);
+  const open = !disabled && (openProp ?? openState);
   const setOpen = (next: boolean) => {
     setOpenState(next);
     onOpenChange?.(next);
   };
   const format = formatProp ?? ((d: Date) => formatDate(d, ctx.locale, "medium"));
+  // A Date's day and hour depend on the runtime's zone, which may differ between server and browser: shown after hydration.
+  const hydrated = useHydrated();
+  // With a time of day, the field edits it in the provider's zone; the calendar works on that wall clock too.
+  const zone = granularity === "minute" ? ctx.timeZone : undefined;
+  const wall = date ? toZonedWallTime(date, zone) : null;
   const pick = (next: Date | null | undefined) => {
     if (!next) return;
     // Keep the time of day when the field also carries one.
-    const merged = date && granularity === "minute" ? new Date(next.getFullYear(), next.getMonth(), next.getDate(), date.getHours(), date.getMinutes()) : next;
+    const merged =
+      wall && granularity === "minute"
+        ? fromZonedWallTime(new Date(next.getFullYear(), next.getMonth(), next.getDate(), wall.getHours(), wall.getMinutes()), zone)
+        : next;
     setDate(merged);
     setOpen(false);
   };
@@ -268,17 +278,17 @@ export function DatePicker({
       onOpenAutoFocus={(event) => event.preventDefault()}
     >
       {presets && presets.length > 0 && (
-        <DatePickerPresets presets={presets} isActive={(v) => isSameDay(v, date)} onPick={pick} labels={t} />
+        <DatePickerPresets presets={presets} isActive={(v) => isSameDay(v, wall)} onPick={pick} labels={t} />
       )}
       <Calendar
         mode="single"
         locale={ctx.locale}
-        selected={date ?? undefined}
+        selected={wall ?? undefined}
         onSelect={pick}
-        defaultMonth={date ?? undefined}
+        defaultMonth={wall ?? undefined}
         disabled={bounds}
         autoFocus
-        footer={footer ?? (date ? <RelativeDay date={date} locale={ctx.locale} /> : t.noDate)}
+        footer={footer ?? (wall ? <RelativeDay date={wall} locale={ctx.locale} /> : t.noDate)}
       />
     </PopoverContent>
   );
@@ -288,7 +298,7 @@ export function DatePicker({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <DatePickerTrigger
-            label={date ? format(date) : placeholder}
+            label={date ? (hydrated ? format(date) : "\u00a0") : placeholder}
             empty={!date}
             icon={icon}
             aria-haspopup="dialog"
@@ -297,7 +307,7 @@ export function DatePicker({
             {...(props as React.ComponentProps<"button">)}
           />
         </PopoverTrigger>
-        {name && <input type="hidden" name={name} value={hiddenDateValue(date, granularity)} disabled={disabled} />}
+        {name && <input type="hidden" name={name} value={hydrated ? hiddenDateValue(date, granularity) : ""} disabled={disabled} />}
         {content}
       </Popover>
     );

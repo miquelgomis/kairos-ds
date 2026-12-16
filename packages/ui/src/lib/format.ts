@@ -294,6 +294,75 @@ export function toIsoDate(date: Date | number, timeZone?: string): string {
   return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(date);
 }
 
+const wallFormats = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * The wall-clock time of an instant in a time zone, as a local Date: its
+ * getHours(), getDate()… read what a clock in `timeZone` shows. Lets a control
+ * that edits local fields edit another zone's time. Without a zone, the date as is.
+ */
+export function toZonedWallTime(date: Date, timeZone: string | undefined): Date {
+  if (!timeZone) return date;
+  let format = wallFormats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    });
+    wallFormats.set(timeZone, format);
+  }
+  const parts: Record<string, number> = {};
+  for (const part of format.formatToParts(date)) if (part.type !== "literal") parts[part.type] = Number(part.value);
+  const wall = new Date(0);
+  wall.setFullYear(parts.year ?? 1970, (parts.month ?? 1) - 1, parts.day ?? 1);
+  wall.setHours(parts.hour ?? 0, parts.minute ?? 0, parts.second ?? 0, date.getMilliseconds());
+  return wall;
+}
+
+/**
+ * The instant at which a clock in `timeZone` shows the local fields of `wall`:
+ * the inverse of toZonedWallTime. A time in a skipped hour (spring forward)
+ * lands just after the gap; one in a repeated hour, on one of its two
+ * instants. Without a zone, `wall` as is.
+ */
+export function fromZonedWallTime(wall: Date, timeZone: string | undefined): Date {
+  if (!timeZone) return wall;
+  const fields = Date.UTC(
+    wall.getFullYear(),
+    wall.getMonth(),
+    wall.getDate(),
+    wall.getHours(),
+    wall.getMinutes(),
+    wall.getSeconds(),
+    wall.getMilliseconds(),
+  );
+  const offsetAt = (instant: number) => {
+    const shown = toZonedWallTime(new Date(instant), timeZone);
+    return (
+      Date.UTC(
+        shown.getFullYear(),
+        shown.getMonth(),
+        shown.getDate(),
+        shown.getHours(),
+        shown.getMinutes(),
+        shown.getSeconds(),
+        shown.getMilliseconds(),
+      ) - instant
+    );
+  };
+  const first = fields - offsetAt(fields);
+  const second = fields - offsetAt(first);
+  // The candidate whose clock shows the asked fields; in a skipped hour neither does, so the later one.
+  const exact = [first, second].filter((instant) => instant + offsetAt(instant) === fields);
+  return new Date(exact.length > 0 ? Math.min(...exact) : Math.max(first, second));
+}
+
 /**
  * The value a date control puts in its hidden form input. At day granularity
  * the local calendar date ("2026-12-15", the day the person picked, whatever
