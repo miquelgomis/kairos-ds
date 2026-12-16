@@ -21,7 +21,7 @@ export interface FormProps extends Omit<React.ComponentProps<"form">, "onSubmit"
    */
   noValidate?: boolean;
   /**
-   * When onSubmit's promise rejects (a failed request). The form still leaves
+   * When onSubmit throws or its promise rejects (a failed request). The form still leaves
    * the pending state and moves focus to the first invalid field. Default:
    * reportError, so the failure stays visible in the console without an
    * unhandled rejection.
@@ -104,7 +104,14 @@ export function Form({
           return;
         }
         if (!onSubmit) return;
-        const result = onSubmit(event);
+        let result: unknown;
+        try {
+          result = onSubmit(event);
+        } catch (error) {
+          // A synchronous throw is the same failure as a rejected promise.
+          event.preventDefault();
+          onSubmitError(error);
+        }
         if (result instanceof Promise) {
           busy.current = true;
           setSubmitting(true);
@@ -126,7 +133,11 @@ export function Form({
           const first = invalid[0];
           if (!first) return;
           first.focus();
-          announce(needAttention(invalid.length), "assertive");
+          // One field can hold several invalid controls (a DateField's segments): count fields, not controls.
+          const fields = new Set(
+            Array.from(invalid, (el) => el.closest("[data-slot=field]") ?? el),
+          );
+          announce(needAttention(fields.size), "assertive");
         });
       }}
       {...props}
