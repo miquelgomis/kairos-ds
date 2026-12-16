@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { setInputFiles } from "../lib/files.ts";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { formatBytes, formatNumber } from "../lib/format.ts";
@@ -117,22 +118,13 @@ export function FileInput({
   const set = (next: File[]) => {
     if (valueProp === undefined) setInternal(next);
     onFilesChange?.(next);
-    sync(next);
   };
 
-  // Keep the native input in step, so form posts carry dropped and pasted files too.
-  const sync = (next: File[]) => {
-    try {
-      const input = inputRef.current;
-      if (input && typeof DataTransfer !== "undefined") {
-        const dt = new DataTransfer();
-        next.forEach((f) => dt.items.add(f));
-        input.files = dt.files;
-      }
-    } catch {
-      // Older engines cannot assign files; the controlled value still holds them.
-    }
-  };
+  // Keep the native input in step with the files shown (initial, controlled, dropped, pasted),
+  // so a plain form post carries them. Engines that can't assign files keep the value only.
+  React.useEffect(() => {
+    setInputFiles(inputRef.current, files);
+  }, [files]);
 
   const add = (incoming: File[], how: FileInputAddMethod) => {
     if (disabled || incoming.length === 0) return 0;
@@ -195,7 +187,7 @@ export function FileInput({
         onChange={(event) => {
           const picked = Array.from(event.target.files ?? []);
           // The native input now holds only the picked files; set() rewrites it with the full list.
-          if (add(picked, "chosen") === 0) sync(files);
+          if (add(picked, "chosen") === 0) setInputFiles(event.currentTarget, files);
         }}
       />
       <button

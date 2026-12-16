@@ -26,20 +26,32 @@ export function PercentInput({
   min,
   max,
   step,
+  name,
   ...props
 }: PercentInputProps) {
   const scale = valueMode === "percent" ? 100 : 1;
   const toRatio = (v: number | null | undefined) => (v === null || v === undefined ? v : v / scale);
+  const fromRatio = (v: number | null) => (v === null ? null : Number((v * scale).toFixed(fractionDigits + 4)));
+  // The form gets the value in valueMode's scale (25 in "percent"), not NumberField's ratio.
+  const [posted, setPosted] = React.useState<number | null>(defaultValue ?? null);
+  const current = value !== undefined ? value : posted;
   return (
+    <>
     <NumberField
       value={toRatio(value)}
       defaultValue={toRatio(defaultValue) ?? null}
-      onValueChange={(v) => onValueChange?.(v === null ? null : Number((v * scale).toFixed(fractionDigits + 4)))}
+      onValueChange={(v) => {
+        setPosted(fromRatio(v));
+        onValueChange?.(fromRatio(v));
+      }}
+      name={scale === 1 ? name : undefined}
       min={(min ?? 0) / scale}
       max={(max ?? (valueMode === "percent" ? 100 : 1)) / scale}
       step={(step ?? (valueMode === "percent" ? 1 : 0.01)) / scale}
       formatOptions={{ style: "percent", minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits }}
       {...props}
     />
+    {name && scale !== 1 && <input type="hidden" name={name} value={current ?? ""} disabled={props.disabled} />}
+    </>
   );
 }

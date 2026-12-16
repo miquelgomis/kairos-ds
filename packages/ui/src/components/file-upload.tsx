@@ -1,6 +1,6 @@
 "use client";
 
-import { matchesAccept } from "../lib/files.ts";
+import { matchesAccept, setInputFiles } from "../lib/files.ts";
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
@@ -147,6 +147,17 @@ export function FileUpload({
   const inputRef = React.useRef<HTMLInputElement>(null);
   const dropzoneRef = React.useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = React.useState(false);
+  // With a name, the native input carries every accepted file, so a plain form post sends them.
+  const posted = React.useRef<File[]>([]);
+  React.useEffect(() => {
+    const form = inputRef.current?.form;
+    if (!form) return;
+    const onReset = () => {
+      posted.current = [];
+    };
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, []);
 
   const addFiles = React.useCallback(
     (files: File[]) => {
@@ -167,7 +178,13 @@ export function FileUpload({
           accepted.push(file);
         }
       }
-      if (accepted.length) onFilesAdded?.(accepted);
+      if (accepted.length) {
+        if (name) {
+          posted.current = multiple ? [...posted.current, ...accepted] : accepted.slice(0, 1);
+          setInputFiles(inputRef.current, posted.current);
+        }
+        onFilesAdded?.(accepted);
+      }
       if (rejected.length) onFilesRejected?.(rejected);
       announce(
         [
@@ -178,7 +195,7 @@ export function FileUpload({
           .join(" "),
       );
     },
-    [accept, disabled, maxFiles, maxSize, multiple, onFilesAdded, onFilesRejected, size, locale],
+    [accept, disabled, maxFiles, maxSize, multiple, onFilesAdded, onFilesRejected, size, locale, name],
   );
 
   const value = React.useMemo(
@@ -219,8 +236,10 @@ export function FileUpload({
           aria-hidden="true"
           className="sr-only"
           onChange={(event) => {
-            addFiles(Array.from(event.target.files ?? []));
+            const picked = Array.from(event.target.files ?? []);
+            // Cleared so the same file can be picked again; addFiles() puts the accepted files back.
             event.target.value = "";
+            addFiles(picked);
           }}
         />
         {children}

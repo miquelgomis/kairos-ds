@@ -1,6 +1,6 @@
 "use client";
 
-import { acceptRules as rules, EXT_MIME, matchesAccept } from "../lib/files.ts";
+import { acceptRules as rules, EXT_MIME, matchesAccept, setInputFiles } from "../lib/files.ts";
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
@@ -389,13 +389,32 @@ export function Dropzone({
   const isInvalid = (field["aria-invalid"] ?? invalid) === true || (field["aria-invalid"] ?? invalid) === "true";
   const invalidId = React.useId();
   const fileRules = useStableRules({ accept, maxSize, minSize, maxFiles, count, multiple });
+  // With a name, the native input carries every accepted file (picked, dropped or pasted), so a
+  // plain form post sends them; one file at a time without multiple. A form reset empties it.
+  const posted = React.useRef<File[]>([]);
+  const many = multiple || directory;
+  React.useEffect(() => {
+    const form = inputRef.current?.form;
+    if (!form) return;
+    const onReset = () => {
+      posted.current = [];
+    };
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, []);
 
   const add = React.useCallback(
     (files: File[], how: FileAddMethod) => {
       if (disabled || files.length === 0) return;
       const w = wording.current;
       const { accepted, rejected } = checkFiles(files, fileRules, locale, { acceptedTypes: w.acceptedTypes, ...w.fileCheck });
-      if (accepted.length) onFilesAccepted?.(accepted);
+      if (accepted.length) {
+        if (name) {
+          posted.current = many ? [...posted.current, ...accepted] : accepted.slice(0, 1);
+          setInputFiles(inputRef.current, posted.current);
+        }
+        onFilesAccepted?.(accepted);
+      }
       if (rejected.length) onFilesRejected?.(rejected);
       setRejections(rejected);
       const n = (v: number) => formatNumber(v, locale);
@@ -408,7 +427,7 @@ export function Dropzone({
           .join(" "),
       );
     },
-    [disabled, fileRules, locale, onFilesAccepted, onFilesRejected],
+    [disabled, fileRules, locale, onFilesAccepted, onFilesRejected, name, many],
   );
 
   const drop = useFileDrop({ ...fileRules, disabled, onDropFiles: (files) => add(files, "dropped") });
@@ -477,8 +496,10 @@ export function Dropzone({
         className="sr-only"
         {...(directory ? ({ webkitdirectory: "", directory: "" } as Record<string, string>) : {})}
         onChange={(event) => {
-          add(Array.from(event.target.files ?? []), "chosen");
+          const picked = Array.from(event.target.files ?? []);
+          // Cleared so the same file can be picked again; add() puts the accepted files back.
           event.target.value = "";
+          add(picked, "chosen");
         }}
       />
       <button

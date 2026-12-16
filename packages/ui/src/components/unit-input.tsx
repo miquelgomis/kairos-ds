@@ -41,6 +41,7 @@ export function UnitInput({
   disabled,
   groupClassName,
   size = "md",
+  name,
   ...props
 }: UnitInputProps) {
   const { locale } = useLocale(localeProp);
@@ -61,8 +62,11 @@ export function UnitInput({
         size={size}
         formatOptions={{ maximumFractionDigits }}
         groupClassName="flex-1 rounded-e-none"
+        name={name}
         {...props}
       />
+      {/* The amount posts under name (NumberField), the unit beside it, as CurrencyInput does. */}
+      {name && <input type="hidden" name={`${name}.unit`} value={current.unit} disabled={disabled} />}
       {units.length > 1 ? (
         <Select value={current.unit} onValueChange={(unit) => set({ ...current, unit })} disabled={disabled}>
           <SelectTrigger

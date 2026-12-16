@@ -58,3 +58,16 @@ export function matchesAccept(file: { name?: string; type: string }, accept: str
   }
   return unknown || (name === undefined && !type) ? null : false;
 }
+
+/** Put files on a native file input, so a plain form post carries them. False where the engine can't assign files. */
+export function setInputFiles(input: HTMLInputElement | null, files: readonly File[]): boolean {
+  if (!input || typeof DataTransfer === "undefined") return false;
+  try {
+    const dt = new DataTransfer();
+    for (const file of files) dt.items.add(file);
+    input.files = dt.files;
+    return true;
+  } catch {
+    return false;
+  }
+}
