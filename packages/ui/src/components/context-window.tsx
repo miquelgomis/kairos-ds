@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { exitNonModalOnTab } from "../lib/popover-tab.ts";
 import { OctagonAlertIcon, TriangleAlertIcon } from "../lib/icons.tsx";
 import { omit } from "../lib/omit.ts";
 import { anchoredMotion, popoverSurface } from "../lib/surface.ts";
@@ -253,6 +254,7 @@ function ContextWindowCompact({ className, ...props }: Omit<ContextWindowProps, 
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           data-slot="context-window-popover"
+          onKeyDownCapture={exitNonModalOnTab}
           aria-label={labels.popover(label)}
           sideOffset={6}
           align="end"

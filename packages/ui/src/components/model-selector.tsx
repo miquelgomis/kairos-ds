@@ -4,6 +4,7 @@ import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { exitNonModalOnTab } from "../lib/popover-tab.ts";
 import { CheckIcon, ChevronsUpDownIcon, SearchIcon } from "../lib/icons.tsx";
 import { anchoredMotion, popoverSurface } from "../lib/surface.ts";
 import { useLocale } from "./locale-provider.tsx";
@@ -183,6 +184,7 @@ export function ModelSelector({
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           data-slot="model-selector-content"
+          onKeyDownCapture={props.modal ? undefined : exitNonModalOnTab}
           aria-label={labels.panel}
           align={align}
           side={side}

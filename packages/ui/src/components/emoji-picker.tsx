@@ -5,6 +5,7 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import { Apple, Clock, Flag, Hand, Lightbulb, PawPrint, Plane, Shapes, Smile, Star, Volleyball } from "lucide-react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { exitNonModalOnTab } from "../lib/popover-tab.ts";
 import {
   EMOJI_CATEGORY_LABELS,
   emojiDisplayName,
@@ -584,7 +585,7 @@ export function EmojiPicker({
         onKeyDown={onKeyDown}
         onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
         onMouseLeave={() => setHovered(-1)}
-        className="relative h-72 min-h-24 shrink overflow-x-hidden overflow-y-auto overscroll-contain px-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="relative h-72 min-h-24 shrink overflow-x-hidden overflow-y-auto overscroll-contain px-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {!data ? (
           <div aria-hidden="true" className="grid gap-1 pt-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
@@ -807,6 +808,7 @@ export function EmojiPickerPopover({
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
           data-slot="emoji-picker-popover"
+          onKeyDownCapture={exitNonModalOnTab}
           side={side}
           align={align}
           sideOffset={sideOffset}

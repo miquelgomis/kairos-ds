@@ -5,6 +5,7 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import { SmilePlus } from "lucide-react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { exitNonModalOnTab } from "../lib/popover-tab.ts";
 import { formatCompact, formatList, formatNumber } from "../lib/format.ts";
 import { anchoredMotion, popoverSurface } from "../lib/surface.ts";
 import { confetti } from "./confetti.tsx";
@@ -255,6 +256,7 @@ export function EmojiReactions({
             <PopoverPrimitive.Portal>
               <PopoverPrimitive.Content
                 data-slot="emoji-reactions-overflow"
+                onKeyDownCapture={exitNonModalOnTab}
                 side="top"
                 align="start"
                 sideOffset={6}
