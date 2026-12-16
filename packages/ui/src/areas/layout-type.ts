@@ -25,6 +25,7 @@ export * from "../components/visually-hidden.tsx";
 export * from "../components/figure.tsx";
 export * from "../components/image.tsx";
 export * from "../components/gallery.tsx";
+export * from "../components/masonry.tsx";
 export * from "../components/video.tsx";
 export * from "../components/icon.tsx";
 export * from "../components/theme-toggle.tsx";

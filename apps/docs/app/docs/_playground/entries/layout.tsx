@@ -50,6 +50,9 @@ import {
   Input,
   LanguageSwitcher,
   Link,
+  Masonry,
+  MasonryImage,
+  MasonryItem,
   Menubar,
   MenubarCheckboxItem,
   MenubarContent,
@@ -307,6 +310,21 @@ const languages = [
   { code: "ca", label: "Català", hint: "Catalan", flag: "🏳️" },
   { code: "de", label: "Deutsch", hint: "German", flag: "🇩🇪" },
   { code: "ja", label: "日本語", hint: "Japanese", flag: "🇯🇵" },
+];
+
+const masonryTiles = [
+  { seed: "harbour-dawn", w: 1200, h: 1500, alt: "Fishing boats against the harbour wall at dawn", title: "Moodboard", note: "Warm light, river blues and terracotta. Three days, two locations, one small crew." },
+  { seed: "tiles-blue", w: 1200, h: 1200, alt: "Blue and white azulejo tiles on a stairwell", title: "Saves this week", note: "1,284, up 21%." },
+  { seed: "market-oranges", w: 1200, h: 800, alt: "Crates of oranges at the morning market", title: "Art direction", note: "Shoot the river at golden hour and let the shadows go long. Nothing staged." },
+  { seed: "tram-28", w: 1000, h: 1500, alt: "A yellow tram climbing a narrow street", title: "Shot list", note: "Boats at first light, the market wide and in detail, the tram on Rua da Bica, the rooftops from the miradouro." },
+  { seed: "bridge-iron", w: 1600, h: 900, alt: "The iron bridge from the river bank", title: "Call sheet", note: "Saturday 06:30 at Cais da Ribeira." },
+  { seed: "laundry-line", w: 1200, h: 1500, alt: "Laundry drying between two balconies", title: "Cover pick", note: "Rua das Flores, 08:12. Approved by the client on Tuesday." },
+  { seed: "cafe-table", w: 1200, h: 1200, alt: "Two espressos and a pastel de nata on a marble table", title: "Retouching", note: "18 of 24 photos done." },
+  { seed: "rooftops-dusk", w: 1600, h: 1000, alt: "Terracotta rooftops at dusk from the viewpoint", title: "Client feedback", note: "The market series is exactly the mood we wanted. More of the tram, please." },
+  { seed: "door-green", w: 1000, h: 1500, alt: "A green wooden door with a brass knocker", title: "Gear", note: "35 mm, 85 mm, reflector, two spare batteries." },
+  { seed: "gulls-pier", w: 1200, h: 900, alt: "Gulls on the pier railing", title: "Weather", note: "Clear, 19 °C, wind from the sea in the afternoon." },
+  { seed: "bookshop-stairs", w: 1200, h: 1600, alt: "The red staircase of an old bookshop", title: "Permits", note: "Bookshop interior: before opening only, no flash, no tripod." },
+  { seed: "sardines-grill", w: 1200, h: 1000, alt: "Sardines on a street grill", title: "Deadline", note: "Selects by 20 May, finals by 27 May." },
 ];
 
 const products = ["Linen overshirt", "Linen trousers", "Stoneware mug", "Oak serving tray", "Wool throw", "Linen napkins (set of 4)"];
@@ -1623,6 +1641,51 @@ export const layout: Record<string, PlaygroundEntry> = {
   },
 
   // MobileNavContent is a modal sheet: the stage shows the bar with its trigger.
+  masonry: {
+    render: (p) => {
+      const n = clamp(p.count, 10, 1, masonryTiles.length);
+      const photos = p.content !== "cards";
+      return (
+        <Masonry
+          aria-label={photos ? "Porto, spring week" : "Spring shoot board"}
+          minColumnWidth={sp(p.minColumnWidth)}
+          columns={p.columns ? Number(p.columns) : undefined}
+          gap={sp(p.gap)}
+          dense={p.dense as boolean}
+        >
+          {masonryTiles.slice(0, n).map((t, i) => (
+            <MasonryItem key={t.seed} featured={p.featured ? i === 0 || i === 5 : false}>
+              {photos ? (
+                <MasonryImage src={photo(t.seed, t.w / 2, t.h / 2)} width={t.w} height={t.h} alt={t.alt} />
+              ) : (
+                <div className="grid gap-1.5 rounded-2xl border border-border bg-card p-4">
+                  <Text size="sm" weight="semibold">
+                    {t.title}
+                  </Text>
+                  <Text size="sm" tone="muted">
+                    {t.note}
+                  </Text>
+                </div>
+              )}
+            </MasonryItem>
+          ))}
+        </Masonry>
+      );
+    },
+    extra: [
+      count(10, "Number of tiles (1–12)."),
+      { name: "content", kind: "select", options: ["photos", "cards"], default: "photos", description: "What the tiles hold (playground only)." },
+      { name: "featured", kind: "boolean", default: true, description: "Feature the 1st and 6th tiles: two columns wide." },
+      { name: "minColumnWidth", kind: "select", options: ["8rem", "10rem", "12rem", "14rem", "18rem"], default: "10rem", description: "Columns as many as fit, none narrower than this." },
+      { name: "columns", kind: "select", options: ["1", "2", "3", "4", "5"], default: "", description: "Force a column count. Wins over minColumnWidth." },
+      space("gap", "3", "Space between tiles.", ["0", "1", "2", "3", "4", "5", "6", "8"]),
+    ],
+    skip: ["as / asChild"],
+    stageClassName: wide,
+    code: (attrs, v) =>
+      `<${tag("Masonry", 'aria-label="Porto, spring week"', nums(strip(attrs, "count", "content", "featured"), "gap", "columns"))}>\n  <MasonryItem${v.featured ? " featured" : ""}>\n    <MasonryImage src="/photos/harbour.jpg" width={1200} height={1500} alt="Fishing boats at dawn" />\n  </MasonryItem>\n  <MasonryItem>\n    <MasonryImage src="/photos/tiles.jpg" width={1200} height={1200} alt="Azulejo tiles" />\n  </MasonryItem>\n  {/* … */}\n</Masonry>`,
+  },
+
   "mobile-nav": {
     render: (p) => (
       <div className="flex h-16 items-center justify-between rounded-2xl border border-border bg-background px-4">
