@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { PlusIcon } from "../lib/icons.tsx";
-import { Slot } from "../lib/slot.tsx";
+import { Slot, slottable } from "../lib/slot.tsx";
 import { iconHost, iconHostLg, warnIfUnnamed } from "./icon.tsx";
 
 type Placement = "bottom-end" | "bottom-start" | "bottom-center";
@@ -56,13 +56,10 @@ export function Fab({ icon, label, tone = "primary", position = "fixed", placeme
       )}
       {...props}
     >
-      {asChild ? children : (
-        <>
-          {icon != null ? <span aria-hidden="true" className="inline-flex">{icon}</span> : null}
-          {label ? <span>{label}</span> : null}
-          {children}
-        </>
-      )}
+      {/* with asChild the icon and label land inside the caller's link */}
+      {icon != null ? <span aria-hidden="true" className="inline-flex">{icon}</span> : null}
+      {label ? <span>{label}</span> : null}
+      {slottable(asChild, children)}
     </Comp>
   );
 }

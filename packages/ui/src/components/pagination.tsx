@@ -1,7 +1,7 @@
 import { omit } from "../lib/omit.ts";
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { Slot } from "../lib/slot.tsx";
+import { Slot, slottable } from "../lib/slot.tsx";
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "../lib/icons.tsx";
 
 export interface PaginationLabels {
@@ -79,8 +79,19 @@ export function PaginationLink(allProps: PaginationLinkProps) {
   );
 }
 
+/**
+ * With asChild the caller's link is the element and the label and chevron land inside it,
+ * so the visible label is the link's own text or, when it has none, the default.
+ */
+function stepLabel(asChild: boolean | undefined, children: React.ReactNode, fallback: string): React.ReactNode {
+  if (!asChild) return children ?? fallback;
+  const own = React.isValidElement<{ children?: React.ReactNode }>(children) ? children.props.children : undefined;
+  return own == null ? fallback : null;
+}
+
 export function PaginationPrevious({ className, children, labels, ...props }: PaginationLinkProps) {
   const t = { ...defaultPaginationLabels, ...labels };
+  const label = stepLabel(props.asChild, children, t.previous);
   return (
     <PaginationLink
       data-slot="pagination-previous"
@@ -90,13 +101,15 @@ export function PaginationPrevious({ className, children, labels, ...props }: Pa
       {...props}
     >
       <ChevronLeftIcon aria-hidden className="rtl:rotate-180" />
-      <span className="hidden sm:block">{children ?? t.previous}</span>
+      {label != null && <span className="hidden sm:block">{label}</span>}
+      {props.asChild ? slottable(true, children) : null}
     </PaginationLink>
   );
 }
 
 export function PaginationNext({ className, children, labels, ...props }: PaginationLinkProps) {
   const t = { ...defaultPaginationLabels, ...labels };
+  const label = stepLabel(props.asChild, children, t.next);
   return (
     <PaginationLink
       data-slot="pagination-next"
@@ -105,7 +118,8 @@ export function PaginationNext({ className, children, labels, ...props }: Pagina
       className={cn("pe-2.5 max-sm:min-w-8 max-sm:px-0", className)}
       {...props}
     >
-      <span className="hidden sm:block">{children ?? t.next}</span>
+      {label != null && <span className="hidden sm:block">{label}</span>}
+      {props.asChild ? slottable(true, children) : null}
       <ChevronRightIcon aria-hidden className="rtl:rotate-180" />
     </PaginationLink>
   );

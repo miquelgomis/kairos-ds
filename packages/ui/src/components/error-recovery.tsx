@@ -248,7 +248,10 @@ export function ErrorRecoveryRetryWithChanges({
   }, [open]);
   if (!open) {
     return (
-      <Button ref={triggerRef} data-slot="error-recovery-retry-with-changes" variant={variant} aria-expanded={false} onClick={() => setOpen(true)} {...props}>
+      <Button ref={triggerRef} data-slot="error-recovery-retry-with-changes" variant={variant} aria-expanded={false} {...props} onClick={(event) => {
+          props.onClick?.(event);
+          if (!event.defaultPrevented) setOpen(true);
+        }}>
         {children ?? labels.retryDifferently}
       </Button>
     );

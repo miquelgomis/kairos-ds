@@ -367,7 +367,7 @@ export function HeroCarouselContent({ className, ...props }: React.ComponentProp
 }
 
 /** Pass children to replace the chevron with any icon (lucide, inline SVG, a [data-icon] span, an <img>). */
-export function HeroCarouselPrevious({ className, children, ...props }: React.ComponentProps<typeof Button>) {
+export function HeroCarouselPrevious({ className, children, onClick, ...props }: React.ComponentProps<typeof Button>) {
   const { prev, index, loop, labels } = useHeroCarousel();
   const disabled = !loop && index === 0;
   return (
@@ -378,9 +378,12 @@ export function HeroCarouselPrevious({ className, children, ...props }: React.Co
       size="icon"
       aria-label={labels.previous}
       aria-disabled={disabled || undefined}
-      onClick={() => !disabled && prev()}
       className={cn("size-9 rounded-full border-border bg-card shadow-sm hover:bg-raised aria-disabled:opacity-50", ICON_HOST, className)}
       {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented && !disabled) prev();
+      }}
     >
       {children ?? <ChevronLeftIcon className="rtl:rotate-180" />}
     </Button>
@@ -388,7 +391,7 @@ export function HeroCarouselPrevious({ className, children, ...props }: React.Co
 }
 
 /** Pass children to replace the chevron with any icon. */
-export function HeroCarouselNext({ className, children, ...props }: React.ComponentProps<typeof Button>) {
+export function HeroCarouselNext({ className, children, onClick, ...props }: React.ComponentProps<typeof Button>) {
   const { next, index, count, loop, labels } = useHeroCarousel();
   const disabled = !loop && index === count - 1;
   return (
@@ -399,9 +402,12 @@ export function HeroCarouselNext({ className, children, ...props }: React.Compon
       size="icon"
       aria-label={labels.next}
       aria-disabled={disabled || undefined}
-      onClick={() => !disabled && next()}
       className={cn("size-9 rounded-full border-border bg-card shadow-sm hover:bg-raised aria-disabled:opacity-50", ICON_HOST, className)}
       {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented && !disabled) next();
+      }}
     >
       {children ?? <ChevronRightIcon className="rtl:rotate-180" />}
     </Button>

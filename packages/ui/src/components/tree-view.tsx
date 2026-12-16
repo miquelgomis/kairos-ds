@@ -58,19 +58,25 @@ export function TreeView({
   const [focused, setFocused] = React.useState<string | undefined>(selected);
   const ref = React.useRef<HTMLUListElement>(null);
 
-  const toggle = React.useCallback(
-    (value: string, open?: boolean) => {
+  const setOpen = React.useCallback(
+    (values: string[], open: boolean | undefined) => {
       const next = new Set(expandedList);
-      const willOpen = open ?? !next.has(value);
-      if (willOpen === next.has(value)) return;
-      if (willOpen) next.add(value);
-      else next.delete(value);
+      let changed = false;
+      for (const value of values) {
+        const willOpen = open ?? !next.has(value);
+        if (willOpen === next.has(value)) continue;
+        if (willOpen) next.add(value);
+        else next.delete(value);
+        changed = true;
+      }
+      if (!changed) return;
       const list = [...next];
       if (expandedProp === undefined) setExpandedState(list);
       onExpandedChange?.(list);
     },
     [expandedList, expandedProp, onExpandedChange],
   );
+  const toggle = React.useCallback((value: string, open?: boolean) => setOpen([value], open), [setOpen]);
 
   const select = React.useCallback(
     (value: string) => {
@@ -146,12 +152,13 @@ export function TreeView({
       }
       case "Enter":
         event.preventDefault();
+        if (current.getAttribute("aria-disabled") === "true") break;
         select(value);
         if (isBranch) toggle(value);
         break;
       case " ":
         event.preventDefault();
-        select(value);
+        if (current.getAttribute("aria-disabled") !== "true") select(value);
         break;
       case "*": {
         // Expand every sibling branch at this level.
@@ -159,7 +166,8 @@ export function TreeView({
         const siblings = Array.from(current.parentElement?.children ?? []).filter(
           (el): el is HTMLElement => el instanceof HTMLElement && el.getAttribute("aria-expanded") === "false",
         );
-        for (const el of siblings) if (el.dataset.value) toggle(el.dataset.value, true);
+        // one update: toggling each in turn would start every time from the same expanded list
+        setOpen(siblings.flatMap((el) => (el.dataset.value ? [el.dataset.value] : [])), true);
         break;
       }
       default:
