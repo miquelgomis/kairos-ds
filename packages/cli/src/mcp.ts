@@ -96,10 +96,10 @@ export const tools: Tool[] = [
       required: ["name"],
       additionalProperties: false,
     },
-    run(args, { manifest, project, modules }) {
+    run(args, { manifest, project, modules, moduleTypes }) {
       const name = str(args.name);
       const c = findComponent(manifest.components, name);
-      if (c) return [componentMarkdown(c, project, { components: manifest.components, modules }), staleNote(manifest.version)].filter(Boolean).join("\n\n");
+      if (c) return [componentMarkdown(c, project, { components: manifest.components, modules, moduleTypes }), staleNote(manifest.version)].filter(Boolean).join("\n\n");
       const owners = componentsExporting(manifest.components, name);
       if (owners.length > 1) {
         throw new ToolError(`"${name}" is a part of several components: ${owners.map((o) => o.slug).join(", ")}. Ask for one of them.`);

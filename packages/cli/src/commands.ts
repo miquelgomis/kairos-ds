@@ -247,6 +247,84 @@ async function writeItems(items: RegistryItem[], options: Options, config: Kairo
   }
 }
 
+/** The import path a copied file is reached by under the project's aliases (@/components/ui/button). */
+function importPathOf(file: RegistryFile, aliases: KairosConfig["aliases"]): string {
+  if (file.type === "registry:ui") return `${aliases.components}/${basename(file.path).replace(/\.[jt]sx?$/, "")}`;
+  if (file.target === "lib/utils.ts") return aliases.utils;
+  return `${aliases.lib}/${(file.target ?? file.path).replace(/^lib\//, "").replace(/\.[jt]sx?$/, "")}`;
+}
+
+/** The names a module exports, values and types; null when it re-exports a whole module (can't tell without reading it). */
+export function moduleExports(source: string): Set<string> | null {
+  const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  if (/^\s*export\s+\*\s+from\b/m.test(code)) return null;
+  const out = new Set<string>();
+  for (const m of code.matchAll(/^\s*export\s+(?:declare\s+)?(?:default\s+)?(?:async\s+)?(?:abstract\s+)?(?:function\*?|const|let|var|class|interface|type|enum|namespace)\s+([\w$]+)/gm)) out.add(m[1]!);
+  for (const m of code.matchAll(/^\s*export\s+(?:type\s+)?\{([^}]*)\}/gm)) {
+    for (const raw of m[1]!.split(",")) {
+      const name = raw.trim().replace(/^type\s+/, "").split(/\s+as\s+/).pop()!.trim();
+      if (name) out.add(name);
+    }
+  }
+  return out;
+}
+
+/** The names a source imports (or re-exports) from each module specifier. */
+function namedImports(source: string): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  for (const m of source.matchAll(/\b(?:import|export)\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
+    const names = m[1]!
+      .split(",")
+      .map((raw) => raw.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0]!.trim())
+      .filter(Boolean);
+    out.set(m[2]!, [...(out.get(m[2]!) ?? []), ...names]);
+  }
+  return out;
+}
+
+/**
+ * Before anything is written: a file add keeps (it exists, differs and there is no --overwrite) must
+ * export every name the copied files import from it. shadcn's button.tsx has no ButtonProps, so
+ * approval.tsx would not compile next to it: stop and say so instead of leaving a broken project.
+ */
+async function checkKeptFiles(items: RegistryItem[], options: Options, config: KairosConfig) {
+  if (options.overwrite) return;
+  const { cwd } = options;
+  const paths = await readPaths(cwd);
+  const planned = items.flatMap((item) =>
+    item.files.map((file) => ({ item: item.name, path: fileTarget(cwd, config, paths, file), content: rewriteImports(file.content, config.aliases), spec: importPathOf(file, config.aliases) })),
+  );
+  const kept = new Map<string, { item: string; path: string; exports: Set<string> | null }>();
+  for (const p of planned) {
+    if (!existsSync(p.path)) continue;
+    const current = await readFile(p.path, "utf8");
+    if (current !== p.content) kept.set(p.spec, { item: p.item, path: p.path, exports: moduleExports(current) });
+  }
+  if (kept.size === 0) return;
+  const problems: string[] = [];
+  const clashing = new Set<string>();
+  for (const p of planned) {
+    if (kept.has(p.spec)) continue;
+    for (const [spec, names] of namedImports(p.content)) {
+      const own = kept.get(spec);
+      if (!own?.exports) continue;
+      const missing = [...new Set(names.filter((n) => !own.exports!.has(n)))];
+      if (!missing.length) continue;
+      clashing.add(own.item);
+      problems.push(`${relative(cwd, own.path)} doesn't export ${missing.join(", ")}, which ${relative(cwd, p.path)} imports from it`);
+    }
+  }
+  if (problems.length === 0) return;
+  throw new Error(
+    [
+      "These files of yours would be kept, but the Kairos copies need names they don't export:",
+      ...problems.map((line) => `  ${line}`),
+      `Nothing was written. Run again with --overwrite to replace them with Kairos's versions (it replaces every file that differs; see the changes first: npx kairos-ds diff ${[...clashing].join(" ")}), ` +
+        `or point "aliases.components" in ${CONFIG_FILE} at another folder (e.g. @/components/kairos) so Kairos's copies live apart from yours.`,
+    ].join("\n"),
+  );
+}
+
 /**
  * Components that import react-dom need its types under TypeScript; create-next-app has them, a
  * hand-made project may not (TS7016 at build).
@@ -330,6 +408,8 @@ export async function add(names: string[], options: Options): Promise<void> {
   }
   const pm = packageManager(options);
   const items = await resolveItems(registry, wanted);
+  // A file of yours that is kept (shadcn's button.tsx) must export what the copies import from it.
+  await checkKeptFiles(items, options, config);
   // Install first: a failed install leaves no copies importing packages the project doesn't have.
   const { dependencies, importsReactDom } = itemDependencies(items, options.log);
   install(pm, dependencies, options);

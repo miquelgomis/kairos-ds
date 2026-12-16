@@ -40,6 +40,19 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
   // Subpath modules (@kairos-ds/ui/toast, @kairos-ds/ui/lib/format), from exports.json since 0.4.5.
   const modules = exportsIndex?.modules ?? {};
   const exportsOf = (from: string) => exportsIndex?.entries[from] ?? modules[from];
+  // The type names each entry and module exports (exports.json since 0.4.6). Without them a known
+  // type name passes from any Kairos entry, as before.
+  const entryTypes = exportsIndex?.entryTypes;
+  const moduleTypes = exportsIndex?.moduleTypes ?? {};
+  const typesOf = (from: string): string[] | undefined => (entryTypes ? (entryTypes[from] ?? moduleTypes[from]) : undefined);
+  /** Whether a type name may be imported from this entry or module. */
+  const typeFrom = (name: string, from: string) => {
+    const placed = typesOf(from);
+    return !placed || placed.includes(name) || !!exportsOf(from)?.includes(name);
+  };
+  /** The entry (else the module) that exports a type name. */
+  const typeHome = (name: string) =>
+    Object.keys(entryTypes ?? {}).find((e) => entryTypes![e]!.includes(name)) ?? Object.keys(moduleTypes).find((m) => moduleTypes[m]!.includes(name));
   // import { A } from, export { A } from, their `type` forms, and const { A } = require(...) / await import(...).
   const lists = [
     ...[...code.matchAll(/\b(?:import|export)\s+(type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)].map((m) => ({ index: m.index!, start: m.index! + m[0].indexOf("{") + 1, typeOnly: !!m[1], names: m[2]!, from: m[3]! })),
@@ -83,6 +96,13 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
           const home = propsHomes[0]!;
           findings.push({ rule: "import-entry", severity: "error", line, message: `${name} is exported from "${home}", not "${from}".${peersNote(home)}` });
           continue;
+        }
+        if (types.has(name) && !typeFrom(name, from)) {
+          const home = typeHome(name);
+          if (home) {
+            findings.push({ rule: "import-entry", severity: "error", line, message: `${name} is exported from "${home}", not "${from}".${peersNote(home)}` });
+            continue;
+          }
         }
         if (types.has(name) || (!typeOnly && exportsOf(from)?.includes(name))) continue;
         // A type list is only checked when exports.json lists types; otherwise a value export used as a type is fine.
@@ -145,7 +165,7 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
       const seenNames = new Set<string>();
       for (const m of code.matchAll(new RegExp(`(?<![\\w$.])${ns.replace(/\$/g, "\\$")}\\.([A-Za-z_$][\\w$]*)`, "g"))) {
         const name = m[1]!;
-        if (seenNames.has(name) || exportsOf(from)?.includes(name) || types.has(name)) continue;
+        if (seenNames.has(name) || exportsOf(from)?.includes(name) || (types.has(name) && typeFrom(name, from))) continue;
         seenNames.add(name);
         const home = Object.keys(exportsIndex.entries).find((e) => exportsIndex.entries[e]!.includes(name));
         findings.push(
@@ -371,7 +391,10 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
     const onlyMarkup = /</.test(b.children) && !/\S/.test(b.children.replace(/<[^>]*>/g, ""));
     if (!iconSize && !onlyMarkup) continue;
     // aria-label, aria-labelledby or title name it; an empty or blank one ("", " ") names nothing.
-    if (/(?<![\w-])(?:aria-label(?:ledby)?|title)\s*=\s*(?!"\s*"|'\s*'|\{\s*(?:"\s*"|'\s*'|`\s*`)\s*\})|\{\s*\.\.\./.test(b.attrs) || /sr-only|<VisuallyHidden\b/.test(b.children) || visibleText(b.children) || textExpression(b.children)) continue;
+    const named = /(?<![\w-])(?:aria-label(?:ledby)?|title)\s*=\s*(?!"\s*"|'\s*'|\{\s*(?:"\s*"|'\s*'|`\s*`)\s*\})|\{\s*\.\.\./;
+    // <Button asChild> renders its child (a Link, an <a>): a name on that child names the button.
+    const child = /\basChild\b/.test(b.attrs) ? /^\s*<[A-Za-z][\w.]*((?:[^>"'{}]|"[^"]*"|'[^']*'|\{[^}]*\})*)>/.exec(b.children)?.[1] : undefined;
+    if (named.test(b.attrs) || (child !== undefined && named.test(child)) || /sr-only|<VisuallyHidden\b/.test(b.children) || visibleText(b.children) || textExpression(b.children)) continue;
     findings.push({
       rule: "icon-button-name",
       severity: "error",

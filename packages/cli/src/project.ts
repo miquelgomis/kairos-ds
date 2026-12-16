@@ -109,8 +109,9 @@ export async function readConfig(cwd: string): Promise<KairosConfig | null> {
 export function aliasesFromPaths(cwd: string, paths: Record<string, string[]>): KairosConfig["aliases"] | null {
   const base = existsSync(join(cwd, "src")) ? "src" : ".";
   const candidates = Object.entries(paths)
-    .filter(([pattern, targets]) => pattern.endsWith("/*") && targets[0]?.endsWith("/*"))
-    .map(([pattern, targets]) => ({ prefix: pattern.slice(0, -1), dir: resolve(cwd, targets[0]!.slice(0, -2)) }));
+    .map(([pattern, targets]) => [pattern, targets[0] === undefined ? undefined : toPosix(targets[0])] as const)
+    .filter((e): e is readonly [string, string] => e[0].endsWith("/*") && !!e[1]?.endsWith("/*"))
+    .map(([pattern, target]) => ({ prefix: pattern.slice(0, -1), dir: resolve(cwd, target.slice(0, -2)) }));
   // "@/*" → ./src/* with the app still at the root is a valid alias too: files go where it points.
   const best =
     candidates.find((c) => c.dir === resolve(cwd, base)) ?? candidates.find((c) => c.dir === resolve(cwd)) ?? candidates.find((c) => c.dir === resolve(cwd, "src"));
@@ -142,7 +143,9 @@ export async function readPaths(cwd: string): Promise<Record<string, string[]>> 
         Object.entries(json.compilerOptions.paths).map(([k, targets]) => [
           k,
           targets.map((t) => {
-            const rel = relative(cwd, resolve(base, t)) || ".";
+            // Posix separators on every platform: path.relative gives "src\\*" on Windows, and the alias
+            // checks (and tsconfig itself) read "./src/*".
+            const rel = toPosix(relative(cwd, resolve(base, t))) || ".";
             return rel.startsWith(".") ? rel : `./${rel}`;
           }),
         ]),
@@ -164,12 +167,15 @@ export async function readPaths(cwd: string): Promise<Record<string, string[]>> 
   return {};
 }
 
+/** A path with forward slashes, as tsconfig writes them, whatever the platform's separator. */
+export const toPosix = (path: string) => path.replace(/\\/g, "/");
+
 /** Turn an import alias such as "@/components/ui" into a directory, using tsconfig paths. */
 export function aliasToDir(cwd: string, alias: string, paths: Record<string, string[]>): string {
   // "@lib" is the folder of "@lib/*", as "@/lib" is a folder inside "@/*": compare with a trailing slash.
   const asDir = `${alias}/`;
   const patterns = Object.entries(paths)
-    .map(([pattern, targets]) => ({ prefix: pattern.replace(/\*$/, ""), target: targets[0]?.replace(/\*$/, "") }))
+    .map(([pattern, targets]) => ({ prefix: pattern.replace(/\*$/, ""), target: targets[0] === undefined ? undefined : toPosix(targets[0]).replace(/\*$/, "") }))
     .filter((p): p is { prefix: string; target: string } => p.target !== undefined && p.prefix.endsWith("/"))
     .sort((a, b) => b.prefix.length - a.prefix.length);
   const match = patterns.find((p) => asDir.startsWith(p.prefix));

@@ -103,7 +103,8 @@ export function resolveTheme(choices: ThemeChoices): { seed: Partial<ColorSeed>;
 /** What the colour block was made from, recorded inside it so a later run can add to it. */
 export type ColourChoices = Pick<ThemeChoices, "preset" | "primary" | "neutral" | "radius">;
 const CHOICES = "/* kairos-ds choices: ";
-const checksum = (css: string) => createHash("sha256").update(css.trim()).digest("hex").slice(0, 12);
+// Over \n line endings: git on Windows (core.autocrlf) checks the same block out with \r\n.
+const checksum = (css: string) => createHash("sha256").update(css.replace(/\r\n/g, "\n").trim()).digest("hex").slice(0, 12);
 
 /** The generated block in a stylesheet: what it was made from and whether it was edited by hand since. */
 export function readThemeBlock(source: string): { count: number; choices: ColourChoices | null; edited: boolean; unterminated: boolean } | null {
@@ -129,6 +130,13 @@ const unterminatedMessage = (css = "The stylesheet") =>
 
 /** Replace the generated block if present, else insert it after the Kairos import (or at the end). An empty block removes it. */
 export function upsertThemeBlock(source: string, block: string, choices?: ColourChoices): string {
+  // Edit with \n and write back in the file's own style: a CRLF stylesheet stays CRLF.
+  const crlf = /^[^\n]*\r\n/.test(source);
+  const out = upsertLf(source.replace(/\r\n/g, "\n"), block.replace(/\r\n/g, "\n"), choices);
+  return crlf ? out.replace(/\n/g, "\r\n") : out;
+}
+
+function upsertLf(source: string, block: string, choices?: ColourChoices): string {
   const body = block.trimEnd();
   const record = choices ? `${CHOICES}${JSON.stringify(choices)} sum ${checksum(body)} */\n` : "";
   const wrapped = `${THEME_START}\n${record}${body}\n${THEME_END}`;

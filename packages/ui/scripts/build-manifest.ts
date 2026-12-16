@@ -153,6 +153,46 @@ async function collectTypes(dir: string) {
 }
 await collectTypes(dist);
 typeNames.delete("");
+
+/**
+ * The type names a declaration file exports, following its re-exports (export * from, export { T } from,
+ * export type { T } from) through dist: where each type can be imported from. validate_code checks
+ * `import type { EditorValue } from "@kairos-ds/ui"` against it, and the MCP places a type in an
+ * example on the copy that exports it.
+ */
+const declarationTypes = new Map<string, Set<string>>();
+async function typesOfDeclaration(file: string): Promise<Set<string>> {
+  const cached = declarationTypes.get(file);
+  if (cached) return cached;
+  const out = new Set<string>();
+  declarationTypes.set(file, out); // a cycle ends here
+  let text: string;
+  try {
+    text = await readFile(file, "utf8");
+  } catch {
+    return out;
+  }
+  const target = (spec: string) => (spec.startsWith(".") ? join(file, "..", `${spec.replace(/\.(?:d\.ts|tsx?|jsx?)$/, "")}.d.ts`) : null);
+  const local = new Set<string>();
+  for (const [, name] of text.matchAll(/^(?:export\s+)?(?:declare\s+)?(?:interface|type|enum)\s+([\w$]+)/gm)) local.add(name!);
+  for (const [, name] of text.matchAll(/^export\s+(?:declare\s+)?(?:interface|type|enum)\s+([\w$]+)/gm)) out.add(name!);
+  for (const [, typeOnly, list, , spec] of text.matchAll(/^export\s+(type\s+)?\{([^}]*)\}(\s*from\s*["']([^"']+)["'])?/gm)) {
+    const from = spec ? target(spec) : null;
+    const theirs = from ? await typesOfDeclaration(from) : local;
+    for (const raw of list!.split(",")) {
+      const item = raw.trim();
+      if (!item) continue;
+      const isType = !!typeOnly || /^type\s/.test(item);
+      const [name, alias] = item.replace(/^type\s+/, "").split(/\s+as\s+/).map((x) => x.trim());
+      if (isType || theirs.has(name!)) out.add((alias ?? name)!);
+    }
+  }
+  for (const [, spec] of text.matchAll(/^export\s+\*\s+from\s*["']([^"']+)["']/gm)) {
+    const from = target(spec!);
+    if (from) for (const name of await typesOfDeclaration(from)) out.add(name);
+  }
+  return out;
+}
 // Every module a subpath reaches (@kairos-ds/ui/button, @kairos-ds/ui/lib/format) and what it exports:
 // the subpath an error message suggests must be checkable too.
 const moduleExports: Record<string, string[]> = {};
@@ -161,6 +201,17 @@ for (const [dir, prefix] of [["components", "@kairos-ds/ui/"], ["lib", "@kairos-
     const mod = (await import(pathToFileURL(join(dist, dir, file)).href)) as Record<string, unknown>;
     moduleExports[`${prefix}${file.slice(0, -3)}`] = Object.keys(mod).filter((k) => k !== "default").sort();
   }
+}
+// The type names each entry and each subpath module exports (since 0.4.6): a type lives where it is
+// exported, like a value; `types` alone can't tell the root entry from @kairos-ds/ui/editor.
+const entryTypes: Record<string, string[]> = {};
+for (const [entry, file] of [["@kairos-ds/ui", "index"], ...optionalEntries.map((e) => [`@kairos-ds/ui/${e}`, e])] as const) {
+  entryTypes[entry] = [...(await typesOfDeclaration(join(dist, `${file}.d.ts`)))].filter((n) => !entryExports[entry]!.includes(n)).sort();
+}
+const moduleTypes: Record<string, string[]> = {};
+for (const key of Object.keys(moduleExports)) {
+  const file = join(dist, key.startsWith("@kairos-ds/ui/lib/") ? "lib" : "components", `${key.split("/").pop()}.d.ts`);
+  moduleTypes[key] = [...(await typesOfDeclaration(file))].filter((n) => !moduleExports[key]!.includes(n)).sort();
 }
 // @kairos-ds/tokens: its type names and subpaths, which the runtime module can't tell.
 const tokensDist = join(root, "../tokens/dist");
@@ -177,6 +228,8 @@ await writeFile(
     entries: entryExports,
     types: [...typeNames].sort(),
     modules: moduleExports,
+    entryTypes,
+    moduleTypes,
     tokens: { types: [...tokenTypes].sort(), subpaths: Object.keys(tokensPkg.exports).filter((k) => k !== ".").map((k) => k.slice(2)) },
   })}\n`,
 );

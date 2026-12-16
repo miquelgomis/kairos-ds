@@ -40,6 +40,10 @@ export interface ExportsIndex {
   types: string[];
   /** Since 0.4.5: each subpath module (@kairos-ds/ui/button, @kairos-ds/ui/lib/format) and its exports. */
   modules?: Record<string, string[]>;
+  /** Since 0.4.6: the type names each entry exports (its re-exports followed), apart from its runtime exports. */
+  entryTypes?: Record<string, string[]>;
+  /** Since 0.4.6: the type names each subpath module exports, apart from its runtime exports. */
+  moduleTypes?: Record<string, string[]>;
   /** Since 0.4.5: @kairos-ds/tokens type names and subpaths (theme.css, dtcg/*...). */
   tokens?: { types: string[]; subpaths: string[] };
 }
@@ -54,6 +58,8 @@ export interface LoadedManifest {
   project?: ProjectConfig | null;
   /** Each subpath module and its runtime exports (exports.json, else the bundled one): where an example's names live. */
   modules?: ExportsIndex["modules"];
+  /** The type names each subpath module exports (exports.json, else the bundled one): where an example's types live. */
+  moduleTypes?: ExportsIndex["moduleTypes"];
 }
 
 export interface ProjectConfig {
@@ -186,7 +192,8 @@ async function readManifest(cwd: string, source: string, timeoutMs = FETCH_TIMEO
   const manifest = checkManifest(raw, source);
   const [exports, bundled] = await Promise.all([exportsLoad, bundledExports()]);
   const modules = exports?.modules ?? bundled?.modules;
-  return { manifest: withExports(manifest, exports ?? bundled, bundled?.modules), source, exports, modules };
+  const moduleTypes = exports?.moduleTypes ?? bundled?.moduleTypes;
+  return { manifest: withExports(manifest, exports ?? bundled, bundled?.modules), source, exports, modules, moduleTypes };
 }
 
 /**
@@ -320,7 +327,22 @@ const spanishPhrases: [RegExp, string][] = [
 ];
 /** English shorthand and other libraries' names for what Kairos calls something else. */
 const synonyms: Record<string, string> = { btn: "button", bttn: "button", sonner: "toast", snackbar: "toast", toaster: "toast", virtualized: "virtualize", virtualised: "virtualize" };
+/**
+ * Words people search with that Kairos names otherwise, written out as the words its names and
+ * summaries use (one word can stand for several: a multiselect is a multi-select combobox or a tag input).
+ */
+const wordExpansions: Record<string, string> = {
+  navbar: "site header navigation menu", topbar: "site header navigation", hamburger: "mobile navigation",
+  multiselect: "multi select combobox tag input", typeahead: "combobox autocomplete", autosuggest: "combobox autocomplete", dropdown: "dropdown menu select",
+  login: "sign in", logon: "sign in", signin: "sign in", logout: "sign out", signout: "sign out", signup: "sign up", register: "sign up",
+  modal: "dialog", popup: "dialog popover", lightbox: "dialog image gallery", loader: "spinner loading", throbber: "spinner",
+  datepicker: "date picker", timepicker: "time picker", uploader: "file upload", dropzone: "file upload drop", wysiwyg: "rich text editor",
+  wizard: "steps form", chip: "tag", chips: "tag", pill: "badge", toc: "table of contents",
+};
 const englishPhrases: [RegExp, string][] = [
+  [/\blog (?:in|on)\b/g, "sign in"],
+  [/\blog out\b/g, "sign out"],
+  [/\bmulti (?:select|selection)\b/g, "multi select combobox tag input"],
   // "dark mode" is what people call the theme switch (EmailKit only mentions it in passing).
   [/\b(?:dark|light|night) (?:mode|theme)\b|\bcolou?r scheme\b/g, "theme toggle $&"],
   [/\binfinite scroll(?:ing)?\b|\bvirtual(?:ized|ised)? (?:list|table|grid|scroll(?:ing)?)\b|\bwindowed list\b/g, "data table virtualize"],
@@ -355,9 +377,64 @@ export function componentsExporting(components: ManifestComponent[], name: strin
   return q ? components.filter((c) => exportNames(c).some((n) => key(n) === q)) : [];
 }
 
+/** Every word of a component name or slug: what a compound query word is split into or joined to. */
+const vocabularies = new WeakMap<ManifestComponent[], Set<string>>();
+function nameVocabulary(components: ManifestComponent[]): Set<string> {
+  let words = vocabularies.get(components);
+  if (!words) {
+    words = new Set(components.flatMap((c) => normalize(`${c.name} ${c.slug.replace(/-/g, " ")}`).split(" ")).filter((w) => w.length >= 2));
+    vocabularies.set(components, words);
+  }
+  return words;
+}
+
+/**
+ * Compound words both ways: "combo box" → "combobox" when a name says it in one word, and
+ * "searchinput" → "search input" when its halves are words of names. A word that is already a name
+ * word, or that the synonym maps know, stays as it is.
+ */
+function compounds(text: string, vocabulary: Set<string>): string {
+  const words = text.split(" ").filter(Boolean);
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!;
+    const next = words[i + 1];
+    if (next && !vocabulary.has(w) && vocabulary.has(w + next)) {
+      out.push(w + next);
+      i++;
+      continue;
+    }
+    if (next && vocabulary.has(w + next) && !vocabulary.has(next)) {
+      out.push(w + next);
+      i++;
+      continue;
+    }
+    if (vocabulary.has(w) || w in wordExpansions || w in spanish || w in synonyms || stopWords.has(w) || w.length < 6) {
+      out.push(w);
+      continue;
+    }
+    let split: string | null = null;
+    for (let at = 3; at <= w.length - 3 && !split; at++) {
+      const [a, b] = [w.slice(0, at), w.slice(at)];
+      if (vocabulary.has(a) && (vocabulary.has(b) || vocabulary.has(stem(b)))) split = `${a} ${b}`;
+    }
+    out.push(split ?? w);
+  }
+  return out.join(" ");
+}
+
+const expandWords = (text: string) =>
+  text
+    .split(" ")
+    .map((w) => wordExpansions[w] ?? w)
+    .join(" ");
+
 /** Rank components for a need written in plain words ("searchable country select"). */
 export function searchComponents(components: ManifestComponent[], query: string, limit = 8): { component: ManifestComponent; score: number }[] {
-  const phrase = [...spanishPhrases, ...englishPhrases].reduce((text, [pattern, english]) => text.replace(pattern, english), normalize(query));
+  const vocabulary = nameVocabulary(components);
+  const phrase = expandWords(
+    [...spanishPhrases, ...englishPhrases].reduce((text, [pattern, english]) => text.replace(pattern, english), compounds(normalize(query), vocabulary)),
+  );
   const english = phrase
     .split(" ")
     .filter((w) => w && !stopWords.has(w))
@@ -407,30 +484,39 @@ const table = (head: string[], rows: string[][]) =>
 /** Where a CLI project imports a component from: its own copy under the components alias. */
 export const importFrom = (c: ManifestComponent, project?: ProjectConfig | null) => (project ? `${project.aliases.components}/${c.slug}` : entryOf(c));
 
+/** What localizeExample reads to place each name: every component, and what each subpath module exports. */
+export interface ExampleContext {
+  components?: ManifestComponent[];
+  modules?: ExportsIndex["modules"];
+  moduleTypes?: ExportsIndex["moduleTypes"];
+}
+
 /**
  * An example's imports from @kairos-ds/ui (any entry or subpath) rewritten for a CLI project, which
  * owns copies and may not have the package: each name goes to the copy of the component that
- * exports it (@/components/ui/button), a helper to where the CLI copies it (@/lib/kairos/format). Names whose home can't be told
- * (types exports.json doesn't place) go to the component the example is for.
+ * exports it (@/components/ui/button), a helper to where the CLI copies it (@/lib/kairos/format). A type goes to the module
+ * that exports it (DataTableColumn → data-table-core), from exports.json's moduleTypes. Names whose home can't be told
+ * (an exports.json before 0.4.6) go to the component the example is for.
  */
 export function localizeExample(
   example: string,
   c: ManifestComponent,
   project: ProjectConfig,
-  context: { components?: ManifestComponent[]; modules?: ExportsIndex["modules"] } = {},
+  context: ExampleContext = {},
 ): string {
   const components = context.components ?? [c];
   const slugs = new Set(components.map((x) => x.slug));
   const modules = context.modules ?? {};
+  const moduleTypes = context.moduleTypes ?? {};
   const componentPath = (slug: string) => `${project.aliases.components}/${slug}`;
   // Where the CLI copies helpers: lib/cn is the utils file, the rest go to lib/kairos/ (registry targets).
   const libPath = (name: string) => (name === "cn" ? project.aliases.utils : `${project.aliases.lib}/kairos/${name}`);
   const home = (name: string, from: string): string => {
     const sub = from.slice(ROOT_ENTRY.length + 1);
     if (sub.startsWith("lib/")) return libPath(sub.slice(4));
-    const owners = Object.entries(modules)
-      .filter(([, names]) => names.includes(name))
-      .map(([key]) => key.slice(ROOT_ENTRY.length + 1));
+    const owners = [...new Set([...Object.keys(modules), ...Object.keys(moduleTypes)])]
+      .filter((key) => modules[key]?.includes(name) || moduleTypes[key]?.includes(name))
+      .map((key) => key.slice(ROOT_ENTRY.length + 1));
     const ownComponents = owners.filter((o) => slugs.has(o));
     // The component named like the export (ReviewSummary → review-summary) before one that re-exports it.
     const named = ownComponents.find((o) => o === toSlug(name));
@@ -439,9 +525,13 @@ export function localizeExample(
     // (themeScript: lib/theme-script, server-safe, re-exported by the "use client" theme-toggle).
     const lib = owners.find((o) => o.startsWith("lib/"));
     if (lib) return libPath(lib.slice(4));
-    if (slugs.has(sub) || sub === c.slug) return componentPath(sub);
+    // The subpath it was imported from, unless exports.json places the name elsewhere.
+    if ((slugs.has(sub) || sub === c.slug) && (owners.length === 0 || owners.includes(sub))) return componentPath(sub);
     if (ownComponents.includes(c.slug)) return componentPath(c.slug);
     if (ownComponents.length) return componentPath(ownComponents[0]!);
+    // A component module the manifest doesn't list still has a copy under the components alias.
+    const module = owners.find((o) => !o.includes("/"));
+    if (module) return componentPath(module);
     const declared = components.filter((x) => exportNames(x).includes(name));
     if (declared.length) return componentPath((declared.find((x) => x.slug === c.slug) ?? declared[0]!).slug);
     return componentPath(c.slug);
@@ -471,7 +561,7 @@ const toSlug = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toL
 export function componentMarkdown(
   c: ManifestComponent,
   project?: ProjectConfig | null,
-  context: { components?: ManifestComponent[]; modules?: ExportsIndex["modules"] } = {},
+  context: ExampleContext = {},
 ): string {
   const entry = entryOf(c);
   const peers = entryPeers[entry] ?? [];
