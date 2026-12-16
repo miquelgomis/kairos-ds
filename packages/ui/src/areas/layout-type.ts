@@ -28,5 +28,6 @@ export * from "../components/gallery.tsx";
 export * from "../components/video.tsx";
 export * from "../components/icon.tsx";
 export * from "../components/theme-toggle.tsx";
+export { themeScript } from "../lib/theme-script.ts";
 export * from "../components/sticky.tsx";
 export * from "../components/sticky-sidebar-layout.tsx";

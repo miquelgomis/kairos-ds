@@ -4,14 +4,15 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { MonitorIcon, MoonIcon, SunIcon } from "../lib/icons.tsx";
 
-export type ThemePreference = "light" | "dark" | "system";
+import { DEFAULT_KEY, isTheme, themes, type ThemePreference } from "../lib/theme-script.ts";
 
-const themes: readonly ThemePreference[] = ["light", "dark", "system"];
+export type { ThemePreference };
+// Kept for client imports; server layouts get the server-safe one from the root entry or @kairos-ds/ui/lib/theme-script.
+export { themeScript } from "../lib/theme-script.ts";
+
 const CHANGE_EVENT = "kairos-theme-change";
-const DEFAULT_KEY = "kairos-theme";
 
 const noopSubscribe = () => () => {};
-const isTheme = (value: unknown): value is ThemePreference => typeof value === "string" && (themes as readonly string[]).includes(value);
 
 /** Read a stored preference: a bare string, or one field of a JSON object when `field` is set. */
 function readStored(storageKey: string | null, field?: string): string | null {
@@ -61,22 +62,6 @@ interface ThemeChange {
   theme: ThemePreference;
   storageKey: string | null;
   storageField?: string;
-}
-
-/** JSON for an inline <script>: "<" escaped, so a value can't close the script element. */
-const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
-
-/**
- * An inline script for <head> that applies the stored theme before first
- * paint, so there is no flash: `<script dangerouslySetInnerHTML={{ __html: themeScript() }} />`.
- */
-export function themeScript(storageKey: string = DEFAULT_KEY, fallback: ThemePreference = "system", storageField?: string): string {
-  if (!isTheme(fallback)) throw new TypeError(`themeScript: "${String(fallback)}" isn't a theme. Use ${themes.join(", ")}.`);
-  const read = storageField
-    ? `var t=(JSON.parse(localStorage.getItem(${scriptJson(storageKey)})||"{}")||{})[${scriptJson(storageField)}];`
-    : `var t=localStorage.getItem(${scriptJson(storageKey)});`;
-  // Storage that throws (blocked, private mode) or a corrupt JSON blob still gets the fallback.
-  return `var d=document.documentElement,f=d.dataset.theme||${scriptJson(fallback)};try{${read}d.dataset.theme=(t==="light"||t==="dark"||t==="system")?t:f}catch(e){d.dataset.theme=f}`;
 }
 
 /** The current preference, kept in sync with every ThemeToggle and other tabs. */
@@ -250,7 +235,7 @@ export function ThemeToggle({
             className={cn(
               "pressable inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full font-medium text-muted-foreground",
               "hover:text-foreground has-checked:bg-foreground has-checked:text-background",
-              "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+              "has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
               size === "sm" ? "h-7 text-caption" : "h-8 text-body-sm",
               showLabels ? "px-2.5" : size === "sm" ? "w-7" : "w-8",
             )}
