@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # full history and tags, to tag the commit that bumped each version
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm, registry-url: "https://registry.npmjs.org" }
@@ -24,4 +25,20 @@ jobs:
       - run: pnpm test
       # Builds and runs `changeset publish`: versions already on npm are skipped, so a push without a bump publishes nothing.
       - run: pnpm release
-      - run: git push --tags
+      # Tags every version that is on npm and has no tag yet, on the commit that set that version.
+      # A publish held for review on npm gets its tag on the first push after it is approved.
+      - name: Tag published versions
+        run: |
+          for dir in packages/*/; do
+            name=$(node -p "require('./${dir}package.json').name")
+            version=$(node -p "require('./${dir}package.json').version")
+            tag="$name@$version"
+            git rev-parse -q --verify "refs/tags/$tag" >/dev/null && continue
+            npm view "$tag" version >/dev/null 2>&1 || continue
+            commit=""
+            for c in $(git log --format=%H -S"\"version\": \"$version\"" -- "${dir}package.json"); do
+              git show "$c:${dir}package.json" | grep -q "\"version\": \"$version\"" && { commit=$c; break; }
+            done
+            git tag "$tag" "${commit:-HEAD}" && echo "tagged $tag"
+          done
+          git push --tags
