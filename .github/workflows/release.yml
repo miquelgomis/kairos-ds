@@ -1,0 +1,25 @@
+name: Release
+# On every push to main: publish any package whose version is not on npm yet, then push its tags.
+# Authenticates with npm Trusted Publishing (OIDC): no token in the repo or in GitHub secrets.
+on:
+  push: { branches: [main] }
+concurrency: release
+permissions:
+  contents: write # push the tags changeset creates
+  id-token: write # npm trusted publishing
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm, registry-url: "https://registry.npmjs.org" }
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@latest
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      # Builds and runs `changeset publish`: versions already on npm are skipped, so a push without a bump publishes nothing.
+      - run: pnpm release
+      - run: git push --tags
