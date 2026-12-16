@@ -15,6 +15,8 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  SegmentedControl,
+  SegmentedControlItem,
   Switch,
 } from "@kairos-ds/ui";
 import { SlidersHorizontal } from "lucide-react";
@@ -26,6 +28,10 @@ import { playgrounds, type Control, type ManifestProps, type Value } from "./reg
 const UNSET = "__default";
 /** The query parameter that opens the playground; the others are props that differ from their defaults. */
 const OPEN_PARAM = "playground";
+/** The stage background: the checkerboard (default), or the page surface in light or dark. */
+const BG_PARAM = "bg";
+type Background = "grid" | "light" | "dark";
+const readBackground = (raw: string | null): Background => (raw === "light" || raw === "dark" ? raw : "grid");
 
 const plainName = /^[a-zA-Z][a-zA-Z0-9]*$/;
 
@@ -91,8 +97,9 @@ function fromQuery(controls: Control[], query: URLSearchParams): Values {
 }
 
 /** The page URL for these values: `?playground` plus every prop that differs from its default. */
-function toQuery(controls: Control[], values: Values): string {
+function toQuery(controls: Control[], values: Values, background: Background): string {
   const query = new URLSearchParams();
+  if (background !== "grid") query.set(BG_PARAM, background);
   for (const c of controls) {
     const v = values[c.name];
     if (v === undefined || v === c.default) continue;
@@ -195,6 +202,16 @@ function ControlRow({ control, value, onChange }: { control: Control; value: Val
   );
 }
 
+function BackgroundPicker({ value, onChange, className }: { value: Background; onChange: (v: Background) => void; className?: string }) {
+  return (
+    <SegmentedControl size="sm" aria-label="Background" value={value} onValueChange={(v) => onChange(readBackground(v))} className={className}>
+      <SegmentedControlItem value="grid">Transparent</SegmentedControlItem>
+      <SegmentedControlItem value="light">Light</SegmentedControlItem>
+      <SegmentedControlItem value="dark">Dark</SegmentedControlItem>
+    </SegmentedControl>
+  );
+}
+
 /** Checkerboard behind the component, so the page background never reads as part of it. */
 const checker = {
   backgroundColor: "var(--background)",
@@ -214,19 +231,21 @@ export function PlaygroundButton({ slug, name, manifest }: { slug: string; name:
   const [controls] = useState(() => controlsFor(slug, manifest));
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Values>(() => defaults(controls));
+  const [background, setBackground] = useState<Background>("grid");
 
   // A shared link: the page is prerendered closed, so the URL is read once it runs in the browser.
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
     if (!query.has(OPEN_PARAM)) return;
     setValues(fromQuery(controls, query));
+    setBackground(readBackground(query.get(BG_PARAM)));
     setOpen(true);
   }, [controls]);
 
   // Keep the URL in step while the dialog is open; closing it takes the playground out of the URL.
   useEffect(() => {
-    if (open) writeUrl(toQuery(controls, values));
-  }, [controls, open, values]);
+    if (open) writeUrl(toQuery(controls, values, background));
+  }, [controls, open, values, background]);
 
   if (!entry) return null;
   const props = propsFor(slug, controls, values);
@@ -248,19 +267,38 @@ export function PlaygroundButton({ slug, name, manifest }: { slug: string; name:
         <div className="flex items-center gap-2 border-b border-border px-5 py-3 pe-14">
           <DialogTitle className="min-w-0 truncate text-heading-4">{name} playground</DialogTitle>
           <DialogDescription className="sr-only">Change the props in the panel and the component updates. The page address keeps the setup, so you can share it.</DialogDescription>
-          <Button variant="ghost" size="sm" className="ms-auto" onClick={() => setValues(defaults(controls))}>
+          <BackgroundPicker value={background} onChange={setBackground} className="ms-auto max-sm:hidden" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="sm:ms-0 ms-auto"
+            onClick={() => {
+              setValues(defaults(controls));
+              setBackground("grid");
+            }}
+          >
             Reset
           </Button>
           <CopyButton value={() => window.location.href} label="Copy link" copiedLabel="Link copied" showLabel variant="outline" size="sm" />
         </div>
         <div className="grid min-h-0 grid-rows-[minmax(16rem,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-1">
-          <div className="grid min-h-0 place-items-center overflow-auto p-8" style={checker}>
+          {/* Light and dark scope the theme to the stage (data-theme), so the component shows in either whatever the page uses. */}
+          <div
+            data-theme={background === "grid" ? undefined : background}
+            className="grid min-h-0 place-items-center overflow-auto bg-background p-8 text-foreground"
+            style={background === "grid" ? checker : undefined}
+          >
             {/* Remounted on every change, so props read only on mount (defaultValue, defaultChecked) follow the panel too. */}
             <div key={JSON.stringify(values)} className={entry.stageClassName ?? "min-w-0"}>
               {entry.render(props)}
             </div>
           </div>
           <aside aria-label="Props" className="flex min-h-0 flex-col gap-5 overflow-y-auto border-t border-border p-5 lg:border-t-0 lg:border-s">
+            {/* Phones have no room in the header: the background picker heads the panel instead. */}
+            <div className="grid gap-1.5 sm:hidden">
+              <p className="text-label">Background</p>
+              <BackgroundPicker value={background} onChange={setBackground} className="w-full" />
+            </div>
             {controls.map((c) => (
               <ControlRow key={c.name} control={c} value={values[c.name] ?? c.default} onChange={(v) => setValues((s) => ({ ...s, [c.name]: v }))} />
             ))}
