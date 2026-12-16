@@ -307,7 +307,7 @@ export function PlaygroundButton({ slug, name, manifest }: { slug: string; name:
             ))}
             <div className="mt-auto grid gap-2 pt-2">
               <p className="text-label">Code</p>
-              <div className="[&_pre]:pt-14 [&_pre]:pe-5 [&_pre]:whitespace-pre-wrap [&_pre]:break-words">
+              <div className="[&_pre]:pt-14 [&_pre]:pe-5 [&_pre]:whitespace-pre-wrap [&_pre]:[overflow-wrap:anywhere]">
                 <CodeBlock code={codeFor(slug, name, controls, values)} label="Copy the code" />
               </div>
             </div>
