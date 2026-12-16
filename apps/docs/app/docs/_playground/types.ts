@@ -14,6 +14,11 @@ export interface Control {
   options?: readonly string[];
   /** "" for a select or field means the prop is left out. */
   default: Value;
+  /**
+   * The code panel writes this prop even at its panel default, because that default is the playground's own (a sample
+   * value from `extra`, or an `override`) and not the component's. Set by controlsFor.
+   */
+  printDefault?: boolean;
   description?: string;
 }
 

@@ -50,7 +50,8 @@ export function controlsFor(slug: string, manifest: ManifestProps): Control[] {
   const add = (c: Control) => {
     if (skip.has(c.name) || taken.has(c.name)) return;
     taken.add(c.name);
-    out.push({ ...c, ...entry.override?.[c.name] });
+    const override = entry.override?.[c.name];
+    out.push({ ...c, ...override, printDefault: override?.default !== undefined });
   };
   for (const v of manifest.variants ?? []) {
     if (!plainName.test(v.name)) continue;
@@ -72,7 +73,7 @@ export function controlsFor(slug: string, manifest: ManifestProps): Control[] {
       add({ name: p.name, kind: "select", options, default: options.includes(unquote(p.default)) ? unquote(p.default) : "", description: p.description });
     }
   }
-  return [...(entry.extra ?? []), ...out];
+  return [...(entry.extra ?? []).map((c) => ({ ...c, printDefault: true })), ...out];
 }
 
 function unquote(s: string | undefined): string {
@@ -135,7 +136,9 @@ function codeFor(slug: string, name: string, controls: Control[], values: Values
   const attrs: string[] = [];
   for (const c of controls) {
     const v = values[c.name];
-    if (c.name === "children" || v === c.default || v === "") continue;
+    if (c.name === "children" || v === "") continue;
+    // At its default a prop is left out, unless the default is the playground's own sample value.
+    if (v === c.default && !(c.printDefault && c.kind !== "boolean" && c.kind !== "node")) continue;
     if (c.kind === "boolean") attrs.push(v ? c.name : `${c.name}={false}`);
     else if (c.kind === "node") attrs.push(`${c.name}={${entry?.nodeCode?.[c.name] ?? "<Icon />"}}`);
     else if (c.kind === "number") attrs.push(`${c.name}={${String(v)}}`);
