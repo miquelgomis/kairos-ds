@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { Button } from "./button.tsx";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { ReviewBody, reviewChipClass, type ReviewListLabelsInput } from "./review-list.tsx";
 import { Textarea } from "./textarea.tsx";
 
@@ -99,6 +100,8 @@ export function ReviewReply({
   ...props
 }: ReviewReplyProps) {
   const { locale } = useLocale(localeProp);
+  // An instant: the provider's zone, or UTC until hydration, so server and client agree.
+  const timeZone = useHydrationSafeTimeZone();
   const l = { ...defaultReviewReplyLabels, ...labelsProp };
   const days = reviewDate ? Math.max(0, Math.round((date.valueOf() - reviewDate.valueOf()) / DAY)) : undefined;
   const later = days === undefined ? null : days === 0 ? l.sameDay : l.later(formatUnit(days, "day", locale, { display: "long" }));
@@ -123,7 +126,7 @@ export function ReviewReply({
             ) : null}
           </p>
           <p className="text-caption text-muted-foreground">
-            <time dateTime={toIsoDate(date)}>{formatDate(date, locale, { day: "numeric", month: "short", year: "numeric" })}</time>
+            <time dateTime={toIsoDate(date, timeZone)}>{formatDate(date, locale, { day: "numeric", month: "short", year: "numeric", timeZone })}</time>
             {later ? ` · ${later}` : null}
           </p>
         </div>

@@ -10,6 +10,7 @@ import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./dialog.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { defaultReservationLabels, type ReservationStatus } from "./reservation-card.tsx";
 
 /** The detail page of one booking. Compose the parts in the order your product needs. */
@@ -88,19 +89,21 @@ export interface ReservationDetailItineraryProps extends React.ComponentProps<"d
 export function ReservationDetailItinerary({ checkIn, checkOut, labels, locale, className, ...props }: ReservationDetailItineraryProps) {
   const l = { checkIn: "Check-in", checkOut: "Checkout", after: (t: string) => `After ${t}`, before: (t: string) => `Before ${t}`, ...labels };
   const loc = useLocale(locale).locale;
+  // Check-in and checkout times are instants: the provider's zone, or UTC until hydration.
+  const timeZone = useHydrationSafeTimeZone();
   const block = (label: string, d: Date, time: string) => (
     <div className="flex flex-col gap-0.5 p-4">
       <p className="text-caption font-semibold text-muted-foreground">{label}</p>
       <p className="font-display text-heading-4">
-        <time dateTime={d.toISOString()}>{formatDate(d, loc, { weekday: "short", day: "numeric", month: "short" })}</time>
+        <time dateTime={d.toISOString()}>{formatDate(d, loc, { weekday: "short", day: "numeric", month: "short", timeZone })}</time>
       </p>
       <p className="text-body-sm tabular-nums">{time}</p>
     </div>
   );
   return (
     <div data-slot="reservation-detail-itinerary" className={cn("grid grid-cols-2 divide-x divide-border rounded-2xl border border-border bg-card rtl:divide-x-reverse", className)} {...props}>
-      {block(l.checkIn, checkIn, l.after(formatTime(checkIn, loc, { hour: "numeric", minute: "2-digit" })))}
-      {block(l.checkOut, checkOut, l.before(formatTime(checkOut, loc, { hour: "numeric", minute: "2-digit" })))}
+      {block(l.checkIn, checkIn, l.after(formatTime(checkIn, loc, { hour: "numeric", minute: "2-digit", timeZone })))}
+      {block(l.checkOut, checkOut, l.before(formatTime(checkOut, loc, { hour: "numeric", minute: "2-digit", timeZone })))}
     </div>
   );
 }

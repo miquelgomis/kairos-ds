@@ -3,7 +3,8 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { announce } from "../lib/announce.ts";
-import { formatNumber } from "../lib/format.ts";
+import { formatNumber, fromZonedWallTime, toIsoDate } from "../lib/format.ts";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { CheckIcon, ChevronRightIcon, MinusIcon, MoreHorizontalIcon, TriangleAlertIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
@@ -325,12 +326,25 @@ function CellEditor<TRow>({
   const t = bodyLabels(table.labels);
   const initial = table.getValue(entry.original, column.id, entry.id);
   const kind = editor.input ?? (column.type === "number" ? "number" : column.type === "select" ? "select" : "text");
-  const [text, setText] = React.useState(valueToText(initial instanceof Date ? initial.toISOString().slice(0, 10) : initial));
+  // Dates are edited as the calendar day the cell shows (its zone), not the UTC day of the instant.
+  const zone = useHydrationSafeTimeZone();
+  const [text, setText] = React.useState(valueToText(initial instanceof Date ? toIsoDate(initial, zone) : initial));
   const [error, setError] = React.useState<string | null>(null);
   const errorId = React.useId();
   const done = React.useRef(false);
+  const parseDay = (s: string): DataTableValue => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim());
+    if (!m) return s.trim() === "" ? null : s;
+    return fromZonedWallTime(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), zone);
+  };
   const parse = (s: string): DataTableValue =>
-    editor.parse ? editor.parse(s) : kind === "number" ? (s.trim() === "" ? null : Number(s)) : s;
+    editor.parse
+      ? editor.parse(s)
+      : kind === "number"
+        ? s.trim() === "" ? null : Number(s)
+        : initial instanceof Date || column.type === "date"
+          ? parseDay(s)
+          : s;
 
   const commit = () => {
     if (done.current) return;
@@ -346,7 +360,8 @@ function CellEditor<TRow>({
       return false;
     }
     done.current = true;
-    if (value !== initial) void table.commitEdit(entry.id, column.id, value);
+    const same = value instanceof Date && initial instanceof Date ? value.getTime() === initial.getTime() : value === initial;
+    if (!same) void table.commitEdit(entry.id, column.id, value);
     onDone(true);
     return true;
   };

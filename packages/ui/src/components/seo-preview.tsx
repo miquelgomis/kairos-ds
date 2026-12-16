@@ -5,6 +5,7 @@ import { Globe, Search, Share2 } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { formatDate, formatNumber } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs.tsx";
 
 /** Cut text at a word boundary before `max` characters and add an ellipsis, the way result pages do. */
@@ -208,6 +209,8 @@ export function SeoSearchResult({
   const t = { ...defaultSeoPreviewLabels, ...labels };
   const { host, path } = breadcrumb(url);
   const when = date ? new Date(date) : null;
+  // An instant: the provider's zone, or UTC until hydration, so server and client agree.
+  const timeZone = useHydrationSafeTimeZone();
   return (
     <div
       data-slot="seo-preview-search"
@@ -234,8 +237,8 @@ export function SeoSearchResult({
       </p>
       <p className="text-body-sm text-pretty text-muted-foreground">
         {when && !Number.isNaN(when.valueOf()) ? (
-          <span suppressHydrationWarning>
-            {formatDate(when, locale, { dateStyle: "medium" })} —{" "}
+          <span>
+            {formatDate(when, locale, { dateStyle: "medium", timeZone })} —{" "}
           </span>
         ) : null}
         {description ? (

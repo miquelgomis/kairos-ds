@@ -109,11 +109,11 @@ export interface BlogCardDateProps extends Omit<React.ComponentProps<"time">, "d
 }
 
 export function BlogCardDate({ date, locale, className, children, ...props }: BlogCardDateProps) {
-  const { locale: contextLocale } = useLocale();
+  const { locale: contextLocale, timeZone } = useLocale();
   const d = new Date(date);
   return (
     <time data-slot="blog-card-date" dateTime={d.toISOString()} className={className} {...props}>
-      {children ?? formatDate(d, locale ?? contextLocale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
+      {children ?? formatDate(d, locale ?? contextLocale, { day: "numeric", month: "short", year: "numeric", timeZone: timeZone ?? "UTC" })}
     </time>
   );
 }

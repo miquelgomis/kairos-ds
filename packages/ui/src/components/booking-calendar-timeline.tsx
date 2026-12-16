@@ -117,7 +117,7 @@ export function BookingCalendarTimeline({
       return;
     }
     onReservationChange?.(r.id, next);
-    announce(labels.moved(r.guest, formatDateRange(next.checkIn, next.checkOut, ctx.locale, { day: "numeric", month: "short" }).replace(/\s/g, " ")));
+    announce(labels.moved(r.guest, formatDateRange(next.checkIn, next.checkOut, ctx.locale, { day: "numeric", month: "short", timeZone: ctx.timeZone }).replace(/\s/g, " ")));
   };
 
   return (
@@ -153,9 +153,9 @@ export function BookingCalendarTimeline({
                 aria-current={isToday ? "date" : undefined}
                 className={cn("flex flex-col items-center justify-center border-b border-border py-2 text-caption", weekend.has(d.getDay() as never) && "bg-foreground/[0.04]")}
               >
-                <span className="text-muted-foreground">{formatDate(d, ctx.locale, { weekday: "short" })}</span>
+                <span className="text-muted-foreground">{formatDate(d, ctx.locale, { weekday: "short", timeZone: ctx.timeZone })}</span>
                 <span className={cn("grid size-7 place-content-center rounded-full text-label tabular-nums", isToday && "bg-foreground text-background")}>
-                  {formatDate(d, ctx.locale, { day: "numeric" })}
+                  {formatDate(d, ctx.locale, { day: "numeric", timeZone: ctx.timeZone })}
                 </span>
               </div>
             );
@@ -208,7 +208,7 @@ export function BookingCalendarTimeline({
                   const to = Math.min(inDay + nights + 0.5, days);
                   if (to <= 0 || from >= days || nights < 1) return null;
                   const status = r.status ?? "confirmed";
-                  const dates = formatDateRange(r.checkIn, r.checkOut, ctx.locale, { day: "numeric", month: "short" }).replace(/\s/g, " ");
+                  const dates = formatDateRange(r.checkIn, r.checkOut, ctx.locale, { day: "numeric", month: "short", timeZone: ctx.timeZone }).replace(/\s/g, " ");
                   return (
                     <div
                       key={r.id}
