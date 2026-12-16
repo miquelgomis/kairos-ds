@@ -15,7 +15,7 @@ export default defineMeta({
   variants: [{ name: "variant", values: ["popover", "inline"], default: "popover", description: "A trigger with a popover, or the calendar alone." }],
   props: [
     { name: "icon", type: "ReactNode", default: "calendar glyph", description: "Replaces the calendar glyph on the trigger. Any source: svg, icon font in a data-icon span, img." },
-    { name: "value / defaultValue", type: "{ year; week; from: Date; to: Date } | null", description: "year is the week-numbering year, which can differ from the calendar year around New Year." },
+    { name: "value / defaultValue", type: "{ year; week; from: Date; to: Date } | null", description: "year is the week-numbering year, which can differ from the calendar year around New Year. An invalid from/to (Invalid Date) renders empty, never throws." },
     { name: "onValueChange", type: "(value: WeekValue) => void", description: "Clicking any day picks its whole week." },
     { name: "locale", type: "string", default: "LocaleProvider", description: "First day of the week and week numbering. es-ES / de-DE / fr-FR: Monday and ISO 8601 (week 1 holds the first Thursday). en-US: Sunday and week 1 holds 1 January." },
     { name: "placeholder", type: "string", default: "\"Pick a week\"", description: "Trigger text while empty." },

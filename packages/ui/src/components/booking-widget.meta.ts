@@ -59,7 +59,7 @@ export default defineMeta({
     {
       "name": "dates / onDatesChange",
       "type": "DateRange",
-      "description": "Stay."
+      "description": "Stay. An invalid check-in or checkout (Invalid Date, NaN) shows as not picked, never throws."
     },
     {
       "name": "getDay",

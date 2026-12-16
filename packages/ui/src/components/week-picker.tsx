@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
-import { formatDateRange, formatNumber, getWeekNumber, type DayOfWeek } from "../lib/format.ts";
+import { formatDateRange, formatNumber, getWeekNumber, isValidDate, type DayOfWeek } from "../lib/format.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
 import { Calendar, type CalendarProps } from "./calendar.tsx";
 import { useFieldControl } from "./field.tsx";
@@ -22,6 +22,12 @@ export interface WeekValue {
   /** First and last day of the week. */
   from: Date;
   to: Date;
+}
+
+/** A week with an invalid start or end (Invalid Date, NaN) or a NaN number is read as no week. */
+function validWeek(w: WeekValue | null | undefined): WeekValue | null | undefined {
+  if (w === undefined || w === null) return w;
+  return isValidDate(w.from) && isValidDate(w.to) && Number.isFinite(w.week) && Number.isFinite(w.year) ? w : null;
 }
 
 /** The week containing `date`, under the given (or locale) rules. */
@@ -73,8 +79,8 @@ export interface WeekPickerProps extends Omit<React.ComponentProps<"button">, "v
  * week numbers, and both the first day and the numbering follow the locale.
  */
 export function WeekPicker({
-  value,
-  defaultValue,
+  value: valueProp,
+  defaultValue: defaultProp,
   onValueChange,
   locale,
   variant = "popover",
@@ -90,6 +96,9 @@ export function WeekPicker({
   const labels = { ...defaultWeekPickerLabels, ...labelsProp };
   const placeholder = placeholderProp ?? labels.placeholder;
   const field = useFieldControl(props);
+  // An invalid week is read as empty: the picker renders, never throws.
+  const value = validWeek(valueProp);
+  const defaultValue = validWeek(defaultProp);
   const [internal, setInternal] = React.useState<WeekValue | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
   // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.

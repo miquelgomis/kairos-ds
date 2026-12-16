@@ -4,7 +4,7 @@ import * as React from "react";
 import type { Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
-import { formatDateTime, formatTimeZone, fromZonedWallTime, toZonedWallTime, type HourCycle } from "../lib/format.ts";
+import { formatDateTime, formatTimeZone, fromZonedWallTime, toValidDate, toZonedWallTime, type HourCycle } from "../lib/format.ts";
 import { Calendar } from "./calendar.tsx";
 import { DateField, TimeField } from "./date-field.tsx";
 import { DatePickerButton } from "./date-picker.tsx";
@@ -61,15 +61,15 @@ export const defaultDateTimePickerLabels: DateTimePickerLabels = {
  * calendar with a time field below. The time zone is always on screen.
  */
 export function DateTimePicker({
-  value,
-  defaultValue,
+  value: valueProp,
+  defaultValue: defaultProp,
   onValueChange,
   locale,
   hourCycle,
   timeZone,
   showTimeZone = true,
-  minValue,
-  maxValue,
+  minValue: minProp,
+  maxValue: maxProp,
   disabledDays,
   name,
   disabled,
@@ -82,13 +82,19 @@ export function DateTimePicker({
   const t: DateTimePickerLabels = { ...defaultDateTimePickerLabels, ...labels };
   const ctx = useLocale(locale);
   const zone = timeZone ?? ctx.timeZone;
+  // An invalid Date (or NaN) is read as no date: the picker renders empty instead of throwing.
+  const value = toValidDate(valueProp);
+  const defaultValue = toValidDate(defaultProp);
+  const minValue = toValidDate(minProp) ?? undefined;
+  const maxValue = toValidDate(maxProp) ?? undefined;
   const [internal, setInternal] = React.useState<Date | null>(defaultValue ?? null);
   const date = value !== undefined ? value : internal;
   // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
   const resetRef = useFormReset(() => {
     if (value === undefined) setInternal(defaultValue ?? null);
   });
-  const set = (next: Date | null) => {
+  const set = (raw: Date | null) => {
+    const next = toValidDate(raw) ?? null;
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
   };

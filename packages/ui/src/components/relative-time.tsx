@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { formatDateTime, formatRelativeTime, relativeTimeRefreshInterval } from "../lib/format.ts";
+import { formatDateTime, formatRelativeTime, isValidDate, relativeTimeRefreshInterval } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
 
 const noopSubscribe = () => () => {};
@@ -105,12 +105,14 @@ export function RelativeTime({ date, numeric = "auto", formatStyle = "long", liv
   const ctx = useLocale(localeProp);
   const timeZone = useHydrationSafeTimeZone(ctx.timeZone);
   const when = React.useMemo(() => new Date(date), [date]);
+  // An unparsable date or NaN renders an empty <time>, never a RangeError.
+  const valid = isValidDate(when);
   const hydratedNow = useHydratedNow({ fixed: nowProp });
   const [tickNow, setNow] = React.useState<number | null>(null);
   const now = nowProp !== undefined ? hydratedNow : (tickNow ?? hydratedNow);
 
   React.useEffect(() => {
-    if (!live || nowProp !== undefined) return;
+    if (!live || nowProp !== undefined || !valid) return;
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       const t = Date.now();
@@ -119,15 +121,15 @@ export function RelativeTime({ date, numeric = "auto", formatStyle = "long", liv
     };
     timer = setTimeout(tick, relativeTimeRefreshInterval(when, Date.now()));
     return () => clearTimeout(timer);
-  }, [when, live, nowProp]);
+  }, [when, live, nowProp, valid]);
 
   // Before hydration, print the absolute date (UTC unless a zone is set) so server and client agree.
-  const text = now === null ? formatHydrationSafeDate(when, ctx.locale, ctx.timeZone) : formatRelativeTime(when, ctx.locale, { now, numeric, style: formatStyle });
+  const text = !valid ? "" : now === null ? formatHydrationSafeDate(when, ctx.locale, ctx.timeZone) : formatRelativeTime(when, ctx.locale, { now, numeric, style: formatStyle });
   return (
     <time
       data-slot="relative-time"
-      dateTime={when.toISOString()}
-      title={title ?? formatDateTime(when, ctx.locale, { dateStyle: "full", timeStyle: "short", timeZone })}
+      dateTime={valid ? when.toISOString() : undefined}
+      title={title ?? (valid ? formatDateTime(when, ctx.locale, { dateStyle: "full", timeStyle: "short", timeZone }) : undefined)}
       className={cn("tabular-nums", className)}
       suppressHydrationWarning
       {...props}

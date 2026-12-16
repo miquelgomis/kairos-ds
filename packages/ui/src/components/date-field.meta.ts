@@ -18,7 +18,7 @@ export default defineMeta({
     { name: "granularity", values: ["day", "minute"], default: "day", description: "minute adds hour, minute and day period." },
   ],
   props: [
-    { name: "value / defaultValue", type: "Date | null", description: "TimeField: { hour, minute } | null." },
+    { name: "value / defaultValue", type: "Date | null", description: "TimeField: { hour, minute } | null. An invalid Date (or NaN, or an out-of-range time) renders empty, never throws." },
     { name: "onValueChange", type: "(value: Date | null) => void", description: "Called with a Date once every segment is filled, and with null when one is cleared." },
     { name: "minValue / maxValue", type: "Date", description: "Outside them the field is marked aria-invalid." },
     { name: "locale", type: "string", default: "LocaleProvider", description: "Segment order, separators, placeholders (mm/dd/yyyy, dd/mm/aaaa, TT.MM.JJJJ), digits and segment names." },

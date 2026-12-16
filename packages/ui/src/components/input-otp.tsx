@@ -3,6 +3,7 @@
 import * as React from "react";
 import { OTPInput, OTPInputContext } from "input-otp";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { MinusIcon } from "../lib/icons.tsx";
 import { useFieldControl } from "./field.tsx";
 
@@ -14,10 +15,31 @@ export type InputOTPProps = React.ComponentProps<typeof OTPInput>;
  * A one-time code split into slots. One real input sits underneath, so paste,
  * autofill (autocomplete="one-time-code") and screen readers behave natively.
  */
-export function InputOTP({ className, containerClassName, ...props }: InputOTPProps) {
+export function InputOTP({ className, containerClassName, value: valueProp, defaultValue, onChange, ref, ...props }: InputOTPProps) {
   const field = useFieldControl(props);
+  const initial = defaultValue === undefined ? "" : String(defaultValue);
+  // Uncontrolled, the code lives here so a form reset can bring it back to defaultValue, as native inputs do.
+  const [internal, setInternal] = React.useState(initial);
+  const controlled = valueProp !== undefined;
+  const resetRef = useFormReset(() => {
+    if (!controlled) setInternal(initial);
+  });
+  const setRef = React.useCallback(
+    (node: HTMLInputElement | null) => {
+      resetRef(node);
+      if (typeof ref === "function") ref(node);
+      else if (ref) (ref as React.RefObject<HTMLInputElement | null>).current = node;
+    },
+    [resetRef, ref],
+  );
   return (
     <OTPInput
+      ref={setRef}
+      value={controlled ? valueProp : internal}
+      onChange={(next: string) => {
+        if (!controlled) setInternal(next);
+        return onChange?.(next);
+      }}
       data-slot="input-otp"
       containerClassName={cn(
         "group/otp flex items-center gap-2 has-disabled:opacity-50",

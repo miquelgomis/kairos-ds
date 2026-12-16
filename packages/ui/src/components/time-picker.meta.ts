@@ -18,7 +18,7 @@ export default defineMeta({
   variants: [{ name: "size", values: ["sm", "md", "lg"], default: "md", description: "Height, matching Input." }],
   props: [
     { name: "icon", type: "ReactNode", default: "clock glyph", description: "Replaces the clock glyph on the list button. Any source: svg, icon font in a data-icon span, img." },
-    { name: "value / defaultValue", type: "{ hour: number; minute: number } | null", description: "24-hour values whatever the display." },
+    { name: "value / defaultValue", type: "{ hour: number; minute: number } | null", description: "24-hour values whatever the display. NaN or out-of-range parts render empty, never throw." },
     { name: "onValueChange", type: "(value: TimeValue | null) => void", description: "Called when the time is complete or cleared." },
     { name: "step", type: "number", default: "30", description: "Minutes between suggestions. Typing accepts any minute." },
     { name: "minTime / maxTime", type: "TimeValue", description: "Bounds of the suggestions." },

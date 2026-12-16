@@ -18,6 +18,7 @@ export default defineMeta({
   props: [
     { name: "maxLength", type: "number", description: "Code length (required)." },
     { name: "value / onChange", type: "string / (value: string) => void", description: "Controlled value." },
+    { name: "defaultValue", type: "string", description: "Uncontrolled starting code; a form reset brings it back, as native inputs do." },
     { name: "onComplete", type: "(value: string) => void", description: "Called when every slot is filled: verify here." },
     { name: "pattern", type: "string", description: "Allowed characters, e.g. REGEXP_ONLY_DIGITS (re-exported)." },
     { name: "index (InputOTPSlot)", type: "number", description: "Which character the slot shows." },

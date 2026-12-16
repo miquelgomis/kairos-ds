@@ -263,6 +263,49 @@ export function formatBytes(bytes: number, locale = "en", options: { display?: "
 
 // ── Dates and times ──────────────────────────────────────────────────────
 
+/**
+ * A date range with any invalid end (Invalid Date, NaN) dropped; the same
+ * object when both ends are fine, undefined when neither end is left.
+ */
+export function toValidRange(range: { from: Date | undefined; to?: Date } | undefined): { from: Date | undefined; to?: Date } | undefined {
+  if (!range) return range;
+  const fromOk = !range.from || isValidDate(range.from);
+  const toOk = !range.to || isValidDate(range.to);
+  if (fromOk && toOk) return range;
+  const from = fromOk ? range.from : undefined;
+  const to = toOk ? range.to : undefined;
+  return from || to ? { from, to } : undefined;
+}
+
+/**
+ * A time of day ({ hour, minute }) reduced to a usable value or null: NaN,
+ * fractional or out-of-range hours and minutes become null. undefined stays undefined.
+ */
+export function toValidTime<T extends { hour: number; minute: number }>(time: T | null | undefined): T | null | undefined {
+  if (time === undefined || time === null) return time;
+  const { hour, minute } = time;
+  if (!Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  return time;
+}
+
+/** True for a Date (or epoch ms) that names a real instant; false for Invalid Date, NaN and anything else. */
+export function isValidDate(date: unknown): date is Date | number {
+  if (date instanceof Date) return !Number.isNaN(date.getTime());
+  return typeof date === "number" && Number.isFinite(date);
+}
+
+/**
+ * A date input reduced to a usable Date or null: Invalid Date, NaN and
+ * unparsable strings become null, so a control renders empty instead of
+ * throwing. undefined stays undefined (a prop that was not passed).
+ */
+export function toValidDate(date: Date | number | string | null | undefined): Date | null | undefined {
+  if (date === undefined) return undefined;
+  if (date === null) return null;
+  const d = date instanceof Date ? date : new Date(date);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 export type DateStyle = "short" | "medium" | "long" | "full";
 
 export interface DateFormatOptions extends Intl.DateTimeFormatOptions {
@@ -282,11 +325,13 @@ function dateOptions(options: DateFormatOptions | DateStyle | undefined, kind: "
 
 /** "Nov 23, 2026" (en-US), "23 nov 2026" (es-ES), "2026/11/23" (ja-JP, short). */
 export function formatDate(date: Date | number, locale = "en", options?: DateFormatOptions | DateStyle): string {
+  if (!isValidDate(date)) return "";
   return new Intl.DateTimeFormat(locale, dateOptions(options, "date")).format(date);
 }
 
 /** "1:05 PM" (en-US), "13:05" (es-ES). Pass hourCycle to override the locale. */
 export function formatTime(date: Date | number, locale = "en", options?: DateFormatOptions & { hourCycle?: "h11" | "h12" | "h23" | "h24" }): string {
+  if (!isValidDate(date)) return "";
   const o = dateOptions(options, "time");
   if (options?.hourCycle && "timeStyle" in o) {
     const { timeStyle, ...rest } = o;
@@ -301,6 +346,7 @@ export function formatTime(date: Date | number, locale = "en", options?: DateFor
  * Unlike toISOString().slice(0, 10), a local-midnight date stays on its day.
  */
 export function toIsoDate(date: Date | number, timeZone?: string): string {
+  if (!isValidDate(date)) return "";
   return new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone }).format(date);
 }
 
@@ -312,7 +358,7 @@ const wallFormats = new Map<string, Intl.DateTimeFormat>();
  * that edits local fields edit another zone's time. Without a zone, the date as is.
  */
 export function toZonedWallTime(date: Date, timeZone: string | undefined): Date {
-  if (!timeZone) return date;
+  if (!timeZone || !isValidDate(date)) return date;
   let format = wallFormats.get(timeZone);
   if (!format) {
     format = new Intl.DateTimeFormat("en-US", {
@@ -342,7 +388,7 @@ export function toZonedWallTime(date: Date, timeZone: string | undefined): Date 
  * instants. Without a zone, `wall` as is.
  */
 export function fromZonedWallTime(wall: Date, timeZone: string | undefined): Date {
-  if (!timeZone) return wall;
+  if (!timeZone || !isValidDate(wall)) return wall;
   const fields = Date.UTC(
     wall.getFullYear(),
     wall.getMonth(),
@@ -379,13 +425,14 @@ export function fromZonedWallTime(wall: Date, timeZone: string | undefined): Dat
  * their offset from UTC); at minute granularity the ISO instant in UTC.
  */
 export function hiddenDateValue(date: Date | null | undefined, granularity: "day" | "minute" = "day"): string {
-  if (!date) return "";
+  if (!date || !isValidDate(date)) return "";
   if (granularity === "minute") return date.toISOString();
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${String(date.getFullYear()).padStart(4, "0")}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export function formatDateTime(date: Date | number, locale = "en", options?: DateFormatOptions | DateStyle): string {
+  if (!isValidDate(date)) return "";
   return new Intl.DateTimeFormat(locale, dateOptions(options, "both")).format(date);
 }
 
@@ -401,6 +448,7 @@ export function formatRelativeTime(
 ): string {
   const now = new Date(options.now ?? Date.now()).valueOf();
   const diff = new Date(date).valueOf() - now;
+  if (!Number.isFinite(diff)) return "";
   const abs = Math.abs(diff);
   const rtf = new Intl.RelativeTimeFormat(locale, { numeric: options.numeric ?? "auto", style: options.style ?? "long" });
   if (abs < 45_000) return rtf.format(Math.round(diff / 1000), "second");
@@ -415,6 +463,8 @@ export function formatRelativeTime(
 /** When the relative label next changes, in ms: drives RelativeTime's refresh. */
 export function relativeTimeRefreshInterval(date: Date | number, now: number = Date.now()): number {
   const abs = Math.abs(new Date(date).valueOf() - now);
+  // An invalid date never changes label: refresh rarely.
+  if (!Number.isFinite(abs)) return HOUR;
   if (abs < MINUTE) return 1000;
   if (abs < HOUR) return 30_000;
   if (abs < DAY_MS) return 5 * MINUTE;
@@ -423,6 +473,7 @@ export function relativeTimeRefreshInterval(date: Date | number, now: number = D
 
 /** "Nov 3 – 9, 2026", "3–9 nov 2026": shared parts are written once, via Intl formatRange. */
 export function formatDateRange(from: Date | number, to: Date | number, locale = "en", options?: DateFormatOptions | DateStyle): string {
+  if (!isValidDate(from) || !isValidDate(to)) return isValidDate(from) ? formatDate(from, locale, options) : isValidDate(to) ? formatDate(to, locale, options) : "";
   const dtf = new Intl.DateTimeFormat(locale, dateOptions(options, "date"));
   // Node and browsers disagree on the spaces around the range dash (plain vs thin vs
   // narrow no-break), which breaks hydration. Normalise to thin spaces everywhere.
@@ -436,6 +487,7 @@ export function formatList(items: readonly string[], locale = "en", options: { t
 
 /** Short time-zone name for display next to a time: "CET", "GMT+1", "PST". */
 export function formatTimeZone(date: Date | number, locale = "en", timeZone?: string, style: "short" | "long" | "shortGeneric" | "longGeneric" | "shortOffset" = "short"): string {
+  if (!isValidDate(date)) return "";
   const parts = new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: style }).formatToParts(date);
   return parts.find((p) => p.type === "timeZoneName")?.value ?? "";
 }

@@ -4,7 +4,7 @@ import * as React from "react";
 import type { Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
-import { formatDate, formatRelativeTime, fromZonedWallTime, hiddenDateValue, toZonedWallTime, type HourCycle } from "../lib/format.ts";
+import { formatDate, formatRelativeTime, fromZonedWallTime, hiddenDateValue, toValidDate, toZonedWallTime, type HourCycle } from "../lib/format.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
 import { Calendar } from "./calendar.tsx";
 import { DateField } from "./date-field.tsx";
@@ -209,8 +209,8 @@ export interface DatePickerProps extends Omit<React.ComponentProps<"div">, "defa
  * a calendar that starts the week on the locale's first day.
  */
 export function DatePicker({
-  value,
-  defaultValue,
+  value: valueProp,
+  defaultValue: defaultProp,
   onValueChange,
   presets,
   variant = "field",
@@ -219,8 +219,8 @@ export function DatePicker({
   locale: localeProp,
   formatDate: formatProp,
   disabledDays,
-  minValue,
-  maxValue,
+  minValue: minProp,
+  maxValue: maxProp,
   granularity = "day",
   hourCycle,
   name,
@@ -237,13 +237,19 @@ export function DatePicker({
   const t: DatePickerLabels = { ...defaultDatePickerLabels, ...labels };
   const placeholder = placeholderProp ?? t.placeholder;
   const ctx = useLocale(localeProp);
+  // An invalid Date (or NaN) is read as no date: the picker renders empty instead of throwing.
+  const value = toValidDate(valueProp);
+  const defaultValue = toValidDate(defaultProp);
+  const minValue = toValidDate(minProp) ?? undefined;
+  const maxValue = toValidDate(maxProp) ?? undefined;
   const [internal, setInternal] = React.useState<Date | null>(defaultValue ?? null);
   const date = value !== undefined ? value : internal;
   // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
   const resetRef = useFormReset(() => {
     if (value === undefined) setInternal(defaultValue ?? null);
   });
-  const setDate = (next: Date | null) => {
+  const setDate = (raw: Date | null) => {
+    const next = toValidDate(raw) ?? null;
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
   };

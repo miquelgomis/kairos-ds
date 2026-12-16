@@ -20,7 +20,7 @@ export default defineMeta({
   ],
   props: [
     { name: "icon", type: "ReactNode", default: "calendar glyph", description: "Replaces the calendar glyph on the trigger or field button. Any source: svg, icon font in a data-icon span, img." },
-    { name: "value / defaultValue", type: "{ from?: Date; to?: Date }", description: "The range." },
+    { name: "value / defaultValue", type: "{ from?: Date; to?: Date }", description: "The range. An invalid end (Invalid Date, NaN) renders empty, never throws." },
     { name: "onValueChange", type: "(value: DateRange | undefined) => void", description: "In the calendar, called when both ends are picked." },
     { name: "presets", type: "{ label; value: DateRange | (() => DateRange) }[]", description: "One-click ranges. dateRangePresets.today(), lastDays(n), thisMonth(), lastMonth() and yearToDate() build them; each takes an optional label for translation." },
     { name: "numberOfMonths", type: "number", default: "2 from 640px, 1 below", description: "Months side by side." },

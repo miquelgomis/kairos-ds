@@ -21,7 +21,7 @@ export default defineMeta({
     { name: "size", values: ["sm", "md", "lg"], default: "md", description: "Height, matching Input." },
   ],
   props: [
-    { name: "value / defaultValue", type: "Date | null", description: "The picked date." },
+    { name: "value / defaultValue", type: "Date | null", description: "The picked date. An invalid Date (or NaN) renders empty, never throws; so do invalid minValue/maxValue." },
     { name: "onValueChange", type: "(value: Date | null) => void", description: "Called when a day is picked, or when every typed segment is filled (null when cleared)." },
     { name: "presets", type: "{ label: string; value: Date | (() => Date) }[]", description: "One-click choices; a function keeps \"Today\" current." },
     { name: "minValue / maxValue", type: "Date", description: "Typed dates outside are invalid; calendar days outside are disabled." },

@@ -11,7 +11,7 @@ export default defineMeta({
   parts: [{ name: "RelativeTime", slot: "relative-time", description: "A <time dateTime> element; title carries the full date and time." }],
   variants: [{ name: "formatStyle", values: ["long", "short", "narrow"], default: "long", description: "\"in 3 days\" / \"in 3 days\" / \"in 3d\"." }],
   props: [
-    { name: "date", type: "Date | number | string", description: "The moment." },
+    { name: "date", type: "Date | number | string", description: "The moment. An unparsable string, Invalid Date or NaN renders an empty <time>, never throws." },
     { name: "numeric", type: "\"auto\" | \"always\"", default: "\"auto\"", description: "auto says \"yesterday\", always says \"1 day ago\"." },
     { name: "now", type: "Date | number", description: "Pin the clock (tests, screenshots, demos). Then the server prints the relative text too." },
     { name: "live", type: "boolean", default: "true", description: "Refresh: every second under a minute, every 30 s under an hour, every 5 min under a day, then hourly." },

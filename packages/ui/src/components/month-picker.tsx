@@ -192,6 +192,12 @@ export interface MonthValue {
 
 const toIndex = (v: MonthValue) => v.year * 12 + (v.month - 1);
 
+/** A month with a NaN, fractional or out-of-range year or month is read as no month. */
+function validMonth(v: MonthValue | null | undefined): MonthValue | null | undefined {
+  if (v === undefined || v === null) return v;
+  return Number.isInteger(v.year) && Number.isInteger(v.month) && v.month >= 1 && v.month <= 12 ? v : null;
+}
+
 export interface MonthPickerLabels {
   placeholder: string;
   /** Name of the popover. */
@@ -228,11 +234,11 @@ export interface MonthPickerProps extends Omit<React.ComponentProps<"button">, "
 
 /** Picks a month: billing periods, report months, card expiry. Names come from the locale. */
 export function MonthPicker({
-  value,
-  defaultValue,
+  value: valueProp,
+  defaultValue: defaultProp,
   onValueChange,
-  minValue,
-  maxValue,
+  minValue: minProp,
+  maxValue: maxProp,
   locale,
   variant = "popover",
   placeholder: placeholderProp,
@@ -247,6 +253,11 @@ export function MonthPicker({
   const labels = { ...defaultMonthPickerLabels, ...labelsProp };
   const placeholder = placeholderProp ?? labels.placeholder;
   const field = useFieldControl(props);
+  // An invalid month (NaN year, month 13) is read as empty: the picker renders, never throws.
+  const value = validMonth(valueProp);
+  const defaultValue = validMonth(defaultProp);
+  const minValue = validMonth(minProp) ?? undefined;
+  const maxValue = validMonth(maxProp) ?? undefined;
   const [internal, setInternal] = React.useState<MonthValue | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
   // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
@@ -337,6 +348,7 @@ export function MonthPicker({
 
 /** Formats a MonthValue: "November 2026", "noviembre de 2026". */
 export function formatMonthValue(value: MonthValue, locale = "en"): string {
+  if (!validMonth(value)) return "";
   return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(value.year, value.month - 1, 1));
 }
 

@@ -46,13 +46,16 @@ export interface YearPickerProps extends Omit<React.ComponentProps<"button">, "v
   labels?: Partial<YearPickerLabels>;
 }
 
+/** A NaN, infinite or fractional year is read as no year. */
+const validYear = <T extends number | null | undefined>(y: T): T | null => (typeof y === "number" && !Number.isInteger(y) ? null : y);
+
 /** Picks a year from pages of twelve: fiscal years, model cut-offs, birth years. */
 export function YearPicker({
-  value,
-  defaultValue,
+  value: valueProp,
+  defaultValue: defaultProp,
   onValueChange,
-  minValue,
-  maxValue,
+  minValue: minProp,
+  maxValue: maxProp,
   locale,
   variant = "popover",
   placeholder: placeholderProp,
@@ -67,6 +70,11 @@ export function YearPicker({
   const labels = { ...defaultYearPickerLabels, ...labelsProp };
   const placeholder = placeholderProp ?? labels.placeholder;
   const field = useFieldControl(props);
+  // An invalid year (NaN, Infinity) is read as empty: the picker renders, never throws.
+  const value = validYear(valueProp);
+  const defaultValue = validYear(defaultProp);
+  const minValue = validYear(minProp) ?? undefined;
+  const maxValue = validYear(maxProp) ?? undefined;
   const [internal, setInternal] = React.useState<number | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
   // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.

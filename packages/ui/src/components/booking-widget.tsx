@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { formatCurrency, formatDate, formatNumber } from "../lib/format.ts";
+import { formatCurrency, formatDate, formatNumber, toValidRange } from "../lib/format.ts";
 import { ChevronDownIcon, StarIcon } from "../lib/icons.tsx";
 import { AvailabilityCalendar, nightsBetween, type AvailabilityDay } from "./availability-calendar.tsx";
 import { Button } from "./button.tsx";
@@ -121,7 +121,7 @@ export function BookingWidget({
   staySubtotal,
   currency: currencyProp,
   rating,
-  dates,
+  dates: datesProp,
   onDatesChange,
   getDay,
   minNights = 1,
@@ -141,6 +141,8 @@ export function BookingWidget({
 }: BookingWidgetProps) {
   const labels = { ...defaultBookingWidgetLabels, ...labelsProp };
   const ctx = useLocale(localeProp);
+  // An invalid check-in or checkout (Invalid Date, NaN) is read as not picked: the widget renders, never throws.
+  const dates = toValidRange(datesProp);
   const currency = currencyProp ?? ctx.currency;
   const money = (n: number) => formatStayMoney(n, currency, ctx.locale);
   const [openPanel, setOpenPanel] = React.useState<"dates" | "guests" | null>(null);

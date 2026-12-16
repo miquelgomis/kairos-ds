@@ -4,7 +4,7 @@ import * as React from "react";
 import type { DateRange, Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
-import { formatDate, formatDateRange, formatUnit, hiddenDateValue } from "../lib/format.ts";
+import { formatDate, formatDateRange, formatUnit, hiddenDateValue, toValidDate, toValidRange } from "../lib/format.ts";
 import { omit } from "../lib/omit.ts";
 import { Calendar } from "./calendar.tsx";
 import { DateField } from "./date-field.tsx";
@@ -122,16 +122,16 @@ export function DateRangePicker(allProps: DateRangePickerProps) {
 
 function DateRangePickerImpl({
   controlled,
-  value,
-  defaultValue,
+  value: valueProp,
+  defaultValue: defaultProp,
   onValueChange,
   presets,
   variant = "field",
   placeholder: placeholderProp,
   locale: localeProp,
   disabledDays,
-  minValue,
-  maxValue,
+  minValue: minProp,
+  maxValue: maxProp,
   numberOfMonths,
   name,
   open: openProp,
@@ -147,6 +147,11 @@ function DateRangePickerImpl({
   ...props
 }: DateRangePickerProps & { controlled: boolean }) {
   const ctx = useLocale(localeProp);
+  // Invalid ends (Invalid Date, NaN) are read as empty: the picker renders, never throws.
+  const value = toValidRange(valueProp);
+  const defaultValue = toValidRange(defaultProp);
+  const minValue = toValidDate(minProp) ?? undefined;
+  const maxValue = toValidDate(maxProp) ?? undefined;
   const t = { ...defaultDateRangePickerLabels, ...labelsProp };
   const placeholder = placeholderProp ?? t.placeholder;
   const startLabel = startLabelProp ?? t.start;
@@ -159,7 +164,8 @@ function DateRangePickerImpl({
   const resetRef = useFormReset(() => {
     if (!controlled) setInternal(defaultValue);
   });
-  const setRange = (next: DateRange | undefined) => {
+  const setRange = (raw: DateRange | undefined) => {
+    const next = toValidRange(raw);
     if (!controlled) setInternal(next);
     onValueChange?.(next);
   };

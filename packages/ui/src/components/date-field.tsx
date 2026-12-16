@@ -10,6 +10,9 @@ import {
   getSeparators,
   fromZonedWallTime,
   hiddenDateValue,
+  isValidDate,
+  toValidDate,
+  toValidTime,
   toZonedWallTime,
   type DateSegmentType,
   type HourCycle,
@@ -350,7 +353,7 @@ function SegmentedInput({
 }
 
 function segmentsFromDate(date: Date | null | undefined, granularity: "day" | "minute", cycle: HourCycle): Segments {
-  if (!date) return {};
+  if (!date || !isValidDate(date)) return {};
   const s: Segments = { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() };
   if (granularity === "minute") Object.assign(s, segmentsFromTime({ hour: date.getHours(), minute: date.getMinutes() }, cycle));
   return s;
@@ -393,9 +396,10 @@ function useSyncedSegments<T>(
   return [segments, setSegments, last, setLast, resetRef] as const;
 }
 
-const sameDate = (a: Date | null | undefined, b: Date | null | undefined) => (a?.getTime() ?? null) === (b?.getTime() ?? null);
+// Both compare with Object.is, so two invalid values (NaN) count as the same and never loop a render.
+const sameDate = (a: Date | null | undefined, b: Date | null | undefined) => Object.is(a?.getTime() ?? null, b?.getTime() ?? null);
 const sameTime = (a: TimeValue | null | undefined, b: TimeValue | null | undefined) =>
-  (a ? a.hour * 60 + a.minute : null) === (b ? b.hour * 60 + b.minute : null);
+  Object.is(a ? a.hour * 60 + a.minute : null, b ? b.hour * 60 + b.minute : null);
 
 export interface DateFieldProps
   extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
@@ -437,12 +441,12 @@ export interface DateFieldProps
  * Each segment is a spinbutton: type digits or use the arrow keys.
  */
 export function DateField({
-  value,
-  defaultValue,
+  value: valueProp,
+  defaultValue: defaultProp,
   onValueChange,
   granularity = "day",
-  minValue,
-  maxValue,
+  minValue: minProp,
+  maxValue: maxProp,
   locale,
   hourCycle,
   name,
@@ -451,6 +455,11 @@ export function DateField({
 }: DateFieldProps) {
   const ctx = useLocale(locale);
   const cycle = hourCycle ?? ctx.hourCycle;
+  // An invalid Date (or NaN) renders as empty rather than throwing or looping.
+  const value = toValidDate(valueProp);
+  const defaultValue = toValidDate(defaultProp);
+  const minValue = toValidDate(minProp) ?? undefined;
+  const maxValue = toValidDate(maxProp) ?? undefined;
   // A day is a local calendar date (local midnight), so only a time of day is read in a zone.
   const zone = granularity === "minute" ? timeZone ?? ctx.timeZone : undefined;
   const [segments, setSegments, last, setLast, resetRef] = useSyncedSegments<Date>(
@@ -520,8 +529,10 @@ export interface TimeFieldProps extends Omit<React.ComponentProps<"div">, "defau
 }
 
 /** A typed time of day in segments: hour, minute and, in 12-hour locales, AM/PM. */
-export function TimeField({ value, defaultValue, onValueChange, locale, hourCycle, name, ...props }: TimeFieldProps) {
+export function TimeField({ value: valueProp, defaultValue: defaultProp, onValueChange, locale, hourCycle, name, ...props }: TimeFieldProps) {
   const ctx = useLocale(locale);
+  const value = toValidTime(valueProp);
+  const defaultValue = toValidTime(defaultProp);
   const cycle = hourCycle ?? ctx.hourCycle;
   const [segments, setSegments, last, setLast, resetRef] = useSyncedSegments<TimeValue>(value, defaultValue, (v) => segmentsFromTime(v, cycle), sameTime);
   const current = value !== undefined ? value : last;

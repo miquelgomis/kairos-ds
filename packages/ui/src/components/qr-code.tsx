@@ -399,9 +399,27 @@ export interface QrCodeProps extends Omit<React.ComponentProps<"figure">, "child
 export function QrCode({ value, ecc = "M", size = 176, margin = 4, label, showValue, logo, caption, labels, className, ...props }: QrCodeProps) {
   const t = { ...defaultQrCodeLabels, ...labels };
   const level = logo ? "H" : ecc;
-  const matrix = React.useMemo(() => encodeQr(value, level), [value, level]);
+  // Too long for any QR version at this level: no code, only the text fallback (never a thrown RangeError).
+  const matrix = React.useMemo(() => {
+    try {
+      return encodeQr(value, level);
+    } catch (error) {
+      if (error instanceof RangeError) return null;
+      throw error;
+    }
+  }, [value, level]);
+  const path = React.useMemo(() => (matrix ? qrPath(matrix, margin) : ""), [matrix, margin]);
+  if (!matrix) {
+    return (
+      <figure data-slot="qr-code" data-fallback="" className={cn("inline-grid w-fit justify-items-center gap-2", className)} {...props}>
+        <figcaption data-slot="qr-code-caption" className="grid max-w-full justify-items-center gap-2 text-center">
+          <span className="max-w-[16rem] font-mono text-caption break-all text-muted-foreground">{value}</span>
+          {caption}
+        </figcaption>
+      </figure>
+    );
+  }
   const dim = matrix.size + margin * 2;
-  const path = React.useMemo(() => qrPath(matrix, margin), [matrix, margin]);
   const visibleValue = showValue ?? value.length <= 64;
   const logoBox = Math.round(dim * 0.22);
   return (

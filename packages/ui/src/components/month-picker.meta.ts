@@ -17,7 +17,7 @@ export default defineMeta({
   variants: [{ name: "variant", values: ["popover", "inline"], default: "popover", description: "A trigger with a popover, or the grid alone." }],
   props: [
     { name: "icon", type: "ReactNode", default: "calendar glyph", description: "Replaces the calendar glyph on the trigger. Any source: svg, icon font in a data-icon span, img." },
-    { name: "value / defaultValue", type: "{ year: number; month: number } | null", description: "month is 1–12." },
+    { name: "value / defaultValue", type: "{ year: number; month: number } | null", description: "month is 1–12. A NaN year or a month outside 1–12 renders empty, never throws." },
     { name: "onValueChange", type: "(value: MonthValue) => void", description: "Called when a month is picked." },
     { name: "minValue / maxValue", type: "MonthValue", description: "Months outside are disabled; the header stops paging past them." },
     { name: "locale", type: "string", default: "LocaleProvider", description: "Month names (Jan, ene, Jan., 1月, يناير) and digits." },

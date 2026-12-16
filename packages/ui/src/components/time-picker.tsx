@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
-import type { HourCycle } from "../lib/format.ts";
+import { toValidTime, type HourCycle } from "../lib/format.ts";
 import { CheckIcon, ClockIcon } from "../lib/icons.tsx";
 import { TimeField, type TimeValue } from "./date-field.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -14,6 +14,7 @@ const fromMinutes = (m: number): TimeValue => ({ hour: Math.floor(m / 60) % 24, 
 
 /** Formats a TimeValue in the locale: "1:30 PM" (en-US), "13:30" (es-ES). */
 export function formatTimeValue(time: TimeValue, locale = "en", hourCycle?: HourCycle): string {
+  if (!toValidTime(time)) return "";
   return new Intl.DateTimeFormat(locale, {
     hour: "numeric",
     minute: "2-digit",
@@ -157,12 +158,12 @@ export interface TimePickerProps extends Omit<React.ComponentProps<"div">, "defa
  * locale uses 12-hour time), or picked from a list of suggestions.
  */
 export function TimePicker({
-  value,
-  defaultValue,
+  value: valueProp,
+  defaultValue: defaultProp,
   onValueChange,
   step = 30,
-  minTime,
-  maxTime,
+  minTime: minProp,
+  maxTime: maxProp,
   locale,
   hourCycle,
   list = true,
@@ -176,6 +177,11 @@ export function TimePicker({
 }: TimePickerProps) {
   const l: TimePickerLabels = { ...defaultTimePickerLabels, ...labels };
   const ctx = useLocale(locale);
+  // A time with NaN or out-of-range parts is read as empty: the picker renders, never throws.
+  const value = toValidTime(valueProp);
+  const defaultValue = toValidTime(defaultProp);
+  const minTime = toValidTime(minProp) ?? undefined;
+  const maxTime = toValidTime(maxProp) ?? undefined;
   const [internal, setInternal] = React.useState<TimeValue | null>(defaultValue ?? null);
   const time = value !== undefined ? value : internal;
   // A form reset brings an uncontrolled time picker back to defaultValue, as native inputs do.
