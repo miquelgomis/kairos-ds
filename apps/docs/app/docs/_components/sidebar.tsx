@@ -36,7 +36,7 @@ export function Sidebar({ nav }: { nav: SidebarNav }) {
   for (const s of nav) if (s.family) families.set(s.family, (families.get(s.family) ?? 0) + s.items.length);
 
   return (
-    <nav ref={ref} aria-label="Documentation" className="grid gap-6 p-1 text-body-sm">
+    <nav ref={ref} aria-label="Documentation" className="grid grid-cols-[minmax(0,1fr)] gap-6 p-1 text-body-sm [&_a]:[overflow-wrap:anywhere] [&_ul]:grid-cols-[minmax(0,1fr)]">
       {/* stays in view while the long list scrolls: under the site header on phones, at the top of the sidebar on desktop */}
       <div data-slot="docs-filter" className="sticky top-16 z-10 -mx-1 -mt-2 bg-background px-1 pt-2 pb-3 lg:top-0 lg:-mt-1 lg:pt-8">
       <div className="relative">

@@ -13,8 +13,10 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <SiteHeader />
-      <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10 xl:gap-14">
-        <aside className="lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:pt-0 lg:pb-8 lg:pr-2">
+      <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 xl:gap-14">
+        {/* The sidebar scrolls on its own: a reserved, thin scrollbar gutter keeps it off the counts, and overscroll-contain
+            stops a scroll that reaches its end from carrying on into the page. */}
+        <aside className="lg:sticky lg:top-16 lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:overscroll-contain lg:pt-0 lg:pb-8 lg:pe-3 lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]">
           <details className="group rounded-2xl border border-border px-4 py-3 lg:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg text-body-sm font-semibold focus-ring [&::-webkit-details-marker]:hidden">
               Browse the docs
