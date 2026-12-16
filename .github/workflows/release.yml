@@ -18,6 +18,8 @@ jobs:
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@latest
       - run: pnpm install --frozen-lockfile
+      # The CLI and docs type-check against the built @kairos-ds/ui, so build the packages first.
+      - run: pnpm turbo run build --filter=./packages/*
       - run: pnpm typecheck
       - run: pnpm test
       # Builds and runs `changeset publish`: versions already on npm are skipped, so a push without a bump publishes nothing.

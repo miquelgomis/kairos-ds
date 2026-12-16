@@ -788,7 +788,7 @@ describe("DateTimePicker", () => {
     expect(segs.map((s) => s.getAttribute("data-type"))).toEqual(["day", "month", "year", "hour", "minute"]);
     segs[0]!.focus();
     await userEvent.keyboard("241220261830");
-    expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 11, 24, 18, 30));
+    expect(onChange).toHaveBeenLastCalledWith(new Date("2026-12-24T17:30:00Z")) // 18:30 in Madrid;
     await waitFor(() => expect(container.querySelector("[data-slot=date-time-picker-zone]")?.textContent).toMatch(/CET|GMT\+1/));
   });
 });
