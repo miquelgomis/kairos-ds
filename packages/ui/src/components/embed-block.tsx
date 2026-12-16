@@ -12,6 +12,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Clapperboard, ExternalLink, Globe, Play, Trash2 } from "lucide-react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
 import { Input } from "./input.tsx";
@@ -133,6 +134,12 @@ function trustedEmbedUrl(url: string | undefined, origin: string | null): string
   }
 }
 
+/** An embed is always a web page: absolute http(s) only, cleaned like any other link. Anything else (javascript:, data:) is no URL at all. */
+function embedLinkUrl(url: string | null | undefined): string | null {
+  const safe = sanitizeUrl(url);
+  return safe && /^https?:\/\//i.test(safe) ? safe : null;
+}
+
 const originOf = (url: string | undefined) => {
   try {
     return url ? new URL(url).origin : "";
@@ -205,7 +212,7 @@ export interface EmbedBlockProps
  * with privacy-enhanced URLs.
  */
 export function EmbedBlock({
-  url,
+  url: urlProp,
   onUrlChange,
   onRemove,
   metadata,
@@ -220,6 +227,7 @@ export function EmbedBlock({
   ...props
 }: EmbedBlockProps) {
   const t = { ...defaultEmbedBlockLabels, ...labelsProp };
+  const url = embedLinkUrl(urlProp);
   const [draft, setDraft] = React.useState("");
   const [draftError, setDraftError] = React.useState<string | null>(null);
   const [remember, setRemember] = React.useState(false);
@@ -495,7 +503,7 @@ function EmbedView({
   editor,
   extension,
 }: ReactNodeViewProps) {
-  const url = node.attrs.url as string | null;
+  const url = embedLinkUrl(node.attrs.url as string | null);
   const { resolve, labels: own } = extension.options as EmbedOptions;
   const labels = { ...getEditorLabels(editor).embedBlock, ...own };
   const [meta, setMeta] = React.useState<EmbedMetadata | null>(null);
@@ -552,7 +560,7 @@ export const EmbedExtension = TiptapNode.create<EmbedOptions>({
 
   addAttributes() {
     return {
-      url: { default: null, parseHTML: (el) => el.getAttribute("data-url") },
+      url: { default: null, parseHTML: (el) => embedLinkUrl(el.getAttribute("data-url")) },
     };
   },
 
@@ -561,7 +569,7 @@ export const EmbedExtension = TiptapNode.create<EmbedOptions>({
   },
 
   renderHTML({ node, HTMLAttributes }) {
-    const url = node.attrs.url as string | null;
+    const url = embedLinkUrl(node.attrs.url as string | null);
     return [
       "div",
       mergeAttributes(HTMLAttributes, {
