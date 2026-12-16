@@ -57,7 +57,7 @@ export function compactRepeaterFormData(
   formData: FormData,
   name: string,
   isEmpty: (values: Record<string, FormDataEntryValue[]>, index: number) => boolean = isBlankRow,
-  /** Full names to leave out of the emptiness test (hidden inputs such as a currency code). They are still posted. */
+  /** Full names to leave out of the emptiness test (companions such as a currency code; RepeaterField passes the inputs marked data-kairos-aux). They are still posted. */
   ignore: ReadonlySet<string> = new Set(),
 ): void {
   const pattern = keyPattern(name);
@@ -322,8 +322,10 @@ export function RepeaterField<T extends object>({
     if (!form || !ignoreEmptyRows) return;
     const onFormData = (event: FormDataEvent) => {
       // Hidden inputs (a currency code, an id) do not make a row filled in.
+      // Only companions that always carry a value (a currency code, a unit, a slider position) are left
+      // out of the emptiness test; the hidden inputs that hold a control's value (dates, numbers, picks) count.
       const hidden = new Set(
-        [...(rootRef.current?.querySelectorAll<HTMLInputElement>("input[type=hidden][name]") ?? [])].map((el) => el.name),
+        [...(rootRef.current?.querySelectorAll<HTMLInputElement>("input[type=hidden][name][data-kairos-aux]") ?? [])].map((el) => el.name),
       );
       compactRepeaterFormData(event.formData, name, isRowEmpty, hidden);
     };

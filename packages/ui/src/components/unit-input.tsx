@@ -66,7 +66,7 @@ export function UnitInput({
         {...props}
       />
       {/* The amount posts under name (NumberField), the unit beside it, as CurrencyInput does. */}
-      {name && <input type="hidden" name={`${name}.unit`} value={current.unit} disabled={disabled} />}
+      {name && <input type="hidden" name={`${name}.unit`} value={current.unit} disabled={disabled} data-kairos-aux="" />}
       {units.length > 1 ? (
         <Select value={current.unit} onValueChange={(unit) => set({ ...current, unit })} disabled={disabled}>
           <SelectTrigger

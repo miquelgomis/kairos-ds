@@ -4,6 +4,7 @@ import * as React from "react";
 import { logicalKey } from "../lib/direction.ts";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { CloseIcon } from "../lib/icons.tsx";
 import { useFieldControl } from "./field.tsx";
 
@@ -92,6 +93,11 @@ export function TagInput({
   const inputRef = React.useRef<HTMLInputElement>(null);
   const listRef = React.useRef<HTMLUListElement>(null);
   const full = maxTags !== undefined && tags.length >= maxTags;
+
+  // A form reset brings uncontrolled tags back to defaultValue.
+  const resetRef = useFormReset(() => {
+    if (valueProp === undefined) setInternal(defaultValue);
+  });
 
   const setTags = (next: string[]) => {
     if (valueProp === undefined) setInternal(next);
@@ -232,7 +238,10 @@ export function TagInput({
         </ul>
       )}
       <input
-        ref={inputRef}
+        ref={(el) => {
+          inputRef.current = el;
+          resetRef(el);
+        }}
         data-slot="tag-input-input"
         type="text"
         value={text}

@@ -322,6 +322,8 @@ export function Slider({
             value={v}
             form={props.form}
             disabled={props.disabled}
+            // Always holds a value, so it can't tell RepeaterField that a row is filled in.
+            data-kairos-aux=""
           />
         ))}
     </SliderPrimitive.Root>

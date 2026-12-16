@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { formatNumber } from "../lib/format.ts";
 import { useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -211,6 +212,11 @@ export function Rating({
   const fillTone = (tone ?? (interactive ? "accent" : "ink")) === "accent" ? "text-primary" : "text-foreground";
   const stepSize = (numeric && interactive) || isEmoji ? 1 : step;
   const invalid = field["aria-invalid"] === true || field["aria-invalid"] === "true" || props["aria-invalid"] === true || props["aria-invalid"] === "true";
+
+  // A form reset brings an uncontrolled rating back to defaultValue.
+  const resetRef = useFormReset(() => {
+    if (valueProp === undefined) setInternal(defaultValue ?? (numeric ? -1 : 0));
+  });
 
   const set = (next: number) => {
     const clamped = Math.min(max, Math.max(floor, Math.round(next / stepSize) * stepSize));
@@ -427,7 +433,7 @@ export function Rating({
         </span>
       )}
       {interactive && required ? <span id={requiredId} hidden>{m.required}</span> : null}
-      {name && <input type="hidden" name={name} value={hasValue ? value : ""} disabled={disabled} />}
+      {name && <input ref={resetRef} type="hidden" name={name} value={hasValue ? value : ""} disabled={disabled} />}
     </Root>
   );
 }

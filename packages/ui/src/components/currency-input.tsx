@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { getCurrencyAffix, getCurrencyDigits, getSeparators, toLatinDigits } from "../lib/format.ts";
 import { InputGroup, InputGroupAddon, InputGroupText } from "./input-group.tsx";
 import { useFieldControl } from "./field.tsx";
@@ -132,6 +133,14 @@ export function CurrencyInput({
   const [text, setText] = React.useState(() => formatFull(value, locale, digits));
   const focused = React.useRef(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
+  // A form reset brings an uncontrolled field back to defaultValue and the provider's currency.
+  const resetRef = useFormReset(() => {
+    if (valueProp === undefined) {
+      setInternal(defaultValue);
+      setText(formatFull(defaultValue, locale, digits));
+    }
+    setCurrencyState(undefined);
+  });
   const caret = React.useRef<number | null>(null);
   const currencyId = React.useId();
   const currencyName = React.useMemo(() => {
@@ -263,8 +272,8 @@ export function CurrencyInput({
       {affix.position === "suffix" && !currencies && <InputGroupAddon align="inline-end">{symbol}</InputGroupAddon>}
       {name && (
         <>
-          <input type="hidden" name={name} value={value ?? ""} disabled={disabled} />
-          <input type="hidden" name={`${name}.currency`} value={currency} disabled={disabled} />
+          <input ref={resetRef} type="hidden" name={name} value={value ?? ""} disabled={disabled} />
+          <input type="hidden" name={`${name}.currency`} value={currency} disabled={disabled} data-kairos-aux="" />
         </>
       )}
     </InputGroup>

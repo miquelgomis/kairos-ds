@@ -59,10 +59,10 @@ export function ChoiceCardGroup(props: ChoiceCardGroupProps) {
   const grid = cn("grid gap-3", columnClass[columns], className);
 
   if (props.type === "checkbox") {
-    const { value, defaultValue, onValueChange, ...rest } = omit(props, ["type", "columns", "name", "required"]);
+    const { value, defaultValue, onValueChange, ...rest } = omit(props, ["type", "columns", "className", "children", "disabled"]);
     return <CheckboxGroup value={value} defaultValue={defaultValue} onValueChange={onValueChange} disabled={disabled} className={grid} {...rest}>{children}</CheckboxGroup>;
   }
-  const { value, defaultValue, onValueChange, ...rest } = omit(props, ["type", "columns"]);
+  const { value, defaultValue, onValueChange, ...rest } = omit(props, ["type", "columns", "className", "children"]);
   return (
     <ChoiceContext.Provider value={{ type: "radio", values: [], toggle: () => {}, disabled }}>
       <RadioGroupPrimitive.Root
@@ -87,8 +87,11 @@ function CheckboxGroup({
   disabled,
   className,
   children,
+  name,
+  required,
   ...props
 }: Omit<ChoiceCardGroupCheckboxProps, "type" | "columns">) {
+  const groupRef = React.useRef<HTMLDivElement>(null);
   const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
   const values = valueProp ?? uncontrolled;
   const toggle = (v: string, checked: boolean) => {
@@ -98,8 +101,22 @@ function CheckboxGroup({
   };
   return (
     <ChoiceContext.Provider value={{ type: "checkbox", values, toggle, disabled }}>
-      <div data-slot="choice-card-group" data-type="checkbox" role="group" className={className} {...props}>
+      <div ref={groupRef} data-slot="choice-card-group" data-type="checkbox" role="group" className={cn("relative", className)} {...props}>
         {children}
+        {/* A plain form post gets one entry per checked card, as native checkboxes send. */}
+        {name && values.map((v) => <input key={v} type="hidden" name={name} value={v} disabled={disabled} />)}
+        {/* required: at least one card. The browser stops the submit on this input and focus goes to the first card. */}
+        {required && values.length === 0 && !disabled ? (
+          <input
+            aria-hidden="true"
+            tabIndex={-1}
+            required
+            value=""
+            onChange={() => {}}
+            onFocus={() => groupRef.current?.querySelector<HTMLElement>("[data-slot=choice-card]")?.focus()}
+            className="pointer-events-none absolute bottom-0 start-0 size-px opacity-0"
+          />
+        ) : null}
       </div>
     </ChoiceContext.Provider>
   );

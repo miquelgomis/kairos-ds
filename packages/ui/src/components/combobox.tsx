@@ -4,6 +4,7 @@ import * as React from "react";
 import { Command as CommandPrimitive, useCommandState } from "cmdk";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { CheckIcon, ChevronsUpDownIcon, CloseIcon, SearchIcon } from "../lib/icons.tsx";
 import { omit } from "../lib/omit.ts";
 import { menuItem } from "../lib/surface.ts";
@@ -238,6 +239,12 @@ export function Combobox(props: ComboboxProps) {
     if (props.multiple) return props.defaultValue ?? [];
     return props.defaultValue != null ? [props.defaultValue] : [];
   });
+  // A form reset brings an uncontrolled combobox back to defaultValue.
+  const resetRef = useFormReset(() => {
+    if (props.value !== undefined) return;
+    if (props.multiple) setInternal(props.defaultValue ?? []);
+    else setInternal(props.defaultValue != null ? [props.defaultValue] : []);
+  });
   const selected: string[] = props.multiple
     ? (props.value ?? internal)
     : props.value !== undefined
@@ -401,7 +408,7 @@ export function Combobox(props: ComboboxProps) {
         trigger
       )}
       {name &&
-        (selected.length ? selected : [""]).map((v, i) => <input key={i} type="hidden" name={name} value={v} disabled={disabled} />)}
+        (selected.length ? selected : [""]).map((v, i) => <input key={i} ref={i === 0 ? resetRef : undefined} type="hidden" name={name} value={v} disabled={disabled} />)}
       <PopoverContent
         data-slot="combobox-content"
         aria-label={ariaLabel ?? placeholder}

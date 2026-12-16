@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { MinusIcon, PlusIcon } from "../lib/icons.tsx";
 import { parseNumberInput } from "../lib/format.ts";
 import { useFieldControl } from "./field.tsx";
@@ -109,6 +110,12 @@ export function NumberField({
     const fixed = Number(Math.min(max, Math.max(min, snapped)).toFixed(precision));
     return Object.is(fixed, -0) ? 0 : fixed;
   };
+
+  // A form reset brings an uncontrolled field back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (valueProp === undefined) setInternal(defaultValue);
+    setDraft(null);
+  });
 
   const set = (next: number | null) => {
     const v = next === null ? null : normalise(next);
@@ -250,7 +257,7 @@ export function NumberField({
         {...field}
       />
       {stepper && stepButton(1)}
-      {name && <input type="hidden" name={name} value={value ?? ""} disabled={disabled} />}
+      {name && <input ref={resetRef} type="hidden" name={name} value={value ?? ""} disabled={disabled} />}
     </div>
   );
 }
