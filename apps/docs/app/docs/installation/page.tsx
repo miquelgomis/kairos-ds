@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cliAliases, cliCode } from "../../../lib/cli";
 import { entryPeers } from "../../../lib/docs";
 import { metadataFor } from "../../../lib/seo";
 import { CodeBlock } from "../_components/preview";
@@ -39,6 +40,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     </html>
   );
 }`;
+
+// The CLI variant is the CLI's own rewrite of the package one, so the two can't drift.
+const cliLayout = cliCode(layout);
 
 export default function Installation() {
   return (
@@ -127,9 +131,19 @@ export default function Installation() {
         <p>
           Kairos uses three faces from one family of ideas: Funnel Display for headings, Funnel Sans for the interface and
           DM Mono for code and numbers. Load them with <Code>next/font</Code> under the variable names the tokens expect, and mount the tooltip
-          provider and the toaster once.
+          provider and the toaster once. The imports depend on how you installed Kairos.
+        </p>
+        <p>
+          <strong className="font-medium text-foreground">npm package</strong>: everything comes from <Code>@kairos-ds/ui</Code>.
         </p>
         <CodeBlock code={layout} label="Copy layout" />
+        <p>
+          <strong className="font-medium text-foreground">CLI</strong>: your project has no <Code>@kairos-ds/ui</Code>; import the
+          copies <Code>add</Code> wrote. Add them first with <Code>npx kairos-ds add toast tooltip</Code>. These are the default
+          aliases (<Code>{cliAliases.components}</Code>, <Code>{`${cliAliases.lib}/kairos`}</Code>); yours are in{" "}
+          <Code>kairos.json</Code>. <Code>npx kairos-ds theme --font-sans ...</Code> writes the fonts part for you.
+        </p>
+        <CodeBlock code={cliLayout} label="Copy layout" />
       </Section>
 
       <Section id="settings" title="Theme, intensity, motion">

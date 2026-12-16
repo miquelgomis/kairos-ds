@@ -1,6 +1,9 @@
 import { existsSync, readdirSync, readFileSync, type Dirent } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, relative, resolve } from "node:path";
+import { DEFAULT_ALIASES } from "./localize.ts";
+
+export { DEFAULT_ALIASES };
 
 export interface KairosConfig {
   $schema?: string;
@@ -11,7 +14,6 @@ export interface KairosConfig {
 
 export const CONFIG_FILE = "kairos.json";
 export const DEFAULT_REGISTRY = "https://kairos.miquelgomis.es/r";
-export const DEFAULT_ALIASES = { components: "@/components/ui", lib: "@/lib", utils: "@/lib/utils" } as const;
 
 /** Strip comments and trailing commas so tsconfig.json can be parsed. */
 export function parseJsonc(text: string): unknown {

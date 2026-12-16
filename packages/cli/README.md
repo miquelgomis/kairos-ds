@@ -43,7 +43,7 @@ For Cursor, VS Code and other clients, add `{ "command": "npx", "args": ["-y", "
 | `get_tokens` | Semantic colours, type scale, radius, shadows and motion |
 | `validate_code` | Checks a file: wrong import entry, names Kairos doesn't export, raw colours, fill-only tokens as text, uppercase labels, two primary buttons, unnamed icon buttons |
 
-It reads the manifest of the `@kairos-ds/ui` installed in your project, so answers match your version; with none installed it uses the latest from the docs site (`--manifest <path|url>` picks another). It calls no model and no server of ours: everything runs on your machine.
+It reads the manifest of the `@kairos-ds/ui` installed in your project, so answers match your version; with none installed it uses the latest from the docs site (`--manifest <path|url>` picks another). In a project set up with the CLI (a `kairos.json` at or above the directory it runs in) it gives imports of your own copies (`@/components/ui/...`, `@/lib/kairos/...`), and `validate_code` checks them. Run from a monorepo root, it looks for `kairos.json` files a few levels below and gives both the npm package and the CLI imports; `--cwd apps/web` points it at one app. It calls no model and no server of ours: everything runs on your machine.
 
 ## Author
 

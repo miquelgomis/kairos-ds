@@ -24,6 +24,7 @@ import {
 } from "./project.ts";
 import { bundledManifest, searchComponents, type Manifest, type ManifestComponent } from "./mcp-data.ts";
 import { removeStarterCss } from "./starter-css.ts";
+import { jsxElements } from "./validate.ts";
 import { fetchIndex, resolveItems, type RegistryFile, type RegistryIndex, type RegistryItem } from "./registry.ts";
 
 export interface Options {
@@ -294,11 +295,11 @@ async function checkKeptFiles(items: RegistryItem[], options: Options, config: K
   const planned = items.flatMap((item) =>
     item.files.map((file) => ({ item: item.name, path: fileTarget(cwd, config, paths, file), content: rewriteImports(file.content, config.aliases), spec: importPathOf(file, config.aliases) })),
   );
-  const kept = new Map<string, { item: string; path: string; exports: Set<string> | null }>();
+  const kept = new Map<string, { item: string; path: string; exports: Set<string> | null; source: string; kairos: string }>();
   for (const p of planned) {
     if (!existsSync(p.path)) continue;
     const current = await readFile(p.path, "utf8");
-    if (current !== p.content) kept.set(p.spec, { item: p.item, path: p.path, exports: moduleExports(current) });
+    if (current !== p.content) kept.set(p.spec, { item: p.item, path: p.path, exports: moduleExports(current), source: current, kairos: p.content });
   }
   if (kept.size === 0) return;
   const problems: string[] = [];
@@ -309,20 +310,122 @@ async function checkKeptFiles(items: RegistryItem[], options: Options, config: K
       const own = kept.get(spec);
       if (!own?.exports) continue;
       const missing = [...new Set(names.filter((n) => !own.exports!.has(n)))];
-      if (!missing.length) continue;
+      if (missing.length) {
+        clashing.add(own.item);
+        problems.push(`${relative(cwd, own.path)} doesn't export ${missing.join(", ")}, which ${relative(cwd, p.path)} imports from it`);
+        continue;
+      }
+      // The names are there, but the API may differ: shadcn's Button has no variant="primary".
+      const misfits = propMisfits(p.content, spec, own.source, own.kairos);
+      if (!misfits.length) continue;
       clashing.add(own.item);
-      problems.push(`${relative(cwd, own.path)} doesn't export ${missing.join(", ")}, which ${relative(cwd, p.path)} imports from it`);
+      problems.push(`${relative(cwd, own.path)} has another API: ${relative(cwd, p.path)} uses ${misfits.join(", ")}, which it doesn't accept`);
     }
   }
   if (problems.length === 0) return;
   throw new Error(
     [
-      "These files of yours would be kept, but the Kairos copies need names they don't export:",
+      "These files of yours would be kept, but the Kairos copies need names or props they don't have:",
       ...problems.map((line) => `  ${line}`),
       `Nothing was written. Run again with --overwrite to replace them with Kairos's versions (it replaces every file that differs; see the changes first: npx kairos-ds diff ${[...clashing].join(" ")}), ` +
         `or point "aliases.components" in ${CONFIG_FILE} at another folder (e.g. @/components/kairos) so Kairos's copies live apart from yours.`,
     ].join("\n"),
   );
+}
+
+/** `value` written as an object key (`primary: "..."`, `"primary": ...`): how cva and lookup maps list a variant. */
+const isKey = (source: string, value: string) => new RegExp(`(?:^|[\\s{,])(["']?)${value.replace(/[$]/g, "\\$&")}\\1\\s*:`, "m").test(source);
+/** A prop declared in a props type (`pending?: boolean`) or destructured from props. */
+const declaresProp = (source: string, prop: string) => new RegExp(`(?:^|[\\s{,(])${prop}\\??\\s*:|[{,]\\s*${prop}\\s*(?:[,}=])`, "m").test(source);
+/** Props every element takes (spread to the DOM): a kept file need not name them to accept them. */
+const domProp = (prop: string) =>
+  /^(?:on[A-Z]\w*|aria-[\w-]+|data-[\w-]+)$/.test(prop) ||
+  ["className", "style", "id", "type", "disabled", "children", "key", "ref", "title", "name", "value", "href", "role", "tabIndex", "form", "autoFocus", "hidden", "lang", "dir"].includes(prop);
+const mentions = (source: string, word: string) => new RegExp(`(?<![\\w$-])${word}(?![\\w$-])`).test(source);
+
+/**
+ * The props a copied file passes to components it imports from `spec` that the kept file there
+ * doesn't take: a variant value (variant="primary") the Kairos version lists as a key and the kept
+ * one doesn't, or a prop (pending) the Kairos version declares and the kept one never mentions.
+ * Only literal values are read; a value worked out at run time is left to the type checker.
+ */
+export function propMisfits(source: string, spec: string, kept: string, kairos: string): string[] {
+  const out = new Set<string>();
+  const escaped = spec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const m of source.matchAll(new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*["']${escaped}["']`, "g"))) {
+    for (const raw of m[1]!.split(",")) {
+      if (/^\s*type\s/.test(raw)) continue;
+      const tag = (/\s+as\s+([\w$]+)/.exec(raw)?.[1] ?? raw.trim()).trim();
+      if (!/^[A-Z][\w$]*$/.test(tag)) continue;
+      for (const el of jsxElements(source, tag)) {
+        for (const [prop, values] of literalProps(el.attrs)) {
+          if (domProp(prop) || (!declaresProp(kairos, prop) && !values.some((v) => isKey(kairos, v)))) continue;
+          if (!mentions(kept, prop)) {
+            if (declaresProp(kairos, prop)) out.add(`<${tag} ${prop}>`);
+            continue;
+          }
+          for (const v of values) if (isKey(kairos, v) && !isKey(kept, v)) out.add(`<${tag} ${prop}="${v}">`);
+        }
+      }
+    }
+  }
+  return [...out];
+}
+
+/** A JSX element's props and the string literals each is given (variant="primary", variant={a ? "primary" : "ghost"}). */
+function literalProps(attrs: string): Map<string, string[]> {
+  const out = new Map<string, string[]>();
+  let i = 0;
+  while (i < attrs.length) {
+    const name = /^\s*([A-Za-z_][\w-]*)/.exec(attrs.slice(i));
+    if (!name) {
+      // Spread props ({...props}) or anything else at the top level: skip one balanced brace group or character.
+      if (attrs[i] === "{") i = skipBraces(attrs, i);
+      else i++;
+      continue;
+    }
+    i += name[0].length;
+    const prop = name[1]!;
+    const values = out.get(prop) ?? [];
+    out.set(prop, values);
+    const eq = /^\s*=\s*/.exec(attrs.slice(i));
+    if (!eq) continue;
+    i += eq[0].length;
+    const ch = attrs[i];
+    if (ch === '"' || ch === "'") {
+      const end = attrs.indexOf(ch, i + 1);
+      values.push(attrs.slice(i + 1, end < 0 ? attrs.length : end));
+      i = end < 0 ? attrs.length : end + 1;
+    } else if (ch === "{") {
+      const end = skipBraces(attrs, i);
+      const expr = attrs.slice(i + 1, end - 1);
+      // Only the literals an expression can evaluate to: not a callback's or a comparison's.
+      if (!/=>|\bfunction\b/.test(expr)) {
+        for (const lit of expr.matchAll(/(["'])([\w-]+)\1/g)) {
+          const before = expr.slice(0, lit.index).trimEnd();
+          if (!/[=!]==?$/.test(before)) values.push(lit[2]!);
+        }
+      }
+      i = end;
+    }
+  }
+  return out;
+}
+
+/** The index just past the brace group that opens at `start`, strings respected. */
+function skipBraces(text: string, start: number): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i]!;
+    if (quote) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) return i + 1;
+  }
+  return text.length;
 }
 
 /**

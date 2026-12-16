@@ -54,7 +54,13 @@ interface Tool {
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-const line = (c: ManifestComponent, project?: LoadedManifest["project"]) => `- ${c.name} (\`${c.slug}\`, ${c.group ?? c.kind}, from "${importFrom(c, project)}"): ${c.summary}`;
+/** Where to import from: the project's copy, or at a monorepo root both the package and each project's copy. */
+const fromText = (c: ManifestComponent, project?: LoadedManifest["project"], projects: LoadedManifest["projects"] = []) =>
+  project || projects.length === 0
+    ? `from "${importFrom(c, project)}"`
+    : `from "${importFrom(c)}" (npm package) or ${projects.map((p) => `"${importFrom(c, p)}" (CLI, ${p.below}/)`).join(" or ")}`;
+const line = (c: ManifestComponent, project?: LoadedManifest["project"], projects?: LoadedManifest["projects"]) =>
+  `- ${c.name} (\`${c.slug}\`, ${c.group ?? c.kind}, ${fromText(c, project, projects)}): ${c.summary}`;
 
 export const tools: Tool[] = [
   {
@@ -71,7 +77,7 @@ export const tools: Tool[] = [
       required: ["query"],
       additionalProperties: false,
     },
-    run(args, { manifest, project }) {
+    run(args, { manifest, project, projects }) {
       const query = str(args.query);
       const limit = typeof args.limit === "number" ? args.limit : 8;
       const results = searchComponents(manifest.components, query, limit);
@@ -82,7 +88,7 @@ export const tools: Tool[] = [
           ? `No Kairos component matches "${query}". Did you mean ${near.join(", ")}?`
           : `No Kairos component matches "${query}". Try other words, or list_components to browse by group.`;
       }
-      return [`Kairos components for "${query}", best first. Call get_component for props and an example.`, "", ...results.map((r) => line(r.component, project))].join("\n");
+      return [`Kairos components for "${query}", best first. Call get_component for props and an example.`, "", ...results.map((r) => line(r.component, project, projects))].join("\n");
     },
   },
   {
@@ -96,10 +102,10 @@ export const tools: Tool[] = [
       required: ["name"],
       additionalProperties: false,
     },
-    run(args, { manifest, project, modules, moduleTypes }) {
+    run(args, { manifest, project, projects, modules, moduleTypes }) {
       const name = str(args.name);
       const c = findComponent(manifest.components, name);
-      if (c) return [componentMarkdown(c, project, { components: manifest.components, modules, moduleTypes }), staleNote(manifest.version)].filter(Boolean).join("\n\n");
+      if (c) return [componentMarkdown(c, project, { components: manifest.components, modules, moduleTypes, projects }), staleNote(manifest.version)].filter(Boolean).join("\n\n");
       const owners = componentsExporting(manifest.components, name);
       if (owners.length > 1) {
         throw new ToolError(`"${name}" is a part of several components: ${owners.map((o) => o.slug).join(", ")}. Ask for one of them.`);
@@ -117,7 +123,7 @@ export const tools: Tool[] = [
       const typedComponent = typed ? findComponent(manifest.components, typed) : undefined;
       if (typedComponent) {
         throw new ToolError(
-          `"${name}" is a type: the props of ${typedComponent.name}. get_component ${typedComponent.slug} lists them; import it with import type { ${name.trim()} } from "${importFrom(typedComponent, project)}".`,
+          `"${name}" is a type: the props of ${typedComponent.name}. get_component ${typedComponent.slug} lists them; import it with import type { ${name.trim()} } ${fromText(typedComponent, project, projects)}.`,
         );
       }
       // Typos ("buton") first, then what the words point at.
@@ -139,7 +145,7 @@ export const tools: Tool[] = [
       },
       additionalProperties: false,
     },
-    run(args, { manifest, project }) {
+    run(args, { manifest, project, projects }) {
       const kind = str(args.kind).toLowerCase();
       const all = manifest.components.filter((c) => !kind || c.kind === kind);
       const groups = new Map<string, ManifestComponent[]>();
@@ -148,7 +154,7 @@ export const tools: Tool[] = [
       if (group) {
         const key = [...groups.keys()].find((g) => normalize(g) === normalize(group));
         if (!key) throw new ToolError(`No group "${group}". Groups: ${[...groups.keys()].sort().join(", ")}.`);
-        return [`${key}: ${groups.get(key)!.length} components`, "", ...groups.get(key)!.sort((a, b) => a.name.localeCompare(b.name)).map((c) => line(c, project))].join("\n");
+        return [`${key}: ${groups.get(key)!.length} components`, "", ...groups.get(key)!.sort((a, b) => a.name.localeCompare(b.name)).map((c) => line(c, project, projects))].join("\n");
       }
       return [
         `Kairos ${manifest.version}: ${all.length} components. Pass a group for summaries.`,
@@ -189,8 +195,12 @@ export const tools: Tool[] = [
       required: ["code"],
       additionalProperties: false,
     },
-    run(args, { manifest, exports }) {
-      const findings = validateCode(str(args.code), manifest.components, exports);
+    run(args, { manifest, exports, project, projects, modules, moduleTypes }) {
+      const findings = validateCode(str(args.code), manifest.components, exports, {
+        projects: project ? [project] : (projects ?? []),
+        modules: modules ?? exports?.modules,
+        moduleTypes: moduleTypes ?? exports?.moduleTypes,
+      });
       if (findings.length === 0) return "No problems found by the Kairos rules. (They read the source as text; a type check and a look in the browser still apply.)";
       const errors = findings.filter((f) => f.severity === "error").length;
       return [

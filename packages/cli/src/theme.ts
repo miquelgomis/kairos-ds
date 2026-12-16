@@ -424,12 +424,28 @@ export function patchLayout(source: string, edit: { fontsImport?: string; densit
   patched = patched.replace(/\s*$/, (tail) => appended.join("") + tail);
   let out = `${source.slice(0, html.start)}<html${patched}>${source.slice(html.end)}`;
   if (edit.fontsImport && !imported) {
-    const imports = [...withoutComments(out).slice(0, html.start).matchAll(/^import [^\n]*;$/gm)];
-    const last = imports.at(-1);
     const line = `import { kairosFonts } from "${edit.fontsImport}";`;
-    out = last ? out.slice(0, last.index! + last[0].length) + `\n${line}` + out.slice(last.index! + last[0].length) : `${line}\n${out}`;
+    const at = importInsertionPoint(withoutComments(out).slice(0, html.start));
+    out = at > 0 ? `${out.slice(0, at)}\n${line}${out.slice(at)}` : `${line}\n${out}`;
   }
   return out;
+}
+
+/**
+ * Where a new import goes in a module (comments already blanked out): after the last import, with
+ * or without its semicolon and over as many lines as it takes, else after the directives ("use
+ * client") that must stay first, else at the very start (0).
+ */
+export function importInsertionPoint(code: string): number {
+  let end = 0;
+  // Directives: string statements before any other code.
+  for (const m of code.matchAll(/\s*(["'])use [\w ]+\1[ \t]*;?/gy)) end = m.index! + m[0].length;
+  // import a from "x", import { a,\n b } from "x", import type { A } from "x", import "x.css": with or without ;.
+  // The clause before `from` holds no quotes or semicolons, so one statement never runs into the next.
+  for (const m of code.matchAll(/^[ \t]*import(?:\s+(?:type\s+)?[^"';()]*?\sfrom)?\s*(["'])[^"'\n]+\1[ \t]*;?/gm)) {
+    end = Math.max(end, m.index! + m[0].length);
+  }
+  return end;
 }
 
 async function ask(choices: ThemeChoices): Promise<ThemeChoices> {

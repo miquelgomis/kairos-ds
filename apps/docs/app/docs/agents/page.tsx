@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { metadataFor } from "../../../lib/seo";
 import Link from "next/link";
+import { cliAliases } from "../../../lib/cli";
 import { components, SITE } from "../../../lib/docs";
 import { llmsAreas } from "../../../lib/llms";
 import { CodeBlock } from "../_components/preview";
@@ -18,16 +19,25 @@ claude mcp add kairos -- npx -y kairos-ds mcp
   }
 }`;
 
-const agentsMd = `## UI: Kairos design system
-
-- Components come from @kairos-ds/ui. Reference: ${SITE}/llms.txt
-- If the kairos MCP server is connected, use it: search_components and get_component before writing UI, validate_code after.
-- Use semantic tokens only (bg-primary, text-muted-foreground, border-border). Never palette primitives or raw colours.
-- One primary button per view. Primary colour means "a person must decide".
-- Any irreversible agent action (write, delete, send, deploy, spend) goes through <Approval>.
-- Never move focus programmatically to announce agent activity; use the components' built-in announcements.
-- Show tool activity with <ToolCall>, plans with <StepList>, reasoning with <Thinking>.
-- Before using a component, read its Markdown: ${SITE}/docs/components/<name>.md`;
+/**
+ * The AGENTS.md snippet, in one source: only the line on where components come from differs
+ * between a project on the npm package and one whose components were copied with the CLI.
+ */
+const agentsMd = (install: "package" | "cli") =>
+  [
+    "## UI: Kairos design system",
+    "",
+    install === "package"
+      ? `- Components come from @kairos-ds/ui (npm package). Reference: ${SITE}/llms.txt`
+      : `- Components are copies of Kairos's source made with the CLI (kairos.json lists the aliases). Import them from ${cliAliases.components}/<name> and helpers from ${cliAliases.lib}/kairos/<name>, never from @kairos-ds/ui, which this project doesn't install. Add a missing one with npx kairos-ds add <name>. Reference: ${SITE}/llms.txt`,
+    "- If the kairos MCP server is connected, use it: search_components and get_component before writing UI, validate_code after.",
+    "- Use semantic tokens only (bg-primary, text-muted-foreground, border-border). Never palette primitives or raw colours.",
+    "- One primary button per view. Primary colour means \"a person must decide\".",
+    "- Any irreversible agent action (write, delete, send, deploy, spend) goes through <Approval>.",
+    "- Never move focus programmatically to announce agent activity; use the components' built-in announcements.",
+    "- Show tool activity with <ToolCall>, plans with <StepList>, reasoning with <Thinking>.",
+    `- Before using a component, read its Markdown: ${SITE}/docs/components/<name>.md${install === "cli" ? " (its \"Import, CLI\" line is the one for this project)" : ""}`,
+  ].join("\n");
 
 export default function ForAgents() {
   const example = components.find((c) => c.slug === "approval")!;
@@ -60,7 +70,10 @@ export default function ForAgents() {
           The CLI includes a Model Context Protocol server. Connect it and your coding agent can look Kairos up instead of
           guessing: find the component for a need, read its props and an example, get the tokens, and check the code it
           wrote. It runs on your machine, reads the manifest of the <Code>@kairos-ds/ui</Code> version your project has
-          installed (or the latest from this site when there is none), and calls no model and no server of ours.
+          installed (or the latest from this site when there is none), and calls no model and no server of ours. In a
+          project set up with the CLI (a <Code>kairos.json</Code> at or above where it runs) it answers with imports of your
+          own copies and checks them. Started at a monorepo root, it looks for <Code>kairos.json</Code> a few levels down and
+          gives both import styles; <Code>kairos-ds mcp --cwd apps/web</Code> points it at one app.
         </p>
         <CodeBlock code={mcpSetup} label="Copy setup" />
         <DataTable
@@ -85,7 +98,15 @@ export default function ForAgents() {
           Paste this into your repository&apos;s <Code>AGENTS.md</Code> or <Code>CLAUDE.md</Code>. It is short on purpose:
           the details live at the links, where they stay current.
         </p>
-        <CodeBlock code={agentsMd} label="Copy instructions" />
+        <p>
+          <strong className="font-medium text-foreground">npm package</strong>: the project installs <Code>@kairos-ds/ui</Code>.
+        </p>
+        <CodeBlock code={agentsMd("package")} label="Copy instructions" />
+        <p>
+          <strong className="font-medium text-foreground">CLI</strong>: the project has a <Code>kairos.json</Code> and owns
+          copies of the components.
+        </p>
+        <CodeBlock code={agentsMd("cli")} label="Copy instructions" />
       </Section>
 
       <Section id="manifest" title="The manifest">

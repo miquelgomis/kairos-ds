@@ -1,7 +1,17 @@
 import * as tokensModule from "@kairos-ds/tokens";
 
 const { semanticGroups } = tokensModule;
-import { entryOf, entryPeers, exportNames, normalize, ROOT_ENTRY, type ExportsIndex, type ManifestComponent } from "./mcp-data.ts";
+import {
+  entryOf,
+  entryPeers,
+  exportNames,
+  localizeExample,
+  normalize,
+  ROOT_ENTRY,
+  type ExportsIndex,
+  type ManifestComponent,
+  type ProjectConfig,
+} from "./mcp-data.ts";
 
 export interface Finding {
   rule: string;
@@ -15,7 +25,20 @@ export interface Finding {
  * It reads the source as text, so it can miss things a type checker would catch; it reports
  * only what it can see with confidence.
  */
-export function validateCode(rawCode: string, components: ManifestComponent[], exportsIndex: ExportsIndex | null = null): Finding[] {
+/** A CLI project (kairos.json) and where each name lives, to check imports of its own copies. */
+export interface LocalContext {
+  /** The project at or above the working directory, or each one below a monorepo root. */
+  projects?: ProjectConfig[];
+  modules?: ExportsIndex["modules"];
+  moduleTypes?: ExportsIndex["moduleTypes"];
+}
+
+export function validateCode(
+  rawCode: string,
+  components: ManifestComponent[],
+  exportsIndex: ExportsIndex | null = null,
+  local: LocalContext = {},
+): Finding[] {
   const findings: Finding[] = [];
   const lineAt = (index: number) => rawCode.slice(0, index).split("\n").length;
   // Class and colour rules read the code without comments (same length, so line numbers hold).
@@ -176,6 +199,19 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
       }
     }
   }
+  // 1b. A CLI project's copies (@/components/ui/human-call, @/lib/kairos/callhuman): each name must be
+  //     exported where it is imported from, and as a value when imported as one. A name that is only a
+  //     type there (HumanCallStatus in lib/callhuman) fails the build (TS2693) once it is used as a value.
+  // Several projects with the same aliases would report a bad import once each: keep the first.
+  const seenLocal = new Set<string>();
+  for (const project of local.projects ?? []) {
+    for (const f of checkLocalImports(lists, lineAt, components, project, local)) {
+      const key = `${f.line}:${f.message}`;
+      if (!seenLocal.has(key)) findings.push(f);
+      seenLocal.add(key);
+    }
+  }
+
   // Subpaths: an optional entry, a component module (@kairos-ds/ui/button), a lib module or a file the package exports.
   const slugs = new Set(components.map((c) => c.slug));
   for (const m of code.matchAll(/(?:from|import|require)\s*\(?\s*["']@kairos-ds\/ui\/([^"']+)["']/g)) {
@@ -515,4 +551,68 @@ export function jsxElements(code: string, tag: string): { index: number; attrs: 
     out.push({ index: m.index!, attrs, children });
   }
   return out;
+}
+
+/** Imports from a CLI project's copies checked against the module each copy comes from. */
+function checkLocalImports(
+  lists: { start: number; typeOnly: boolean; names: string; from: string }[],
+  lineAt: (index: number) => number,
+  components: ManifestComponent[],
+  project: ProjectConfig,
+  context: LocalContext,
+): Finding[] {
+  const modules = context.modules ?? {};
+  const moduleTypes = context.moduleTypes ?? {};
+  if (Object.keys(modules).length === 0) return [];
+  const findings: Finding[] = [];
+  const componentsPrefix = `${project.aliases.components}/`;
+  const libPrefix = `${project.aliases.lib}/kairos/`;
+  /** The @kairos-ds/ui module a local path is a copy of, if it is one. */
+  const moduleOf = (from: string) => {
+    const sub = from.startsWith(componentsPrefix) ? from.slice(componentsPrefix.length) : from.startsWith(libPrefix) ? `lib/${from.slice(libPrefix.length)}` : null;
+    const key = sub && `${ROOT_ENTRY}/${sub.replace(/\.(?:tsx?|jsx?)$/, "")}`;
+    return key && (key in modules || key in moduleTypes) ? key : null;
+  };
+  /** Where the CLI puts a name, as a value or a type: the import the MCP would give. */
+  const localHome = (name: string, isType: boolean): string | null => {
+    const placed = Object.keys(isType ? { ...modules, ...moduleTypes } : modules).filter((k) => modules[k]?.includes(name) || (isType && moduleTypes[k]?.includes(name)));
+    if (placed.length === 0) return null;
+    const sub = placed[0]!.slice(ROOT_ENTRY.length + 1);
+    const c = components.find((x) => x.slug === sub) ?? components.find((x) => exportNames(x).includes(name)) ?? components[0];
+    if (!c) return null;
+    const line = localizeExample(`import ${isType ? "type " : ""}{ ${name} } from "${placed[0]}";`, c, project, { components, modules, moduleTypes });
+    return /from\s*"([^"]+)"/.exec(line)?.[1] ?? null;
+  };
+  for (const m of lists) {
+    const key = moduleOf(m.from);
+    if (!key) continue;
+    const values = modules[key] ?? [];
+    const types = moduleTypes[key] ?? [];
+    let offset = 0;
+    for (const raw of m.names.split(",")) {
+      const at = m.start + offset + (raw.length - raw.trimStart().length);
+      offset += raw.length + 1;
+      const isType = m.typeOnly || /^\s*type\s/.test(raw);
+      const name = raw.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0]!.trim();
+      if (!/^[A-Za-z_$][\w$]*$/.test(name)) continue;
+      if (values.includes(name) || (isType && types.includes(name))) continue;
+      const line = lineAt(at);
+      const home = localHome(name, isType);
+      if (!isType && types.includes(name)) {
+        findings.push({
+          rule: "type-as-value",
+          severity: "error",
+          line,
+          message: `${name} is only a type in "${m.from}": imported as a value it doesn't compile (TS2693).${home ? ` Import it from "${home}"` : " Import it with import type"}${home ? `, or with import type if you only need the type.` : "."}`,
+        });
+        continue;
+      }
+      findings.push(
+        home
+          ? { rule: "import-entry", severity: "error", line, message: `${name} is exported from "${home}", not "${m.from}".` }
+          : { rule: "unknown-export", severity: "error", line, message: `"${m.from}" doesn't export ${name}. It exports ${values.join(", ") || "only types"}. Find the right component with search_components.` },
+      );
+    }
+  }
+  return findings;
 }

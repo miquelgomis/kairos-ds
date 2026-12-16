@@ -1,51 +1,15 @@
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { dirname, isAbsolute, join, resolve } from "node:path";
+import { existsSync, type Dirent } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { exportNames, localizeExample, localizeImports, ROOT_ENTRY, type ExampleContext, type ExportsIndex, type ManifestComponent, type ProjectConfig } from "./localize.ts";
 
-/** The parts of a component's meta the MCP tools read. The full shape lives in @kairos-ds/ui (ComponentMeta). */
-export interface ManifestComponent {
-  name: string;
-  slug: string;
-  kind: "core" | "agent";
-  group?: string;
-  summary: string;
-  use: string[];
-  avoid: string[];
-  parts: { name: string; slot: string; description: string }[];
-  variants: { name: string; values: string[]; default: string }[];
-  props: { name: string; type: string; default?: string; description: string }[];
-  states: string[];
-  tokens: string[];
-  motion: string[];
-  accessibility: { role?: string; keyboard: { keys: string; action: string }[]; notes: string[] };
-  registryDependencies?: string[];
-  dependencies?: string[];
-  example: string;
-  importPath?: string;
-  /** What the module exports from its entry, parts first. From 0.4.3; older manifests fall back to part names. */
-  exports?: string[];
-}
+export { exportNames, localizeExample, localizeImports, ROOT_ENTRY, type ExampleContext, type ExportsIndex, type ManifestComponent, type ProjectConfig } from "./localize.ts";
 
 export interface Manifest {
   name: string;
   version: string;
   components: ManifestComponent[];
-}
-
-/** dist/exports.json: what each entry exports at runtime, and every exported type name. From 0.4.0. */
-export interface ExportsIndex {
-  version: string;
-  entries: Record<string, string[]>;
-  types: string[];
-  /** Since 0.4.5: each subpath module (@kairos-ds/ui/button, @kairos-ds/ui/lib/format) and its exports. */
-  modules?: Record<string, string[]>;
-  /** Since 0.4.6: the type names each entry exports (its re-exports followed), apart from its runtime exports. */
-  entryTypes?: Record<string, string[]>;
-  /** Since 0.4.6: the type names each subpath module exports, apart from its runtime exports. */
-  moduleTypes?: Record<string, string[]>;
-  /** Since 0.4.5: @kairos-ds/tokens type names and subpaths (theme.css, dtcg/*...). */
-  tokens?: { types: string[]; subpaths: string[] };
 }
 
 export interface LoadedManifest {
@@ -56,15 +20,28 @@ export interface LoadedManifest {
   exports: ExportsIndex | null;
   /** The kairos.json of a project set up with the CLI: its components are copies under these aliases. */
   project?: ProjectConfig | null;
+  /**
+   * CLI projects found below the working directory when none is at or above it (a monorepo root):
+   * which app the code is for is unknown, so answers give the package import and each project's.
+   */
+  projects?: ProjectConfig[];
   /** Each subpath module and its runtime exports (exports.json, else the bundled one): where an example's names live. */
   modules?: ExportsIndex["modules"];
   /** The type names each subpath module exports (exports.json, else the bundled one): where an example's types live. */
   moduleTypes?: ExportsIndex["moduleTypes"];
 }
 
-export interface ProjectConfig {
-  file: string;
-  aliases: { components: string; lib: string; utils: string };
+async function readProjectConfig(file: string): Promise<ProjectConfig | null> {
+  try {
+    const json = JSON.parse(await readFile(file, "utf8")) as { aliases?: Partial<ProjectConfig["aliases"]> };
+    const a = json.aliases;
+    if (typeof a?.components === "string" && typeof a.lib === "string" && typeof a.utils === "string") {
+      return { file, aliases: { components: a.components, lib: a.lib, utils: a.utils } };
+    }
+  } catch {
+    // A malformed kairos.json: answer as for a package install; the CLI reports the file itself.
+  }
+  return null;
 }
 
 /** kairos.json from cwd or a parent directory, when it names its aliases. */
@@ -72,22 +49,50 @@ export async function findProjectConfig(cwd: string): Promise<ProjectConfig | nu
   let dir = resolve(cwd);
   for (;;) {
     const file = join(dir, "kairos.json");
-    if (existsSync(file)) {
-      try {
-        const json = JSON.parse(await readFile(file, "utf8")) as { aliases?: Partial<ProjectConfig["aliases"]> };
-        const a = json.aliases;
-        if (typeof a?.components === "string" && typeof a.lib === "string" && typeof a.utils === "string") {
-          return { file, aliases: { components: a.components, lib: a.lib, utils: a.utils } };
-        }
-      } catch {
-        // A malformed kairos.json: answer as for a package install; the CLI reports the file itself.
-      }
-      return null;
-    }
+    if (existsSync(file)) return readProjectConfig(file);
     const parent = dirname(dir);
     if (parent === dir) return null;
     dir = parent;
   }
+}
+
+/** How deep the MCP looks below its working directory for a kairos.json (apps/web, packages/x/y). */
+export const PROJECT_SEARCH_DEPTH = 4;
+const skipDirs = new Set(["node_modules", ".git", ".next", "dist", "build", "out", ".turbo", ".vercel", "coverage"]);
+
+/**
+ * The CLI projects this working directory answers for: the kairos.json at or above it, else every
+ * kairos.json below it (a monorepo root), a few levels deep, skipping node_modules, .git and build output.
+ */
+export async function findProjectConfigs(cwd: string, depth = PROJECT_SEARCH_DEPTH): Promise<ProjectConfig[]> {
+  const up = await findProjectConfig(cwd);
+  if (up) return [up];
+  // A kairos.json above that names no aliases still decides: this is no CLI project.
+  for (let dir = resolve(cwd); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, "kairos.json"))) return [];
+    if (dirname(dir) === dir) break;
+  }
+  const root = resolve(cwd);
+  const found: ProjectConfig[] = [];
+  const walk = async (dir: string, level: number) => {
+    if (level > depth) return;
+    let entries: Dirent[];
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    if (level > 0 && entries.some((e) => e.isFile() && e.name === "kairos.json")) {
+      const config = await readProjectConfig(join(dir, "kairos.json"));
+      if (config) found.push({ ...config, below: relative(root, dir) });
+      return;
+    }
+    for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (e.isDirectory() && !skipDirs.has(e.name) && !e.name.startsWith(".")) await walk(join(dir, e.name), level + 1);
+    }
+  };
+  await walk(root, 0);
+  return found;
 }
 
 /** The manifest this kairos-ds release was built with (dist/manifest), for when the site can't be reached. */
@@ -97,7 +102,7 @@ export function bundledManifest(): string | null {
 }
 
 export const SITE = "https://kairos.miquelgomis.es";
-export const ROOT_ENTRY = "@kairos-ds/ui";
+
 
 /** Optional entries and the peers each needs. Kept in step with @kairos-ds/ui's peerDependencies (tested). */
 export const entryPeers: Record<string, readonly string[]> = {
@@ -139,14 +144,14 @@ export function findLocalManifest(cwd: string): string | null {
  * match the code the project runs), else the latest published one on the docs site.
  */
 export async function loadManifest(cwd: string, explicit?: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<LoadedManifest> {
-  const project = await findProjectConfig(cwd);
+  const { project, projects } = await projectsFor(cwd);
   const source = explicit ?? findLocalManifest(cwd) ?? `${SITE}/kairos.manifest.json`;
   try {
-    return { ...(await readManifest(cwd, source, timeoutMs)), project };
+    return { ...(await readManifest(cwd, source, timeoutMs)), project, projects };
   } catch (error) {
     // Offline, or the site is down: the manifest bundled with this release still answers.
     const bundled = !explicit && /^https?:\/\//.test(source) ? bundledManifest() : null;
-    if (bundled) return { ...(await readManifest(cwd, bundled)), source: `${bundled} (bundled; ${source} unreachable)`, project };
+    if (bundled) return { ...(await readManifest(cwd, bundled)), source: `${bundled} (bundled; ${source} unreachable)`, project, projects };
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(
       /^https?:\/\//.test(source)
@@ -162,7 +167,14 @@ export const FETCH_TIMEOUT_MS = 5000;
 /** The manifest bundled with this release, for a tool that must answer when the configured one fails. */
 export async function loadBundledManifest(cwd: string): Promise<LoadedManifest | null> {
   const file = bundledManifest();
-  return file ? { ...(await readManifest(cwd, file)), source: `${file} (bundled)` } : null;
+  return file ? { ...(await readManifest(cwd, file)), source: `${file} (bundled)`, ...(await projectsFor(cwd)) } : null;
+}
+
+/** The project at or above cwd, else those below it (each with its own aliases). */
+export async function projectsFor(cwd: string): Promise<{ project: ProjectConfig | null; projects: ProjectConfig[] }> {
+  const found = await findProjectConfigs(cwd);
+  const up = found.length === 1 && found[0]!.below === undefined ? found[0]! : null;
+  return { project: up, projects: up ? [] : found };
 }
 
 async function readManifest(cwd: string, source: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<LoadedManifest> {
@@ -355,9 +367,6 @@ const stem = (w: string) => {
   return w;
 };
 
-/** Exported PascalCase names a component documents (its parts), e.g. Combobox, BarChart. */
-export const exportNames = (c: ManifestComponent) => c.exports ?? [...new Set(c.parts.map((p) => p.name).filter((n) => /^[A-Z]\w*$/.test(n)))];
-
 /** Find a component by slug, name or exported part name, ignoring case and separators. */
 export function findComponent(components: ManifestComponent[], query: string): ManifestComponent | undefined {
   const q = normalize(query).replace(/ /g, "");
@@ -484,79 +493,6 @@ const table = (head: string[], rows: string[][]) =>
 /** Where a CLI project imports a component from: its own copy under the components alias. */
 export const importFrom = (c: ManifestComponent, project?: ProjectConfig | null) => (project ? `${project.aliases.components}/${c.slug}` : entryOf(c));
 
-/** What localizeExample reads to place each name: every component, and what each subpath module exports. */
-export interface ExampleContext {
-  components?: ManifestComponent[];
-  modules?: ExportsIndex["modules"];
-  moduleTypes?: ExportsIndex["moduleTypes"];
-}
-
-/**
- * An example's imports from @kairos-ds/ui (any entry or subpath) rewritten for a CLI project, which
- * owns copies and may not have the package: each name goes to the copy of the component that
- * exports it (@/components/ui/button), a helper to where the CLI copies it (@/lib/kairos/format). A type goes to the module
- * that exports it (DataTableColumn → data-table-core), from exports.json's moduleTypes. Names whose home can't be told
- * (an exports.json before 0.4.6) go to the component the example is for.
- */
-export function localizeExample(
-  example: string,
-  c: ManifestComponent,
-  project: ProjectConfig,
-  context: ExampleContext = {},
-): string {
-  const components = context.components ?? [c];
-  const slugs = new Set(components.map((x) => x.slug));
-  const modules = context.modules ?? {};
-  const moduleTypes = context.moduleTypes ?? {};
-  const componentPath = (slug: string) => `${project.aliases.components}/${slug}`;
-  // Where the CLI copies helpers: lib/cn is the utils file, the rest go to lib/kairos/ (registry targets).
-  const libPath = (name: string) => (name === "cn" ? project.aliases.utils : `${project.aliases.lib}/kairos/${name}`);
-  const home = (name: string, from: string): string => {
-    const sub = from.slice(ROOT_ENTRY.length + 1);
-    if (sub.startsWith("lib/")) return libPath(sub.slice(4));
-    const owners = [...new Set([...Object.keys(modules), ...Object.keys(moduleTypes)])]
-      .filter((key) => modules[key]?.includes(name) || moduleTypes[key]?.includes(name))
-      .map((key) => key.slice(ROOT_ENTRY.length + 1));
-    const ownComponents = owners.filter((o) => slugs.has(o));
-    // The component named like the export (ReviewSummary → review-summary) before one that re-exports it.
-    const named = ownComponents.find((o) => o === toSlug(name));
-    if (named) return componentPath(named);
-    // A lib module that exports the name owns it; a component that also exports it re-exports it
-    // (themeScript: lib/theme-script, server-safe, re-exported by the "use client" theme-toggle).
-    const lib = owners.find((o) => o.startsWith("lib/"));
-    if (lib) return libPath(lib.slice(4));
-    // The subpath it was imported from, unless exports.json places the name elsewhere.
-    if ((slugs.has(sub) || sub === c.slug) && (owners.length === 0 || owners.includes(sub))) return componentPath(sub);
-    if (ownComponents.includes(c.slug)) return componentPath(c.slug);
-    if (ownComponents.length) return componentPath(ownComponents[0]!);
-    // A component module the manifest doesn't list still has a copy under the components alias.
-    const module = owners.find((o) => !o.includes("/"));
-    if (module) return componentPath(module);
-    const declared = components.filter((x) => exportNames(x).includes(name));
-    if (declared.length) return componentPath((declared.find((x) => x.slug === c.slug) ?? declared[0]!).slug);
-    return componentPath(c.slug);
-  };
-  return example.replace(
-    /import\s+(type\s+)?\{([^}]*)\}\s*from\s*(["'])(@kairos-ds\/ui(?:\/[\w./-]+)?)\3;?/g,
-    (_all, typeOnly: string | undefined, list: string, quote: string, from: string) => {
-      const groups = new Map<string, string[]>();
-      for (const raw of list.split(",")) {
-        const spec = raw.trim();
-        if (!spec) continue;
-        const name = spec.replace(/^type\s+/, "").split(/\s+as\s+/)[0]!.trim();
-        const target = home(name, from);
-        groups.set(target, [...(groups.get(target) ?? []), spec]);
-      }
-      return [...groups]
-        .map(([target, specs]) => `import ${typeOnly ?? ""}{ ${specs.join(", ")} } from ${quote}${target}${quote};`)
-        .join("\n");
-    },
-  );
-}
-
-/** BarChart → bar-chart. */
-const toSlug = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-
 /** A component's documentation as Markdown: the facts its docs page shows. */
 export function componentMarkdown(
   c: ManifestComponent,
@@ -568,16 +504,25 @@ export function componentMarkdown(
   const names = exportNames(c).join(", ");
   const out: string[] = [`# ${c.name}`, "", c.summary, ""];
   out.push(`- Kind: ${c.kind === "agent" ? "agent component" : "core component"}${c.group ? `, ${c.group}` : ""}`);
-  if (project) {
-    // A CLI project owns copies of the source: import them, not the package it may not have.
-    // One import per module: a name a lib module owns comes from the copy of that module.
-    const imports = localizeExample(`import { ${names} } from "${ROOT_ENTRY}/${c.slug}";`, c, project, context)
+  // One import per module: a name a lib module owns comes from the copy of that module.
+  const localImports = (p: ProjectConfig) =>
+    localizeExample(`import { ${names} } from "${ROOT_ENTRY}/${c.slug}";`, c, p, context)
       .split("\n")
       .map((line) => `\`${line.replace(/;$/, "")}\``)
       .join(" and ");
-    out.push(`- Import (this project has a kairos.json, so it owns copies of the source): ${imports}`);
+  if (project) {
+    // A CLI project owns copies of the source: import them, not the package it may not have.
+    out.push(`- Import (this project has a kairos.json, so it owns copies of the source): ${localImports(project)}`);
     out.push(`- Copy it first if it isn't there: \`npx kairos-ds add ${c.slug}\``);
     out.push(`- As a package instead: \`import { ${names} } from "${entry}"\``);
+  } else if (context.projects?.length) {
+    // A monorepo root: which app the code is for is unknown, so both import styles, labelled.
+    out.push(`- Import, npm package (a workspace that installs @kairos-ds/ui): \`import { ${names} } from "${entry}"\``);
+    for (const p of context.projects) {
+      out.push(`- Import, CLI (${p.below}/ has a kairos.json and owns copies of the source): ${localImports(p)}`);
+      out.push(`  Copy it there first if it isn't: \`npx kairos-ds add ${c.slug} --cwd ${p.below}\``);
+    }
+    out.push("- This MCP runs above those apps: use the import of the app you are editing, or start it with `kairos-ds mcp --cwd <app>`.");
   } else {
     out.push(`- Import: \`import { ${names} } from "${entry}"\``);
     if (peers.length) out.push(`- Optional entry: install its peers first, \`npm i ${peers.join(" ")}\``);
@@ -587,6 +532,12 @@ export function componentMarkdown(
   out.push("## Use it for", "", ...c.use.map((u) => `- ${u}`), "");
   if (c.avoid.length) out.push("## Don't use it for", "", ...c.avoid.map((u) => `- ${u}`), "");
   out.push("## Example", "", "```tsx", project ? localizeExample(c.example, c, project, context) : c.example, "```", "");
+  if (!project) {
+    for (const p of context.projects ?? []) {
+      const imports = localizeImports(c.example, c, p, context);
+      if (imports) out.push(`In ${p.below}/ (CLI copies), the Kairos imports above become:`, "", "```tsx", imports, "```", "");
+    }
+  }
   out.push("## Anatomy", "", table(["Part", "data-slot", "Role"], c.parts.map((p) => [p.name, p.slot, p.description])), "");
   if (c.variants.length) out.push("## Variants", "", table(["Prop", "Values", "Default"], c.variants.map((v) => [v.name, v.values.join(", "), v.default])), "");
   if (c.props.length) out.push("## Props", "", table(["Prop", "Type", "Default", "Description"], c.props.map((p) => [p.name, `\`${p.type}\``, p.default ?? "", p.description])), "");

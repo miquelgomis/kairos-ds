@@ -36,6 +36,10 @@ MCP options
   --manifest <path|url>  Manifest to serve (default: the installed @kairos-ds/ui,
                          else the latest from the docs site; offline, the one
                          bundled with this CLI)
+  --cwd <dir>            The app to answer for. Without it the MCP uses the
+                         kairos.json at or above the current directory, else
+                         those below it (a monorepo root), and then gives both
+                         the npm package and the CLI imports
   Add it to Claude Code: claude mcp add kairos -- npx -y kairos-ds mcp
 
 Options
