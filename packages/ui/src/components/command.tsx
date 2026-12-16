@@ -60,7 +60,11 @@ export function CommandDialog({
 
 export function CommandInput({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Input>) {
   return (
-    <div data-slot="command-input-wrapper" className="flex h-12 items-center gap-2.5 border-b border-border px-3.5">
+    <div
+      data-slot="command-input-wrapper"
+      // The input itself has no outline; the row shows focus with a ring-coloured underline.
+      className="flex h-12 items-center gap-2.5 border-b border-border px-3.5 has-[input:focus-visible]:shadow-[inset_0_-2px_0_var(--ring)] forced-colors:has-[input:focus-visible]:border-[Highlight]"
+    >
       <SearchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       <CommandPrimitive.Input
         data-slot="command-input"
@@ -158,7 +162,7 @@ export function CommandShortcut({ className, ...props }: React.ComponentProps<"s
   return (
     <span
       data-slot="command-shortcut"
-      className={cn("ml-auto pl-4 font-mono text-caption text-muted-foreground", className)}
+      className={cn("ms-auto ps-4 font-mono text-caption text-muted-foreground", className)}
       {...props}
     />
   );
