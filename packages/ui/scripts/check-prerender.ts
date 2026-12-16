@@ -70,9 +70,13 @@ await writeFile(join(out, "demos/_components/preview.tsx"), `"use client";\nexpo
 await mkdir(join(out, "app"), { recursive: true });
 await writeFile(
   join(out, "app/layout.tsx"),
-  // The root layout the installation page documents (providers included), without fonts and CSS.
-  `import { Toaster, TooltipProvider } from "@kairos-ds/ui";\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang="en" data-theme="dark" data-intensity="subtle">\n      <body>\n        <TooltipProvider>{children}</TooltipProvider>\n        <Toaster />\n      </body>\n    </html>\n  );\n}\n`,
+  // The root layout the installation page documents: providers, the Kairos CSS and its three fonts
+  // (text width decides wrapping and overflow, which check:browser measures).
+  `import "./globals.css";\nimport { DM_Mono, Funnel_Display, Funnel_Sans } from "next/font/google";\nimport { Toaster, TooltipProvider } from "@kairos-ds/ui";\n\nconst display = Funnel_Display({ subsets: ["latin"], variable: "--font-kairos-display", weight: "variable", display: "swap" });\nconst sans = Funnel_Sans({ subsets: ["latin"], variable: "--font-kairos-sans", weight: "variable", style: ["normal", "italic"], display: "swap" });\nconst mono = DM_Mono({ subsets: ["latin"], variable: "--font-kairos-mono", weight: ["400", "500"], display: "swap" });\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang="en" data-theme="dark" data-intensity="subtle" className={\`\${display.variable} \${sans.variable} \${mono.variable}\`}>\n      <body>\n        <TooltipProvider>{children}</TooltipProvider>\n        <Toaster />\n      </body>\n    </html>\n  );\n}\n`,
 );
+// The CSS an app adds when it installs Kairos (check:browser looks at focus rings and layout).
+await writeFile(join(out, "app/globals.css"), `@import "tailwindcss";\n@import "../../styles.css";\n\n@layer base {\n  html {\n    background: var(--background);\n    color: var(--foreground);\n    font-family: var(--font-sans);\n  }\n}\n`);
+await writeFile(join(out, "postcss.config.mjs"), `export default { plugins: { "@tailwindcss/postcss": {} } };\n`);
 await writeFile(
   join(out, "app/demo.tsx"),
   `"use client";\n\nimport { demos } from "../demos/_demos/index";\n\n// Straight into the page: no Suspense, no hydration gate, as in an app that uses the component as documented.\nexport function Demo({ slug }: { slug: string }) {\n  const demo = demos[slug];\n  if (!demo) throw new Error(\`No docs demo for "\${slug}"\`);\n  return <demo.Demo />;\n}\n`,

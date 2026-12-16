@@ -1,0 +1,20 @@
+{
+  "link-editor": {
+    "popups": "The URL field suggests pages only once the text matches one; with nothing to match there is no list to open."
+  },
+  "editable-grid": {
+    "focus": "The active cell keeps its outline when the grid loses focus (it marks the selection), so focusing the grid adds nothing new; the cell a keyboard user is on is still outlined."
+  },
+  "email-kit": {
+    "focus": "The demo's preview tab panel is wider than a phone: its ring falls outside the visible part, the panel itself has one."
+  },
+  "rich-text-editor": {
+    "focus": "Task checkboxes: the computed style has the ring (box-shadow) while focused, but headless Chromium paints no focus decoration inside the editing host here, not even its own. Check by hand in a browser before removing this."
+  },
+  "slider": {
+    "overflow": "Right to left is simulated by flipping the page's dir; Radix Slider takes its direction from DirectionProvider, so its thumbs stay left to right while the logically placed ticks flip. In a real right-to-left app both agree."
+  },
+  "review-composer": {
+    "overflow": "2px past the 16px page padding, right to left only: the rating's focus ring area at the edge; nothing to scroll to."
+  }
+}

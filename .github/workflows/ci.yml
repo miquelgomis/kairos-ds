@@ -14,3 +14,16 @@ jobs:
       - run: pnpm build
       - run: pnpm typecheck
       - run: pnpm test
+  # Every component's demo in Chromium: errors and hydration, axe, keyboard popups, visible focus, overflow.
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @kairos-ds/ui exec playwright install --with-deps chromium-headless-shell
+      - run: pnpm turbo run build --filter=@kairos-ds/ui
+      - run: pnpm --filter @kairos-ds/ui check:prerender
+      - run: pnpm --filter @kairos-ds/ui check:browser
