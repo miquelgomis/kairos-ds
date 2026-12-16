@@ -29,7 +29,7 @@ export default defineMeta({
     { name: "open / defaultOpen / onOpenChange (SpeedDial)", type: "", description: "" },
   ],
   states: ["data-extended", "data-state=open|closed", "aria-expanded"],
-  tokens: ["primary", "primary-foreground", "popover", "border", "ring"],
+  tokens: ["primary", "primary-foreground", "primary-hover", "popover", "border", "ring"],
   motion: ["press", "snap-in", "release"],
   accessibility: {
     role: "button",

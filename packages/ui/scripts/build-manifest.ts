@@ -276,6 +276,65 @@ for (const meta of components) {
   (meta as { registryDependencies: readonly string[] }).registryDependencies = item.registryDependencies;
   (meta as { dependencies: readonly string[] }).dependencies = item.dependencies;
 }
+/**
+ * Each example starts with the imports it needs, so it compiles when copied
+ * as is: Kairos names from their entry, lucide icons and React. Names the
+ * example declares or already imports are left alone.
+ */
+const lucideNames = new Set(Object.keys((await import("lucide-react")) as Record<string, unknown>));
+const reactHooks = new Set(["useState", "useEffect", "useRef", "useMemo", "useCallback", "useId", "useReducer", "useTransition", "useDeferredValue", "useLayoutEffect", "useActionState", "useOptimistic"]);
+const entryOfName = new Map<string, string>();
+for (const [entry, names] of Object.entries(entryExports)) for (const name of names) if (!entryOfName.has(name)) entryOfName.set(name, entry);
+function withImports(example: string, ownEntry: string): string {
+  const lines = example.split("\n");
+  const existing = lines.filter((l) => /^import\s/.test(l));
+  const body = lines.filter((l) => !/^import\s/.test(l)).join("\n");
+  const code = body.replace(/\{?\/\*[\s\S]*?\*\/\}?/g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+  const imported = new Set(existing.flatMap((l) => [...(/\{([^}]*)\}/.exec(l)?.[1] ?? "").split(","), /^import\s+\*\s+as\s+(\w+)/.exec(l)?.[1] ?? "", /^import\s+(\w+)\s+from/.exec(l)?.[1] ?? ""]).map((n) => n.trim().replace(/^type\s+/, "").split(/\s+as\s+/).pop()!));
+  const declared = new Set<string>();
+  for (const [, name] of code.matchAll(/\b(?:const|let|var|function|class|type|interface)\s+([A-Za-z_$][\w$]*)/g)) declared.add(name!);
+  for (const [, list] of code.matchAll(/\b(?:const|let|var)\s*[{[]([^}\]]*)[}\]]\s*=/g)) for (const part of list!.split(",")) declared.add(part.split(":").pop()!.split("=")[0]!.replace("...", "").trim());
+  const used = new Set<string>();
+  const valuePatterns = [
+    /<\/?([A-Z][\w$]*)/g, // JSX elements and generic arguments
+    /(?<![\w$.])([A-Za-z_$][\w$]*)\s*\(/g, // calls
+    /(?<![\w$.])([A-Za-z_$][\w$]*)\./g, // members: React.useState, dateRangePresets.lastDays
+    /[{,(\[]\s*([A-Za-z_$][\w$]*)\s*[},)\]]/g, // values: icon={Plus}, [a, b], f(x)
+    /(?:[=?]|=>|\breturn)\s*([A-Za-z_$][\w$]*)\s*(?=[;:,)}\n]|$)/g, // a = KONAMI; c ? EMAIL_EXISTS : undefined
+  ];
+  // A name used only as a type (t: Ticket) is the reader's own type, never an icon.
+  const typePatterns = [/(?::|\bas|\bsatisfies|\bextends)\s+([A-Z][\w$]*)/g, /<([A-Z][\w$]*)[,>[]/g];
+  const values = new Set<string>();
+  const unspread = code.replace(/\.\.\./g, " ");
+  for (const pattern of valuePatterns) for (const [, name] of unspread.matchAll(pattern)) {
+    used.add(name!);
+    values.add(name!);
+  }
+  for (const pattern of typePatterns) for (const [, name] of unspread.matchAll(pattern)) used.add(name!);
+  const free = [...used].filter((n) => !declared.has(n) && !imported.has(n));
+  const kairos = new Map<string, string[]>();
+  const add = (entry: string, name: string) => kairos.set(entry, [...(kairos.get(entry) ?? []), name]);
+  const icons: string[] = [];
+  const hooks: string[] = [];
+  for (const name of free.sort()) {
+    const entry = entryOfName.get(name);
+    if (entry) add(entry, name);
+    else if (typeNames.has(name)) add(ownEntry, `type ${name}`);
+    else if (reactHooks.has(name)) hooks.push(name);
+    else if (/^[A-Z]/.test(name) && values.has(name) && lucideNames.has(name)) icons.push(name);
+  }
+  const header: string[] = [];
+  if (/\bReact\./.test(code) && !imported.has("React")) header.push(`import * as React from "react";`);
+  if (hooks.length) header.push(`import { ${hooks.join(", ")} } from "react";`);
+  if (icons.length) header.push(`import { ${icons.join(", ")} } from "lucide-react";`);
+  for (const [entry, names] of [...kairos].sort(([a], [b]) => a.length - b.length)) header.push(`import { ${names.join(", ")} } from "${entry}";`);
+  if (!header.length) return example;
+  return [...existing, ...header, "", body.replace(/^\n+/, "")].join("\n");
+}
+for (const meta of components) {
+  (meta as { example: string }).example = withImports(meta.example, (meta as { importPath: string }).importPath);
+}
+
 const manifest = {
   $schema: "https://kairos.miquelgomis.es/schema/manifest.json",
   name: "@kairos-ds/ui",

@@ -27,7 +27,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<MonthPickerLabels>", description: "placeholder, panel, previous and next (\"Previous year\"), for translation." },
   ],
   states: ["aria-pressed (cell)", "data-current (cell)", "aria-expanded", "data-placeholder", "disabled"],
-  tokens: ["input", "popover", "popover-foreground", "primary", "primary-foreground", "accent", "accent-foreground", "foreground", "muted-foreground", "card", "ring", "font-display", "radius-full", "radius-2xl"],
+  tokens: ["input", "popover", "popover-foreground", "primary", "primary-foreground", "primary-hover", "accent", "accent-foreground", "foreground", "muted-foreground", "card", "ring", "font-display", "radius-full", "radius-2xl"],
   motion: ["enter-popover", "exit-popover", "hover"],
   accessibility: {
     role: "button + dialog + group of toggle buttons",

@@ -53,5 +53,5 @@ export default defineMeta({
   },
   registryDependencies: ["utils", "icons", "announce", "drag-handle", "sortable"],
   dependencies: ["@dnd-kit/core", "@dnd-kit/sortable", "@dnd-kit/modifiers", "@dnd-kit/utilities"],
-  example: `<Kanban\n  aria-label="Support tickets"\n  columns={columns}\n  onChange={setColumns}\n  onAddCard={(id) => addTicket(id)}\n  renderCard={(t: Ticket) => <KanbanCardTitle>{t.title}</KanbanCardTitle>}\n/>`,
+  example: `type Ticket = { id: string; title: string };\n\n<Kanban\n  aria-label="Support tickets"\n  columns={columns}\n  onChange={setColumns}\n  onAddCard={(id) => addTicket(id)}\n  renderCard={(t: Ticket) => <KanbanCardTitle>{t.title}</KanbanCardTitle>}\n/>`,
 });

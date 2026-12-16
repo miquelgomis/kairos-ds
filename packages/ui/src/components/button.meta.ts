@@ -23,7 +23,7 @@ export default defineMeta({
     { name: "endIcon", type: "React.ReactNode", description: "Icon after the label. Decorative." },
   ],
   states: ["data-variant", "data-size", "aria-busy", "disabled", ":focus-visible", ":active"],
-  tokens: ["primary", "primary-foreground", "secondary", "secondary-foreground", "accent", "accent-foreground", "destructive", "destructive-foreground", "input", "ring", "radius-full"],
+  tokens: ["primary", "primary-foreground", "primary-hover", "secondary", "secondary-foreground", "accent", "accent-foreground", "destructive", "destructive-foreground", "input", "ring", "radius-full"],
   motion: ["press", "hover", "release", "loading"],
   accessibility: {
     role: "button",

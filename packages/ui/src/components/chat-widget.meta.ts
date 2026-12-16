@@ -35,7 +35,7 @@ export default defineMeta({
     { name: "avatar (ChatWidgetHeader)", type: "ReactNode", description: "A custom avatar: a logo, an icon from any source, or an <Avatar>. Used when avatarUrl is not set." },
   ],
   states: ["data-state=open|closed", "data-status=online|away|offline (header)", "data-variant (trigger)"],
-  tokens: ["popover", "popover-foreground", "foreground", "background", "primary", "primary-foreground", "highlight", "highlight-foreground", "border", "muted-foreground", "accent", "success", "warning", "ring", "font-display", "text-heading-4", "text-caption"],
+  tokens: ["popover", "popover-foreground", "foreground", "background", "primary", "primary-foreground", "primary-hover", "highlight", "highlight-foreground", "border", "muted-foreground", "accent", "success", "warning", "ring", "font-display", "text-heading-4", "text-caption"],
   motion: ["enter-popover", "exit-popover", "press", "snap-in"],
   accessibility: {
     role: "dialog (non-modal)",

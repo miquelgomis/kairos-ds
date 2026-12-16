@@ -16,14 +16,12 @@ const out = join(root, ".examples");
 const manifest = JSON.parse(await readFile(join(root, "dist/manifest.json"), "utf8")) as { components: { slug: string; example: string }[] };
 const { entries } = JSON.parse(await readFile(join(root, "dist/exports.json"), "utf8")) as { entries: Record<string, string[]> };
 
-// Every export once, from the first entry that has it.
-const seen = new Set<string>();
-const imports = Object.entries(entries).map(([entry, names]) => {
-  const own = names.filter((n) => !seen.has(n));
-  own.forEach((n) => seen.add(n));
-  const file = entry === "@kairos-ds/ui" ? "index" : entry.split("/").pop();
-  return `import { ${own.join(", ")} } from "../src/${file}.ts";`;
-});
+// Every Kairos export: a free name among them means the example forgot to import it.
+const kairosNames = new Set(Object.values(entries).flat());
+const lucideNames = new Set(Object.keys((await import("lucide-react")) as Record<string, unknown>));
+// "@kairos-ds/ui" → ../src/index.ts, "@kairos-ds/ui/charts" → ../src/charts.ts.
+const toSource = (line: string) =>
+  line.replace(/from "@kairos-ds\/ui(?:\/([\w-]+))?"/, (_, sub: string | undefined) => `from "../src/${sub ?? "index"}.ts"`);
 
 const DOM_GLOBALS = ["status", "open", "close", "closed", "history", "name", "parent", "top", "self", "window", "length", "origin", "event", "location", "screen", "print", "stop", "find", "focus", "blur", "scroll", "frames", "document", "navigator", "alert", "confirm", "prompt", "external", "performance", "crypto", "caches", "fetch", "postMessage", "onload", "content"];
 
@@ -31,11 +29,9 @@ await rm(out, { recursive: true, force: true });
 await mkdir(out);
 for (const c of manifest.components) {
   // Statements first (const table = ...), then the JSX to render, often several siblings: wrap those in a fragment.
-  // Kairos imports are for the reader (every export is in scope); other imports (recharts, lucide) go to the top,
-  // and their names win over Kairos's in this file (recharts' BarChart in the Chart example).
+  // The example's own imports go to the top, exactly as a reader copies them (React is added once here).
   const all = c.example.trim().split("\n");
-  const foreign = all.filter((l) => /^import\s/.test(l) && !/from "@kairos-ds\//.test(l));
-  const shadowed = new Set(foreign.flatMap((l) => (/\{([^}]*)\}/.exec(l)?.[1] ?? "").split(",").map((n) => n.trim().split(/\s+as\s+/).pop()!)));
+  const own = all.filter((l) => /^import\s/.test(l) && !/^import \* as React from "react";$/.test(l)).map(toSource);
   const lines = all.filter((l) => !/^import\s/.test(l)).map((l) => l.replace(/^export (default )?/, ""));
   const jsxStart = lines.findIndex((l) => /^<[A-Za-z>]/.test(l));
   const body =
@@ -47,7 +43,7 @@ for (const c of manifest.components) {
           .join("\n")}\n</>\n);`;
   await writeFile(
     join(out, `${c.slug}.tsx`),
-    `import * as React from "react";\n${foreign.join("\n")}\n${imports.map((i) => i.replace(/\{ ([^}]*) \}/, (_, names: string) => `{ ${names.split(", ").filter((n) => !shadowed.has(n)).join(", ")} }`)).join("\n")}\n\n// Browser globals an example's free names would otherwise bind to (status, open, history...).\nexport function Scope() {\n  const ${DOM_GLOBALS.map((g) => `${g}: any = null`).join(", ")};\n  return async function Example() {\n${body}\n  };\n}\n`,
+    `import * as React from "react";\n${own.join("\n")}\n\n// Browser globals an example's free names would otherwise bind to (status, open, history...).\nexport function Scope() {\n  const ${DOM_GLOBALS.map((g) => `${g}: any = null`).join(", ")};\n  return async function Example() {\n${body}\n  };\n}\n`,
   );
 }
 await writeFile(
@@ -80,10 +76,15 @@ const tsc = spawnSync(process.execPath, [tscBin, "-p", join(out, "tsconfig.json"
 if (tsc.error || (tsc.status !== 0 && !/error TS/.test(tsc.stdout + tsc.stderr))) {
   throw new Error(`tsc did not run: ${tsc.error?.message ?? (tsc.stdout + tsc.stderr).slice(0, 500)}`);
 }
+// A missing Kairos or lucide name is the example's fault (it no longer compiles when copied), not data left to the reader.
+const forgotten = (code: number, message: string) => {
+  const name = /Cannot find name '([\w$]+)'/.exec(message)?.[1];
+  return (code === 2304 || code === 2552) && !!name && (kairosNames.has(name) || lucideNames.has(name));
+};
 const errors = (tsc.stdout + tsc.stderr)
   .split("\n")
   .map((line) => /^\.examples\/([\w-]+)\.tsx\((\d+),\d+\): error TS(\d+): (.*)$/.exec(line.replace(/^.*?(\.examples\/)/, "$1")))
-  .filter((m): m is RegExpExecArray => m !== null && !ignored.has(Number(m[3])));
+  .filter((m): m is RegExpExecArray => m !== null && (!ignored.has(Number(m[3])) || forgotten(Number(m[3]), m[4]!)));
 for (const [, slug, , code, message] of errors) console.error(`${slug}: TS${code} ${message}`);
 console.log(`examples: ${manifest.components.length} checked, ${errors.length} error${errors.length === 1 ? "" : "s"}`);
 if (process.argv.includes("--keep")) console.log(`kept ${out}`);
