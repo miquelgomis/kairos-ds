@@ -32,9 +32,10 @@ export function normalizeLinkUrl(input: string): string | null {
   if (!value || /\s/.test(value)) return null;
   if (/^[^@/\s]+@[^@/\s]+\.[a-z]{2,}$/i.test(value)) return `mailto:${value}`;
   if (/^(\/|#|\?|\.\/|\.\.\/)/.test(value)) return value;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return sanitizeUrl(value);
+  // A host with a port ("localhost:3000", "example.com:8443/docs") before schemes: digits after the colon are a port.
   if (/^(localhost|[\w-]+(\.[\w-]+)+)(:\d+)?(\/.*)?$/i.test(value))
     return `https://${value}`;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return sanitizeUrl(value);
   return null;
 }
 

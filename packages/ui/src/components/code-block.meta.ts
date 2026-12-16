@@ -32,7 +32,7 @@ export default defineMeta({
     { name: "filename", type: "string", description: "Shown in the header." },
     { name: "showLineNumbers", type: "boolean", default: "false", description: "Numbered gutter." },
     { name: "startingLineNumber", type: "number", default: "1", description: "First line number, for excerpts." },
-    { name: "highlightLines", type: "string | number[]", description: "Lines to mark: \"3-5, 8\" or [3, 4, 5, 8]." },
+    { name: "highlightLines", type: "string | number[]", description: "Lines to mark: \"3-5, 8\" or [3, 4, 5, 8]. Ranges stop at the last line of the code (10000 at most)." },
     { name: "wrap / defaultWrap / onWrapChange", type: "boolean", default: "false", description: "Soft-wrap long lines." },
     { name: "copyable", type: "boolean", default: "true", description: "Show the copy button." },
     { name: "actions", type: "ReactNode", description: "Extra header controls." },

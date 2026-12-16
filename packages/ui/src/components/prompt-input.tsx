@@ -672,6 +672,12 @@ export function PromptInputTextarea({
         if (event.defaultPrevented || disabled) return;
         const files = Array.from(event.clipboardData?.files ?? []);
         if (!files.length) return;
+        // Office apps put an image of the selection next to its text: the text wins.
+        // (Some browsers give a copied file's name as text: that's still a file paste.)
+        const text = Array.from(event.clipboardData?.types ?? []).includes("text/plain")
+          ? event.clipboardData.getData("text/plain")
+          : "";
+        if (text && !files.some((file) => file.name === text.trim())) return;
         // A pasted screenshot or copied file becomes an attachment, not text.
         event.preventDefault();
         addFiles(files.map((file) => ({ file, name: pastedName(file, labels) })));
@@ -679,7 +685,8 @@ export function PromptInputTextarea({
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (event.defaultPrevented) return;
-        if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+        // Safari ends an IME composition with an Enter whose keyCode is 229 and isComposing false.
+        if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
           event.preventDefault();
           submit();
         }

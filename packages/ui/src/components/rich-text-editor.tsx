@@ -656,16 +656,32 @@ const escapeHtml = (s: string) =>
 /** Allows http(s), mailto, tel, relative and fragment URLs; refuses javascript: and friends (lib/url). */
 export { sanitizeUrl };
 
-function inlineMarkdownToHtml(text: string): string {
+/** A code span's content, CommonMark style: line ends become spaces; one space is stripped from each side when both have one. */
+function codeSpanText(code: string): string {
+  const c = code.replace(/\n/g, " ");
+  return /^ [\s\S]* $/.test(c) && c.trim() ? c.slice(1, -1) : c;
+}
+
+/** `text` as a Markdown code span: the fence is longer than any backtick run inside, padded when the text starts or ends with one. */
+function mdCodeSpan(text: string): string {
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longest + 1);
+  const pad = /^`|`$/.test(text) || /^ [\s\S]* $/.test(text) ? " " : "";
+  return `${fence}${pad}${text}${pad}${fence}`;
+}
+
+function inlineMarkdownToHtml(text: string, inCell = false): string {
   const slots: string[] = [];
   const keep = (html: string) => `\u0000${slots.push(html) - 1}\u0000`;
-  let s = text.replace(/\\([\\`*_{}[\]()#+\-.!~|>])/g, (_, c: string) =>
-    keep(escapeHtml(c))
-  );
-  s = s.replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (_, _t, code: string) =>
-    keep(`<code>${escapeHtml(code.trim())}</code>`)
+  // Escapes and code spans in one pass, left to right: a backslash inside a code span is literal.
+  let s = text.replace(
+    /\\([\\`*_{}[\]()#+\-.!~|<>])|(`+)([\s\S]*?[^`])\2(?!`)/g,
+    (_, c: string | undefined, _t: string | undefined, code: string | undefined) =>
+      keep(c !== undefined ? escapeHtml(c) : `<code>${escapeHtml(codeSpanText(code ?? ""))}</code>`)
   );
   s = escapeHtml(s);
+  // A table row is one line: its line breaks are written as <br>.
+  if (inCell) s = s.replace(/&lt;br\s*\/?&gt;/gi, keep("<br>"));
   s = s.replace(
     /!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/g,
     (_, alt: string, src: string, title?: string) => {
@@ -708,7 +724,7 @@ function inlineMarkdownToHtml(text: string): string {
 }
 
 const LIST_ITEM = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
-const FENCE = /^\s*(```|~~~)\s*([\w+-]*)/;
+const FENCE = /^\s*(`{3,}|~{3,})\s*([\w+-]*)/;
 const TABLE_SEP = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
 
 function splitRow(line: string): string[] {
@@ -741,8 +757,12 @@ function blocksToHtml(lines: string[]): string {
     if (fence) {
       const body: string[] = [];
       i++;
-      while (i < lines.length && !lines[i]!.trim().startsWith(fence[1]!))
-        body.push(lines[i++]!);
+      // Only a fence of the same character, at least as long, with nothing after it closes the block.
+      const closes = (l: string) => {
+        const close = /^(`+|~+)$/.exec(l.trim());
+        return !!close && close[1]![0] === fence[1]![0] && close[1]!.length >= fence[1]!.length;
+      };
+      while (i < lines.length && !closes(lines[i]!)) body.push(lines[i++]!);
       i++;
       out.push(
         `<pre><code${
@@ -751,7 +771,8 @@ function blocksToHtml(lines: string[]): string {
       );
       continue;
     }
-    const heading = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
+    // a closing # run counts only after a space (CommonMark), so "C#" keeps its #
+    const heading = /^\s*(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(line);
     if (heading) {
       const level = Math.min(heading[1]!.length, 6);
       out.push(`<h${level}>${inlineMarkdownToHtml(heading[2]!)}</h${level}>`);
@@ -799,9 +820,12 @@ function blocksToHtml(lines: string[]): string {
         }
         if (
           !lines[i]!.trim() &&
+          items.length &&
           i + 1 < lines.length &&
           lines[i + 1]!.search(/\S/) > base
         ) {
+          // A blank line inside an item separates its blocks (a loose item keeps its paragraphs).
+          items[items.length - 1]!.lines.push("");
           i++;
           continue;
         }
@@ -847,14 +871,14 @@ function blocksToHtml(lines: string[]): string {
       while (i < lines.length && lines[i]!.includes("|") && lines[i]!.trim())
         rows.push(splitRow(lines[i++]!));
       const th = head
-        .map((c) => `<th><p>${inlineMarkdownToHtml(c)}</p></th>`)
+        .map((c) => `<th><p>${inlineMarkdownToHtml(c, true)}</p></th>`)
         .join("");
       const tr = rows
         .map(
           (r) =>
             `<tr>${head
               .map(
-                (_, k) => `<td><p>${inlineMarkdownToHtml(r[k] ?? "")}</p></td>`
+                (_, k) => `<td><p>${inlineMarkdownToHtml(r[k] ?? "", true)}</p></td>`
               )
               .join("")}</tr>`
         )
@@ -921,16 +945,31 @@ const mdDestination = (url: unknown): string | null => {
   return safe ? safe.replace(/[\s()<>]/g, (c) => encodeURIComponent(c)) : null;
 };
 
-function marksToMarkdown(node: JSONContent): string {
-  if (node.type === "hardBreak") return "  \n";
+/** `br` is how a hard break is written: a Markdown line break, or <br> inside a table row. */
+function marksToMarkdown(node: JSONContent, br = "  \n"): string {
+  if (node.type === "hardBreak") return br;
   if (node.type === "mention")
     return `${mdInline(node.attrs?.mentionSuggestionChar ?? "@")}${mdInline(
       node.attrs?.label ?? node.attrs?.id ?? ""
     )}`;
-  if (node.type !== "text") return inlineToMarkdown(node.content);
+  if (node.type !== "text") return inlineToMarkdown(node.content, br);
   const marks = node.marks ?? [];
-  const isCode = marks.some((m) => m.type === "code");
-  let text = isCode ? `\`${node.text ?? ""}\`` : escapeMd(node.text ?? "");
+  const raw = node.text ?? "";
+  if (marks.some((m) => m.type === "code")) {
+    let code = mdCodeSpan(raw);
+    for (const m of marks) {
+      if (m.type === "bold") code = `**${code}**`;
+      else if (m.type === "italic") code = `_${code}_`;
+      else if (m.type === "strike") code = `~~${code}~~`;
+    }
+    const codeLink = marks.find((m) => m.type === "link");
+    const codeHref = codeLink ? mdDestination(codeLink.attrs?.href) : null;
+    return codeHref ? `[${code}](${codeHref})` : code;
+  }
+  // "**bold **" isn't read back as bold: the spaces go outside the delimiters.
+  const [, lead = "", core = "", trail = ""] = /^(\s*)([\s\S]*?)(\s*)$/.exec(raw) ?? [];
+  if (!core) return escapeMd(raw);
+  let text = escapeMd(core);
   for (const m of marks) {
     if (m.type === "bold") text = `**${text}**`;
     else if (m.type === "italic") text = `_${text}_`;
@@ -939,12 +978,18 @@ function marksToMarkdown(node: JSONContent): string {
   const link = marks.find((m) => m.type === "link");
   const href = link ? mdDestination(link.attrs?.href) : null;
   if (href) text = `[${text}](${href})`;
-  return text;
+  return `${escapeMd(lead)}${text}${escapeMd(trail)}`;
 }
 
-function inlineToMarkdown(content: JSONContent[] | undefined): string {
-  return (content ?? []).map(marksToMarkdown).join("");
+function inlineToMarkdown(content: JSONContent[] | undefined, br = "  \n"): string {
+  return (content ?? []).map((n) => marksToMarkdown(n, br)).join("");
 }
+
+/** A paragraph line that would read back as a heading, list item or quote gets its marker escaped. */
+const escapeBlockStart = (line: string) =>
+  line
+    .replace(/^(\s*)([#>+-])/, "$1\\$2")
+    .replace(/^(\s*\d{1,9})([.)])/, "$1\\$2");
 
 function blockToMarkdown(node: JSONContent, indent = ""): string {
   const kids = node.content ?? [];
@@ -955,11 +1000,10 @@ function blockToMarkdown(node: JSONContent, indent = ""): string {
         .filter((s) => s !== "")
         .join("\n\n");
     case "paragraph":
-      return indent + inlineToMarkdown(kids);
+      return indent + inlineToMarkdown(kids).split("\n").map(escapeBlockStart).join("\n");
     case "heading":
-      return `${"#".repeat(Number(node.attrs?.level ?? 2))} ${inlineToMarkdown(
-        kids
-      )}`;
+      // a trailing " #" run would be read back as a closing sequence: escape it
+      return `${"#".repeat(Number(node.attrs?.level ?? 2))} ${inlineToMarkdown(kids).replace(/(^|\s)(#+)$/, "$1\\$2")}`;
     case "blockquote":
       return kids
         .map((n) => blockToMarkdown(n))
@@ -967,11 +1011,13 @@ function blockToMarkdown(node: JSONContent, indent = ""): string {
         .split("\n")
         .map((l) => (l ? `> ${l}` : ">"))
         .join("\n");
-    case "codeBlock":
+    case "codeBlock": {
+      const code = kids.map((t) => t.text ?? "").join("");
+      // The fence is longer than any run of backticks in the code, so a ``` line inside doesn't close it.
+      const fence = "`".repeat(Math.max(2, ...(code.match(/`+/g) ?? []).map((run) => run.length)) + 1);
       // The info string is one word (a language name); anything else could break out of the fence.
-      return `\`\`\`${/^[\w#+.-]*$/.test(String(node.attrs?.language ?? "")) ? node.attrs?.language ?? "" : ""}\n${kids
-        .map((t) => t.text ?? "")
-        .join("")}\n\`\`\``;
+      return `${fence}${/^[\w#+.-]*$/.test(String(node.attrs?.language ?? "")) ? node.attrs?.language ?? "" : ""}\n${code}\n${fence}`;
+    }
     case "horizontalRule":
       return "---";
     case "bulletList":
@@ -987,9 +1033,12 @@ function blockToMarkdown(node: JSONContent, indent = ""): string {
               ? `- [${item.attrs?.checked ? "x" : " "}] `
               : "- ";
           const pad = " ".repeat(marker.length);
+          // Blocks of one item are apart by a blank line, so two paragraphs stay two; a nested list follows directly.
           const body = (item.content ?? [])
-            .map((n) => blockToMarkdown(n))
-            .join("\n")
+            .map((n, j) =>
+              (j === 0 ? "" : /List$/.test(n.type ?? "") ? "\n" : "\n\n") + blockToMarkdown(n)
+            )
+            .join("")
             .split("\n");
           return [
             indent + marker + body[0],
@@ -1017,7 +1066,7 @@ function blockToMarkdown(node: JSONContent, indent = ""): string {
       const rows = kids.map((row) =>
         (row.content ?? []).map((cell) =>
           (cell.content ?? [])
-            .map((p) => inlineToMarkdown(p.content))
+            .map((p) => inlineToMarkdown(p.content, "<br>"))
             .join(" ")
             .replace(/\|/g, "\\|")
         )
@@ -1328,15 +1377,22 @@ function useClientEditor(options: Partial<EditorOptions>, rebuildKey: string): E
     latest.current = options;
   });
   const [editor, setEditor] = React.useState<Editor | null>(null);
+  // The document of the editor being replaced: a rebuild keeps what was typed, not the initial content.
+  const carried = React.useRef<string | null>(null);
   React.useEffect(() => {
+    const content = carried.current;
+    carried.current = null;
     const instance = new Editor({
       ...latest.current,
+      // HTML, not JSON: parsing it into the new schema drops what that schema lacks instead of failing.
+      ...(content !== null ? { content } : {}),
       onUpdate: (props) => latest.current.onUpdate?.(props),
       onFocus: (props) => latest.current.onFocus?.(props),
       onBlur: (props) => latest.current.onBlur?.(props),
     });
     setEditor(instance);
     return () => {
+      if (!instance.isDestroyed) carried.current = instance.getHTML();
       instance.destroy();
       setEditor((current) => (current === instance ? null : current));
     };

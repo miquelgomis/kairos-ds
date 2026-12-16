@@ -141,19 +141,26 @@ function useTokens(code: string, language: string): { tokens: Token[][] | null; 
 
 /* -------------------------------------------------------------------------- */
 
-/** Parse "3-5, 8" or [3, 4, 5, 8] into a set of line numbers. */
-export function parseLineRanges(input: string | readonly number[] | undefined): Set<number> {
+/** The highest line number a range can reach: ranges come from untrusted Markdown fence meta. */
+const MAX_LINE_NUMBER = 10000;
+
+/**
+ * Parse "3-5, 8" or [3, 4, 5, 8] into a set of line numbers. Ranges stop at
+ * `maxLine` (and never pass 10000), so "{1-20000000}" can't freeze the page.
+ */
+export function parseLineRanges(input: string | readonly number[] | undefined, maxLine = MAX_LINE_NUMBER): Set<number> {
   const lines = new Set<number>();
   if (!input) return lines;
+  const max = Math.min(maxLine, MAX_LINE_NUMBER);
   if (typeof input !== "string") {
-    for (const n of input) lines.add(n);
+    for (const n of input) if (n <= max) lines.add(n);
     return lines;
   }
   for (const part of input.split(",")) {
     const [a, b] = part.trim().split("-").map((s) => Number.parseInt(s, 10));
     if (a === undefined || Number.isNaN(a)) continue;
     const end = b === undefined || Number.isNaN(b) ? a : b;
-    for (let n = Math.min(a, end); n <= Math.max(a, end); n++) lines.add(n);
+    for (let n = Math.min(a, end), last = Math.min(Math.max(a, end), max); n <= last; n++) lines.add(n);
   }
   return lines;
 }
@@ -254,8 +261,8 @@ export function CodeBlock({
   const source = code.endsWith("\n") ? code.slice(0, -1) : code;
   const { tokens, state } = useTokens(source, language);
   const lines = source.split("\n");
-  const marked = React.useMemo(() => parseLineRanges(highlightLines), [highlightLines]);
   const lastNumber = startingLineNumber + lines.length - 1;
+  const marked = React.useMemo(() => parseLineRanges(highlightLines, lastNumber), [highlightLines, lastNumber]);
   const captionId = React.useId();
   const markedId = React.useId();
 
