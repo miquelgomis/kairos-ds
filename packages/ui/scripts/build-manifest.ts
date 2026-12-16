@@ -66,6 +66,7 @@ const libItems = [
   { name: "theme-script", file: "lib/theme-script.ts", target: "lib/kairos/theme-script.ts", dependencies: [] },
   { name: "direction", file: "lib/direction.ts", target: "lib/kairos/direction.ts", dependencies: [] },
   { name: "form-reset", file: "lib/form-reset.ts", target: "lib/kairos/form-reset.ts", dependencies: [] },
+  { name: "sticky-focus", file: "lib/sticky-focus.ts", target: "lib/kairos/sticky-focus.ts", dependencies: [] },
 ];
 
 const libByFile = new Map(libItems.map((l) => [l.file.replace(/^lib\//, "").replace(/\.tsx?$/, ""), l.name]));

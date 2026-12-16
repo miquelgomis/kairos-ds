@@ -3,6 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { revealPastStickyStart } from "../lib/sticky-focus.ts";
 import { formatCurrency, formatDate, formatDateRange } from "../lib/format.ts";
 import { addDays, nightsBetween, startOfDay } from "./availability-calendar.tsx";
 import { initialsOf } from "./avatar.tsx";
@@ -123,7 +124,9 @@ export function BookingCalendarTimeline({
   return (
     <div
       data-slot="booking-calendar-timeline"
-      className={cn("overflow-x-auto rounded-2xl border border-border bg-card [--day:3.5rem] [--label:8.5rem] sm:[--day:4.5rem] sm:[--label:14rem]", className)}
+      // A focused booking must not end up under the sticky room column, which would cover it.
+      onFocus={revealPastStickyStart}
+      className={cn("overflow-x-auto scroll-ps-(--label) rounded-2xl border border-border bg-card [--day:3.5rem] [--label:8.5rem] sm:[--day:4.5rem] sm:[--label:14rem]", className)}
       style={style}
       {...props}
     >

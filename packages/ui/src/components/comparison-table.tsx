@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { revealPastStickyStart } from "../lib/sticky-focus.ts";
 import { formatNumber } from "../lib/format.ts";
 import { CheckIcon, InfoIcon, MinusIcon } from "../lib/icons.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -183,7 +184,7 @@ export function ComparisonTable({
           ))}
         </div>
       ) : null}
-      <div data-slot="comparison-table-viewport" className="relative min-w-0 overflow-auto overscroll-x-contain rounded-2xl border border-border bg-card text-card-foreground">
+      <div data-slot="comparison-table-viewport" onFocus={revealPastStickyStart} className="relative min-w-0 overflow-auto overscroll-x-contain rounded-2xl border border-border bg-card text-card-foreground">
         <table className="w-full border-separate border-spacing-0 text-body-sm" style={{ minWidth: compact ? undefined : `calc(${featureWidth} + ${items.length} * 9rem)` }}>
           <caption className={cn(showCaption ? "caption-top px-4 pt-4 pb-2 text-start font-display text-heading-4 text-balance" : "sr-only")}>{caption}</caption>
           <colgroup>

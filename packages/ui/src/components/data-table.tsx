@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { revealPastStickyStart } from "../lib/sticky-focus.ts";
 import { announce } from "../lib/announce.ts";
 import { formatNumber, fromZonedWallTime, toIsoDate } from "../lib/format.ts";
 import { useHydrationSafeTimeZone } from "./relative-time.tsx";
@@ -1268,6 +1269,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
               aria-label={maxHeight ? label : undefined}
               tabIndex={maxHeight && !grid ? 0 : undefined}
               style={maxHeight ? { maxHeight } : undefined}
+              onFocus={revealPastStickyStart}
               className={cn(
                 "group/scroller relative w-full overflow-x-auto overscroll-x-contain outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
                 maxHeight && "overflow-y-auto",

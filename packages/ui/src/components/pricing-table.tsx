@@ -3,6 +3,7 @@
 import * as React from "react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { revealPastStickyStart } from "../lib/sticky-focus.ts";
 import { formatCurrency } from "../lib/format.ts";
 import { CheckIcon, MinusIcon } from "../lib/icons.tsx";
 import { useLocale, useProvidedCurrency } from "./locale-provider.tsx";
@@ -457,6 +458,7 @@ export function PricingComparison({
       role="region"
       aria-label={name}
       tabIndex={0}
+      onFocus={revealPastStickyStart}
       className="focus-ring hidden overflow-x-auto rounded-lg @xl/compare:block"
     >
       <table className="w-full min-w-[36rem] border-collapse text-body-sm">
