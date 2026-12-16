@@ -306,6 +306,7 @@ const spanish: Record<string, string> = {
   confirmar: "confirm", borrar: "delete", eliminar: "delete", insignia: "badge", etiqueta: "badge", interruptor: "switch", casilla: "checkbox",
   deslizador: "slider", valoracion: "rating", estrellas: "rating", comentario: "comment", comentarios: "comment", correo: "email", email: "email",
   pais: "country", bandera: "flag", idioma: "language", moneda: "currency", direccion: "address", mapa: "map", accion: "action", acciones: "action",
+  tema: "theme", temas: "theme", oscuro: "dark", oscura: "dark", claro: "light", clara: "light", modo: "mode", cambiar: "toggle",
   irreversible: "irreversible", revisar: "review", plantilla: "template", olvidada: "forgot", olvidado: "forgot", olvide: "forgot", horario: "hours", horarios: "hours", apertura: "opening", sesiones: "session", activa: "active", activas: "active", activo: "active", activos: "active",
 };
 /** Spanish phrases that name one English idea; replaced before the word map. Accents already stripped. */
@@ -314,10 +315,14 @@ const spanishPhrases: [RegExp, string][] = [
   [/\bcerrar sesion\b/g, "sign out"],
   [/\b(?:dos|2) (?:pasos|factores)\b|\b2fa\b|\bdoble factor\b/g, "two factor"],
   [/\bcrear cuenta\b|\bregistrarse\b/g, "sign up"],
+  [/\b(?:modo|tema) (?:oscuro|claro|nocturno)\b/g, "theme toggle dark light"],
+  [/\bcambiar (?:de |el )?(?:tema|modo)\b/g, "theme toggle"],
 ];
 /** English shorthand and other libraries' names for what Kairos calls something else. */
 const synonyms: Record<string, string> = { btn: "button", bttn: "button", sonner: "toast", snackbar: "toast", toaster: "toast", virtualized: "virtualize", virtualised: "virtualize" };
 const englishPhrases: [RegExp, string][] = [
+  // "dark mode" is what people call the theme switch (EmailKit only mentions it in passing).
+  [/\b(?:dark|light|night) (?:mode|theme)\b|\bcolou?r scheme\b/g, "theme toggle $&"],
   [/\binfinite scroll(?:ing)?\b|\bvirtual(?:ized|ised)? (?:list|table|grid|scroll(?:ing)?)\b|\bwindowed list\b/g, "data table virtualize"],
 ];
 
@@ -422,7 +427,6 @@ export function localizeExample(
   const libPath = (name: string) => (name === "cn" ? project.aliases.utils : `${project.aliases.lib}/kairos/${name}`);
   const home = (name: string, from: string): string => {
     const sub = from.slice(ROOT_ENTRY.length + 1);
-    if (slugs.has(sub) || sub === c.slug) return componentPath(sub);
     if (sub.startsWith("lib/")) return libPath(sub.slice(4));
     const owners = Object.entries(modules)
       .filter(([, names]) => names.includes(name))
@@ -431,10 +435,13 @@ export function localizeExample(
     // The component named like the export (ReviewSummary → review-summary) before one that re-exports it.
     const named = ownComponents.find((o) => o === toSlug(name));
     if (named) return componentPath(named);
-    if (ownComponents.includes(c.slug)) return componentPath(c.slug);
-    if (ownComponents.length) return componentPath(ownComponents[0]!);
+    // A lib module that exports the name owns it; a component that also exports it re-exports it
+    // (themeScript: lib/theme-script, server-safe, re-exported by the "use client" theme-toggle).
     const lib = owners.find((o) => o.startsWith("lib/"));
     if (lib) return libPath(lib.slice(4));
+    if (slugs.has(sub) || sub === c.slug) return componentPath(sub);
+    if (ownComponents.includes(c.slug)) return componentPath(c.slug);
+    if (ownComponents.length) return componentPath(ownComponents[0]!);
     const declared = components.filter((x) => exportNames(x).includes(name));
     if (declared.length) return componentPath((declared.find((x) => x.slug === c.slug) ?? declared[0]!).slug);
     return componentPath(c.slug);
@@ -473,7 +480,12 @@ export function componentMarkdown(
   out.push(`- Kind: ${c.kind === "agent" ? "agent component" : "core component"}${c.group ? `, ${c.group}` : ""}`);
   if (project) {
     // A CLI project owns copies of the source: import them, not the package it may not have.
-    out.push(`- Import (this project has a kairos.json, so it owns copies of the source): \`import { ${names} } from "${project.aliases.components}/${c.slug}"\``);
+    // One import per module: a name a lib module owns comes from the copy of that module.
+    const imports = localizeExample(`import { ${names} } from "${ROOT_ENTRY}/${c.slug}";`, c, project, context)
+      .split("\n")
+      .map((line) => `\`${line.replace(/;$/, "")}\``)
+      .join(" and ");
+    out.push(`- Import (this project has a kairos.json, so it owns copies of the source): ${imports}`);
     out.push(`- Copy it first if it isn't there: \`npx kairos-ds add ${c.slug}\``);
     out.push(`- As a package instead: \`import { ${names} } from "${entry}"\``);
   } else {

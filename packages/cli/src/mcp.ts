@@ -112,6 +112,14 @@ export const tools: Tool[] = [
           throw new ToolError(`"${name}" is a part, not a component. Parts called that: ${owners.slice(0, 12).join(", ")}${owners.length > 12 ? `, and ${owners.length - 12} more` : ""}. Ask for the component, e.g. get_component ${owners[0]!.match(/\((.+)\)/)![1]}.`);
         }
       }
+      // A props type (ButtonProps, AreaChartProps): the component it types.
+      const typed = /^([A-Z][\w$]*)Props$/.exec(name.trim())?.[1];
+      const typedComponent = typed ? findComponent(manifest.components, typed) : undefined;
+      if (typedComponent) {
+        throw new ToolError(
+          `"${name}" is a type: the props of ${typedComponent.name}. get_component ${typedComponent.slug} lists them; import it with import type { ${name.trim()} } from "${importFrom(typedComponent, project)}".`,
+        );
+      }
       // Typos ("buton") first, then what the words point at.
       const typo = closest(toItemName(name), manifest.components.map((c) => c.slug));
       const near = [...new Set([...typo, ...searchComponents(manifest.components, name, 5).map((r) => r.component.slug)])].slice(0, 5);

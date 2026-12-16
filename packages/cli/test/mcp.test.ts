@@ -516,3 +516,45 @@ describe("protocol", () => {
     expect(lines.map((l) => l.id).sort()).toEqual([1, 2, null].sort());
   });
 });
+
+describe("round 0.4.8", () => {
+  it("imports a name from the lib module that owns it, not a client component that re-exports it", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "kairos-proj-"));
+    await writeFile(join(dir, "kairos.json"), JSON.stringify({ registry: "x", css: "app/globals.css", aliases: { components: "@/components/ui", lib: "@/lib", utils: "@/lib/utils" } }));
+    const project = (await findProjectConfig(dir))!;
+    const toggle = findComponent(components, "theme-toggle")!;
+    const md = componentMarkdown(toggle, project, { components, modules: exportsIndex.modules });
+    expect(md).toContain('import { themeScript } from "@/lib/kairos/theme-script";');
+    expect(md).not.toMatch(/themeScript[^\n]*from "@\/components\/ui\/theme-toggle"/);
+    expect(md).toMatch(/- Import \(this project[^\n]*`import \{ ThemeToggle[^`]*\} from "@\/components\/ui\/theme-toggle"` and `import \{ themeScript \} from "@\/lib\/kairos\/theme-script"`/);
+    expect(localizeExample('import { themeScript } from "@kairos-ds/ui/theme-toggle";', toggle, project, { components, modules: exportsIndex.modules })).toBe(
+      'import { themeScript } from "@/lib/kairos/theme-script";',
+    );
+  });
+
+  it("finds the theme toggle for dark mode, in English and Spanish", () => {
+    const top = (q: string) => searchComponents(components, q)[0]?.component.slug;
+    for (const q of ["dark mode", "light mode", "modo oscuro", "tema oscuro", "cambiar tema", "tema claro"]) expect(top(q), q).toBe("theme-toggle");
+  });
+
+  it("says a props type belongs to its component", async () => {
+    const handle = createHandler({ cwd: tmpdir(), manifest: manifestPath });
+    const res = await call(handle, "get_component", { name: "ButtonProps" });
+    expect(res.isError).toBe(true);
+    expect(res.text).toMatch(/"ButtonProps" is a type: the props of Button\. get_component button/);
+  });
+
+  it("validate_code: default imports from any subpath, registry paths, types used as values, button names", () => {
+    const rules = (code: string) => validateCode(code, components, exportsIndex).map((f) => f.rule);
+    expect(rules('import format from "@kairos-ds/ui/lib/format";')).toEqual(["default-import"]);
+    expect(rules('import manifest from "@kairos-ds/ui/manifest.json";')).toEqual([]);
+    expect(rules('import { Button } from "@kairos-ds/ui/registry/button";')).toContain("unknown-export");
+    expect(rules('import item from "@kairos-ds/ui/registry/button.json";')).toContain("unknown-export");
+    expect(rules('import { ButtonProps } from "@kairos-ds/ui";\nexport const x = <ButtonProps />;')).toEqual(["type-as-value"]);
+    expect(rules('import { ButtonProps } from "@kairos-ds/ui";\nconst [p] = useState<ButtonProps>();\nlet q: ButtonProps;')).toEqual([]);
+    expect(rules('<button title="Close"><XIcon /></button>')).toEqual([]);
+    expect(rules('<button aria-label=" "><XIcon /></button>')).toEqual(["icon-button-name"]);
+    expect(rules("<button aria-label={' '}><XIcon /></button>")).toEqual(["icon-button-name"]);
+    expect(rules('<button title=""><XIcon /></button>')).toEqual(["icon-button-name"]);
+  });
+});

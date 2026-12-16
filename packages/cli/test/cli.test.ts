@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createServer, type RequestListener } from "node:http";
 import { existsSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -6,7 +7,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { add, closest, diff, init, lineDiff, list, rewriteImports, toItemName, type Options } from "../src/commands.ts";
 import { aliasProblem, aliasToDir, aliasesFromPaths, detectPackageManager, parseJsonc, readConfig, readPaths } from "../src/project.ts";
-import { fetchRegistry } from "../src/registry.ts";
+import { fetchIndex, fetchRegistry, resolveItems } from "../src/registry.ts";
 import { removeStarterCss } from "../src/starter-css.ts";
 
 const registry = join(import.meta.dirname, "../../ui/dist/registry");
@@ -475,5 +476,119 @@ describe("package manager", () => {
     expect(run.status).toBe(1);
     expect(run.stderr).toMatch(/pnpm not found.*corepack enable.*--no-install/);
     expect(existsSync(join(cwd, "kairos.json"))).toBe(false);
+  });
+});
+
+describe("set-up that doesn't break the project", () => {
+  it("installs before writing: a failed install leaves no kairos.json, CSS edit or copies", async () => {
+    const { cwd, options } = await project();
+    const bin = await mkdtemp(join(tmpdir(), "kairos-bin-"));
+    // An npm that answers --version and fails to install.
+    await writeFile(join(bin, "npm"), '#!/bin/sh\n[ "$1" = "--version" ] && echo 10.0.0 && exit 0\nexit 1\n', { mode: 0o755 });
+    const path = process.env.PATH!;
+    vi.stubEnv("PATH", `${bin}:${path}`);
+    try {
+      const css = await readFile(join(cwd, "src/app/globals.css"), "utf8");
+      await expect(init({ ...options, install: true })).rejects.toThrow(/npm exited with 1/);
+      expect(existsSync(join(cwd, "kairos.json"))).toBe(false);
+      expect(await readFile(join(cwd, "src/app/globals.css"), "utf8")).toBe(css);
+      expect(existsSync(join(cwd, "src/lib"))).toBe(false);
+      await init(options);
+      await expect(add(["button"], { ...options, install: true })).rejects.toThrow(/npm exited with 1/);
+      expect(existsSync(join(cwd, "src/components/ui/button.tsx"))).toBe(false);
+    } finally {
+      vi.stubEnv("PATH", path);
+    }
+  });
+
+  it("puts the tokens after Tailwind however it is imported, never above @charset", async () => {
+    for (const tw of ['@import\n  "tailwindcss";', "@import url(tailwindcss);", '@import url("tailwindcss");']) {
+      const { cwd, options } = await project({ css: `@charset "utf-8";\n${tw}\n\nbody {}\n` });
+      await init(options);
+      expect(await readFile(join(cwd, "src/app/globals.css"), "utf8")).toBe(`@charset "utf-8";\n${tw}\n@import "@kairos-ds/tokens/theme.css";\n\nbody {}\n`);
+    }
+    const partial = '@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/preflight.css" layer(base);\n@import "tailwindcss/utilities.css" layer(utilities);\n';
+    const { cwd, options } = await project({ css: partial });
+    await init(options);
+    expect(await readFile(join(cwd, "src/app/globals.css"), "utf8")).toBe(`${partial}@import "@kairos-ds/tokens/theme.css";\n`);
+  });
+
+  it("keeps the user's own :root colours and the body rule that uses them", () => {
+    const mine = ":root {\n  --background: #123456;\n  --foreground: #abcdef;\n}\n\nbody {\n  background: var(--background);\n  color: var(--foreground);\n  font-family: Arial, Helvetica, sans-serif;\n}\n";
+    const out = removeStarterCss(`@import "tailwindcss";\n${mine}`);
+    expect(out.removed).toEqual([]);
+    expect(out.css).toContain(mine);
+    expect(out.conflicts.length).toBeGreaterThan(0);
+    // The starter itself, spaced differently, still goes.
+    expect(removeStarterCss(CNA_CSS.replace("#ffffff", "#FFFFFF").replace("Arial, Helvetica", "Arial,Helvetica")).removed).toContain(":root");
+  });
+
+  it("accepts aliases that point straight at components/ui and lib", async () => {
+    const { cwd, options } = await project({ paths: { "@ui/*": ["./src/components/ui/*"], "@lib/*": ["./src/lib/*"] } });
+    expect(aliasesFromPaths(cwd, { "@ui/*": ["./src/components/ui/*"], "@lib/*": ["./src/lib/*"] })).toEqual({ components: "@ui", lib: "@lib", utils: "@lib/utils" });
+    await init(options);
+    await add(["button"], options);
+    expect(existsSync(join(cwd, "src/components/ui/button.tsx"))).toBe(true);
+    expect(await readFile(join(cwd, "src/components/ui/button.tsx"), "utf8")).toContain('from "@lib/utils"');
+  });
+
+  it("saves --registry with --overwrite, and says the config keeps its own otherwise", async () => {
+    const { cwd, options, lines } = await project();
+    await init(options);
+    const other = await mkdtemp(join(tmpdir(), "kairos-reg-"));
+    for (const f of ["index.json", "utils.json"]) await writeFile(join(other, f), await readFile(join(registry, f)));
+    await init({ ...options, registry: other });
+    expect(lines.some((l) => /keeps its registry.*--overwrite/.test(l))).toBe(true);
+    expect((await readConfig(cwd))!.registry).toBe(registry);
+    await init({ ...options, registry: other, overwrite: true });
+    expect((await readConfig(cwd))!.registry).toBe(other);
+  });
+});
+
+describe("registry", () => {
+  const serve = async (handler: RequestListener) => {
+    const server = createServer(handler);
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const { port } = server.address() as { port: number };
+    return { url: `http://127.0.0.1:${port}/r`, close: () => (server.closeAllConnections(), server.close()) };
+  };
+
+  it("gives up on a server that never answers, and names what isn't a registry", async () => {
+    const silent = await serve(() => undefined);
+    await expect(fetchRegistry(silent.url, "index", 200)).rejects.toThrow(/didn't answer in 0.2 s/);
+    silent.close();
+    const html = await serve((_req, res) => res.end("<!doctype html><p>hi</p>"));
+    await expect(fetchRegistry(html.url, "button")).rejects.toThrow(/button\.json is not a Kairos registry file \(it sent a web page/);
+    html.close();
+    const wrong = await serve((_req, res) => res.end('{"hello":1}'));
+    await expect(resolveItems(wrong.url, ["button"])).rejects.toThrow(/registry item "button" \(http:\/\/127\.0\.0\.1:\d+\/r\/button\.json\).*no "name"/);
+    await expect(fetchIndex(wrong.url)).rejects.toThrow(/index\.json is not a Kairos registry index/);
+    wrong.close();
+  });
+
+  it("fetches several items at once and still writes dependencies first", async () => {
+    let active = 0;
+    let peak = 0;
+    const server = await serve((req, res) => {
+      active++;
+      peak = Math.max(peak, active);
+      setTimeout(async () => {
+        active--;
+        try {
+          res.end(await readFile(join(registry, req.url!.replace(/^\/r\//, ""))));
+        } catch {
+          res.statusCode = 404;
+          res.end();
+        }
+      }, 20);
+    });
+    const names = ["approval", "button", "combobox", "dialog", "card", "badge", "tabs", "toast", "tooltip", "select"];
+    const remote = await resolveItems(server.url, names);
+    server.close();
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(8);
+    expect(remote.map((i) => i.name)).toEqual((await resolveItems(registry, names)).map((i) => i.name));
+    const at = (n: string) => remote.findIndex((i) => i.name === n);
+    for (const item of remote) for (const dep of item.registryDependencies ?? []) expect(at(dep)).toBeLessThan(at(item.name));
   });
 });

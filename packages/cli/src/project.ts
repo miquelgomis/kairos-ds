@@ -117,9 +117,12 @@ export function aliasesFromPaths(cwd: string, paths: Record<string, string[]>): 
   if (best) return { components: `${best.prefix}components/ui`, lib: `${best.prefix}lib`, utils: `${best.prefix}lib/utils` };
   // Per-folder aliases: "@components/*" → src/components, "@lib/*" → src/lib.
   const to = (dir: string) => candidates.find((c) => c.dir === resolve(cwd, base, dir) || c.dir === resolve(cwd, dir));
+  // Or straight at the folders Kairos uses: "@ui/*" → src/components/ui, "@lib/*" → src/lib.
   const components = to("components");
+  const ui = to("components/ui");
   const lib = to("lib");
-  if (components && lib) return { components: `${components.prefix}ui`, lib: lib.prefix.replace(/\/$/, ""), utils: `${lib.prefix}utils` };
+  const componentsAlias = components ? `${components.prefix}ui` : ui ? ui.prefix.replace(/\/$/, "") : null;
+  if (componentsAlias && lib) return { components: componentsAlias, lib: lib.prefix.replace(/\/$/, ""), utils: `${lib.prefix}utils` };
   return null;
 }
 
@@ -269,13 +272,30 @@ export function cssWithoutComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, (c) => c.replace(/[^\n]/g, " "));
 }
 
+/**
+ * The stylesheet's real @import rules (comments ignored), with offsets into the original text: where
+ * each starts and where it ends (after its ";"). Reads @import "x", @import 'x', url("x"), url(x),
+ * and a rule split over lines (@import\n  "tailwindcss";).
+ */
+export function cssImportRules(css: string): { spec: string; start: number; end: number }[] {
+  const re = /@import\s+(?:url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s"']+))\s*\)|"([^"]*)"|'([^']*)')[^;{}]*;?/g;
+  return [...cssWithoutComments(css).matchAll(re)].map((m) => ({
+    spec: (m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5])!,
+    start: m.index!,
+    end: m.index! + m[0].length,
+  }));
+}
+
 /** The specifiers of the stylesheet's real @import rules (comments ignored), or whether one matches. */
 export function cssImports(css: string): string[];
 export function cssImports(css: string, match: RegExp): boolean;
 export function cssImports(css: string, match?: RegExp): string[] | boolean {
-  const specs = [...cssWithoutComments(css).matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/g)].map((m) => m[1]!);
+  const specs = cssImportRules(css).map((r) => r.spec);
   return match ? specs.some((s) => match.test(s)) : specs;
 }
+
+/** Tailwind v4 itself, or its official partial imports (theme, preflight, utilities). */
+export const TAILWIND_IMPORT = /^tailwindcss(?:\/(?:index|theme|preflight|utilities)(?:\.css)?)?$/;
 
 /** Where the global CSS lives by default: src/app when the app uses src/. */
 export function defaultCss(cwd: string): string {
@@ -305,7 +325,7 @@ export function findCss(cwd: string): string | null {
         if (depth < 4 && !entry.name.startsWith(".") && entry.name !== "node_modules" && entry.name !== "public") walk(rel, depth + 1);
       } else if (entry.name.endsWith(".css")) {
         try {
-          if (cssImports(readFileSync(join(cwd, rel), "utf8"), /^tailwindcss$/)) found.push(rel);
+          if (cssImports(readFileSync(join(cwd, rel), "utf8"), TAILWIND_IMPORT)) found.push(rel);
         } catch {
           // unreadable: not ours
         }

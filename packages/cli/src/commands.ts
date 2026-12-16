@@ -17,12 +17,14 @@ import {
   readConfig,
   readJsonFile,
   readPaths,
+  TAILWIND_IMPORT,
+  cssImportRules,
   type KairosConfig,
   type PackageManagerInfo,
 } from "./project.ts";
 import { bundledManifest, searchComponents, type Manifest, type ManifestComponent } from "./mcp-data.ts";
 import { removeStarterCss } from "./starter-css.ts";
-import { fetchRegistry, resolveItems, type RegistryFile, type RegistryIndex, type RegistryItem } from "./registry.ts";
+import { fetchIndex, resolveItems, type RegistryFile, type RegistryIndex, type RegistryItem } from "./registry.ts";
 
 export interface Options {
   cwd: string;
@@ -119,7 +121,7 @@ export async function init(options: Options): Promise<void> {
     cssSource = await readFile(resolve(cwd, css), "utf8");
     // Real rules only: a mention in a comment imports nothing.
     if (/^\s*@tailwind\s/m.test(cssWithoutComments(cssSource))) throw new Error(`${css} uses Tailwind v3 @tailwind directives. Replace them with @import "tailwindcss"; and run again.`);
-    if (!cssImports(cssSource, /^tailwindcss$/)) throw new Error(`${css} doesn't import Tailwind. Add @import "tailwindcss"; at the top and run again.`);
+    if (!cssImports(cssSource, TAILWIND_IMPORT)) throw new Error(`${css} doesn't import Tailwind. Add @import "tailwindcss"; at the top and run again.`);
   }
 
   const existing = await readConfig(cwd).catch((error: unknown) => {
@@ -143,13 +145,26 @@ export async function init(options: Options): Promise<void> {
     css: css ?? defaultCss(cwd),
     aliases,
   };
+  // An existing kairos.json with another --registry: --overwrite saves it; otherwise say which one stays.
+  const registryChanged = existing && options.registry !== undefined && resolveRegistry(cwd, options.registry) !== resolveRegistry(cwd, existing.registry);
 
   const pm = packageManager(options);
   // Fetch what init copies before writing anything: offline, nothing is left half-written.
   const utils = await resolveItems(options.registry ?? (existing ? existing.registry : DEFAULT_REGISTRY), ["utils"]);
+  // Where each file goes, checked now: an alias that leads nowhere stops the run before any write.
+  for (const item of utils) for (const file of item.files) fileTarget(cwd, config, paths, file);
+  // Install before writing: if the install fails, the project isn't left importing packages it doesn't have.
+  const planned = itemDependencies(utils, log);
+  const tokens = planned.versions.get("@kairos-ds/tokens");
+  install(pm, [tokens ? `@kairos-ds/tokens@${tokens}` : "@kairos-ds/tokens", ...planned.dependencies], options);
 
-  if (existing) {
+  if (existing && registryChanged && options.overwrite) {
+    const raw = (await readJsonFile<Record<string, unknown>>(join(cwd, CONFIG_FILE))) ?? {};
+    if (!options.dryRun) await writeFile(join(cwd, CONFIG_FILE), `${JSON.stringify({ ...raw, registry: savedRegistry }, null, 2)}\n`);
+    log(did(options, `updated ${CONFIG_FILE}`, `update ${CONFIG_FILE}`) + ` (registry ${savedRegistry})`);
+  } else if (existing) {
     log(`✓ ${CONFIG_FILE} already exists (aliases ${existing.aliases.components}, ${existing.aliases.lib})`);
+    if (registryChanged) log(`! ${CONFIG_FILE} keeps its registry (${existing.registry}); --registry was used for this run only. Pass --overwrite to save it.`);
   } else {
     if (!options.dryRun) await writeFile(join(cwd, CONFIG_FILE), `${JSON.stringify(config, null, 2)}\n`);
     log(did(options, `wrote ${CONFIG_FILE}`, `write ${CONFIG_FILE}`) + ` (aliases ${aliases.components}, ${aliases.lib})`);
@@ -160,13 +175,11 @@ export async function init(options: Options): Promise<void> {
     if (cssImports(next, /^@kairos-ds\//)) {
       log(`✓ ${css} already imports Kairos`);
     } else {
-      const lines = next.split("\n");
-      // Same line numbers without comments: the first real Tailwind import.
-      const tw = cssWithoutComments(next)
-        .split("\n")
-        .findIndex((l) => /@import\s+(?:url\(\s*)?["']tailwindcss["']/.test(l));
-      lines.splice(tw + 1, 0, TOKENS_IMPORT);
-      next = lines.join("\n");
+      // After the last Tailwind import (comments ignored, a rule over several lines read whole), so
+      // never above @charset or Tailwind itself.
+      const tw = cssImportRules(next).filter((r) => TAILWIND_IMPORT.test(r.spec)).at(-1)!;
+      const eol = next.indexOf("\n", tw.end);
+      next = eol < 0 ? `${next}\n${TOKENS_IMPORT}\n` : `${next.slice(0, eol)}\n${TOKENS_IMPORT}${next.slice(eol)}`;
       log(did(options, `added the Kairos theme to ${css}`, `add the Kairos theme to ${css}`));
     }
     const cleaned = removeStarterCss(next);
@@ -180,26 +193,24 @@ export async function init(options: Options): Promise<void> {
     log(`! No global CSS found at ${config.css}. Create it with @import "tailwindcss"; then ${TOKENS_IMPORT}`);
   }
 
-  const result = await addItems(["utils"], { ...options, install: false }, config, utils);
-  const tokens = result.versions.get("@kairos-ds/tokens");
-  install(pm, [tokens ? `@kairos-ds/tokens@${tokens}` : "@kairos-ds/tokens", ...result.dependencies], options);
+  await writeItems(utils, options, config);
   log("");
   log("Next: load the fonts and providers (https://kairos.miquelgomis.es/docs/installation#layout),");
   log("then add components: npx kairos-ds add approval");
 }
+
+/** A registry as a comparable location: a URL without its trailing slash, or an absolute folder. */
+const resolveRegistry = (cwd: string, registry: string) => (isRegistryUrl(registry) ? registry.replace(/\/+$/, "") : resolve(cwd, registry));
 
 const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
 
 /** npm ranges we pass on as they are: ^1.2.3, ~1.2, >=1, 1.x. */
 const RANGE = /^[\^~>=<]*\d[\w.+-]*(?:\s*[<>=]+\s*\d[\w.+-]*)*$/;
 
-async function addItems(names: string[], options: Options, config: KairosConfig, resolved?: RegistryItem[]) {
-  const { cwd, log } = options;
+/** The npm packages a set of registry items needs, with the ranges the release was built with. */
+function itemDependencies(items: RegistryItem[], log: (line: string) => void) {
   const versions = new Map<string, string>();
-  const paths = await readPaths(cwd);
-  const items = resolved ?? (await resolveItems(options.registry ?? config.registry, names));
   const dependencies = new Map<string, string | undefined>();
-  const target = (file: RegistryFile) => fileTarget(cwd, config, paths, file);
   for (const item of items) {
     for (const dep of item.dependencies ?? []) {
       // A malformed name would make the whole install fail with a cryptic 404.
@@ -214,8 +225,19 @@ async function addItems(names: string[], options: Options, config: KairosConfig,
     for (const [dep, range] of Object.entries(item.meta?.versions ?? {})) {
       if (!dependencies.has(dep) && NPM_NAME.test(dep) && typeof range === "string" && RANGE.test(range)) versions.set(dep, range);
     }
+  }
+  // react-dom is a peer every Next app has, so the registry doesn't list it: look at the code.
+  const importsReactDom = items.some((i) => i.files.some((f) => /from ["']react-dom["']/.test(f.content)));
+  return { importsReactDom, dependencies: [...dependencies].map(([dep, range]) => (range ? `${dep}@${range}` : dep)), versions };
+}
+
+/** Copy the items' files into the project under its aliases. */
+async function writeItems(items: RegistryItem[], options: Options, config: KairosConfig) {
+  const { cwd, log } = options;
+  const paths = await readPaths(cwd);
+  for (const item of items) {
     for (const file of item.files) {
-      const path = target(file);
+      const path = fileTarget(cwd, config, paths, file);
       const status = await write(path, rewriteImports(file.content, config.aliases), options);
       const rel = relative(cwd, path);
       if (status === "written") log(did(options, rel, `write ${rel}`));
@@ -223,9 +245,6 @@ async function addItems(names: string[], options: Options, config: KairosConfig,
       else log(`– ${rel} exists and differs; kept yours (use --overwrite, or see: npx kairos-ds diff ${item.name})`);
     }
   }
-  // react-dom is a peer every Next app has, so the registry doesn't list it: look at the code.
-  const importsReactDom = items.some((i) => i.files.some((f) => /from ["']react-dom["']/.test(f.content)));
-  return { items, importsReactDom, dependencies: [...dependencies].map(([dep, range]) => (range ? `${dep}@${range}` : dep)), versions };
 }
 
 /**
@@ -297,7 +316,7 @@ export async function add(names: string[], options: Options): Promise<void> {
   const registry = options.registry ?? config.registry;
   const wanted = names.map(toItemName);
   // Check every name up front, so a typo stops the run before anything is copied.
-  const index = await fetchRegistry<RegistryIndex>(registry, "index").catch(() => null);
+  const index = await fetchIndex(registry).catch(() => null);
   if (index) {
     const known = index.items.map((i) => i.name);
     const unknown = wanted.filter((n) => !known.includes(n));
@@ -310,9 +329,12 @@ export async function add(names: string[], options: Options): Promise<void> {
     }
   }
   const pm = packageManager(options);
-  const { dependencies, importsReactDom } = await addItems(wanted, options, config);
+  const items = await resolveItems(registry, wanted);
+  // Install first: a failed install leaves no copies importing packages the project doesn't have.
+  const { dependencies, importsReactDom } = itemDependencies(items, options.log);
   install(pm, dependencies, options);
   install(pm, await typesFor(options.cwd, importsReactDom), options, true);
+  await writeItems(items, options, config);
 }
 
 export async function list(filters: string[], options: Options): Promise<void> {
@@ -320,7 +342,7 @@ export async function list(filters: string[], options: Options): Promise<void> {
   const registry = options.registry ?? config?.registry ?? DEFAULT_REGISTRY;
   let index: RegistryIndex;
   try {
-    index = await fetchRegistry<RegistryIndex>(registry, "index");
+    index = await fetchIndex(registry);
   } catch (error) {
     // Offline: the manifest bundled with this release still lists the components (add needs the registry).
     const bundled = registry.replace(/\/+$/, "") === DEFAULT_REGISTRY.replace(/\/+$/, "") ? bundledManifest() : null;

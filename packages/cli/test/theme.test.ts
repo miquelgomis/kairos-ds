@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -250,5 +250,67 @@ describe("kairos-ds theme", () => {
     await theme({ fontSans: "Inter" }, options);
     expect(await readFile(join(cwd, "app/kairos-fonts.ts"), "utf8")).not.toContain("weight");
     expect(checkFonts([{ family: "Inter", flag: "--font-sans" }], ["latin"], null)).toEqual({});
+  });
+});
+
+describe("theme: layouts and stylesheets it must not break", () => {
+  it("reads attributes with spaces around = and single quotes instead of duplicating them", () => {
+    const out = patchLayout('<html className = "foo" data-density = \'spacious\'>', { fontsImport: "./kairos-fonts", density: "compact" })!;
+    expect(out).toBe('import { kairosFonts } from "./kairos-fonts";\n<html className={`${kairosFonts} foo`} data-density="compact">');
+    expect(patchLayout('<html className="a" className="b">', { fontsImport: "./f" })).toBeNull();
+  });
+
+  it("only counts kairosFonts read in className and a plain value import of it", () => {
+    // A title that mentions it is no class.
+    expect(patchLayout('<html title="kairosFonts">', { fontsImport: "./f" })).toBe('import { kairosFonts } from "./f";\n<html title="kairosFonts" className={kairosFonts}>');
+    // A type import or another name under that alias: adding the import would clash, so leave it.
+    expect(patchLayout('import type { kairosFonts } from "./f";\n<html>', { fontsImport: "./f" })).toBeNull();
+    expect(patchLayout('import { type kairosFonts } from "./f";\n<html>', { fontsImport: "./f" })).toBeNull();
+    expect(patchLayout('import { fonts as kairosFonts } from "./g";\n<html>', { fontsImport: "./f" })).toBeNull();
+    // An alias of it binds another name: kairosFonts itself still needs importing.
+    expect(patchLayout('import { kairosFonts as kf } from "./f";\n<html className={kf}>', { fontsImport: "./f" })).toBeNull();
+    expect(patchLayout('import { kairosFonts as kf } from "./f";\n<html>', { fontsImport: "./f" })).toBe(
+      'import { kairosFonts as kf } from "./f";\nimport { kairosFonts } from "./f";\n<html className={kairosFonts}>',
+    );
+  });
+
+  it("prints the manual step when it can't tell, exit 0 and the layout untouched", async () => {
+    const layout = 'import type { kairosFonts } from "./kairos-fonts";\nexport default function L({ children }) {\n  return <html lang="en"><body>{children}</body></html>;\n}\n';
+    const { cwd, options, lines } = await app(layout);
+    await theme({ fontSans: "Inter" }, options);
+    expect(await readFile(join(cwd, "app/layout.tsx"), "utf8")).toBe(layout);
+    expect(lines.join("\n")).toMatch(/Couldn't edit your root layout safely[\s\S]*className=\{kairosFonts\}/);
+  });
+
+  it("reads the layout before writing anything", async () => {
+    const { cwd, options } = await app();
+    const css = await readFile(join(cwd, "app/globals.css"), "utf8");
+    await rm(join(cwd, "app/layout.tsx"));
+    await mkdir(join(cwd, "app/layout.tsx"));
+    await expect(theme({ preset: "cobalt", fontSans: "Inter", density: "compact" }, options)).rejects.toThrow(/EISDIR/);
+    expect(await readFile(join(cwd, "app/globals.css"), "utf8")).toBe(css);
+    expect(existsSync(join(cwd, "app/kairos-fonts.ts"))).toBe(false);
+  });
+
+  it("puts the block after the last real @import, not inside a comment or a split rule", () => {
+    const css = '@import "tailwindcss";\n@import\n  "@kairos-ds/tokens/theme.css";\n/*\n@import "old.css";\n*/\n\nbody {}\n';
+    const out = upsertThemeBlock(css, ":root { --x: 1; }");
+    expect(out.startsWith('@import "tailwindcss";\n@import\n  "@kairos-ds/tokens/theme.css";\n\n' + THEME_START)).toBe(true);
+    expect(out).toContain(`${THEME_END}\n/*\n@import "old.css";\n*/`);
+  });
+
+  it("loads a family that declares no subsets without any", async () => {
+    const data = { "Playwrite AR": { weights: ["100", "400", "variable"], subsets: [] }, Inter: { weights: ["variable"], subsets: ["latin"] } };
+    expect(checkFonts([{ family: "Playwrite AR", flag: "--font-sans" }], ["latin"], data)).toEqual({});
+    const mod = fontsModule({ sans: "Playwrite AR", mono: "Inter", noSubsets: ["Playwrite AR"] })!;
+    expect(mod).toContain('Playwrite_AR({ variable: "--font-kairos-sans", display: "swap" })');
+    expect(mod).toContain('Inter({ subsets: ["latin"], variable: "--font-kairos-mono"');
+    const { cwd, options } = await app();
+    const next = join(cwd, "node_modules/next");
+    await mkdir(join(next, "dist/compiled/@next/font/dist/google"), { recursive: true });
+    await writeFile(join(next, "package.json"), '{ "name": "next", "version": "16.0.0" }');
+    await writeFile(join(next, "dist/compiled/@next/font/dist/google/font-data.json"), JSON.stringify(data));
+    await theme({ fontSans: "Playwrite AR" }, options);
+    expect(await readFile(join(cwd, "app/kairos-fonts.ts"), "utf8")).toContain('Playwrite_AR({ variable: "--font-kairos-sans"');
   });
 });

@@ -51,9 +51,19 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
       from: m[2]!,
     })),
   ];
+  // Names Kairos exports only as types (ButtonProps): used as a value they don't compile (TS2693).
+  const values = new Set([...Object.values(exportsIndex?.entries ?? {}).flat(), ...Object.values(modules).flat()]);
+  const typeLocals: { local: string; name: string }[] = [];
   for (const m of lists) {
     const from = m.from;
     if (!(kairosEntries.has(from) || from in modules)) continue;
+    if (!m.typeOnly && types.size) {
+      for (const raw of m.names.split(",")) {
+        if (/^\s*type\s/.test(raw)) continue;
+        const [name, local] = raw.trim().split(/\s+as\s+/).map((x) => x.trim());
+        if (name && /^[A-Za-z_$][\w$]*$/.test(name) && types.has(name) && !values.has(name)) typeLocals.push({ name, local: local ?? name });
+      }
+    }
     let offset = 0;
     for (const raw of m.names.split(",")) {
       const at = m.start + offset + (raw.length - raw.trimStart().length);
@@ -91,12 +101,26 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
     }
   }
 
-  for (const m of code.matchAll(/import\s+(?!type\b)([A-Za-z_$][\w$]*)\s*(?:,\s*\{[^}]*\})?\s*from\s*["'](@kairos-ds\/ui(?:\/[\w-]+)?)["']/g)) {
+  // Every Kairos module, entries and subpaths alike (lib/format too), has named exports only. A JSON
+  // file (manifest.json) or the stylesheet is no module of code.
+  for (const m of code.matchAll(/import\s+(?!type\b)([A-Za-z_$][\w$]*)\s*(?:,\s*\{[^}]*\})?\s*from\s*["'](@kairos-ds\/ui(?:\/(?![^"']*\.(?:json|css)["'])[\w./-]+)?)["']/g)) {
     findings.push({
       rule: "default-import",
       severity: "error",
       line: lineAt(m.index!),
       message: `${m[2]} has no default export. Use named imports: import { ${m[1]} } from "${m[2]}".`,
+    });
+  }
+  for (const { name, local } of typeLocals) {
+    const esc = local.replace(/\$/g, "\\$");
+    // <ButtonProps />, new ButtonProps(), ButtonProps(): value positions. useState<ButtonProps>() is a type argument.
+    const use = new RegExp(`(?<![\\w$.])<${esc}(?=[\\s/>])|\\bnew\\s+${esc}\\b|(?<![\\w$.])${esc}\\s*\\(`).exec(code);
+    if (!use) continue;
+    findings.push({
+      rule: "type-as-value",
+      severity: "error",
+      line: lineAt(use.index),
+      message: `${name} is a type, not a value: it can't be rendered or called. Import it with import type and use it in annotations${/Props$/.test(name) ? `, and render ${name.slice(0, -5)} itself` : ""}.`,
     });
   }
   for (const m of code.matchAll(/(?:import|export)[^;"']*from\s*["'](kairos-ds(?:\/[^"']*)?)["']/g)) {
@@ -137,7 +161,16 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
   for (const m of code.matchAll(/(?:from|import|require)\s*\(?\s*["']@kairos-ds\/ui\/([^"']+)["']/g)) {
     const sub = m[1]!;
     const isModule = exportsIndex?.modules ? `@kairos-ds/ui/${sub}` in modules : slugs.has(sub) || /^lib\/[\w./-]+$/.test(sub);
-    if (kairosEntries.has(`@kairos-ds/ui/${sub}`) || isModule || /^registry\/[\w./-]+$/.test(sub) || ["styles.css", "manifest.json", "exports.json"].includes(sub)) continue;
+    if (sub.startsWith("registry/")) {
+      findings.push({
+        rule: "unknown-export",
+        severity: "error",
+        line: lineAt(m.index!),
+        message: `@kairos-ds/ui/${sub} is a registry file for the CLI (npx kairos-ds add), not code to import. Import the component from "@kairos-ds/ui" or a module such as "@kairos-ds/ui/button".`,
+      });
+      continue;
+    }
+    if (kairosEntries.has(`@kairos-ds/ui/${sub}`) || isModule || ["styles.css", "manifest.json", "exports.json"].includes(sub)) continue;
     const libs = Object.keys(modules).filter((k) => k.startsWith("@kairos-ds/ui/lib/"));
     findings.push({
       rule: "unknown-export",
@@ -337,8 +370,8 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
     const iconSize = /\bsize\s*=\s*["'{]\s*["']?icon(?:-sm|-lg)?["']/.test(b.attrs);
     const onlyMarkup = /</.test(b.children) && !/\S/.test(b.children.replace(/<[^>]*>/g, ""));
     if (!iconSize && !onlyMarkup) continue;
-    // An empty aria-label="" names nothing.
-    if (/\baria-label(?:ledby)?\s*=\s*(?!""|''|\{\s*(?:""|''|``)\s*\})|\{\s*\.\.\./.test(b.attrs) || /sr-only|<VisuallyHidden\b/.test(b.children) || visibleText(b.children) || textExpression(b.children)) continue;
+    // aria-label, aria-labelledby or title name it; an empty or blank one ("", " ") names nothing.
+    if (/(?<![\w-])(?:aria-label(?:ledby)?|title)\s*=\s*(?!"\s*"|'\s*'|\{\s*(?:"\s*"|'\s*'|`\s*`)\s*\})|\{\s*\.\.\./.test(b.attrs) || /sr-only|<VisuallyHidden\b/.test(b.children) || visibleText(b.children) || textExpression(b.children)) continue;
     findings.push({
       rule: "icon-button-name",
       severity: "error",

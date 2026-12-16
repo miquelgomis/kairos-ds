@@ -35,17 +35,17 @@
         "components": {
           "type": "string",
           "description": "Where components go, e.g. @/components/ui.",
-          "pattern": "^(?!\\.{0,2}/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*//)\\S*[^/\\s]$"
+          "pattern": "^(?!.*[\\\\*])(?!\\.{0,2}/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*//)\\S*[^/\\s]$"
         },
         "lib": {
           "type": "string",
           "description": "Where helpers go (under <lib>/kairos), e.g. @/lib.",
-          "pattern": "^(?!\\.{0,2}/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*//)\\S*[^/\\s]$"
+          "pattern": "^(?!.*[\\\\*])(?!\\.{0,2}/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*//)\\S*[^/\\s]$"
         },
         "utils": {
           "type": "string",
           "description": "The module that exports cn(), e.g. @/lib/utils.",
-          "pattern": "^(?!\\.{0,2}/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*//)\\S*[^/\\s]$"
+          "pattern": "^(?!.*[\\\\*])(?!\\.{0,2}/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*//)\\S*[^/\\s]$"
         }
       },
       "additionalProperties": false
