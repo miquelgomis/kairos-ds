@@ -1,11 +1,31 @@
 {
- "generatedAt": "2026-12-16T14:00:04.710Z",
+ "generatedAt": "2026-12-16T14:22:36.300Z",
  "versions": {
-  "@kairos-ds/ui": "0.4.9",
+  "@kairos-ds/ui": "0.4.10",
   "@kairos-ds/tokens": "0.5.0",
   "kairos-ds": "0.4.9"
  },
  "commits": [
+  {
+   "hash": "3d59869",
+   "date": "2026-12-16T15:22:17+01:00",
+   "subject": "ui: EmailPreview draws its focus ring from which element holds focus, so it shows in every engine"
+  },
+  {
+   "hash": "34fa2d8",
+   "date": "2026-12-16T15:18:07+01:00",
+   "subject": "ui: optically centred moon icon and checkbox ticks"
+  },
+  {
+   "hash": "01378df",
+   "date": "2026-12-16T15:18:07+01:00",
+   "subject": "docs: the preview stage's shrinkable grid track skips grids that centre their content, so icon circles, badges and indicators centre again"
+  },
+  {
+   "hash": "6964622",
+   "date": "2026-12-16T15:00:04+01:00",
+   "subject": "chore: release @kairos-ds/ui and kairos-ds 0.4.9 (browser check in CI; 61 reproduced bugs fixed across forms, overlays, booking, data, editor and CLI)"
+  },
   {
    "hash": "3ee4e01",
    "date": "2026-12-16T14:51:44+01:00",
@@ -1158,8 +1178,11 @@
   }
  ],
  "files": {
+  "packages/ui/src/components/email-preview.tsx": "2026-12-16T15:22:17+01:00",
+  "packages/ui/src/components/checkbox.tsx": "2026-12-16T15:18:07+01:00",
+  "packages/ui/src/components/choice-card.tsx": "2026-12-16T15:18:07+01:00",
+  "apps/docs/app/globals.css": "2026-12-16T15:18:07+01:00",
   "packages/ui/src/components/checkbox-matrix.tsx": "2026-12-16T14:51:44+01:00",
-  "packages/ui/src/components/choice-card.tsx": "2026-12-16T14:46:32+01:00",
   "packages/ui/src/components/color-picker.tsx": "2026-12-16T14:46:32+01:00",
   "packages/ui/src/components/date-field.tsx": "2026-12-16T14:46:32+01:00",
   "packages/ui/src/components/date-picker.tsx": "2026-12-16T14:46:32+01:00",
@@ -1205,7 +1228,6 @@
   "packages/ui/src/components/comparison-table.tsx": "2026-12-16T14:31:36+01:00",
   "packages/ui/src/components/pricing-table.tsx": "2026-12-16T14:31:36+01:00",
   "packages/ui/src/components/banner.tsx": "2026-12-16T14:31:36+01:00",
-  "packages/ui/src/components/email-preview.tsx": "2026-12-16T14:31:36+01:00",
   "packages/ui/src/components/email-kit.tsx": "2026-12-16T13:12:19+01:00",
   "packages/ui/src/components/command.tsx": "2026-12-16T13:12:19+01:00",
   "packages/ui/src/components/combobox.tsx": "2026-12-16T13:12:19+01:00",
@@ -1731,7 +1753,6 @@
   "apps/docs/app/docs/_demos/overlays-nav.tsx": "2026-12-15T10:43:29+01:00",
   "apps/docs/app/docs/_demos/primitives.tsx": "2026-12-15T10:43:29+01:00",
   "apps/docs/app/docs/foundations/theming/theme-lab.tsx": "2026-12-15T10:43:29+01:00",
-  "apps/docs/app/globals.css": "2026-12-15T10:43:29+01:00",
   "packages/ui/src/components/description-list.tsx": "2026-12-15T10:43:29+01:00",
   "packages/ui/src/components/input-otp.tsx": "2026-12-15T10:43:29+01:00",
   "packages/ui/src/components/toolbar.tsx": "2026-12-15T10:43:29+01:00",
@@ -2030,7 +2051,6 @@
   "packages/ui/src/components/center.meta.ts": "2026-12-14T17:42:24+01:00",
   "packages/ui/src/components/center.tsx": "2026-12-14T17:42:24+01:00",
   "packages/ui/src/components/checkbox.meta.ts": "2026-12-14T17:42:24+01:00",
-  "packages/ui/src/components/checkbox.tsx": "2026-12-14T17:42:24+01:00",
   "packages/ui/src/components/cluster.meta.ts": "2026-12-14T17:42:24+01:00",
   "packages/ui/src/components/cluster.tsx": "2026-12-14T17:42:24+01:00",
   "packages/ui/src/components/command.meta.ts": "2026-12-14T17:42:24+01:00",
