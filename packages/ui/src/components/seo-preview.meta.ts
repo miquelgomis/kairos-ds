@@ -13,6 +13,7 @@ export default defineMeta({
   ],
   avoid: [
     "Previewing arbitrary URLs: this renders the values you pass, it does not fetch",
+    "Checking how the social image crops in each app (square thumbnail, 2:1, chat) and whether its size works: use OgPreview",
   ],
   parts: [
     {

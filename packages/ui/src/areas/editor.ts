@@ -5,6 +5,7 @@ export * from "../components/post-status-badge.tsx";
 export * from "../components/taxonomy-picker.tsx";
 export * from "../components/cover-image-picker.tsx";
 export * from "../components/seo-preview.tsx";
+export * from "../components/og-preview.tsx";
 export * from "../components/publish-panel.tsx";
 export * from "../components/post-settings-panel.tsx";
 export * from "../components/revision-history.tsx";

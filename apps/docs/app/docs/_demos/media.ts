@@ -53,3 +53,38 @@ export function photo(seed: string, w = 800, h = 1000): string {
 export const missingImage = "data:image/jpeg;base64,/9j/AA==";
 
 export const demoVideo = { src: "/demo/kairos-loop.webm", captions: "/demo/kairos-loop.vtt", poster: "/demo/kairos-loop-poster.webp" } as const;
+
+const svgUrl = (svg: string) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+
+/**
+ * Sample og:images for the OG preview, drawn in Pine & Pink. "card" is a 1200 × 630 share
+ * image with the logo in the top corner and the headline on the left, so the square crop
+ * visibly cuts them; "logo" is a 400 × 400 square logo, the classic wrong og:image.
+ */
+export function ogSample(kind: "card" | "logo" | "small" = "card"): string {
+  if (kind === "logo") {
+    return svgUrl(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect width="400" height="400" fill="#FFD45C"/><circle cx="200" cy="200" r="120" fill="#0E2A21"/><rect x="150" y="140" width="100" height="120" rx="18" fill="#FF7AB8"/><rect x="172" y="168" width="56" height="10" rx="5" fill="#0E2A21"/><rect x="172" y="190" width="40" height="10" rx="5" fill="#0E2A21"/></svg>`,
+    );
+  }
+  const w = kind === "small" ? 480 : 1200;
+  const h = kind === "small" ? 252 : 630;
+  const bars = [14, 13, 11, 9, 7, 6]
+    .map((v, i) => `<rect x="${720 + i * 66}" y="${520 - v * 26}" width="44" height="${v * 26}" rx="12" fill="${i === 5 ? "#FF7AB8" : "#E6F0E9"}" opacity="${i === 5 ? 1 : 0.28 + i * 0.1}"/>`)
+    .join("");
+  return svgUrl(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 1200 630">` +
+      `<rect width="1200" height="630" fill="#0E2A21"/>` +
+      `<circle cx="1080" cy="-40" r="260" fill="#1F4A3A"/>` +
+      `<circle cx="1010" cy="610" r="120" fill="#FFD45C"/>` +
+      `<path d="M0 630 A 260 260 0 0 1 260 370 L 260 630 Z" fill="#1F4A3A"/>` +
+      bars +
+      `<rect x="700" y="536" width="420" height="4" rx="2" fill="#E6F0E9" opacity=".4"/>` +
+      `<g transform="translate(64 60)"><rect width="56" height="56" rx="16" fill="#FF7AB8"/><rect x="14" y="16" width="28" height="6" rx="3" fill="#0E2A21"/><rect x="14" y="28" width="20" height="6" rx="3" fill="#0E2A21"/>` +
+      `<text x="76" y="39" font-family="Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#E6F0E9">Paper</text></g>` +
+      `<text font-family="Helvetica, Arial, sans-serif" font-weight="800" fill="#F1F5F0" font-size="76" letter-spacing="-2"><tspan x="64" y="300">Build time,</tspan><tspan x="64" y="384" fill="#FF7AB8">halved.</tspan></text>` +
+      `<text x="64" y="452" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#E6F0E9" opacity=".75">CI went from 14 to 6 minutes</text>` +
+      `<text x="64" y="560" font-family="ui-monospace, Menlo, monospace" font-size="22" fill="#E6F0E9" opacity=".6">paper.blog/build-time</text>` +
+      `</svg>`,
+  );
+}

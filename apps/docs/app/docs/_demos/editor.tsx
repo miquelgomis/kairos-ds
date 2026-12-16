@@ -19,6 +19,7 @@ import {
   Badge,
   Button,
   CoverImagePicker,
+  OgPreview,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -36,6 +37,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
+  Switch,
   TaxonomyPicker,
   WordCount,
   type CoverImageValue,
@@ -69,7 +71,7 @@ import {
 import {
   MarkdownEditor,
 } from "@kairos-ds/ui/code";
-import { photo } from "./media";
+import { ogSample, photo } from "./media";
 
 /* ------------------------------------------------------------------------------------------------
  * Shared demo data
@@ -652,6 +654,67 @@ function SeoPreviewDemo() {
   );
 }
 
+function OgPreviewDemo() {
+  const [title, setTitle] = React.useState("How we cut our build time in half");
+  const [description, setDescription] = React.useState(
+    "Three changes to caching and one to our test runner took CI from 14 to 6 minutes. Here is what we changed."
+  );
+  const [safeArea, setSafeArea] = React.useState(true);
+  return (
+    <div className="grid w-full max-w-4xl gap-10">
+      <div className="grid gap-5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1.5">
+            <span className="text-label">og:title</span>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="h-9 rounded-lg border border-input bg-card px-3 text-body-sm focus-ring"
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-label">og:description</span>
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="h-9 rounded-lg border border-input bg-card px-3 text-body-sm focus-ring"
+            />
+          </label>
+        </div>
+        <label className="flex items-center gap-2.5 text-label">
+          <Switch checked={safeArea} onCheckedChange={setSafeArea} />
+          Show the safe area
+        </label>
+        <OgPreview
+          title={title}
+          description={description}
+          url="https://paper.blog/2026/build-time"
+          siteName="Paper"
+          image={{ src: ogSample("card"), width: 1200, height: 630 }}
+          imageAlt="Bar chart of CI minutes falling from 14 to 6, next to the headline Build time, halved."
+          safeArea={safeArea}
+        />
+      </div>
+      <div className="grid gap-4">
+        <div className="grid gap-1">
+          <h3 className="font-display text-heading-4">A square logo as og:image</h3>
+          <p className="text-body-sm text-muted-foreground">
+            No width or height given: the size is read from the image when it loads, then checked.
+          </p>
+        </div>
+        <OgPreview
+          title="Paper"
+          description=""
+          url="https://paper.blog"
+          image={ogSample("logo")}
+          twitterCard="summary"
+          defaultView="large"
+        />
+      </div>
+    </div>
+  );
+}
+
 function PublishPanelDemo() {
   const [published, setPublished] = React.useState(0);
   return (
@@ -1086,6 +1149,7 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   "taxonomy-picker": { Demo: TaxonomyPickerDemo },
   "cover-image-picker": { Demo: CoverImagePickerDemo },
   "seo-preview": { Demo: SeoPreviewDemo },
+  "og-preview": { Demo: OgPreviewDemo },
   "publish-panel": { Demo: PublishPanelDemo },
   "post-settings-panel": { Demo: PostSettingsPanelDemo },
   "revision-history": { Demo: RevisionHistoryDemo },
