@@ -1,11 +1,31 @@
 {
- "generatedAt": "2026-12-16T18:18:30.314Z",
+ "generatedAt": "2026-12-16T20:45:44.508Z",
  "versions": {
-  "@kairos-ds/ui": "0.4.11",
+  "@kairos-ds/ui": "0.4.12",
   "@kairos-ds/tokens": "0.5.0",
   "kairos-ds": "0.4.10"
  },
  "commits": [
+  {
+   "hash": "66360f3",
+   "date": "2026-12-16T21:45:44+01:00",
+   "subject": "docs: playgrounds for the agent and editor areas (62 components); switches that start on show in the code panel"
+  },
+  {
+   "hash": "33b6c97",
+   "date": "2026-12-16T21:44:06+01:00",
+   "subject": "ui: OgPreview, how a shared link's image and text look in each format (1.91:1, 2:1, square, message, chat), with crop safe area and checks"
+  },
+  {
+   "hash": "cba76dd",
+   "date": "2026-12-16T21:40:47+01:00",
+   "subject": "ui: Masonry, a responsive masonry layout for photos, cards or any component, with featured and wider tiles"
+  },
+  {
+   "hash": "e6979a6",
+   "date": "2026-12-16T19:18:33+01:00",
+   "subject": "chore: release @kairos-ds/ui 0.4.11 and kairos-ds 0.4.10 (invalid dates and long QR values never crash, InputOTP reset, MCP and docs imports that compile, safer CLI add and theme)"
+  },
   {
    "hash": "6b601b7",
    "date": "2026-12-16T19:18:24+01:00",
@@ -1238,6 +1258,20 @@
   }
  ],
  "files": {
+  "apps/docs/app/docs/_playground/entries/agent.tsx": "2026-12-16T21:45:44+01:00",
+  "apps/docs/app/docs/_playground/entries/editor.tsx": "2026-12-16T21:45:44+01:00",
+  "apps/docs/app/docs/_playground/playground.tsx": "2026-12-16T21:45:44+01:00",
+  "apps/docs/app/docs/_demos/editor.tsx": "2026-12-16T21:44:06+01:00",
+  "apps/docs/app/docs/_demos/media.ts": "2026-12-16T21:44:06+01:00",
+  "apps/docs/app/docs/_playground/entries/marketing.tsx": "2026-12-16T21:44:06+01:00",
+  "packages/ui/src/components/og-preview.meta.ts": "2026-12-16T21:44:06+01:00",
+  "packages/ui/src/components/og-preview.tsx": "2026-12-16T21:44:06+01:00",
+  "packages/ui/src/components/seo-preview.meta.ts": "2026-12-16T21:44:06+01:00",
+  "apps/docs/app/docs/_demos/layout-type.tsx": "2026-12-16T21:40:47+01:00",
+  "apps/docs/app/docs/_demos/masonry.tsx": "2026-12-16T21:40:47+01:00",
+  "apps/docs/app/docs/_playground/entries/layout.tsx": "2026-12-16T21:40:47+01:00",
+  "packages/ui/src/components/masonry.meta.ts": "2026-12-16T21:40:47+01:00",
+  "packages/ui/src/components/masonry.tsx": "2026-12-16T21:40:47+01:00",
   "apps/docs/app/docs/agents/page.tsx": "2026-12-16T19:18:24+01:00",
   "apps/docs/app/docs/installation/page.tsx": "2026-12-16T19:18:24+01:00",
   "apps/docs/app/llms.txt/route.ts": "2026-12-16T19:18:24+01:00",
@@ -1265,20 +1299,15 @@
   "packages/ui/src/components/week-picker.tsx": "2026-12-16T19:14:11+01:00",
   "packages/ui/src/components/year-picker.meta.ts": "2026-12-16T19:14:11+01:00",
   "packages/ui/src/components/year-picker.tsx": "2026-12-16T19:14:11+01:00",
-  "apps/docs/app/docs/_playground/entries/layout.tsx": "2026-12-16T18:33:20+01:00",
-  "apps/docs/app/docs/_playground/playground.tsx": "2026-12-16T18:33:20+01:00",
   "apps/docs/app/docs/_playground/entries/account.tsx": "2026-12-16T18:15:41+01:00",
   "apps/docs/app/docs/_components/sidebar.tsx": "2026-12-16T17:54:23+01:00",
   "apps/docs/app/docs/layout.tsx": "2026-12-16T17:54:23+01:00",
   "apps/docs/app/docs/_playground/entries/feedback.tsx": "2026-12-16T16:35:33+01:00",
   "apps/docs/app/docs/_playground/entries/inputs.tsx": "2026-12-16T16:35:33+01:00",
   "apps/docs/app/docs/_playground/types.ts": "2026-12-16T16:35:33+01:00",
-  "apps/docs/app/docs/_playground/entries/agent.tsx": "2026-12-16T15:49:13+01:00",
   "apps/docs/app/docs/_playground/entries/commerce.tsx": "2026-12-16T15:49:13+01:00",
   "apps/docs/app/docs/_playground/entries/core.tsx": "2026-12-16T15:49:13+01:00",
   "apps/docs/app/docs/_playground/entries/data.tsx": "2026-12-16T15:49:13+01:00",
-  "apps/docs/app/docs/_playground/entries/editor.tsx": "2026-12-16T15:49:13+01:00",
-  "apps/docs/app/docs/_playground/entries/marketing.tsx": "2026-12-16T15:49:13+01:00",
   "apps/docs/app/docs/_playground/registry.tsx": "2026-12-16T15:49:13+01:00",
   "apps/docs/app/docs/components/[slug]/page.tsx": "2026-12-16T15:44:52+01:00",
   "packages/ui/src/components/email-preview.tsx": "2026-12-16T15:22:17+01:00",
@@ -1317,7 +1346,6 @@
   "apps/docs/app/docs/_demos/booking.tsx": "2026-12-16T14:31:36+01:00",
   "apps/docs/app/docs/_demos/charts.tsx": "2026-12-16T14:31:36+01:00",
   "apps/docs/app/docs/_demos/forms-inputs.tsx": "2026-12-16T14:31:36+01:00",
-  "apps/docs/app/docs/_demos/layout-type.tsx": "2026-12-16T14:31:36+01:00",
   "apps/docs/app/docs/_demos/site-kit.tsx": "2026-12-16T14:31:36+01:00",
   "packages/ui/src/components/comparison-table.tsx": "2026-12-16T14:31:36+01:00",
   "packages/ui/src/components/pricing-table.tsx": "2026-12-16T14:31:36+01:00",
@@ -1554,7 +1582,6 @@
   "packages/ui/src/components/post-settings-panel.meta.ts": "2026-12-16T00:18:48+01:00",
   "packages/ui/src/components/revision-history.meta.ts": "2026-12-16T00:18:48+01:00",
   "packages/ui/src/components/revision-history.tsx": "2026-12-16T00:18:48+01:00",
-  "packages/ui/src/components/seo-preview.meta.ts": "2026-12-16T00:18:48+01:00",
   "packages/ui/src/components/story-viewer.meta.ts": "2026-12-16T00:18:48+01:00",
   "packages/ui/src/components/taxonomy-picker.meta.ts": "2026-12-16T00:18:48+01:00",
   "packages/ui/src/components/video.meta.ts": "2026-12-16T00:18:48+01:00",
@@ -1828,7 +1855,6 @@
   "apps/docs/app/docs/_components/prose.tsx": "2026-12-15T10:43:29+01:00",
   "apps/docs/app/docs/_demos/account.tsx": "2026-12-15T10:43:29+01:00",
   "apps/docs/app/docs/_demos/commerce.tsx": "2026-12-15T10:43:29+01:00",
-  "apps/docs/app/docs/_demos/editor.tsx": "2026-12-15T10:43:29+01:00",
   "apps/docs/app/docs/_demos/overlays-nav.tsx": "2026-12-15T10:43:29+01:00",
   "apps/docs/app/docs/_demos/primitives.tsx": "2026-12-15T10:43:29+01:00",
   "apps/docs/app/docs/foundations/theming/theme-lab.tsx": "2026-12-15T10:43:29+01:00",
@@ -1875,7 +1901,6 @@
   "apps/docs/app/docs/_demos/execution-trust.tsx": "2026-12-15T03:03:42+01:00",
   "apps/docs/app/docs/_demos/forms-admin.tsx": "2026-12-15T03:03:42+01:00",
   "apps/docs/app/docs/_demos/integrations.tsx": "2026-12-15T03:03:42+01:00",
-  "apps/docs/app/docs/_demos/media.ts": "2026-12-15T03:03:42+01:00",
   "apps/docs/app/docs/_demos/reviews.tsx": "2026-12-15T03:03:42+01:00",
   "apps/docs/app/docs/_demos/status.tsx": "2026-12-15T03:03:42+01:00",
   "apps/docs/app/docs/blocks/[slug]/page.tsx": "2026-12-15T03:03:42+01:00",
