@@ -151,16 +151,14 @@ export function CheckboxMatrix({
   // Each box also reports a change when its form is reset (back to how it was when it mounted, one box
   // at a time): only clicks count, and the matrix resets as a whole below.
   const clicked = React.useRef(false);
-  const onUserChange = (apply: (on: boolean) => void) => ({
-    onClick: () => {
-      clicked.current = true;
-    },
-    onCheckedChange: (v: boolean | "indeterminate") => {
-      if (!clicked.current) return;
-      clicked.current = false;
-      apply(v === true);
-    },
-  });
+  const markClicked = () => {
+    clicked.current = true;
+  };
+  const userChange = (v: boolean | "indeterminate", apply: (on: boolean) => void) => {
+    if (!clicked.current) return;
+    clicked.current = false;
+    apply(v === true);
+  };
   // A form reset brings an uncontrolled matrix back to defaultValue, as native checkboxes do.
   const resetRef = useFormReset(() => {
     if (valueProp === undefined) setInternal(defaultValue);
@@ -281,7 +279,8 @@ export function CheckboxMatrix({
                       {...nav(0, ci)}
                       checked={all}
                       aria-label={labels.allColumn(col.label)}
-                      {...onUserChange((on) => setMany(groups.flatMap((g) => g.rows), col.id, on, labels.allColumn(col.label)))}
+                      onClick={markClicked}
+                      onCheckedChange={(v) => userChange(v, (on) => setMany(groups.flatMap((g) => g.rows), col.id, on, labels.allColumn(col.label)))}
                     />
                     </span>
                   ) : null}
@@ -311,7 +310,8 @@ export function CheckboxMatrix({
                             {...nav(groupRow, ci)}
                             checked={all}
                             aria-label={labels.groupColumn(group.label!, col.label)}
-                            {...onUserChange((on) => setMany(group.rows, col.id, on, `${group.label}, ${col.label}`))}
+                            onClick={markClicked}
+                            onCheckedChange={(v) => userChange(v, (on) => setMany(group.rows, col.id, on, `${group.label}, ${col.label}`))}
                           />
                           <span aria-hidden="true" className="text-caption text-muted-foreground sm:hidden">{labels.allColumn(col.label)}</span>
                         </label>
@@ -359,7 +359,8 @@ export function CheckboxMatrix({
                               checked={checked}
                               disabled={!!s.locked || !!s.inherited}
                               aria-label={`${row.label}, ${col.label}${note ? ` (${note}${s.reason ? `: ${s.reason}` : ""})` : ""}`}
-                              {...onUserChange((on) => commit(setCell(current(), row.id, col.id, on)))}
+                              onClick={markClicked}
+                              onCheckedChange={(v) => userChange(v, (on) => commit(setCell(current(), row.id, col.id, on)))}
                               className={cn(
                                 (s.locked || s.inherited) && "disabled:opacity-100",
                                 s.inherited && "data-[state=checked]:border-foreground/30 data-[state=checked]:bg-foreground/30 data-[state=checked]:text-background",
