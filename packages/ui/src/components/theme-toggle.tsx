@@ -71,6 +71,7 @@ const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u0
  * paint, so there is no flash: `<script dangerouslySetInnerHTML={{ __html: themeScript() }} />`.
  */
 export function themeScript(storageKey: string = DEFAULT_KEY, fallback: ThemePreference = "system", storageField?: string): string {
+  if (!isTheme(fallback)) throw new TypeError(`themeScript: "${String(fallback)}" isn't a theme. Use ${themes.join(", ")}.`);
   const read = storageField
     ? `var t=(JSON.parse(localStorage.getItem(${scriptJson(storageKey)})||"{}")||{})[${scriptJson(storageField)}];`
     : `var t=localStorage.getItem(${scriptJson(storageKey)});`;

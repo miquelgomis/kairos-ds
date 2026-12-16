@@ -22,12 +22,13 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
 }
 
 /**
- * Whether a URL leaves the page's origin: an absolute http(s) URL, a
- * protocol-relative "//host", or "/\host" and "\\host", which browsers also
- * read as another host.
+ * Whether a URL may leave the page's origin: any http(s) URL (also
+ * "https:host" without slashes, which a page on the other scheme reads as
+ * another host), a protocol-relative "//host", or "/\host" and "\\host",
+ * which browsers also read as another host.
  */
 export function isExternalUrl(href: string | null | undefined): boolean {
   if (!href) return false;
   const value = href.replace(/[\t\n\r]/g, "").trim();
-  return /^(https?:)?[/\\]{2}/i.test(value);
+  return /^(https?:|[/\\]{2})/i.test(value);
 }

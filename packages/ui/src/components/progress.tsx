@@ -26,7 +26,7 @@ export interface ProgressProps extends Omit<React.ComponentProps<typeof Progress
   size?: "sm" | "md";
 }
 
-const percent = (value: number, max: number) => Math.round((Math.min(max, Math.max(0, value)) / max) * 100);
+const percent = (value: number, max: number) => Math.round((value / max) * 100);
 
 /** Roughly, as a person would say it: precise ETAs are false precision. */
 function roughEta(ms: number): string {
@@ -39,8 +39,8 @@ function roughEta(ms: number): string {
  * the total is known; add an ETA when you can estimate one honestly.
  */
 export function Progress({
-  value,
-  max = 100,
+  value: valueProp,
+  max: maxProp = 100,
   label,
   eta,
   showValue,
@@ -51,8 +51,11 @@ export function Progress({
   ...props
 }: ProgressProps) {
   const labelId = React.useId();
+  // A max of 0 or NaN, or a value outside 0…max, would print NaN% or disagree with the bar: clamp both.
+  const max = Number.isFinite(maxProp) && maxProp > 0 ? maxProp : 100;
+  const value = valueProp === null ? null : Number.isFinite(valueProp) ? Math.min(max, Math.max(0, valueProp)) : 0;
   const indeterminate = value === null;
-  const pct = indeterminate ? 0 : percent(value, max);
+  const pct = value === null ? 0 : percent(value, max);
   const { locale } = useLocale();
   const printed = valueText ?? (indeterminate ? undefined : formatPercent(pct / 100, locale, { maximumFractionDigits: 0 }));
   const showPrinted = (showValue ?? !indeterminate) && printed !== undefined;

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { sanitizeUrl } from "./url.ts";
+import { isExternalUrl, sanitizeUrl } from "./url.ts";
 import { cn } from "./cn.ts";
 
 /**
@@ -87,7 +87,7 @@ function inline(text: string): React.ReactNode[] {
       out.push(<em key={key}>{inline(m[4] ?? m[5]!)}</em>);
     } else {
       const href = safeHref(m[7]!);
-      const external = !!href && /^(https?:)?\/\//i.test(href);
+      const external = isExternalUrl(href);
       out.push(
         href ? (
           <a
