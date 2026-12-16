@@ -6,9 +6,9 @@ import { closest, toItemName } from "./commands.ts";
 import {
   componentMarkdown,
   exportNames,
-  entryOf,
   componentsExporting,
   findComponent,
+  importFrom,
   loadBundledManifest,
   loadManifest,
   normalize,
@@ -54,7 +54,7 @@ interface Tool {
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-const line = (c: ManifestComponent) => `- ${c.name} (\`${c.slug}\`, ${c.group ?? c.kind}, from "${entryOf(c)}"): ${c.summary}`;
+const line = (c: ManifestComponent, project?: LoadedManifest["project"]) => `- ${c.name} (\`${c.slug}\`, ${c.group ?? c.kind}, from "${importFrom(c, project)}"): ${c.summary}`;
 
 export const tools: Tool[] = [
   {
@@ -71,7 +71,7 @@ export const tools: Tool[] = [
       required: ["query"],
       additionalProperties: false,
     },
-    run(args, { manifest }) {
+    run(args, { manifest, project }) {
       const query = str(args.query);
       const limit = typeof args.limit === "number" ? args.limit : 8;
       const results = searchComponents(manifest.components, query, limit);
@@ -82,7 +82,7 @@ export const tools: Tool[] = [
           ? `No Kairos component matches "${query}". Did you mean ${near.join(", ")}?`
           : `No Kairos component matches "${query}". Try other words, or list_components to browse by group.`;
       }
-      return [`Kairos components for "${query}", best first. Call get_component for props and an example.`, "", ...results.map((r) => line(r.component))].join("\n");
+      return [`Kairos components for "${query}", best first. Call get_component for props and an example.`, "", ...results.map((r) => line(r.component, project))].join("\n");
     },
   },
   {
@@ -96,10 +96,10 @@ export const tools: Tool[] = [
       required: ["name"],
       additionalProperties: false,
     },
-    run(args, { manifest, project }) {
+    run(args, { manifest, project, modules }) {
       const name = str(args.name);
       const c = findComponent(manifest.components, name);
-      if (c) return [componentMarkdown(c, project), staleNote(manifest.version)].filter(Boolean).join("\n\n");
+      if (c) return [componentMarkdown(c, project, { components: manifest.components, modules }), staleNote(manifest.version)].filter(Boolean).join("\n\n");
       const owners = componentsExporting(manifest.components, name);
       if (owners.length > 1) {
         throw new ToolError(`"${name}" is a part of several components: ${owners.map((o) => o.slug).join(", ")}. Ask for one of them.`);
@@ -131,7 +131,7 @@ export const tools: Tool[] = [
       },
       additionalProperties: false,
     },
-    run(args, { manifest }) {
+    run(args, { manifest, project }) {
       const kind = str(args.kind).toLowerCase();
       const all = manifest.components.filter((c) => !kind || c.kind === kind);
       const groups = new Map<string, ManifestComponent[]>();
@@ -140,7 +140,7 @@ export const tools: Tool[] = [
       if (group) {
         const key = [...groups.keys()].find((g) => normalize(g) === normalize(group));
         if (!key) throw new ToolError(`No group "${group}". Groups: ${[...groups.keys()].sort().join(", ")}.`);
-        return [`${key}: ${groups.get(key)!.length} components`, "", ...groups.get(key)!.sort((a, b) => a.name.localeCompare(b.name)).map(line)].join("\n");
+        return [`${key}: ${groups.get(key)!.length} components`, "", ...groups.get(key)!.sort((a, b) => a.name.localeCompare(b.name)).map((c) => line(c, project))].join("\n");
       }
       return [
         `Kairos ${manifest.version}: ${all.length} components. Pass a group for summaries.`,

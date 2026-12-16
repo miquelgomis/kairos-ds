@@ -8,9 +8,12 @@ import {
   DEFAULT_REGISTRY,
   aliasesFromPaths,
   aliasToDir,
+  cssWithoutComments,
+  cssImports,
   defaultCss,
   detectPackageManager,
   findCss,
+  isRegistryUrl,
   readConfig,
   readJsonFile,
   readPaths,
@@ -19,7 +22,7 @@ import {
 } from "./project.ts";
 import { bundledManifest, searchComponents, type Manifest, type ManifestComponent } from "./mcp-data.ts";
 import { removeStarterCss } from "./starter-css.ts";
-import { fetchRegistry, resolveItems, type RegistryFile, type RegistryIndex } from "./registry.ts";
+import { fetchRegistry, resolveItems, type RegistryFile, type RegistryIndex, type RegistryItem } from "./registry.ts";
 
 export interface Options {
   cwd: string;
@@ -114,8 +117,9 @@ export async function init(options: Options): Promise<void> {
   let cssSource: string | null = null;
   if (css) {
     cssSource = await readFile(resolve(cwd, css), "utf8");
-    if (/^\s*@tailwind\s/m.test(cssSource)) throw new Error(`${css} uses Tailwind v3 @tailwind directives. Replace them with @import "tailwindcss"; and run again.`);
-    if (!/@import\s+["']tailwindcss["']/.test(cssSource)) throw new Error(`${css} doesn't import Tailwind. Add @import "tailwindcss"; at the top and run again.`);
+    // Real rules only: a mention in a comment imports nothing.
+    if (/^\s*@tailwind\s/m.test(cssWithoutComments(cssSource))) throw new Error(`${css} uses Tailwind v3 @tailwind directives. Replace them with @import "tailwindcss"; and run again.`);
+    if (!cssImports(cssSource, /^tailwindcss$/)) throw new Error(`${css} doesn't import Tailwind. Add @import "tailwindcss"; at the top and run again.`);
   }
 
   const existing = await readConfig(cwd).catch((error: unknown) => {
@@ -128,14 +132,21 @@ export async function init(options: Options): Promise<void> {
     const dir = existsSync(join(cwd, "src")) ? "./src/*" : "./*";
     throw new Error(`No import alias in tsconfig.json, and Kairos components import through one. Add it and run again:\n  "compilerOptions": { "paths": { "@/*": ["${dir}"] } }`);
   }
+  // A local --registry is typed relative to where the command runs; kairos.json keeps it relative to itself.
+  const savedRegistry =
+    options.registry === undefined ? DEFAULT_REGISTRY
+    : isRegistryUrl(options.registry) ? options.registry
+    : relative(resolve(cwd), resolve(options.registry)) || ".";
   const config: KairosConfig = existing ?? {
     $schema: "https://kairos.miquelgomis.es/schema/kairos.json",
-    registry: options.registry ?? DEFAULT_REGISTRY,
+    registry: savedRegistry,
     css: css ?? defaultCss(cwd),
     aliases,
   };
 
   const pm = packageManager(options);
+  // Fetch what init copies before writing anything: offline, nothing is left half-written.
+  const utils = await resolveItems(options.registry ?? (existing ? existing.registry : DEFAULT_REGISTRY), ["utils"]);
 
   if (existing) {
     log(`✓ ${CONFIG_FILE} already exists (aliases ${existing.aliases.components}, ${existing.aliases.lib})`);
@@ -146,11 +157,14 @@ export async function init(options: Options): Promise<void> {
 
   if (css && cssSource !== null) {
     let next = cssSource;
-    if (next.includes("@kairos-ds/")) {
+    if (cssImports(next, /^@kairos-ds\//)) {
       log(`✓ ${css} already imports Kairos`);
     } else {
       const lines = next.split("\n");
-      const tw = lines.findIndex((l) => /@import\s+["']tailwindcss["']/.test(l));
+      // Same line numbers without comments: the first real Tailwind import.
+      const tw = cssWithoutComments(next)
+        .split("\n")
+        .findIndex((l) => /@import\s+(?:url\(\s*)?["']tailwindcss["']/.test(l));
       lines.splice(tw + 1, 0, TOKENS_IMPORT);
       next = lines.join("\n");
       log(did(options, `added the Kairos theme to ${css}`, `add the Kairos theme to ${css}`));
@@ -166,7 +180,7 @@ export async function init(options: Options): Promise<void> {
     log(`! No global CSS found at ${config.css}. Create it with @import "tailwindcss"; then ${TOKENS_IMPORT}`);
   }
 
-  const result = await addItems(["utils"], { ...options, install: false }, config);
+  const result = await addItems(["utils"], { ...options, install: false }, config, utils);
   const tokens = result.versions.get("@kairos-ds/tokens");
   install(pm, [tokens ? `@kairos-ds/tokens@${tokens}` : "@kairos-ds/tokens", ...result.dependencies], options);
   log("");
@@ -179,11 +193,11 @@ const NPM_NAME = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
 /** npm ranges we pass on as they are: ^1.2.3, ~1.2, >=1, 1.x. */
 const RANGE = /^[\^~>=<]*\d[\w.+-]*(?:\s*[<>=]+\s*\d[\w.+-]*)*$/;
 
-async function addItems(names: string[], options: Options, config: KairosConfig) {
+async function addItems(names: string[], options: Options, config: KairosConfig, resolved?: RegistryItem[]) {
   const { cwd, log } = options;
   const versions = new Map<string, string>();
   const paths = await readPaths(cwd);
-  const items = await resolveItems(options.registry ?? config.registry, names);
+  const items = resolved ?? (await resolveItems(options.registry ?? config.registry, names));
   const dependencies = new Map<string, string | undefined>();
   const target = (file: RegistryFile) => fileTarget(cwd, config, paths, file);
   for (const item of items) {

@@ -52,6 +52,8 @@ export interface LoadedManifest {
   exports: ExportsIndex | null;
   /** The kairos.json of a project set up with the CLI: its components are copies under these aliases. */
   project?: ProjectConfig | null;
+  /** Each subpath module and its runtime exports (exports.json, else the bundled one): where an example's names live. */
+  modules?: ExportsIndex["modules"];
 }
 
 export interface ProjectConfig {
@@ -183,7 +185,8 @@ async function readManifest(cwd: string, source: string, timeoutMs = FETCH_TIMEO
   }
   const manifest = checkManifest(raw, source);
   const [exports, bundled] = await Promise.all([exportsLoad, bundledExports()]);
-  return { manifest: withExports(manifest, exports ?? bundled, bundled?.modules), source, exports };
+  const modules = exports?.modules ?? bundled?.modules;
+  return { manifest: withExports(manifest, exports ?? bundled, bundled?.modules), source, exports, modules };
 }
 
 /**
@@ -396,8 +399,73 @@ const table = (head: string[], rows: string[][]) =>
     ? ""
     : [`| ${head.join(" | ")} |`, `| ${head.map(() => "---").join(" | ")} |`, ...rows.map((r) => `| ${r.map(cell).join(" | ")} |`)].join("\n");
 
+/** Where a CLI project imports a component from: its own copy under the components alias. */
+export const importFrom = (c: ManifestComponent, project?: ProjectConfig | null) => (project ? `${project.aliases.components}/${c.slug}` : entryOf(c));
+
+/**
+ * An example's imports from @kairos-ds/ui (any entry or subpath) rewritten for a CLI project, which
+ * owns copies and may not have the package: each name goes to the copy of the component that
+ * exports it (@/components/ui/button), a helper to where the CLI copies it (@/lib/kairos/format). Names whose home can't be told
+ * (types exports.json doesn't place) go to the component the example is for.
+ */
+export function localizeExample(
+  example: string,
+  c: ManifestComponent,
+  project: ProjectConfig,
+  context: { components?: ManifestComponent[]; modules?: ExportsIndex["modules"] } = {},
+): string {
+  const components = context.components ?? [c];
+  const slugs = new Set(components.map((x) => x.slug));
+  const modules = context.modules ?? {};
+  const componentPath = (slug: string) => `${project.aliases.components}/${slug}`;
+  // Where the CLI copies helpers: lib/cn is the utils file, the rest go to lib/kairos/ (registry targets).
+  const libPath = (name: string) => (name === "cn" ? project.aliases.utils : `${project.aliases.lib}/kairos/${name}`);
+  const home = (name: string, from: string): string => {
+    const sub = from.slice(ROOT_ENTRY.length + 1);
+    if (slugs.has(sub) || sub === c.slug) return componentPath(sub);
+    if (sub.startsWith("lib/")) return libPath(sub.slice(4));
+    const owners = Object.entries(modules)
+      .filter(([, names]) => names.includes(name))
+      .map(([key]) => key.slice(ROOT_ENTRY.length + 1));
+    const ownComponents = owners.filter((o) => slugs.has(o));
+    // The component named like the export (ReviewSummary → review-summary) before one that re-exports it.
+    const named = ownComponents.find((o) => o === toSlug(name));
+    if (named) return componentPath(named);
+    if (ownComponents.includes(c.slug)) return componentPath(c.slug);
+    if (ownComponents.length) return componentPath(ownComponents[0]!);
+    const lib = owners.find((o) => o.startsWith("lib/"));
+    if (lib) return libPath(lib.slice(4));
+    const declared = components.filter((x) => exportNames(x).includes(name));
+    if (declared.length) return componentPath((declared.find((x) => x.slug === c.slug) ?? declared[0]!).slug);
+    return componentPath(c.slug);
+  };
+  return example.replace(
+    /import\s+(type\s+)?\{([^}]*)\}\s*from\s*(["'])(@kairos-ds\/ui(?:\/[\w./-]+)?)\3;?/g,
+    (_all, typeOnly: string | undefined, list: string, quote: string, from: string) => {
+      const groups = new Map<string, string[]>();
+      for (const raw of list.split(",")) {
+        const spec = raw.trim();
+        if (!spec) continue;
+        const name = spec.replace(/^type\s+/, "").split(/\s+as\s+/)[0]!.trim();
+        const target = home(name, from);
+        groups.set(target, [...(groups.get(target) ?? []), spec]);
+      }
+      return [...groups]
+        .map(([target, specs]) => `import ${typeOnly ?? ""}{ ${specs.join(", ")} } from ${quote}${target}${quote};`)
+        .join("\n");
+    },
+  );
+}
+
+/** BarChart → bar-chart. */
+const toSlug = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+
 /** A component's documentation as Markdown: the facts its docs page shows. */
-export function componentMarkdown(c: ManifestComponent, project?: ProjectConfig | null): string {
+export function componentMarkdown(
+  c: ManifestComponent,
+  project?: ProjectConfig | null,
+  context: { components?: ManifestComponent[]; modules?: ExportsIndex["modules"] } = {},
+): string {
   const entry = entryOf(c);
   const peers = entryPeers[entry] ?? [];
   const names = exportNames(c).join(", ");
@@ -416,7 +484,7 @@ export function componentMarkdown(c: ManifestComponent, project?: ProjectConfig 
   out.push(`- Docs: ${SITE}/docs/components/${c.slug}`, "");
   out.push("## Use it for", "", ...c.use.map((u) => `- ${u}`), "");
   if (c.avoid.length) out.push("## Don't use it for", "", ...c.avoid.map((u) => `- ${u}`), "");
-  out.push("## Example", "", "```tsx", c.example, "```", "");
+  out.push("## Example", "", "```tsx", project ? localizeExample(c.example, c, project, context) : c.example, "```", "");
   out.push("## Anatomy", "", table(["Part", "data-slot", "Role"], c.parts.map((p) => [p.name, p.slot, p.description])), "");
   if (c.variants.length) out.push("## Variants", "", table(["Prop", "Values", "Default"], c.variants.map((v) => [v.name, v.values.join(", "), v.default])), "");
   if (c.props.length) out.push("## Props", "", table(["Prop", "Type", "Default", "Description"], c.props.map((p) => [p.name, `\`${p.type}\``, p.default ?? "", p.description])), "");

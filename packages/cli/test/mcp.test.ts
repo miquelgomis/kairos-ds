@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
 import { checkArgs, createHandler, serve, staleNote, tokenText, tools } from "../src/mcp.ts";
-import { checkManifest, componentMarkdown, entryPeers, withExports, findComponent, findLocalManifest, findProjectConfig, loadManifest, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
+import { checkManifest, componentMarkdown, entryPeers, withExports, findComponent, findLocalManifest, findProjectConfig, loadManifest, localizeExample, searchComponents, type ExportsIndex, type Manifest } from "../src/mcp-data.ts";
 import { jsxElements, validateCode } from "../src/validate.ts";
 
 const manifestPath = join(import.meta.dirname, "../../ui/dist/manifest.json");
@@ -132,6 +132,33 @@ describe("data", () => {
     const md = componentMarkdown(findComponent(components, "button")!, project);
     expect(md).toContain('from "~/components/ui/button"');
     expect(componentMarkdown(findComponent(components, "button")!)).not.toContain("~/components");
+  });
+
+  it("rewrites a CLI project's examples and search results to its own copies", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "kairos-proj-"));
+    await writeFile(join(dir, "kairos.json"), JSON.stringify({ registry: "x", css: "app/globals.css", aliases: { components: "~/components/ui", lib: "~/lib", utils: "~/lib/utils" } }));
+    const project = (await findProjectConfig(dir))!;
+    const context = { components, modules: exportsIndex.modules };
+    const example = (slug: string) => /```tsx\n([\s\S]*?)```/.exec(componentMarkdown(findComponent(components, slug)!, project, context))![1]!;
+    // A subpath entry: the chart's own copy.
+    expect(example("area-chart")).toContain('import { AreaChart } from "~/components/ui/area-chart";');
+    expect(example("area-chart")).not.toContain("@kairos-ds/ui");
+    // Names from several components: one import per copy, other packages untouched.
+    const alert = example("alert-dialog");
+    expect(alert).toContain('from "~/components/ui/alert-dialog"');
+    expect(alert).toContain('import { Button } from "~/components/ui/button";');
+    expect(example("button")).toContain('from "lucide-react"');
+    const c = findComponent(components, "button")!;
+    expect(localizeExample('import { cn } from "@kairos-ds/ui/lib/cn";\nimport { formatBytes } from "@kairos-ds/ui/lib/format";', c, project, context)).toBe(
+      'import { cn } from "~/lib/utils";\nimport { formatBytes } from "~/lib/kairos/format";',
+    );
+    for (const c of components) expect(example(c.slug), c.slug).not.toMatch(/from "@kairos-ds\/ui/);
+    // A package install keeps the package imports.
+    expect(componentMarkdown(findComponent(components, "area-chart")!)).toContain('from "@kairos-ds/ui/charts"');
+
+    const handle = createHandler({ cwd: dir, manifest: manifestPath });
+    expect((await call(handle, "search_components", { query: "area chart" })).text).toContain('from "~/components/ui/area-chart"');
+    expect((await call(handle, "get_component", { name: "area-chart" })).text).toContain('import { AreaChart } from "~/components/ui/area-chart";');
   });
 
   it("keeps import lines real with a manifest from before exports existed", async () => {
@@ -317,6 +344,21 @@ describe("validate_code", () => {
     expect(rules("<button><svg />Close</button>")).toEqual([]);
     expect(rules('<Button variant="ghost"><PlusIcon />{t("add")}</Button>')).toEqual([]);
     expect(rules("<button {...props}><svg /></button>")).toEqual([]);
+    // An empty name is no name.
+    expect(rules('<Button size="icon" variant="ghost" aria-label=""><X /></Button>')).toEqual(["icon-button-name"]);
+    expect(rules("<button aria-label={''}><svg /></button>")).toEqual(["icon-button-name"]);
+    expect(rules("<button aria-label={label}><svg /></button>")).toEqual([]);
+  });
+
+  it("checks a Props type against the entry of its component", () => {
+    expect(rules('import type { AreaChartProps } from "@kairos-ds/ui";')).toEqual(["import-entry"]);
+    expect(rules('import { type AreaChartProps, Button } from "@kairos-ds/ui";')).toEqual(["import-entry"]);
+    expect(validateCode('import type { AreaChartProps } from "@kairos-ds/ui";', components, exportsIndex)[0]!.message).toContain('"@kairos-ds/ui/charts"');
+    expect(rules('import type { AreaChartProps } from "@kairos-ds/ui/charts";')).toEqual([]);
+    expect(rules('import type { AreaChartProps } from "@kairos-ds/ui/area-chart";')).toEqual([]);
+    expect(rules('import type { ButtonProps } from "@kairos-ds/ui";')).toEqual([]);
+    // Types exports.json doesn't place are left alone.
+    expect(rules('import type { ChartConfig } from "@kairos-ds/ui";')).toEqual([]);
   });
 
   it("catches every way of hard-coding a colour, and ignores comments", () => {

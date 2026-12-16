@@ -65,6 +65,15 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
       if (!/^[A-Za-z_$][\w$]*$/.test(name)) continue;
       const line = lineAt(at);
       if (exportsIndex) {
+        // XProps lives where X does (true of every Props type Kairos exports): AreaChartProps comes from
+        // the charts entry, not the root, though both export types. Other types aren't placed by exports.json.
+        const props = /^([A-Z][\w$]*)Props$/.exec(name)?.[1];
+        const propsHomes = props ? Object.keys(exportsIndex.entries).filter((e) => exportsIndex.entries[e]!.includes(props)) : [];
+        if (propsHomes.length && types.has(name) && kairosEntries.has(from) && !exportsOf(from)?.includes(props!)) {
+          const home = propsHomes[0]!;
+          findings.push({ rule: "import-entry", severity: "error", line, message: `${name} is exported from "${home}", not "${from}".${peersNote(home)}` });
+          continue;
+        }
         if (types.has(name) || (!typeOnly && exportsOf(from)?.includes(name))) continue;
         // A type list is only checked when exports.json lists types; otherwise a value export used as a type is fine.
         if (typeOnly && (!types.size || exportsOf(from)?.includes(name))) continue;
@@ -328,7 +337,8 @@ export function validateCode(rawCode: string, components: ManifestComponent[], e
     const iconSize = /\bsize\s*=\s*["'{]\s*["']?icon(?:-sm|-lg)?["']/.test(b.attrs);
     const onlyMarkup = /</.test(b.children) && !/\S/.test(b.children.replace(/<[^>]*>/g, ""));
     if (!iconSize && !onlyMarkup) continue;
-    if (/\baria-label(?:ledby)?\s*=|\{\s*\.\.\./.test(b.attrs) || /sr-only|<VisuallyHidden\b/.test(b.children) || visibleText(b.children) || textExpression(b.children)) continue;
+    // An empty aria-label="" names nothing.
+    if (/\baria-label(?:ledby)?\s*=\s*(?!""|''|\{\s*(?:""|''|``)\s*\})|\{\s*\.\.\./.test(b.attrs) || /sr-only|<VisuallyHidden\b/.test(b.children) || visibleText(b.children) || textExpression(b.children)) continue;
     findings.push({
       rule: "icon-button-name",
       severity: "error",

@@ -74,6 +74,8 @@ export function aliasProblem(alias: string): string | null {
   return null;
 }
 
+export const isRegistryUrl = (registry: string) => /^https?:\/\//.test(registry);
+
 export async function readConfig(cwd: string): Promise<KairosConfig | null> {
   const file = join(cwd, CONFIG_FILE);
   if (!existsSync(file)) return null;
@@ -95,7 +97,9 @@ export async function readConfig(cwd: string): Promise<KairosConfig | null> {
     for (const key of Object.keys(config.aliases ?? {})) if (!(key in DEFAULT_ALIASES)) problems.push(`unknown key "aliases.${key}"`);
   }
   if (problems.length) throw new Error(`${CONFIG_FILE} is not valid: ${problems.join("; ")}. Fix it, or recreate it with npx kairos-ds init --overwrite.`);
-  return config as KairosConfig;
+  const valid = config as KairosConfig;
+  // A local registry folder is relative to kairos.json, wherever the command runs from.
+  return isRegistryUrl(valid.registry) ? valid : { ...valid, registry: resolve(cwd, valid.registry) };
 }
 
 /**
@@ -260,6 +264,19 @@ export function detectPackageManager(cwd: string, env: NodeJS.ProcessEnv = proce
   return { pm, root: base, addArgs, warnings };
 }
 
+/** CSS with its comments blanked out (same length and line breaks), so a mention in a comment isn't an import. */
+export function cssWithoutComments(css: string): string {
+  return css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, (c) => c.replace(/[^\n]/g, " "));
+}
+
+/** The specifiers of the stylesheet's real @import rules (comments ignored), or whether one matches. */
+export function cssImports(css: string): string[];
+export function cssImports(css: string, match: RegExp): boolean;
+export function cssImports(css: string, match?: RegExp): string[] | boolean {
+  const specs = [...cssWithoutComments(css).matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/g)].map((m) => m[1]!);
+  return match ? specs.some((s) => match.test(s)) : specs;
+}
+
 /** Where the global CSS lives by default: src/app when the app uses src/. */
 export function defaultCss(cwd: string): string {
   return existsSync(join(cwd, "src", "app")) || existsSync(join(cwd, "src")) ? "src/app/globals.css" : "app/globals.css";
@@ -288,7 +305,7 @@ export function findCss(cwd: string): string | null {
         if (depth < 4 && !entry.name.startsWith(".") && entry.name !== "node_modules" && entry.name !== "public") walk(rel, depth + 1);
       } else if (entry.name.endsWith(".css")) {
         try {
-          if (/@import\s+["']tailwindcss["']/.test(readFileSync(join(cwd, rel), "utf8"))) found.push(rel);
+          if (cssImports(readFileSync(join(cwd, rel), "utf8"), /^tailwindcss$/)) found.push(rel);
         } catch {
           // unreadable: not ours
         }

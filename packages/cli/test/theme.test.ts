@@ -1,9 +1,11 @@
+import { existsSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Options } from "../src/commands.ts";
-import { THEME_END, THEME_START, fontsModule, hexToOklch, mergeChoices, patchLayout, readFontsModule, readThemeBlock, resolveTheme, theme, upsertThemeBlock } from "../src/theme.ts";
+import { defaultColorSeed } from "@kairos-ds/tokens";
+import { THEME_END, THEME_START, checkFonts, fontsModule, hexToOklch, mergeChoices, patchLayout, readFontData, readFontsModule, readThemeBlock, resolveTheme, theme, upsertThemeBlock } from "../src/theme.ts";
 
 async function app(layout = 'import "./globals.css";\n\nexport default function RootLayout({ children }) {\n  return (\n    <html lang="en">\n      <body>{children}</body>\n    </html>\n  );\n}\n') {
   const cwd = await mkdtemp(join(tmpdir(), "kairos-theme-"));
@@ -167,5 +169,86 @@ describe("kairos-ds theme", () => {
     const bare = await mkdtemp(join(tmpdir(), "kairos-theme-"));
     await writeFile(join(bare, "package.json"), "{}");
     await expect(theme({ fontSans: "Inter" }, { ...options, cwd: bare })).rejects.toThrow(/nowhere to put the fonts/);
+  });
+
+  it("reads the <html> tag whole, with > inside an expression", async () => {
+    const layout = 'import "./globals.css";\n\nexport default function L({ children, wide }) {\n  return (\n    <html lang="en" className={wide > 1 ? "wide" : "narrow"}>\n      <body>{children}</body>\n    </html>\n  );\n}\n';
+    const { cwd, options } = await app(layout);
+    await theme({ density: "compact" }, options);
+    expect(await readFile(join(cwd, "app/layout.tsx"), "utf8")).toBe(layout.replace('"narrow"}>', '"narrow"} data-density="compact">'));
+    // A className set by code can't take the fonts class: left alone, not broken.
+    expect(patchLayout(layout, { fontsImport: "./kairos-fonts" })).toBeNull();
+    expect(patchLayout('<html data-x={a > b ? "1" : "2"} className="dark">', { fontsImport: "./f" })).toBe('import { kairosFonts } from "./f";\n<html data-x={a > b ? "1" : "2"} className={`${kairosFonts} dark`}>');
+  });
+
+  it("adds the fonts class and import when the layout only mentions kairosFonts in a comment", () => {
+    const out = patchLayout('import x from "y";\n// TODO: kairosFonts\n<html lang="en">', { fontsImport: "./kairos-fonts" })!;
+    expect(out).toContain('import { kairosFonts } from "./kairos-fonts";');
+    expect(out).toContain('<html lang="en" className={kairosFonts}>');
+    // Already there: nothing to add.
+    const done = 'import { kairosFonts } from "./kairos-fonts";\n<html className={kairosFonts}>';
+    expect(patchLayout(done, { fontsImport: "./kairos-fonts" })).toBe(done);
+  });
+
+  it("refuses a theme block that lost its end marker, even with --force", async () => {
+    const { cwd, options } = await app();
+    await theme({ preset: "grove" }, options);
+    const path = join(cwd, "app/globals.css");
+    const broken = (await readFile(path, "utf8")).replace(THEME_END, "") + "\n.mine { color: red; }\n";
+    await writeFile(path, broken);
+    expect(readThemeBlock(broken)?.unterminated).toBe(true);
+    await expect(theme({ preset: "cobalt", force: true }, options)).rejects.toThrow(/not its end/);
+    expect(await readFile(path, "utf8")).toBe(broken);
+    expect(() => upsertThemeBlock(broken, ":root {}")).toThrow(/not its end/);
+  });
+
+  it("tints the neutrals with the brand hue in use when no --primary is given", () => {
+    const tinted = resolveTheme({ neutral: "tinted" }).seed.neutral;
+    expect(tinted).toEqual({ hue: defaultColorSeed.kairos.hue, chroma: 0.01 });
+    expect(tinted).not.toEqual(resolveTheme({ neutral: "warm" }).seed.neutral);
+    expect(resolveTheme({ preset: "cobalt", neutral: "tinted" }).seed.neutral).toEqual({ hue: 258, chroma: 0.01 });
+    expect(resolveTheme({ preset: "mono", neutral: "tinted" }).seed.neutral).toEqual({ hue: 0, chroma: 0 });
+  });
+
+  it("checks every target before the first write", async () => {
+    const { cwd, options } = await app();
+    const cssBefore = await readFile(join(cwd, "app/globals.css"), "utf8");
+    await writeFile(join(cwd, "app/kairos-fonts.ts"), "export const mine = 1;\n");
+    await expect(theme({ preset: "cobalt", fontSans: "Inter" }, options)).rejects.toThrow(/wasn't made by kairos-ds theme/);
+    expect(await readFile(join(cwd, "app/globals.css"), "utf8")).toBe(cssBefore);
+  });
+
+  it("says --font-subsets needs a font, and keeps it with the fonts file there", async () => {
+    const { cwd, options } = await app();
+    await expect(theme({ fontSubsets: ["latin"] }, options)).rejects.toThrow(/--font-sans or --font-mono/);
+    expect(existsSync(join(cwd, "app/kairos-fonts.ts"))).toBe(false);
+    await theme({ fontSans: "Inter" }, options);
+    await theme({ fontSubsets: ["latin", "latin-ext"] }, options);
+    expect(readFontsModule(await readFile(join(cwd, "app/kairos-fonts.ts"), "utf8")).subsets).toEqual(["latin", "latin-ext"]);
+  });
+
+  it("names a static font's weights and refuses a subset it lacks, from the project's next/font data", async () => {
+    const { cwd, options } = await app();
+    const next = join(cwd, "node_modules/next");
+    await mkdir(join(next, "dist/compiled/@next/font/dist/google"), { recursive: true });
+    await writeFile(join(next, "package.json"), '{ "name": "next", "version": "16.0.0" }');
+    await writeFile(
+      join(next, "dist/compiled/@next/font/dist/google/font-data.json"),
+      JSON.stringify({
+        Inter: { weights: ["100", "400", "900", "variable"], subsets: ["latin", "latin-ext", "cyrillic"] },
+        Pacifico: { weights: ["400"], subsets: ["latin", "latin-ext"] },
+      }),
+    );
+    expect(Object.keys(readFontData(cwd) ?? {})).toEqual(["Inter", "Pacifico"]);
+    await expect(theme({ fontSans: "Inter", fontSubsets: ["arabic"] }, options)).rejects.toThrow(/Inter has no arabic subset.*latin, latin-ext, cyrillic/);
+    expect(existsSync(join(cwd, "app/kairos-fonts.ts"))).toBe(false);
+    await expect(theme({ fontSans: "Nope Sans" }, options)).rejects.toThrow(/no Google family called "Nope Sans"/);
+    await theme({ fontSans: "Pacifico" }, options);
+    const mod = await readFile(join(cwd, "app/kairos-fonts.ts"), "utf8");
+    expect(mod).toContain('Pacifico({ subsets: ["latin"], weight: ["400"], variable: "--font-kairos-sans"');
+    expect(readFontsModule(mod)).toMatchObject({ sans: "Pacifico", subsets: ["latin"] });
+    await theme({ fontSans: "Inter" }, options);
+    expect(await readFile(join(cwd, "app/kairos-fonts.ts"), "utf8")).not.toContain("weight");
+    expect(checkFonts([{ family: "Inter", flag: "--font-sans" }], ["latin"], null)).toEqual({});
   });
 });

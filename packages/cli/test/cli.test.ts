@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { add, closest, diff, init, lineDiff, list, rewriteImports, toItemName, type Options } from "../src/commands.ts";
-import { aliasProblem, aliasToDir, aliasesFromPaths, detectPackageManager, parseJsonc, readPaths } from "../src/project.ts";
+import { aliasProblem, aliasToDir, aliasesFromPaths, detectPackageManager, parseJsonc, readConfig, readPaths } from "../src/project.ts";
 import { fetchRegistry } from "../src/registry.ts";
 import { removeStarterCss } from "../src/starter-css.ts";
 
@@ -168,11 +168,54 @@ describe("init and add", () => {
       [{ tailwind: null }, "tailwindcss is not installed"],
       [{ css: "body {}\n" }, 'doesn\'t import Tailwind'],
       [{ css: "@tailwind base;\n@tailwind utilities;\n" }, "@tailwind directives"],
+      // Mentioned in a comment is not imported.
+      [{ css: '/* TODO: @import "tailwindcss"; */\nbody {}\n' }, "doesn't import Tailwind"],
     ] as const) {
       const { cwd, options } = await project(setup);
       await expect(init(options)).rejects.toThrow(message);
       expect(existsSync(join(cwd, "kairos.json"))).toBe(false);
     }
+  });
+
+  it("reads real @import rules, not comments, to tell whether Kairos is imported", async () => {
+    const css = '/* TODO: try @kairos-ds/ui */\n@import "tailwindcss";\n\nbody {}\n';
+    const { cwd, options, lines } = await project({ css });
+    await init(options);
+    expect(await readFile(join(cwd, "src/app/globals.css"), "utf8")).toBe(css.replace('"tailwindcss";', '"tailwindcss";\n@import "@kairos-ds/tokens/theme.css";'));
+    expect(lines.join("\n")).not.toContain("already imports Kairos");
+    // The Tailwind import inside a comment above the real one: the line goes after the real one.
+    const second = await project({ css: '/* was: @import "tailwindcss"; */\n@import "tailwindcss";\n' });
+    await init(second.options);
+    expect(await readFile(join(second.cwd, "src/app/globals.css"), "utf8")).toBe('/* was: @import "tailwindcss"; */\n@import "tailwindcss";\n@import "@kairos-ds/tokens/theme.css";\n');
+  });
+
+  it("writes nothing when the registry can't be reached", async () => {
+    const { cwd, options } = await project();
+    const css = await readFile(join(cwd, "src/app/globals.css"), "utf8");
+    await expect(init({ ...options, registry: join(cwd, "no-registry") })).rejects.toThrow(/neither a URL/);
+    const real = globalThis.fetch;
+    globalThis.fetch = (() => Promise.reject(Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }))) as typeof fetch;
+    try {
+      await expect(init({ ...options, registry: "https://127.0.0.1:9/r" })).rejects.toThrow(/Could not reach the Kairos registry/);
+    } finally {
+      globalThis.fetch = real;
+    }
+    expect(existsSync(join(cwd, "kairos.json"))).toBe(false);
+    expect(await readFile(join(cwd, "src/app/globals.css"), "utf8")).toBe(css);
+    expect(existsSync(join(cwd, "src/lib/utils.ts"))).toBe(false);
+  });
+
+  it("reads a local registry in kairos.json relative to the project, not where the command runs", async () => {
+    const { cwd, options } = await project();
+    const { cp } = await import("node:fs/promises");
+    await cp(registry, join(cwd, "localreg"), { recursive: true, filter: (src) => !/\.json$/.test(src) || /(index|utils|button|slot|icon)\.json$/.test(src) });
+    await init({ ...options, registry: join(cwd, "localreg") });
+    // Saved relative to kairos.json.
+    expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).registry).toBe("localreg");
+    // Read back against the project, whatever process.cwd() is.
+    expect((await readConfig(cwd))?.registry).toBe(join(cwd, "localreg"));
+    await add(["button"], { ...options, registry: undefined });
+    expect(existsSync(join(cwd, "src/components/ui/button.tsx"))).toBe(true);
   });
 
   it("stops without a global CSS instead of pointing kairos.json at nothing", async () => {
