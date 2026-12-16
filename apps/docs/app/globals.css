@@ -107,9 +107,10 @@
 
 /* Demo stage: a grid with no explicit columns gets one implicit track, which grows to its content's min-content and
    pushes the demo past narrow screens. Give it a shrinkable track. Layered and zero-specificity, so any grid-cols-*
-   class in a demo still wins. */
+   class in a demo still wins. Grids that centre their content with justify-content (place-content-center: icon
+   circles, badges, indicators) are left alone: a full-width track would push their content to the start. */
 @layer components {
-  :where([data-preview-stage]) :where(.grid) {
+  :where([data-preview-stage]) :where(.grid:not([class*="place-content-"], [class*="justify-center"], [class*="justify-end"], [class*="justify-between"], [class*="justify-around"], [class*="justify-evenly"])) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
