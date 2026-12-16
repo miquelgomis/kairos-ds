@@ -89,7 +89,8 @@ export const ArrowRightIcon = (p: IconProps) => <Icon {...p}><path d="M3 8h10M9 
 // Layout, type and media.
 export const ImageOffIcon = (p: IconProps) => <Icon {...p}><path d="M2.5 2.5l11 11M6 3h6.5a.5.5 0 0 1 .5.5V10M13 13H3.5a.5.5 0 0 1-.5-.5V3" /><path d="M3 11l3-3 2 2M9.5 8.5L10.5 7.5 13 10" /></Icon>;
 export const SunIcon = (p: IconProps) => <Icon {...p}><circle cx="8" cy="8" r="2.75" /><path d="M8 1.75v1.5M8 12.75v1.5M1.75 8h1.5M12.75 8h1.5M3.6 3.6l1.05 1.05M11.35 11.35l1.05 1.05M3.6 12.4l1.05-1.05M11.35 4.65l1.05-1.05" /></Icon>;
-export const MoonIcon = (p: IconProps) => <Icon {...p}><path d="M13 9.6A5.25 5.25 0 1 1 6.4 3a4.25 4.25 0 0 0 6.6 6.6z" /></Icon>;
+// Optically centred: a crescent's ink sits towards its closed side, so the outline is drawn half a unit up and right.
+export const MoonIcon = (p: IconProps) => <Icon {...p}><path d="M13.5 9.1A5.25 5.25 0 1 1 6.9 2.5a4.25 4.25 0 0 0 6.6 6.6z" /></Icon>;
 export const MonitorIcon = (p: IconProps) => <Icon {...p}><rect x="2" y="2.75" width="12" height="8.5" rx="1" /><path d="M5.5 13.75h5M8 11.25v2.5" /></Icon>;
 export const VolumeIcon = (p: IconProps) => <Icon {...p}><path d="M2.5 6v4h2.5l3.5 3V3L5 6z" /><path d="M10.75 5.75a3 3 0 0 1 0 4.5M12.5 4a5.5 5.5 0 0 1 0 8" /></Icon>;
 export const VolumeOffIcon = (p: IconProps) => <Icon {...p}><path d="M2.5 6v4h2.5l3.5 3V3L5 6z" /><path d="M10.5 6l3 4M13.5 6l-3 4" /></Icon>;

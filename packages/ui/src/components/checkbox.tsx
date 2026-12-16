@@ -29,7 +29,7 @@ export function Checkbox({ className, ...props }: React.ComponentProps<typeof Ch
       >
         {/* The mark writes itself (animate-draw-stroke); instant under reduced and off motion. */}
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-3.5">
-          <path d="M3.5 8.5l3 3L12.5 5" pathLength={1} className="animate-draw-stroke [stroke-dasharray:1] group-data-[state=indeterminate]:hidden" />
+          <path d="M3.5 7.75l3 3L12.5 4.25" pathLength={1} className="animate-draw-stroke [stroke-dasharray:1] group-data-[state=indeterminate]:hidden" />
           <path d="M4 8h8" pathLength={1} className="hidden animate-draw-stroke [stroke-dasharray:1] group-data-[state=indeterminate]:block" />
         </svg>
       </CheckboxPrimitive.Indicator>

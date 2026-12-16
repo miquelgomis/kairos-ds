@@ -180,7 +180,7 @@ function Indicator({ type }: { type: GroupType }) {
         <span className="hidden size-2.5 rounded-full bg-primary group-data-[state=checked]/choice:block group-data-[state=checked]/choice:animate-snap-in" />
       ) : (
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" className="hidden size-3.5 group-data-[state=checked]/choice:block">
-          <path d="M3.5 8.5l3 3L12.5 5" pathLength={1} className="animate-draw-stroke [stroke-dasharray:1]" />
+          <path d="M3.5 7.75l3 3L12.5 4.25" pathLength={1} className="animate-draw-stroke [stroke-dasharray:1]" />
         </svg>
       )}
     </span>
