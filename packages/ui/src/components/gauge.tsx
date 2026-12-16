@@ -44,7 +44,7 @@ const sizes = { sm: "max-w-40", md: "max-w-56", lg: "max-w-72" } as const;
  * takes the colour of the band the value falls in.
  */
 export function Gauge({
-  value,
+  value: valueProp,
   min = 0,
   max = 100,
   label,
@@ -57,6 +57,9 @@ export function Gauge({
   ...props
 }: GaugeProps) {
   const fmt = useChartFormatter(valueFormatter, format);
+  // NaN or Infinity would break the arc: read as the minimum. aria-valuenow stays inside the range.
+  const value = Number.isFinite(valueProp) ? valueProp : min;
+  const now = Math.min(Math.max(value, Math.min(min, max)), Math.max(min, max));
   const span = max - min || 1;
   const ratio = Math.max(0, Math.min(1, (value - min) / span));
   const bands = [...thresholds].sort((a, b) => a.from - b.from);
@@ -89,7 +92,7 @@ export function Gauge({
       aria-label={label}
       aria-valuemin={min}
       aria-valuemax={max}
-      aria-valuenow={value}
+      aria-valuenow={now}
       aria-valuetext={`${fmt(value)}${statusText ? `, ${statusText}` : ""}`}
       className={cn("relative mx-auto grid w-full justify-items-center", sizes[size], className)}
       {...props}

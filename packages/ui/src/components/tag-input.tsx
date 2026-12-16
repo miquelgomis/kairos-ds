@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { logicalKey } from "../lib/direction.ts";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { CloseIcon } from "../lib/icons.tsx";
@@ -210,10 +211,10 @@ export function TagInput({
                     if (event.key === "Backspace" || event.key === "Delete") {
                       event.preventDefault();
                       removeAt(index, "neighbour");
-                    } else if (event.key === "ArrowLeft") {
+                    } else if (logicalKey(event) === "ArrowLeft") {
                       event.preventDefault();
                       focusTag(Math.max(0, index - 1));
-                    } else if (event.key === "ArrowRight") {
+                    } else if (logicalKey(event) === "ArrowRight") {
                       event.preventDefault();
                       if (index === tags.length - 1) inputRef.current?.focus();
                       else focusTag(index + 1);
@@ -278,7 +279,7 @@ export function TagInput({
             }
             return;
           }
-          if (event.key === "ArrowLeft" && event.currentTarget.selectionStart === 0 && event.currentTarget.selectionEnd === 0 && tags.length) {
+          if (logicalKey(event) === "ArrowLeft" && event.currentTarget.selectionStart === 0 && event.currentTarget.selectionEnd === 0 && tags.length) {
             event.preventDefault();
             focusTag(tags.length - 1);
             return;

@@ -82,7 +82,7 @@ export function MenubarItem({ className, variant = "default", inset, ...props }:
       className={cn(
         menuItem,
         iconHost,
-        inset && "pl-8",
+        inset && "ps-8",
         "data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10",
         className,
       )}
@@ -93,8 +93,8 @@ export function MenubarItem({ className, variant = "default", inset, ...props }:
 
 export function MenubarCheckboxItem({ className, children, ...props }: React.ComponentProps<typeof MenuPrimitive.CheckboxItem>) {
   return (
-    <MenuPrimitive.CheckboxItem data-slot="menubar-checkbox-item" className={cn(menuItem, iconHost, "pl-8", className)} {...props}>
-      <span className="absolute left-2 flex size-4 items-center justify-center">
+    <MenuPrimitive.CheckboxItem data-slot="menubar-checkbox-item" className={cn(menuItem, iconHost, "ps-8", className)} {...props}>
+      <span className="absolute start-2 flex size-4 items-center justify-center">
         <MenuPrimitive.ItemIndicator>
           <CheckIcon className="text-primary" />
         </MenuPrimitive.ItemIndicator>
@@ -106,8 +106,8 @@ export function MenubarCheckboxItem({ className, children, ...props }: React.Com
 
 export function MenubarRadioItem({ className, children, ...props }: React.ComponentProps<typeof MenuPrimitive.RadioItem>) {
   return (
-    <MenuPrimitive.RadioItem data-slot="menubar-radio-item" className={cn(menuItem, iconHost, "pl-8", className)} {...props}>
-      <span className="absolute left-2 flex size-4 items-center justify-center">
+    <MenuPrimitive.RadioItem data-slot="menubar-radio-item" className={cn(menuItem, iconHost, "ps-8", className)} {...props}>
+      <span className="absolute start-2 flex size-4 items-center justify-center">
         <MenuPrimitive.ItemIndicator>
           <DotIcon className="text-primary" />
         </MenuPrimitive.ItemIndicator>
@@ -121,7 +121,7 @@ export function MenubarLabel({ className, inset, ...props }: React.ComponentProp
   return (
     <MenuPrimitive.Label
       data-slot="menubar-label"
-      className={cn("px-2.5 pt-2 pb-1 text-caption font-semibold text-muted-foreground", inset && "pl-8", className)}
+      className={cn("px-2.5 pt-2 pb-1 text-caption font-semibold text-muted-foreground", inset && "ps-8", className)}
       {...props}
     />
   );
@@ -135,7 +135,7 @@ export function MenubarShortcut({ className, ...props }: React.ComponentProps<"s
   return (
     <span
       data-slot="menubar-shortcut"
-      className={cn("ml-auto pl-4 font-mono text-caption text-muted-foreground", className)}
+      className={cn("ms-auto ps-4 font-mono text-caption text-muted-foreground", className)}
       {...props}
     />
   );
@@ -145,11 +145,11 @@ export function MenubarSubTrigger({ className, inset, children, ...props }: Reac
   return (
     <MenuPrimitive.SubTrigger
       data-slot="menubar-sub-trigger"
-      className={cn(menuItem, iconHost, "data-[state=open]:bg-accent", inset && "pl-8", className)}
+      className={cn(menuItem, iconHost, "data-[state=open]:bg-accent", inset && "ps-8", className)}
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto rtl:rotate-180" />
+      <ChevronRightIcon className="ms-auto rtl:rotate-180" />
     </MenuPrimitive.SubTrigger>
   );
 }

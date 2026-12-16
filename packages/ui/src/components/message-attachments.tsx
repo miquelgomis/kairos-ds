@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { logicalKey } from "../lib/direction.ts";
 import {
   DownloadIcon as LucideDownload,
   ExternalLinkIcon as LucideExternal,
@@ -309,7 +310,7 @@ function MediaTile({ item, layout, label, overlay, className, onOpen, onRetry }:
         aria-label={label}
         onClick={onOpen}
         // inset ring: tiles sit flush inside a clipped grid, an outer ring would be cut off
-        className={cn("group/tile block focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", layout !== "single" && "size-full")}
+        className={cn("group/tile block focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring", layout !== "single" && "size-full")}
       >
         {video && !item.thumbnailUrl ? (
           <video src={`${item.url}#t=0.1`} preload="metadata" muted playsInline aria-hidden="true" className={cn("object-cover", layout === "single" ? "max-h-80 w-full" : "size-full")} />
@@ -437,8 +438,9 @@ export function AttachmentLightbox({ items, index, onIndexChange, labels }: Atta
           }}
           onKeyDown={(event) => {
             if (count < 2) return;
-            if (event.key === "ArrowRight") go((index ?? 0) + 1);
-            else if (event.key === "ArrowLeft") go((index ?? 0) - 1);
+            const key = logicalKey(event);
+            if (key === "ArrowRight") go((index ?? 0) + 1);
+            else if (key === "ArrowLeft") go((index ?? 0) - 1);
             else return;
             event.preventDefault();
           }}
@@ -475,10 +477,10 @@ export function AttachmentLightbox({ items, index, onIndexChange, labels }: Atta
                 )}
                 {count > 1 ? (
                   <>
-                    <button type="button" aria-label={t.previous} onClick={() => go((index ?? 0) - 1)} className={cn(iconButton, "absolute top-1/2 left-2 -mt-4.5 bg-popover text-popover-foreground shadow-sm")}>
+                    <button type="button" aria-label={t.previous} onClick={() => go((index ?? 0) - 1)} className={cn(iconButton, "absolute top-1/2 start-2 -mt-4.5 bg-popover text-popover-foreground shadow-sm")}>
                       <ChevronLeftIcon aria-hidden="true" className="rtl:rotate-180" />
                     </button>
-                    <button type="button" aria-label={t.next} onClick={() => go((index ?? 0) + 1)} className={cn(iconButton, "absolute top-1/2 right-2 -mt-4.5 bg-popover text-popover-foreground shadow-sm")}>
+                    <button type="button" aria-label={t.next} onClick={() => go((index ?? 0) + 1)} className={cn(iconButton, "absolute top-1/2 end-2 -mt-4.5 bg-popover text-popover-foreground shadow-sm")}>
                       <ChevronRightIcon aria-hidden="true" className="rtl:rotate-180" />
                     </button>
                   </>

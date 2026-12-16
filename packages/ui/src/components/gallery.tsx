@@ -151,6 +151,12 @@ export function Gallery({
   }, [active, images, count]);
 
   const swipeStart = React.useRef<number | null>(null);
+  // The lightbox has no Radix trigger, so focus goes back by hand to the thumbnail of the last image shown.
+  const gridRef = React.useRef<HTMLDivElement>(null);
+  const lastShown = React.useRef<number | null>(null);
+  React.useEffect(() => {
+    if (active !== null) lastShown.current = active;
+  }, [active]);
   const current = active !== null ? images[active] : undefined;
   const hasPrev = loop ? count > 1 : active !== null && active > 0;
   const hasNext = loop ? count > 1 : active !== null && active < count - 1;
@@ -177,7 +183,7 @@ export function Gallery({
 
   return (
     <div data-slot="gallery" className={cn("min-w-0", className)} {...props}>
-      <Grid as="ul" aria-label={label} cols={minItemWidth ? undefined : cols} minItemWidth={minItemWidth} gap={gap}>
+      <Grid as="ul" ref={gridRef} aria-label={label} cols={minItemWidth ? undefined : cols} minItemWidth={minItemWidth} gap={gap}>
         {images.map((image, index) => (
           <li key={`${image.src}-${index}`} data-slot="gallery-item" className="min-w-0">
             {lightbox ? (
@@ -206,10 +212,18 @@ export function Gallery({
             data-slot="gallery-lightbox"
             showClose={false}
             className="w-[calc(100%-2rem)] max-w-5xl gap-0 overflow-hidden p-0"
+            onCloseAutoFocus={(event) => {
+              const thumb = lastShown.current === null ? null : gridRef.current?.querySelectorAll<HTMLElement>("[data-slot=gallery-trigger]")[lastShown.current];
+              if (!thumb) return;
+              event.preventDefault();
+              thumb.focus();
+            }}
             onKeyDown={(event) => {
               if (active === null) return;
-              if (event.key === "ArrowRight") go(active + 1);
-              else if (event.key === "ArrowLeft") go(active - 1);
+              // Next is the arrow pointing the way the text reads: ArrowLeft in RTL.
+              const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+              if (event.key === (rtl ? "ArrowLeft" : "ArrowRight")) go(active + 1);
+              else if (event.key === (rtl ? "ArrowRight" : "ArrowLeft")) go(active - 1);
               else if (event.key === "Home") go(0);
               else if (event.key === "End") go(count - 1);
               else return;
@@ -230,7 +244,9 @@ export function Gallery({
                 if (swipeStart.current === null || active === null) return;
                 const delta = event.clientX - swipeStart.current;
                 swipeStart.current = null;
-                if (Math.abs(delta) > 48) go(active + (delta < 0 ? 1 : -1));
+                // A swipe against the reading direction brings the next image.
+                const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+                if (Math.abs(delta) > 48) go(active + ((delta < 0) !== rtl ? 1 : -1));
               }}
             >
               {current && active !== null ? (

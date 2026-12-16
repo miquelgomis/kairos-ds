@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Command as CommandPrimitive } from "cmdk";
+import { Command as CommandPrimitive, useCommandState } from "cmdk";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { CheckIcon, ChevronsUpDownIcon, CloseIcon, SearchIcon } from "../lib/icons.tsx";
@@ -171,6 +171,35 @@ function focusAfter(from: HTMLElement) {
 }
 
 /**
+ * cmdk computes the input's aria-activedescendant once, on mount, and gives the list its own id
+ * whatever id it is passed. This keeps both pointers on the live elements: the input and the list
+ * name the highlighted option, and the trigger controls the list cmdk rendered.
+ */
+function ComboboxAria({ listRef, triggerRef }: { listRef: React.RefObject<HTMLDivElement | null>; triggerRef: React.RefObject<HTMLButtonElement | null> }) {
+  const value = useCommandState((state) => state.value);
+  const search = useCommandState((state) => state.search);
+  React.useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const trigger = triggerRef.current;
+    trigger?.setAttribute("aria-controls", list.id);
+    const item = value
+      ? Array.from(list.querySelectorAll<HTMLElement>("[cmdk-item]")).find(
+          (el) => el.dataset.value === value || el.dataset.value === encodeURIComponent(value),
+        )
+      : undefined;
+    const input = list.closest("[cmdk-root]")?.querySelector<HTMLElement>("[cmdk-input]");
+    for (const el of [input, list]) {
+      if (!el) continue;
+      if (item?.id) el.setAttribute("aria-activedescendant", item.id);
+      else el.removeAttribute("aria-activedescendant");
+    }
+    return () => trigger?.removeAttribute("aria-controls");
+  }, [value, search, listRef, triggerRef]);
+  return null;
+}
+
+/**
  * A searchable select. Single mode looks and behaves like Select with a
  * search field; multiple mode keeps the picks as removable chips.
  */
@@ -200,6 +229,7 @@ export function Combobox(props: ComboboxProps) {
   // The selection props are read from `props` below, where their single/multiple types still narrow.
   const { maxSelected, ...triggerProps } = omit(rest as typeof rest & { maxSelected?: number }, ["value", "defaultValue", "onValueChange"]);
   const field = useFieldControl(triggerProps);
+  const listLabelledBy = triggerProps["aria-labelledby"] ?? field["aria-labelledby"];
   const { "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy } = triggerProps;
   // The trigger gets the field wiring and the label; the wrapper only the rest.
   const wrapperProps = omit(triggerProps, ["id", "aria-describedby", "aria-invalid", "aria-label", "aria-labelledby"]);
@@ -231,7 +261,7 @@ export function Combobox(props: ComboboxProps) {
     if (!next) setSearch("");
   };
   const [search, setSearch] = React.useState("");
-  const listId = React.useId();
+  const listRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const tabTarget = React.useRef<"trigger" | "next" | null>(null);
 
@@ -267,7 +297,8 @@ export function Combobox(props: ComboboxProps) {
         role="combobox"
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-controls={open ? listId : undefined}
+        // Set to the list's real id by ComboboxAria while it is open.
+        aria-controls={undefined}
         data-slot="combobox-trigger"
         data-placeholder={selectedOptions.length === 0 || undefined}
         disabled={disabled}
@@ -330,7 +361,7 @@ export function Combobox(props: ComboboxProps) {
               sizes[size],
               "flex flex-wrap items-center gap-1 px-1.5 py-1",
               // ring the whole group when the inner trigger or a chip has keyboard focus
-              "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+              "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
               "has-aria-invalid:border-destructive data-disabled:cursor-not-allowed data-disabled:opacity-50",
               className,
             )}
@@ -419,10 +450,13 @@ export function Combobox(props: ComboboxProps) {
               className="h-9 w-full bg-transparent text-body-sm outline-none placeholder:text-muted-foreground"
             />
           </div>
+          <ComboboxAria listRef={listRef} triggerRef={triggerRef} />
           <CommandPrimitive.List
-            id={listId}
+            ref={listRef}
             data-slot="combobox-list"
-            label={typeof placeholder === "string" ? placeholder : undefined}
+            // Named like the field: its aria-label, else its label (FieldLabel or aria-labelledby), else the placeholder.
+            label={ariaLabel ?? (listLabelledBy || typeof placeholder !== "string" ? undefined : placeholder)}
+            aria-labelledby={ariaLabel ? undefined : listLabelledBy}
             className="max-h-72 scroll-py-1.5 overflow-y-auto overscroll-contain p-1.5"
           >
             <CommandPrimitive.Empty data-slot="combobox-empty" className="py-6 text-center text-body-sm text-muted-foreground">

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { isRtl, logicalKey } from "../lib/direction.ts";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { StatusGlyph, statusLabel, type ActivityStatus } from "../lib/status.tsx";
@@ -210,13 +211,15 @@ export function RunTimeline({
   const fromPointer = (clientX: number) => {
     const rect = trackRef.current?.getBoundingClientRect();
     if (!rect || rect.width === 0) return position;
-    return ((clientX - rect.left) / rect.width) * total;
+    // Events sit at inset-inline-start, so in RTL time runs from the right edge.
+    const offset = isRtl(trackRef.current) ? rect.right - clientX : clientX - rect.left;
+    return (offset / rect.width) * total;
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const starts = visible.map((e) => e.at);
     let next: number | undefined;
-    switch (event.key) {
+    switch (logicalKey(event)) {
       case "ArrowRight":
       case "ArrowUp":
         next = event.shiftKey ? position + 1000 : starts.find((s) => s > position) ?? total;
@@ -441,30 +444,37 @@ export function RunTimeline({
                 aria-current={isCurrent || undefined}
                 onClick={() => seek(e.at)}
                 className={cn(
-                  "relative grid w-full grid-cols-[4.75rem_1rem_minmax(0,1fr)_3.5rem] items-center gap-x-2.5 rounded-lg px-2.5 py-2 text-left sm:grid-cols-[5.5rem_1rem_minmax(0,1fr)_8rem_4.5rem] sm:gap-x-3",
-                  "transition-[background-color,opacity] motion-hover hover:bg-accent focus-ring",
-                  state === "future" && "opacity-50",
+                  "relative grid w-full grid-cols-[4.75rem_1rem_minmax(0,1fr)_3.5rem] items-center gap-x-2.5 rounded-lg px-2.5 py-2 text-start sm:grid-cols-[5.5rem_1rem_minmax(0,1fr)_8rem_4.5rem] sm:gap-x-3",
+                  "transition-[background-color] motion-hover hover:bg-accent focus-ring",
                 )}
               >
                 <span className="font-mono text-caption tabular-nums text-muted-foreground">{formatTimecode(e.at)}</span>
-                <StatusGlyph status={status} label="" />
-                <span className={cn("relative min-w-0 truncate text-body-sm", status === "error" && "text-destructive", status === "waiting" && "font-medium")}>
+                {/* Events still ahead are dimmed in the glyph and the bar only; their text keeps AA contrast. */}
+                <StatusGlyph status={status} label="" className={cn(state === "future" && "opacity-50")} />
+                <span
+                  className={cn(
+                    "relative min-w-0 truncate text-body-sm",
+                    state === "future" && "text-muted-foreground",
+                    status === "error" && "text-destructive",
+                    status === "waiting" && "font-medium",
+                  )}
+                >
                   <span className={cn(e.kind === "tool" && "font-mono text-code")}>{e.label}</span>
-                  {e.target ? <span className="ml-2 font-mono text-code text-muted-foreground">{e.target}</span> : null}
+                  {e.target ? <span className="ms-2 font-mono text-code text-muted-foreground">{e.target}</span> : null}
                   <span className="sr-only">
                     , {t.kinds[e.kind].toLocaleLowerCase(locale)}, {t.status[status]}
                     {length !== undefined ? t.took(t.spokenDuration(length)) : ""}
                   </span>
                 </span>
-                <span aria-hidden="true" data-slot="run-timeline-bar" className="relative hidden h-1.5 rounded-full bg-foreground/15 sm:block">
+                <span aria-hidden="true" data-slot="run-timeline-bar" className={cn("relative hidden h-1.5 rounded-full bg-foreground/15 sm:block", state === "future" && "opacity-50")}>
                   <span className={cn("absolute inset-y-0 rounded-full", barTone(e, status))} style={{ insetInlineStart: pct(e.at), width: width(e) }} />
                 </span>
-                <span aria-hidden="true" className="text-right font-mono text-caption tabular-nums text-muted-foreground">
+                <span aria-hidden="true" className="text-end font-mono text-caption tabular-nums text-muted-foreground">
                   {length !== undefined ? t.duration(length) : status === "running" || status === "waiting" ? t.duration(total - e.at) : ""}
                 </span>
               </button>
               {detail != null ? (
-                <div data-slot="run-timeline-detail" className="animate-enter-content px-3 pt-1 pb-3 text-body-sm sm:pl-[calc(5.5rem+1rem+1.5rem+0.625rem)]">
+                <div data-slot="run-timeline-detail" className="animate-enter-content px-3 pt-1 pb-3 text-body-sm sm:ps-[calc(5.5rem+1rem+1.5rem+0.625rem)]">
                   {detail}
                 </div>
               ) : null}

@@ -460,10 +460,10 @@ export function PricingComparison({
       className="focus-ring hidden overflow-x-auto rounded-lg @xl/compare:block"
     >
       <table className="w-full min-w-[36rem] border-collapse text-body-sm">
-        <caption className={cn("pb-4 text-left font-display text-heading-3", !showCaption && "sr-only")}>{caption}</caption>
+        <caption className={cn("pb-4 text-start font-display text-heading-3", !showCaption && "sr-only")}>{caption}</caption>
         <thead>
           <tr className="border-b border-border">
-            <td className="sticky left-0 z-10 bg-(--pricing-surface)" />
+            <td className="sticky start-0 z-10 bg-(--pricing-surface)" />
             {plans.map((plan, i) => (
               <th
                 key={i}
@@ -483,7 +483,7 @@ export function PricingComparison({
                 <th
                   scope="colgroup"
                   colSpan={plans.length + 1}
-                  className="sticky left-0 bg-(--pricing-surface) pt-7 pb-2 text-left font-display text-heading-4"
+                  className="sticky start-0 bg-(--pricing-surface) pt-7 pb-2 text-start font-display text-heading-4"
                 >
                   {section.title}
                 </th>
@@ -491,7 +491,7 @@ export function PricingComparison({
             ) : null}
             {section.rows.map((row, r) => (
               <tr key={r} className="border-b border-border">
-                <th scope="row" className="sticky left-0 z-10 bg-(--pricing-surface) py-3 pr-4 text-left font-normal">
+                <th scope="row" className="sticky start-0 z-10 bg-(--pricing-surface) py-3 pe-4 text-start font-normal">
                   {row.label}
                 </th>
                 {plans.map((_, i) => (

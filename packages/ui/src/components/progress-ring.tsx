@@ -36,8 +36,8 @@ const px = { sm: 32, md: 48, lg: 80 } as const;
  * draws itself once and stands still under reduced motion.
  */
 export function ProgressRing({
-  value,
-  max = 100,
+  value: valueProp,
+  max: maxProp = 100,
   label,
   size = "md",
   thickness,
@@ -54,7 +54,10 @@ export function ProgressRing({
   const d = typeof size === "number" ? size : px[size];
   const stroke = thickness ?? Math.max(3, Math.round(d / 9));
   const r = (d - stroke) / 2;
-  const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+  // Like Progress: a max that isn't a positive number is 100; the value is a number within 0…max.
+  const max = Number.isFinite(maxProp) && maxProp > 0 ? maxProp : 100;
+  const value = Number.isFinite(valueProp) ? Math.min(Math.max(valueProp, 0), max) : 0;
+  const ratio = value / max;
   const share = formatPercent(ratio, locale, { maximumFractionDigits: 0 });
   const printed = showValue ?? d >= 48;
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { logicalKey } from "../lib/direction.ts";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
@@ -115,8 +116,9 @@ export function MessageBranchPicker({ className, ...props }: React.ComponentProp
       data-slot="message-branch-picker"
       className={cn("inline-flex w-fit items-center gap-0.5 text-caption font-medium text-muted-foreground", className)}
       onKeyDown={(event) => {
-        if (event.key === "ArrowLeft") go(index - 1);
-        else if (event.key === "ArrowRight") go(index + 1);
+        const key = logicalKey(event);
+        if (key === "ArrowLeft") go(index - 1);
+        else if (key === "ArrowRight") go(index + 1);
         else return;
         event.preventDefault();
       }}

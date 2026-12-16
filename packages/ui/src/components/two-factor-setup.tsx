@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { logicalKey } from "../lib/direction.ts";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { formatDate, formatNumber } from "../lib/format.ts";
@@ -345,7 +346,8 @@ export function TwoFactorSetup({
                   if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(event.key)) return;
                   event.preventDefault();
                   const i = methods.findIndex((x) => x.id === m.id);
-                  const next = methods[(i + (event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : methods.length - 1)) % methods.length];
+                  const key = logicalKey(event);
+                  const next = methods[(i + (key === "ArrowDown" || key === "ArrowRight" ? 1 : methods.length - 1)) % methods.length];
                   if (next) {
                     setMethod(next.id);
                     (event.currentTarget.parentElement?.querySelector(`[data-method="${next.id}"]`) as HTMLElement | null)?.focus();

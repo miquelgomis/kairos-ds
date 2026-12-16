@@ -185,7 +185,7 @@ export function ComparisonTable({
       ) : null}
       <div data-slot="comparison-table-viewport" className="relative min-w-0 overflow-auto overscroll-x-contain rounded-2xl border border-border bg-card text-card-foreground">
         <table className="w-full border-separate border-spacing-0 text-body-sm" style={{ minWidth: compact ? undefined : `calc(${featureWidth} + ${items.length} * 9rem)` }}>
-          <caption className={cn(showCaption ? "caption-top px-4 pt-4 pb-2 text-left font-display text-heading-4 text-balance" : "sr-only")}>{caption}</caption>
+          <caption className={cn(showCaption ? "caption-top px-4 pt-4 pb-2 text-start font-display text-heading-4 text-balance" : "sr-only")}>{caption}</caption>
           <colgroup>
             <col style={{ width: compact ? "45%" : featureWidth }} />
             {visible.map((item) => (
@@ -194,14 +194,14 @@ export function ComparisonTable({
           </colgroup>
           <thead>
             <tr>
-              <td className="sticky top-0 left-0 z-[3] border-b border-border bg-card" />
+              <td className="sticky top-0 start-0 z-[3] border-b border-border bg-card" />
               {visible.map((item) => (
                 <th
                   key={item.id}
                   scope="col"
                   data-highlighted={item.id === highlight || undefined}
                   className={cn(
-                    "sticky top-0 z-[2] border-b border-border bg-card p-3 text-left align-bottom font-normal",
+                    "sticky top-0 z-[2] border-b border-border bg-card p-3 text-start align-bottom font-normal",
                     // the recommended column: a raised tone and a 2px foreground cap
                     item.id === highlight && "border-t-2 border-t-foreground bg-raised",
                   )}
@@ -223,7 +223,7 @@ export function ComparisonTable({
                   <th
                     scope="colgroup"
                     colSpan={visible.length + 1}
-                    className="sticky left-0 border-b border-border bg-card px-3 pt-5 pb-2 text-left text-label text-foreground"
+                    className="sticky start-0 border-b border-border bg-card px-3 pt-5 pb-2 text-start text-label text-foreground"
                   >
                     {group.title}
                   </th>
@@ -233,7 +233,7 @@ export function ComparisonTable({
                 <tr key={feature.id} className="group/row">
                   <th
                     scope="row"
-                    className="sticky left-0 z-[1] border-e border-b border-border bg-card p-3 text-left font-normal text-foreground transition-colors motion-hover group-hover/row:bg-raised"
+                    className="sticky start-0 z-[1] border-e border-b border-border bg-card p-3 text-start font-normal text-foreground transition-colors motion-hover group-hover/row:bg-raised"
                   >
                     <span className="inline-flex items-center gap-1.5">
                       {feature.name}
@@ -268,7 +268,7 @@ export function ComparisonTable({
           {!compact && items.some((i) => i.action) ? (
             <tfoot>
               <tr>
-                <td className="sticky left-0 border-e border-border bg-card" />
+                <td className="sticky start-0 border-e border-border bg-card" />
                 {visible.map((item) => (
                   <td key={item.id} className={cn("p-3", colClass(item.id))}>
                     {item.action}

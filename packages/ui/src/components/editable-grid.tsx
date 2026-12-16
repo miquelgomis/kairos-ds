@@ -385,7 +385,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
       >
         <div role="row" aria-rowindex={1} className="contents">
           {rowNumbers ? (
-            <div role="columnheader" className="sticky top-0 left-0 z-[3] border-r border-b border-border bg-raised">
+            <div role="columnheader" className="sticky top-0 start-0 z-[3] border-e border-b border-border bg-raised">
               <span className="sr-only">{w.rowHeader}</span>
             </div>
           ) : null}
@@ -395,7 +395,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
               role="columnheader"
               aria-colindex={c + 1}
               className={cn(
-                "sticky top-0 z-[2] flex h-10 items-center border-r border-b border-border bg-raised px-2.5 text-caption font-semibold text-muted-foreground last:border-r-0",
+                "sticky top-0 z-[2] flex h-10 items-center border-e border-b border-border bg-raised px-2.5 text-caption font-semibold text-muted-foreground last:border-e-0",
                 col.type === "number" && "justify-end",
                 c >= range.c0 && c <= range.c1 && "text-foreground",
               )}
@@ -411,7 +411,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
               <div
                 role="rowheader"
                 className={cn(
-                  "sticky left-0 z-[1] flex items-center justify-end border-r border-b border-border bg-raised px-2 text-caption font-medium tabular-nums text-muted-foreground",
+                  "sticky start-0 z-[1] flex items-center justify-end border-e border-b border-border bg-raised px-2 text-caption font-medium tabular-nums text-muted-foreground",
                   r >= range.r0 && r <= range.r1 && "text-foreground",
                 )}
               >
@@ -451,7 +451,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
                   }}
                   onDoubleClick={() => startEdit()}
                   className={cn(
-                    "relative flex h-10 min-w-0 items-center border-r border-b border-border px-2.5 text-body-sm last:border-r-0 select-none",
+                    "relative flex h-10 min-w-0 items-center border-e border-b border-border px-2.5 text-body-sm last:border-e-0 select-none",
                     col.type === "number" && "justify-end tabular-nums",
                     col.readOnly && "text-muted-foreground",
                     selected && "bg-primary/10",
@@ -519,7 +519,7 @@ export function EditableGrid({ columns, rows, onRowsChange, label, rowNumbers = 
                         />
                       )}
                       {editing.error ? (
-                        <p id={errorId} role="alert" className="absolute top-full left-0 z-20 mt-1 w-max max-w-64 rounded-md border border-destructive/40 bg-popover px-2.5 py-1.5 text-caption text-destructive shadow-md animate-snap-in">
+                        <p id={errorId} role="alert" className="absolute top-full start-0 z-20 mt-1 w-max max-w-64 rounded-md border border-destructive/40 bg-popover px-2.5 py-1.5 text-caption text-destructive shadow-md animate-snap-in">
                           {editing.error}
                         </p>
                       ) : null}

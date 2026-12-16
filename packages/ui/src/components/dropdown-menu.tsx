@@ -70,7 +70,7 @@ export function DropdownMenuItem({ className, variant = "default", inset, startI
       className={cn(
         menuItem,
         "group/item",
-        inset && "pl-8",
+        inset && "ps-8",
         "data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10",
         className,
       )}
@@ -85,8 +85,8 @@ export function DropdownMenuItem({ className, variant = "default", inset, startI
 
 export function DropdownMenuCheckboxItem({ className, children, startIcon, endIcon, ...props }: React.ComponentProps<typeof MenuPrimitive.CheckboxItem> & MenuItemIconProps) {
   return (
-    <MenuPrimitive.CheckboxItem data-slot="dropdown-menu-checkbox-item" className={cn(menuItem, "pl-8", className)} {...props}>
-      <span className="absolute left-2 flex size-4 items-center justify-center">
+    <MenuPrimitive.CheckboxItem data-slot="dropdown-menu-checkbox-item" className={cn(menuItem, "ps-8", className)} {...props}>
+      <span className="absolute start-2 flex size-4 items-center justify-center">
         <MenuPrimitive.ItemIndicator>
           <CheckIcon />
         </MenuPrimitive.ItemIndicator>
@@ -100,8 +100,8 @@ export function DropdownMenuCheckboxItem({ className, children, startIcon, endIc
 
 export function DropdownMenuRadioItem({ className, children, startIcon, endIcon, ...props }: React.ComponentProps<typeof MenuPrimitive.RadioItem> & MenuItemIconProps) {
   return (
-    <MenuPrimitive.RadioItem data-slot="dropdown-menu-radio-item" className={cn(menuItem, "pl-8", className)} {...props}>
-      <span className="absolute left-2 flex size-4 items-center justify-center">
+    <MenuPrimitive.RadioItem data-slot="dropdown-menu-radio-item" className={cn(menuItem, "ps-8", className)} {...props}>
+      <span className="absolute start-2 flex size-4 items-center justify-center">
         <MenuPrimitive.ItemIndicator>
           <DotIcon />
         </MenuPrimitive.ItemIndicator>
@@ -117,7 +117,7 @@ export function DropdownMenuLabel({ className, inset, ...props }: React.Componen
   return (
     <MenuPrimitive.Label
       data-slot="dropdown-menu-label"
-      className={cn("px-2.5 pt-2 pb-1 text-caption font-semibold text-muted-foreground", inset && "pl-8", className)}
+      className={cn("px-2.5 pt-2 pb-1 text-caption font-semibold text-muted-foreground", inset && "ps-8", className)}
       {...props}
     />
   );
@@ -131,7 +131,7 @@ export function DropdownMenuShortcut({ className, ...props }: React.ComponentPro
   return (
     <span
       data-slot="dropdown-menu-shortcut"
-      className={cn("ml-auto pl-4 font-mono text-caption text-muted-foreground", className)}
+      className={cn("ms-auto ps-4 font-mono text-caption text-muted-foreground", className)}
       {...props}
     />
   );
@@ -141,12 +141,12 @@ export function DropdownMenuSubTrigger({ className, inset, children, startIcon, 
   return (
     <MenuPrimitive.SubTrigger
       data-slot="dropdown-menu-sub-trigger"
-      className={cn(menuItem, "data-[state=open]:bg-accent", inset && "pl-8", className)}
+      className={cn(menuItem, "data-[state=open]:bg-accent", inset && "ps-8", className)}
       {...props}
     >
       <RowIcon position="start">{startIcon}</RowIcon>
       {children}
-      <ChevronRightIcon className="ml-auto rtl:rotate-180" />
+      <ChevronRightIcon className="ms-auto rtl:rotate-180" />
     </MenuPrimitive.SubTrigger>
   );
 }

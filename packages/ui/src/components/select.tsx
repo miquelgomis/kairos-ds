@@ -96,7 +96,7 @@ export interface SelectItemProps extends React.ComponentProps<typeof SelectPrimi
 
 export function SelectItem({ className, children, startIcon, endIcon, ...props }: SelectItemProps) {
   return (
-    <SelectPrimitive.Item data-slot="select-item" className={cn(menuItem, iconHost, "pr-8 data-[state=checked]:font-semibold", className)} {...props}>
+    <SelectPrimitive.Item data-slot="select-item" className={cn(menuItem, iconHost, "pe-8 data-[state=checked]:font-semibold", className)} {...props}>
       <SelectPrimitive.ItemText>
         {startIcon != null ? (
           <span data-slot="select-item-icon" aria-hidden="true" className="me-2 inline-flex shrink-0 items-center align-[-0.2em] text-muted-foreground">
@@ -110,7 +110,7 @@ export function SelectItem({ className, children, startIcon, endIcon, ...props }
           {endIcon}
         </span>
       ) : null}
-      <span className="absolute right-2 flex size-4 items-center justify-center">
+      <span className="absolute end-2 flex size-4 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
           <CheckIcon className="text-primary" />
         </SelectPrimitive.ItemIndicator>
