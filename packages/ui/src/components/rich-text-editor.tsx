@@ -911,14 +911,22 @@ export function markdownToHtml(markdown: string): string {
   return blocksToHtml(markdown.replace(/\r\n?/g, "\n").split("\n"));
 }
 
-const escapeMd = (s: string) => s.replace(/([\\`*_[\]~])/g, "\\$1");
+// "<" too: Markdown renderers outside Kairos may pass raw HTML through.
+const escapeMd = (s: string) => s.replace(/([\\`*_[\]~<])/g, "\\$1");
+/** One line of plain text for alt, labels and titles: escaped, no line breaks. */
+const mdInline = (s: unknown) => escapeMd(String(s ?? "").replace(/[\r\n]+/g, " "));
+/** A link destination: only safe schemes, with the characters that would end it percent-encoded. */
+const mdDestination = (url: unknown): string | null => {
+  const safe = sanitizeUrl(typeof url === "string" ? url : null);
+  return safe ? safe.replace(/[\s()<>]/g, (c) => encodeURIComponent(c)) : null;
+};
 
 function marksToMarkdown(node: JSONContent): string {
   if (node.type === "hardBreak") return "  \n";
   if (node.type === "mention")
-    return `${node.attrs?.mentionSuggestionChar ?? "@"}${
+    return `${mdInline(node.attrs?.mentionSuggestionChar ?? "@")}${mdInline(
       node.attrs?.label ?? node.attrs?.id ?? ""
-    }`;
+    )}`;
   if (node.type !== "text") return inlineToMarkdown(node.content);
   const marks = node.marks ?? [];
   const isCode = marks.some((m) => m.type === "code");
@@ -929,7 +937,8 @@ function marksToMarkdown(node: JSONContent): string {
     else if (m.type === "strike") text = `~~${text}~~`;
   }
   const link = marks.find((m) => m.type === "link");
-  if (link) text = `[${text}](${link.attrs?.href ?? ""})`;
+  const href = link ? mdDestination(link.attrs?.href) : null;
+  if (href) text = `[${text}](${href})`;
   return text;
 }
 
@@ -959,7 +968,8 @@ function blockToMarkdown(node: JSONContent, indent = ""): string {
         .map((l) => (l ? `> ${l}` : ">"))
         .join("\n");
     case "codeBlock":
-      return `\`\`\`${node.attrs?.language ?? ""}\n${kids
+      // The info string is one word (a language name); anything else could break out of the fence.
+      return `\`\`\`${/^[\w#+.-]*$/.test(String(node.attrs?.language ?? "")) ? node.attrs?.language ?? "" : ""}\n${kids
         .map((t) => t.text ?? "")
         .join("")}\n\`\`\``;
     case "horizontalRule":
@@ -991,15 +1001,18 @@ function blockToMarkdown(node: JSONContent, indent = ""): string {
     case "imageBlock":
     case "image": {
       const { alt, caption } = node.attrs ?? {};
-      const src = sanitizeImageSrc(node.attrs?.src);
+      const src = sanitizeImageSrc(node.attrs?.src)?.replace(/[\s()<>]/g, (c) => encodeURIComponent(c));
       return src
-        ? `![${alt ?? ""}](${src}${
-            caption ? ` "${String(caption).replace(/"/g, "'")}"` : ""
+        ? `![${mdInline(alt)}](${src}${
+            caption ? ` "${String(caption).replace(/[\r\n]+/g, " ").replace(/"/g, "'")}"` : ""
           })`
         : "";
     }
-    case "embed":
-      return node.attrs?.url ?? "";
+    case "embed": {
+      // A bare URL on its own line: only http(s), one line.
+      const url = mdDestination(node.attrs?.url);
+      return url && /^https?:\/\//i.test(url) ? url : "";
+    }
     case "table": {
       const rows = kids.map((row) =>
         (row.content ?? []).map((cell) =>

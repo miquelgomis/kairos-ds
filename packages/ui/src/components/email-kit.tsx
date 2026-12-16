@@ -196,7 +196,7 @@ export function EmailLayout({ preheader, subject, brand, footer, lang = "en", di
   const p = theme.light;
   const align = start(dir);
   const brandNode = isBrand(brand) ? (
-    <a href={brand.href} className={k.fg} style={{ color: p.foreground, textDecoration: "none", fontFamily: theme.fonts.display, fontSize: 18, lineHeight: "24px", fontWeight: 700 }}>
+    <a href={sanitizeUrl(brand.href) ?? undefined} className={k.fg} style={{ color: p.foreground, textDecoration: "none", fontFamily: theme.fonts.display, fontSize: 18, lineHeight: "24px", fontWeight: 700 }}>
       {brand.logoSrc ? (
         <img
           src={brand.logoSrc}
@@ -342,7 +342,7 @@ export function EmailFooter({
                 {social.map((s, i) => (
                   <React.Fragment key={s.href}>
                     {i > 0 ? " · " : null}
-                    <a href={s.href} className={k.muted} style={link}>
+                    <a href={sanitizeUrl(s.href) ?? undefined} className={k.muted} style={link}>
                       {s.iconSrc ? <img src={s.iconSrc} alt={s.label} width={20} height={20} style={{ display: "inline-block", width: 20, height: 20, verticalAlign: "middle", border: 0 }} /> : s.label}
                     </a>
                   </React.Fragment>
@@ -356,7 +356,7 @@ export function EmailFooter({
                 {actions.map((a, i) => (
                   <React.Fragment key={a.href + a.label}>
                     {i > 0 ? " · " : null}
-                    <a href={a.href} className={k.muted} style={link}>
+                    <a href={sanitizeUrl(a.href) ?? undefined} className={k.muted} style={link}>
                       {a.label}
                     </a>
                   </React.Fragment>
@@ -558,7 +558,7 @@ export function EmailText({ children, tone = "default", size = "md", align, styl
 export function EmailLink({ href, children, style }: { href: string; children?: React.ReactNode; style?: React.CSSProperties }) {
   const { theme } = useEmail();
   return (
-    <a href={href} className={k.link} style={{ color: theme.light.link, textDecoration: "underline", ...style }}>
+    <a href={sanitizeUrl(href) ?? undefined} className={k.link} style={{ color: theme.light.link, textDecoration: "underline", ...style }}>
       {children}
     </a>
   );
@@ -691,7 +691,7 @@ export function EmailImage({ src, alt, width, height, href, align, radius = emai
     <table {...presentation} width="100%" style={{ margin: `0 0 ${spacing}px` }}>
       <tbody>
         <tr>
-          <td align={align ?? start(dir)}>{href ? <a href={href}>{img}</a> : img}</td>
+          <td align={align ?? start(dir)}>{href && sanitizeUrl(href) ? <a href={sanitizeUrl(href)!}>{img}</a> : img}</td>
         </tr>
       </tbody>
     </table>
