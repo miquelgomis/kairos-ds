@@ -45,7 +45,7 @@ import {
   Underline,
   Undo2,
 } from "lucide-react";
-import { sanitizeUrl } from "../lib/url.ts";
+import { sanitizeImageSrc, sanitizeUrl } from "../lib/url.ts";
 import { cn } from "../lib/cn.ts";
 import { EditorContext, formatShortcut, useEditorFromContext, useEditorSelector as useEditorSelectorBase } from "../lib/editor-context.ts";
 import { proseVariants } from "./prose.tsx";
@@ -990,7 +990,8 @@ function blockToMarkdown(node: JSONContent, indent = ""): string {
     }
     case "imageBlock":
     case "image": {
-      const { src, alt, caption } = node.attrs ?? {};
+      const { alt, caption } = node.attrs ?? {};
+      const src = sanitizeImageSrc(node.attrs?.src);
       return src
         ? `![${alt ?? ""}](${src}${
             caption ? ` "${String(caption).replace(/"/g, "'")}"` : ""

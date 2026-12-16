@@ -1,4 +1,5 @@
 import * as React from "react";
+import { sanitizeUrl } from "../lib/url.ts";
 import { formatCurrency } from "../lib/format.ts";
 import {
   defaultEmailTheme,
@@ -583,8 +584,10 @@ export interface EmailButtonProps {
  * A bulletproof button: a padded link everywhere, a VML round rectangle in
  * Outlook for Windows. 44px tall, a pill like every Kairos button.
  */
-export function EmailButton({ href, children, variant = "primary", width, fullWidth = false, align, fallback }: EmailButtonProps) {
+export function EmailButton({ href: hrefProp, children, variant = "primary", width, fullWidth = false, align, fallback }: EmailButtonProps) {
   const { theme, dir } = useEmail();
+  // The Outlook (VML) copy is a raw string React can't guard: only http(s), mailto:, tel: and relative links.
+  const href = sanitizeUrl(hrefProp) ?? "#";
   const p = theme.light;
   const label = textOf(children);
   const h = emailMetrics.buttonHeight;

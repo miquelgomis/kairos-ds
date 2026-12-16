@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { sanitizeImageSrc } from "../lib/url.ts";
 import { popoverSurface } from "../lib/surface.ts";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
@@ -186,7 +187,7 @@ export function EditorImageBlock({
     attrs.decorative
   );
   const altId = `${React.useId().replace(/[^\w-]/g, "")}-alt`;
-  const src = attrs.src ?? previewSrc ?? null;
+  const src = sanitizeImageSrc(attrs.src) ?? previewSrc ?? null;
   const uploading = progress !== null;
   const missingAlt = !attrs.alt.trim() && !attrs.decorative;
 
@@ -502,7 +503,7 @@ export function EditorImageBlock({
           placeholder={t.captionPlaceholder}
           value={attrs.caption}
           onChange={(event) => onChange?.({ caption: event.target.value })}
-          className="w-full rounded-xs bg-transparent text-center text-caption text-muted-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="w-full rounded-xs bg-transparent text-center text-caption text-muted-foreground outline-none placeholder:text-muted-foreground/70 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
       ) : attrs.caption ? (
         <figcaption className="text-center text-caption text-muted-foreground">
@@ -674,7 +675,7 @@ export const ImageBlockExtension = TiptapNode.create<ImageBlockOptions>({
           const img = (el as HTMLElement).querySelector("img");
           if (!img) return false;
           return {
-            src: img.getAttribute("src"),
+            src: sanitizeImageSrc(img.getAttribute("src")),
             alt: img.getAttribute("alt") ?? "",
             caption:
               (el as HTMLElement).querySelector("figcaption")?.textContent ??
@@ -685,7 +686,7 @@ export const ImageBlockExtension = TiptapNode.create<ImageBlockOptions>({
       {
         tag: "img[src]",
         getAttrs: (el) => ({
-          src: (el as HTMLElement).getAttribute("src"),
+          src: sanitizeImageSrc((el as HTMLElement).getAttribute("src")),
           alt: (el as HTMLElement).getAttribute("alt") ?? "",
           caption: (el as HTMLElement).getAttribute("title") ?? "",
         }),
@@ -703,7 +704,8 @@ export const ImageBlockExtension = TiptapNode.create<ImageBlockOptions>({
       ...(decorative ? { "data-decorative": "" } : {}),
     });
     void HTMLAttributes;
-    const img = ["img", { src, alt: decorative ? "" : alt }] as const;
+    // Pasted HTML and setContent() can carry any src; only image-safe URLs reach the output.
+    const img = ["img", { src: sanitizeImageSrc(src), alt: decorative ? "" : alt }] as const;
     return caption
       ? ["figure", figure, img, ["figcaption", {}, caption]]
       : ["figure", figure, img];

@@ -32,3 +32,17 @@ export function isExternalUrl(href: string | null | undefined): boolean {
   const value = href.replace(/[\t\n\r]/g, "").trim();
   return /^(https?:|[/\\]{2})/i.test(value);
 }
+
+/**
+ * A URL safe to put in an image src: http(s), a relative path, blob:, or a
+ * data: URL of a raster image. Anything else (javascript:, data:text/html,
+ * mailto:) comes back null.
+ */
+export function sanitizeImageSrc(src: string | null | undefined): string | null {
+  if (src == null) return null;
+  const value = src.trim();
+  if (/^data:image\/(png|jpe?g|gif|webp|avif|bmp);/i.test(value)) return value;
+  if (/^blob:/i.test(value)) return value;
+  const safe = sanitizeUrl(value);
+  return safe && !/^(mailto|tel):/i.test(safe) ? safe : null;
+}

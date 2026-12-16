@@ -236,7 +236,8 @@ export function toCsv(rows: readonly (readonly (string | number | boolean | null
   const cell = (value: string | number | boolean | null | undefined) => {
     let text = value == null ? "" : String(value);
     if (escapeFormulae && typeof value === "string" && isFormulaLike(text)) text = `'${text}`;
-    const needsQuotes = text.includes(delimiter) || /["\r\n]/.test(text) || /^\s|\s$/.test(text);
+    // Any common delimiter is quoted too: a file opened with another separator (";" in Excel es-ES) must not split the cell.
+    const needsQuotes = text.includes(delimiter) || /[",;\r\n]/.test(text) || /^\s|\s$/.test(text);
     return needsQuotes ? `"${text.replace(/"/g, '""')}"` : text;
   };
   return (bom ? "﻿" : "") + rows.map((r) => r.map(cell).join(delimiter)).join(newline);

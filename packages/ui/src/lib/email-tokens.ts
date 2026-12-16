@@ -123,14 +123,19 @@ function oklchToSrgbHex(l: number, c: number, h: number): string {
 
 /**
  * Any colour a theme override may use, as something every mail client reads:
- * oklch() becomes sRGB hex; hex, rgb() and named colours pass through.
- * CSS variables cannot be resolved here and throw.
+ * oklch() becomes sRGB hex; hex, rgb(), hsl() and named colours pass through.
+ * Anything else throws: CSS variables can't be resolved here, and the values
+ * go into the message's <style>, so only colour syntax may get there.
  */
 export function toEmailColor(value: string): string {
   const v = value.trim();
   if (v.startsWith("var(")) throw new Error(`email colours must be literal, got ${v}`);
   const m = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)(?:deg)?\s*(?:\/\s*[\d.%]+\s*)?\)$/i.exec(v);
-  if (!m) return v;
+  if (!m) {
+    const literal = /^(#[\da-f]{3,4}|#[\da-f]{6}|#[\da-f]{8}|[a-z]+|(rgba?|hsla?)\(\s*[-\d.%,\s/deg]+\))$/i;
+    if (!literal.test(v)) throw new Error(`email colours must be hex, rgb(), hsl(), oklch() or a named colour, got ${JSON.stringify(v)}`);
+    return v;
+  }
   const l = Number(m[1]) / (m[2] ? 100 : 1);
   return oklchToSrgbHex(l, Number(m[3]), Number(m[4]));
 }
