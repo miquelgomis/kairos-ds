@@ -116,7 +116,11 @@ export function TreeView({
       setFocused(el.dataset.value);
       el.focus();
     };
-    switch (event.key) {
+    // In right-to-left text the arrow that points to the start (opens) is ArrowLeft.
+    const rtl = getComputedStyle(root).direction === "rtl";
+    const key =
+      rtl && event.key === "ArrowRight" ? "ArrowLeft" : rtl && event.key === "ArrowLeft" ? "ArrowRight" : event.key;
+    switch (key) {
       case "ArrowDown":
         move(items[index + 1]);
         break;

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Direction } from "radix-ui";
 import {
   getDefaultCurrency,
   getDirection,
@@ -107,7 +108,9 @@ const LocaleContext = React.createContext<LocaleContextValue>(defaultLocale);
 /**
  * Sets the locale every date, time, number and currency component reads:
  * formats, separators, first day of the week, week numbering, 12/24 h.
- * It does not render an element; set lang and dir on your own root.
+ * It does not render an element; set lang and dir on your own root. Radix
+ * parts (menus, submenus, tabs, sliders) follow its direction for their
+ * arrow keys.
  */
 export function LocaleProvider({ children, ...options }: LocaleProviderProps) {
   const { locale, currency, timeZone, weekStartsOn, firstWeekContainsDate, hourCycle } = options;
@@ -117,7 +120,9 @@ export function LocaleProvider({ children, ...options }: LocaleProviderProps) {
   );
   return (
     <LocaleContext value={value}>
-      <ProvidedContext value>{children}</ProvidedContext>
+      <ProvidedContext value>
+        <Direction.DirectionProvider dir={value.dir}>{children}</Direction.DirectionProvider>
+      </ProvidedContext>
     </LocaleContext>
   );
 }

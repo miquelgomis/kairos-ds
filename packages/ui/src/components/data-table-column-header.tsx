@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "./dropdown-menu.tsx";
 import { Popover, PopoverAnchor, PopoverContent } from "./popover.tsx";
+import { useLocale } from "./locale-provider.tsx";
 import { isConditionActive, useDataTable, useDataTableLabels } from "./data-table-core.tsx";
 import { DataTableFilterEditor } from "./data-table-faceted-filter.tsx";
 
@@ -89,6 +90,8 @@ export interface DataTableColumnHeaderProps extends React.ComponentProps<"div"> 
 export function DataTableColumnHeader({ column: columnId, menu = true, labels, className, ...props }: DataTableColumnHeaderProps) {
   const table = useDataTable();
   const t = useDataTableLabels(defaultDataTableColumnHeaderLabels, labels);
+  // moveLeft / moveRight name the visual side: in right-to-left text the column moves toward the start on the right.
+  const rtl = useLocale().dir === "rtl";
   const column = table.getColumn(columnId);
   const [filterOpen, setFilterOpen] = React.useState(false);
   const openFilterNext = React.useRef(false);
@@ -222,10 +225,10 @@ export function DataTableColumnHeader({ column: columnId, menu = true, labels, c
                 {column.canReorder ? (
                   <>
                     <DropdownMenuItem disabled={at <= 0} onSelect={() => table.moveColumn(columnId, -1)}>
-                      <ArrowLeftIcon className="rtl:rotate-180" /> {t.moveLeft}
+                      <ArrowLeftIcon className="rtl:rotate-180" /> {rtl ? t.moveRight : t.moveLeft}
                     </DropdownMenuItem>
                     <DropdownMenuItem disabled={at >= order.length - 1} onSelect={() => table.moveColumn(columnId, 1)}>
-                      <ArrowRightIcon className="rtl:rotate-180" /> {t.moveRight}
+                      <ArrowRightIcon className="rtl:rotate-180" /> {rtl ? t.moveLeft : t.moveRight}
                     </DropdownMenuItem>
                   </>
                 ) : null}
