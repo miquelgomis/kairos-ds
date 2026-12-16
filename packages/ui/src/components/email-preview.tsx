@@ -117,6 +117,27 @@ export function EmailPreview({
   const report = React.useMemo(() => (check ? checkEmail(html) : null), [html, check]);
   const [height, setHeight] = React.useState(480);
   const frameRef = React.useRef<HTMLIFrameElement>(null);
+  // Whether the frame holds keyboard focus. Browsers disagree on matching :focus on an iframe once focus moves
+  // into its document, so the ring follows which element holds focus instead.
+  const [frameFocused, setFrameFocused] = React.useState(false);
+  React.useEffect(() => {
+    // Moving focus into the frame blurs this window without a focus event on the iframe element itself.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sync = () => setFrameFocused(frameRef.current !== null && document.activeElement === frameRef.current);
+    const later = () => {
+      clearTimeout(timer);
+      timer = setTimeout(sync, 0);
+    };
+    window.addEventListener("blur", later);
+    window.addEventListener("focus", sync);
+    document.addEventListener("focusin", sync);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("blur", later);
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("focusin", sync);
+    };
+  }, []);
 
   const srcDoc = React.useMemo(
     () => forceEmailScheme(html, scheme).replace(/<head>/i, '<head><base target="_blank">'),
@@ -172,7 +193,11 @@ export function EmailPreview({
             </SegmentedControl>
           </div>
         </div>
-        <TabsContent value="preview" className="mt-0 overflow-x-auto bg-foreground/5 p-4">
+        <TabsContent
+          value="preview"
+          data-frame-focused={frameFocused || undefined}
+          className="mt-0 overflow-x-auto bg-foreground/5 p-4 data-frame-focused:outline-2 data-frame-focused:outline-solid data-frame-focused:-outline-offset-2 data-frame-focused:outline-ring"
+        >
           <iframe
             ref={frameRef}
             data-slot="email-preview-frame"
@@ -180,8 +205,8 @@ export function EmailPreview({
             srcDoc={srcDoc}
             sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
             onLoad={measure}
-            // Tab stops on the frame (its scroll); :focus-visible doesn't match an iframe, so :focus draws the ring.
-            className="mx-auto block max-w-none shrink-0 rounded-lg border border-border bg-background transition-[width] motion-layout focus:outline-2 focus:outline-solid focus:outline-offset-2 focus:outline-ring"
+            // Tab stops on the frame (its scroll); the preview area around it draws the ring.
+            className="mx-auto block max-w-none shrink-0 rounded-lg border border-border bg-background transition-[width] motion-layout"
             style={{ width: widths[width], maxWidth: width === "mobile" ? "100%" : undefined, height }}
           />
         </TabsContent>
