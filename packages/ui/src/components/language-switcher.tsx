@@ -155,16 +155,16 @@ export function LanguageSwitcher({
               <>
                 {language.flag ? <LanguageFlag flag={language.flag} /> : null}
                 <span lang={language.code}>{language.label}</span>
-                {language.hint ? <span className="ml-auto pl-4 text-caption text-muted-foreground">{language.hint}</span> : null}
+                {language.hint ? <span className="ms-auto ps-4 text-caption text-muted-foreground">{language.hint}</span> : null}
               </>
             );
             if (language.href) {
               // A real link (crawlable, opens in a new tab) with its own indicator: radio items cannot wrap an anchor.
               const selected = language.code === value;
               return (
-                <DropdownMenuItem key={language.code} asChild className="pl-8">
+                <DropdownMenuItem key={language.code} asChild className="ps-8">
                   <a href={language.href} hrefLang={language.code} aria-current={selected ? "true" : undefined} onClick={() => setValue(language.code)}>
-                    <span className="absolute left-2 flex size-4 items-center justify-center">{selected ? <DotIcon /> : null}</span>
+                    <span className="absolute start-2 flex size-4 items-center justify-center">{selected ? <DotIcon /> : null}</span>
                     {content}
                   </a>
                 </DropdownMenuItem>

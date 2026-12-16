@@ -3,6 +3,7 @@
 import * as React from "react";
 import { DropdownMenu as MenuPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { slottable } from "../lib/slot.tsx";
 import { CheckIcon, ChevronRightIcon, DotIcon } from "../lib/icons.tsx";
 import { anchoredMotion, menuItem as menuItemBase, popoverSurface } from "../lib/surface.ts";
 import { iconHost } from "./icon.tsx";
@@ -62,7 +63,7 @@ export interface DropdownMenuItemProps extends React.ComponentProps<typeof MenuP
   inset?: boolean;
 }
 
-export function DropdownMenuItem({ className, variant = "default", inset, startIcon, endIcon, children, ...props }: DropdownMenuItemProps) {
+export function DropdownMenuItem({ className, variant = "default", inset, startIcon, endIcon, children, asChild, ...props }: DropdownMenuItemProps) {
   return (
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
@@ -74,40 +75,41 @@ export function DropdownMenuItem({ className, variant = "default", inset, startI
         "data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:bg-destructive/10",
         className,
       )}
+      asChild={asChild}
       {...props}
     >
       <RowIcon position="start">{startIcon}</RowIcon>
-      {children}
+      {slottable(asChild, children)}
       <RowIcon position="end">{endIcon}</RowIcon>
     </MenuPrimitive.Item>
   );
 }
 
-export function DropdownMenuCheckboxItem({ className, children, startIcon, endIcon, ...props }: React.ComponentProps<typeof MenuPrimitive.CheckboxItem> & MenuItemIconProps) {
+export function DropdownMenuCheckboxItem({ className, children, startIcon, endIcon, asChild, ...props }: React.ComponentProps<typeof MenuPrimitive.CheckboxItem> & MenuItemIconProps) {
   return (
-    <MenuPrimitive.CheckboxItem data-slot="dropdown-menu-checkbox-item" className={cn(menuItem, "ps-8", className)} {...props}>
+    <MenuPrimitive.CheckboxItem data-slot="dropdown-menu-checkbox-item" className={cn(menuItem, "ps-8", className)} asChild={asChild} {...props}>
       <span className="absolute start-2 flex size-4 items-center justify-center">
         <MenuPrimitive.ItemIndicator>
           <CheckIcon />
         </MenuPrimitive.ItemIndicator>
       </span>
       <RowIcon position="start">{startIcon}</RowIcon>
-      {children}
+      {slottable(asChild, children)}
       <RowIcon position="end">{endIcon}</RowIcon>
     </MenuPrimitive.CheckboxItem>
   );
 }
 
-export function DropdownMenuRadioItem({ className, children, startIcon, endIcon, ...props }: React.ComponentProps<typeof MenuPrimitive.RadioItem> & MenuItemIconProps) {
+export function DropdownMenuRadioItem({ className, children, startIcon, endIcon, asChild, ...props }: React.ComponentProps<typeof MenuPrimitive.RadioItem> & MenuItemIconProps) {
   return (
-    <MenuPrimitive.RadioItem data-slot="dropdown-menu-radio-item" className={cn(menuItem, "ps-8", className)} {...props}>
+    <MenuPrimitive.RadioItem data-slot="dropdown-menu-radio-item" className={cn(menuItem, "ps-8", className)} asChild={asChild} {...props}>
       <span className="absolute start-2 flex size-4 items-center justify-center">
         <MenuPrimitive.ItemIndicator>
           <DotIcon />
         </MenuPrimitive.ItemIndicator>
       </span>
       <RowIcon position="start">{startIcon}</RowIcon>
-      {children}
+      {slottable(asChild, children)}
       <RowIcon position="end">{endIcon}</RowIcon>
     </MenuPrimitive.RadioItem>
   );
@@ -137,15 +139,16 @@ export function DropdownMenuShortcut({ className, ...props }: React.ComponentPro
   );
 }
 
-export function DropdownMenuSubTrigger({ className, inset, children, startIcon, ...props }: React.ComponentProps<typeof MenuPrimitive.SubTrigger> & { inset?: boolean; startIcon?: React.ReactNode }) {
+export function DropdownMenuSubTrigger({ className, inset, children, startIcon, asChild, ...props }: React.ComponentProps<typeof MenuPrimitive.SubTrigger> & { inset?: boolean; startIcon?: React.ReactNode }) {
   return (
     <MenuPrimitive.SubTrigger
       data-slot="dropdown-menu-sub-trigger"
       className={cn(menuItem, "data-[state=open]:bg-accent", inset && "ps-8", className)}
+      asChild={asChild}
       {...props}
     >
       <RowIcon position="start">{startIcon}</RowIcon>
-      {children}
+      {slottable(asChild, children)}
       <ChevronRightIcon className="ms-auto rtl:rotate-180" />
     </MenuPrimitive.SubTrigger>
   );

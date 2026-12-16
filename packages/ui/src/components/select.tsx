@@ -87,7 +87,8 @@ export function SelectLabel({ className, ...props }: React.ComponentProps<typeof
   );
 }
 
-export interface SelectItemProps extends React.ComponentProps<typeof SelectPrimitive.Item> {
+// No asChild: an option is always Radix's own element, with ItemText for the trigger.
+export interface SelectItemProps extends Omit<React.ComponentProps<typeof SelectPrimitive.Item>, "asChild"> {
   /** Icon before the label, from any source. It travels with the label into the trigger when chosen. Decorative. */
   startIcon?: React.ReactNode;
   /** Secondary text or icon after the label, shown in the list only (a price, a shortcut). */

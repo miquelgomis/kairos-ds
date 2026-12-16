@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Menubar as MenuPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { slottable } from "../lib/slot.tsx";
 import { CheckIcon, ChevronRightIcon, DotIcon } from "../lib/icons.tsx";
 import { anchoredMotion, menuItem, popoverSurface } from "../lib/surface.ts";
 
@@ -91,28 +92,28 @@ export function MenubarItem({ className, variant = "default", inset, ...props }:
   );
 }
 
-export function MenubarCheckboxItem({ className, children, ...props }: React.ComponentProps<typeof MenuPrimitive.CheckboxItem>) {
+export function MenubarCheckboxItem({ className, children, asChild, ...props }: React.ComponentProps<typeof MenuPrimitive.CheckboxItem>) {
   return (
-    <MenuPrimitive.CheckboxItem data-slot="menubar-checkbox-item" className={cn(menuItem, iconHost, "ps-8", className)} {...props}>
+    <MenuPrimitive.CheckboxItem data-slot="menubar-checkbox-item" className={cn(menuItem, iconHost, "ps-8", className)} asChild={asChild} {...props}>
       <span className="absolute start-2 flex size-4 items-center justify-center">
         <MenuPrimitive.ItemIndicator>
           <CheckIcon className="text-primary" />
         </MenuPrimitive.ItemIndicator>
       </span>
-      {children}
+      {slottable(asChild, children)}
     </MenuPrimitive.CheckboxItem>
   );
 }
 
-export function MenubarRadioItem({ className, children, ...props }: React.ComponentProps<typeof MenuPrimitive.RadioItem>) {
+export function MenubarRadioItem({ className, children, asChild, ...props }: React.ComponentProps<typeof MenuPrimitive.RadioItem>) {
   return (
-    <MenuPrimitive.RadioItem data-slot="menubar-radio-item" className={cn(menuItem, iconHost, "ps-8", className)} {...props}>
+    <MenuPrimitive.RadioItem data-slot="menubar-radio-item" className={cn(menuItem, iconHost, "ps-8", className)} asChild={asChild} {...props}>
       <span className="absolute start-2 flex size-4 items-center justify-center">
         <MenuPrimitive.ItemIndicator>
           <DotIcon className="text-primary" />
         </MenuPrimitive.ItemIndicator>
       </span>
-      {children}
+      {slottable(asChild, children)}
     </MenuPrimitive.RadioItem>
   );
 }
@@ -141,14 +142,15 @@ export function MenubarShortcut({ className, ...props }: React.ComponentProps<"s
   );
 }
 
-export function MenubarSubTrigger({ className, inset, children, ...props }: React.ComponentProps<typeof MenuPrimitive.SubTrigger> & { inset?: boolean }) {
+export function MenubarSubTrigger({ className, inset, children, asChild, ...props }: React.ComponentProps<typeof MenuPrimitive.SubTrigger> & { inset?: boolean }) {
   return (
     <MenuPrimitive.SubTrigger
       data-slot="menubar-sub-trigger"
       className={cn(menuItem, iconHost, "data-[state=open]:bg-accent", inset && "ps-8", className)}
+      asChild={asChild}
       {...props}
     >
-      {children}
+      {slottable(asChild, children)}
       <ChevronRightIcon className="ms-auto rtl:rotate-180" />
     </MenuPrimitive.SubTrigger>
   );

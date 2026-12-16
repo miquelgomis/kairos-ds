@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Tabs as TabsPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { slottable } from "../lib/slot.tsx";
 import { iconHost } from "./icon.tsx";
 
 export function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {
@@ -35,7 +36,7 @@ export interface TabsTriggerProps extends React.ComponentProps<typeof TabsPrimit
   endIcon?: React.ReactNode;
 }
 
-export function TabsTrigger({ className, startIcon, endIcon, children, ...props }: TabsTriggerProps) {
+export function TabsTrigger({ className, startIcon, endIcon, children, asChild, ...props }: TabsTriggerProps) {
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
@@ -52,6 +53,7 @@ export function TabsTrigger({ className, startIcon, endIcon, children, ...props 
         iconHost,
         className,
       )}
+      asChild={asChild}
       {...props}
     >
       {startIcon != null ? (
@@ -59,7 +61,7 @@ export function TabsTrigger({ className, startIcon, endIcon, children, ...props 
           {startIcon}
         </span>
       ) : null}
-      {children}
+      {slottable(asChild, children)}
       {endIcon != null ? (
         <span data-slot="tabs-trigger-icon" data-position="end" className="inline-flex shrink-0 items-center">
           {endIcon}

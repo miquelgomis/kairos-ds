@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Accordion as AccordionPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
+import { slottable } from "../lib/slot.tsx";
 import { ChevronDownIcon } from "../lib/icons.tsx";
 import { collapseMotion } from "./collapsible.tsx";
 
@@ -27,7 +28,7 @@ export interface AccordionTriggerProps extends React.ComponentProps<typeof Accor
   startIcon?: React.ReactNode;
 }
 
-export function AccordionTrigger({ className, children, icon, startIcon, ...props }: AccordionTriggerProps) {
+export function AccordionTrigger({ className, children, icon, startIcon, asChild, ...props }: AccordionTriggerProps) {
   return (
     <AccordionPrimitive.Header data-slot="accordion-header" className="flex">
       <AccordionPrimitive.Trigger
@@ -42,6 +43,7 @@ export function AccordionTrigger({ className, children, icon, startIcon, ...prop
           "[&_[data-icon]]:pointer-events-none [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4",
           className,
         )}
+        asChild={asChild}
         {...props}
       >
         {startIcon ? (
@@ -49,7 +51,7 @@ export function AccordionTrigger({ className, children, icon, startIcon, ...prop
             {startIcon}
           </span>
         ) : null}
-        <span data-slot="accordion-label" className="flex-1">{children}</span>
+        {asChild ? slottable(asChild, children) : <span data-slot="accordion-label" className="flex-1">{children}</span>}
         {icon === undefined ? (
           <ChevronDownIcon
             data-slot="accordion-icon"
