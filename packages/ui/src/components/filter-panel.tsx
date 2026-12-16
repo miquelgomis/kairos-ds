@@ -518,11 +518,15 @@ export function parseFilters(query: URLSearchParams | string, facets: readonly F
   return out;
 }
 
-/** Does an item's field satisfy one facet's value? Fields may be a value or a list of values. */
-function matches(field: unknown, v: FilterValue): boolean {
+/**
+ * Does an item's field satisfy one facet's value? Data fields may be a value or
+ * a list of values, compared whole ("New York" is one value). Only data
+ * attribute strings (`tokens`) are lists separated by spaces or commas.
+ */
+function matches(field: unknown, v: FilterValue, tokens = false): boolean {
   if (!isActive(v)) return true;
   if (v === true) return Boolean(field) && field !== "false" && field !== "0";
-  const fieldValues = Array.isArray(field) ? field.map(String) : field == null ? [] : String(field).split(/[\s,]+/);
+  const fieldValues = Array.isArray(field) ? field.map(String) : field == null ? [] : tokens ? [String(field), ...String(field).split(/[\s,]+/)] : [String(field)];
   const wanted = Array.isArray(v) ? v : [String(v)];
   return wanted.some((w) => fieldValues.includes(w));
 }
@@ -559,7 +563,7 @@ export function withFacetCounts<T>(items: readonly T[], value: FilterValues, fac
 export function filterElements(root: ParentNode, value: FilterValues, facets: readonly FilterFacet[], selector = "[data-filter-item]"): number {
   let shown = 0;
   root.querySelectorAll<HTMLElement>(selector).forEach((el) => {
-    const ok = facets.every((f) => matches(el.getAttribute(`data-${f.key}`), value[f.key]));
+    const ok = facets.every((f) => matches(el.getAttribute(`data-${f.key}`), value[f.key], true));
     el.hidden = !ok;
     if (ok) shown++;
   });

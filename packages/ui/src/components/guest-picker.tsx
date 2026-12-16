@@ -207,8 +207,9 @@ export function GuestPicker({
   const set = (category: GuestCategory, n: number) => {
     let next = { ...value, [category]: n };
     // Children, infants and pets travel with an adult.
+    // The adult counts towards maxGuests: when there is no room for both, the adult comes first.
     if (category !== "adults" && n > value[category] && next.adults === 0) {
-      next = { ...next, adults: 1 };
+      next = { ...next, adults: 1, children: Math.min(next.children, Math.max(0, maxGuests - 1)) };
       announce(labels.adultRequired);
     }
     if (category === "adults" || category === "children") {

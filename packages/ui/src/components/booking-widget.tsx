@@ -11,6 +11,12 @@ import { GuestPicker, emptyGuests, formatGuestSummary, type GuestCounts, type Gu
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 
+/** Whole amounts without decimals, anything else to the cent: the rule BookingWidget and BookingWidgetBar share. */
+function formatStayMoney(n: number, currency: string, locale: string): string {
+  const digits = Number.isInteger(n) ? 0 : 2;
+  return formatCurrency(n, currency, locale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+}
+
 export interface BookingFee {
   id: string;
   label: React.ReactNode;
@@ -136,7 +142,7 @@ export function BookingWidget({
   const labels = { ...defaultBookingWidgetLabels, ...labelsProp };
   const ctx = useLocale(localeProp);
   const currency = currencyProp ?? ctx.currency;
-  const money = (n: number) => formatCurrency(n, currency, ctx.locale, { maximumFractionDigits: Number.isInteger(n) ? 0 : 2, minimumFractionDigits: Number.isInteger(n) ? 0 : 2 });
+  const money = (n: number) => formatStayMoney(n, currency, ctx.locale);
   const [openPanel, setOpenPanel] = React.useState<"dates" | "guests" | null>(null);
   const nights = dates?.from && dates.to ? nightsBetween(dates.from, dates.to) : 0;
   const subtotal = staySubtotal ?? nightlyPrice * nights;
@@ -151,7 +157,8 @@ export function BookingWidget({
     return false;
   }, [dates?.from, dates?.to, getDay, nights]);
   const error = errorProp ?? (blockedInside ? labels.unavailable : nights > 0 && nights < minNights ? labels.minStay(minNights) : null);
-  const short = (d?: Date) => (d ? formatDate(d, ctx.locale, { day: "numeric", month: "numeric", year: "numeric", timeZone: ctx.timeZone }) : labels.addDate);
+  // Check-in and checkout are civil dates (local midnight of the day): printed as that day, not in the provider zone.
+  const short = (d?: Date) => (d ? formatDate(d, ctx.locale, { day: "numeric", month: "numeric", year: "numeric" }) : labels.addDate);
   const errorId = React.useId();
   const titleId = React.useId();
 
@@ -303,7 +310,7 @@ export function BookingWidgetBar({
   const labels = { ...defaultBookingWidgetLabels, ...labelsProp };
   const ctx = useLocale(locale);
   const currency = currencyProp ?? ctx.currency;
-  const money = (n: number) => formatCurrency(n, currency, ctx.locale, { maximumFractionDigits: 0, minimumFractionDigits: 0 });
+  const money = (n: number) => formatStayMoney(n, currency, ctx.locale);
   return (
     <div
       data-slot="booking-widget-bar"

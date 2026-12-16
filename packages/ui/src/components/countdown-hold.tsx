@@ -69,14 +69,16 @@ export function CountdownHold({
   const [tickNow, setNow] = React.useState<number | null>(null);
   const now = hydratedNow === null ? null : Math.max(hydratedNow, tickNow ?? hydratedNow);
   const fired = React.useRef<{ warn: boolean; done: boolean }>({ warn: false, done: false });
+  // Keyed on the instant, not the Date object: apps often build a fresh Date from the same timestamp on every render.
+  const deadline = expiresAt.valueOf();
 
   React.useEffect(() => {
     fired.current = { warn: false, done: false };
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [expiresAt]);
+  }, [deadline]);
 
-  const left = now === null ? null : split(expiresAt.valueOf() - now);
+  const left = now === null ? null : split(deadline - now);
   const expired = left !== null && left.total === 0;
   const warning = left !== null && !expired && left.total <= warnAt;
   const clock = left === null ? "--:--" : `${String(left.m).padStart(2, "0")}:${String(left.s).padStart(2, "0")}`;

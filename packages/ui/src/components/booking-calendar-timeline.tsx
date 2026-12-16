@@ -3,8 +3,9 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { revealPastStickyStart } from "../lib/sticky-focus.ts";
+import { isRtl } from "../lib/direction.ts";
 import { formatCurrency, formatDate, formatDateRange } from "../lib/format.ts";
+import { revealPastStickyStart } from "../lib/sticky-focus.ts";
 import { addDays, nightsBetween, startOfDay } from "./availability-calendar.tsx";
 import { initialsOf } from "./avatar.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -96,11 +97,13 @@ export function BookingCalendarTimeline({
   const ctx = useLocale(locale);
   const currency = currencyProp ?? ctx.currency;
   const start = startOfDay(startProp);
+  // Days and stays are civil dates (local midnight of the day): printed as that day, not in the provider zone.
   const columns = Array.from({ length: days }, (_, i) => addDays(start, i));
   // Today is read after hydration, so server and client agree.
   const now = useHydratedNow({ fixed: todayProp });
   const today = now === null ? null : startOfDay(new Date(now));
-  const [drag, setDrag] = React.useState<{ id: string; mode: "move" | "end"; x: number; delta: number; width: number } | null>(null);
+  // `step` is +1 left to right and -1 right to left: delta counts days, which run the other way in RTL.
+  const [drag, setDrag] = React.useState<{ id: string; mode: "move" | "end"; x: number; delta: number; width: number; step: 1 | -1 } | null>(null);
   const hintId = React.useId();
   // Distinguishes a click from the end of a drag.
   const dragMoved = React.useRef(false);
@@ -118,7 +121,7 @@ export function BookingCalendarTimeline({
       return;
     }
     onReservationChange?.(r.id, next);
-    announce(labels.moved(r.guest, formatDateRange(next.checkIn, next.checkOut, ctx.locale, { day: "numeric", month: "short", timeZone: ctx.timeZone }).replace(/\s/g, " ")));
+    announce(labels.moved(r.guest, formatDateRange(next.checkIn, next.checkOut, ctx.locale, { day: "numeric", month: "short" }).replace(/\s/g, " ")));
   };
 
   return (
@@ -156,9 +159,9 @@ export function BookingCalendarTimeline({
                 aria-current={isToday ? "date" : undefined}
                 className={cn("flex flex-col items-center justify-center border-b border-border py-2 text-caption", weekend.has(d.getDay() as never) && "bg-foreground/[0.04]")}
               >
-                <span className="text-muted-foreground">{formatDate(d, ctx.locale, { weekday: "short", timeZone: ctx.timeZone })}</span>
+                <span className="text-muted-foreground">{formatDate(d, ctx.locale, { weekday: "short" })}</span>
                 <span className={cn("grid size-7 place-content-center rounded-full text-label tabular-nums", isToday && "bg-foreground text-background")}>
-                  {formatDate(d, ctx.locale, { day: "numeric", timeZone: ctx.timeZone })}
+                  {formatDate(d, ctx.locale, { day: "numeric" })}
                 </span>
               </div>
             );
@@ -211,7 +214,7 @@ export function BookingCalendarTimeline({
                   const to = Math.min(inDay + nights + 0.5, days);
                   if (to <= 0 || from >= days || nights < 1) return null;
                   const status = r.status ?? "confirmed";
-                  const dates = formatDateRange(r.checkIn, r.checkOut, ctx.locale, { day: "numeric", month: "short", timeZone: ctx.timeZone }).replace(/\s/g, " ");
+                  const dates = formatDateRange(r.checkIn, r.checkOut, ctx.locale, { day: "numeric", month: "short" }).replace(/\s/g, " ");
                   return (
                     <div
                       key={r.id}
@@ -232,7 +235,7 @@ export function BookingCalendarTimeline({
                         onKeyDown={(e) => {
                           if (!editable || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
                           e.preventDefault();
-                          const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+                          const rtl = isRtl(e.currentTarget);
                           const step = (e.key === "ArrowRight" ? 1 : -1) * (rtl ? -1 : 1);
                           if (e.shiftKey) tryChange(r, { checkIn: r.checkIn, checkOut: addDays(r.checkOut, step) });
                           else tryChange(r, { checkIn: addDays(r.checkIn, step), checkOut: addDays(r.checkOut, step) });
@@ -240,12 +243,12 @@ export function BookingCalendarTimeline({
                         onPointerDown={(e) => {
                           if (!editable) return;
                           const cell = e.currentTarget.closest("[data-slot=booking-calendar-timeline-grid]")?.querySelector<HTMLElement>("[data-slot=booking-calendar-timeline-day]");
-                          setDrag({ id: r.id, mode: "move", x: e.clientX, delta: 0, width: cell?.offsetWidth ?? 72 });
+                          setDrag({ id: r.id, mode: "move", x: e.clientX, delta: 0, width: cell?.offsetWidth ?? 72, step: isRtl(e.currentTarget) ? -1 : 1 });
                           e.currentTarget.setPointerCapture?.(e.pointerId);
                         }}
                         onPointerMove={(e) => {
                           if (!drag || drag.id !== r.id) return;
-                          const delta = Math.round((e.clientX - drag.x) / drag.width);
+                          const delta = Math.round((e.clientX - drag.x) / drag.width) * drag.step;
                           if (delta !== drag.delta) {
                             dragMoved.current = true;
                             setDrag({ ...drag, delta });
@@ -280,12 +283,12 @@ export function BookingCalendarTimeline({
                           onPointerDown={(e) => {
                             e.stopPropagation();
                             const cell = e.currentTarget.closest("[data-slot=booking-calendar-timeline-grid]")?.querySelector<HTMLElement>("[data-slot=booking-calendar-timeline-day]");
-                            setDrag({ id: r.id, mode: "end", x: e.clientX, delta: 0, width: cell?.offsetWidth ?? 72 });
+                            setDrag({ id: r.id, mode: "end", x: e.clientX, delta: 0, width: cell?.offsetWidth ?? 72, step: isRtl(e.currentTarget) ? -1 : 1 });
                             e.currentTarget.setPointerCapture?.(e.pointerId);
                           }}
                           onPointerMove={(e) => {
                             if (!drag || drag.id !== r.id) return;
-                            const delta = Math.round((e.clientX - drag.x) / drag.width);
+                            const delta = Math.round((e.clientX - drag.x) / drag.width) * drag.step;
                             if (delta !== drag.delta) setDrag({ ...drag, delta });
                           }}
                           onPointerUp={() => finishDrag(r)}

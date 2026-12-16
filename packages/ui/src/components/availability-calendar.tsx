@@ -3,7 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatCurrency, formatDate, formatDateRange } from "../lib/format.ts";
+import { formatCurrency, formatDate, formatDateRange, fromZonedWallTime } from "../lib/format.ts";
 import { Button } from "./button.tsx";
 import { Calendar, type DateRange, type Modifiers } from "./calendar.tsx";
 import { CurrencyInput } from "./currency-input.tsx";
@@ -174,6 +174,11 @@ export function AvailabilityCalendar({
   // Today is read after hydration, so server and client agree.
   const now = useHydratedNow({ fixed: fromDate });
   const today = React.useMemo(() => (now === null ? null : startOfDay(new Date(now))), [now]);
+  // Stay days are civil dates (local midnight of the day picked); the grid runs in the provider's
+  // zone and hands back that zone's midnights. Civil dates go in as the zone's midnight of the same
+  // day, and grid days are read back with startOfDay (its getters read the zone's fields).
+  const zoned = (d: Date) => fromZonedWallTime(d, ctx.timeZone);
+  const zonedMonth = (d: Date | undefined) => (d ? zoned(d) : undefined);
 
   const info = React.useCallback((d: Date) => getDay(startOfDay(d)) ?? {}, [getDay]);
   const unavailable = React.useCallback(
@@ -225,7 +230,7 @@ export function AvailabilityCalendar({
       }
       setMessage(null);
       setRange({ from: pending, to: d });
-      announce(`${labels.nights(nightsBetween(pending, d))}, ${formatDateRange(pending, d, ctx.locale, { day: "numeric", month: "long", timeZone: ctx.timeZone }).replace(/\s/g, " ")}`);
+      announce(`${labels.nights(nightsBetween(pending, d))}, ${formatDateRange(pending, d, ctx.locale, { day: "numeric", month: "long" }).replace(/\s/g, " ")}`);
       return;
     }
     if (pending && d.valueOf() === pending.valueOf()) {
@@ -242,20 +247,23 @@ export function AvailabilityCalendar({
   const pending = range?.from && !range.to ? range.from : undefined;
   const isPast = (d: Date) => (today ? d < today : false);
 
-  const disabled = (d: Date) => {
+  const disabled = (day: Date) => {
+    const d = startOfDay(day);
     if (isPast(d)) return true;
     if (mode === "host") return info(d).status === "booked";
     if (pending && d > pending) return checkoutProblem(pending, d) !== null && !(nightsBetween(pending, d) < minFor(pending));
     return !canCheckIn(d);
   };
 
-  const modifiers: Record<string, (d: Date) => boolean> = {
+  const civilModifiers: Record<string, (d: Date) => boolean> = {
     blocked: (d) => unavailable(d) && !(pending && lastCheckout && d.valueOf() === lastCheckout.valueOf()),
     checkin_only: (d) => !!info(d).checkInOnly,
     checkout_only: (d) => !!info(d).checkOutOnly || !!(pending && lastCheckout && d.valueOf() === lastCheckout.valueOf()),
     rare: (d) => !!info(d).rare,
     too_short: (d) => !!pending && d > pending && nightsBetween(pending, d) < minFor(pending),
   };
+  const modifiers = Object.fromEntries(Object.entries(civilModifiers).map(([key, test]) => [key, (day: Date) => test(startOfDay(day))]));
+  const months = { defaultMonth: zonedMonth(props.defaultMonth), month: zonedMonth(props.month), startMonth: zonedMonth(props.startMonth), endMonth: zonedMonth(props.endMonth) };
 
   const compact = (n: number) => formatCurrency(n, currency, ctx.locale, { maximumFractionDigits: 0, minimumFractionDigits: 0 });
   const dayContent = (d: Date, m: Modifiers) => {
@@ -293,7 +301,7 @@ export function AvailabilityCalendar({
         ? labels.selected(selected.length)
         : labels.hostHint
       : nights
-        ? `${labels.nights(nights)} · ${formatDateRange(range!.from!, range!.to!, ctx.locale, { day: "numeric", month: "short", timeZone: ctx.timeZone }).replace(/\s/g, " ")}`
+        ? `${labels.nights(nights)} · ${formatDateRange(range!.from!, range!.to!, ctx.locale, { day: "numeric", month: "short" }).replace(/\s/g, " ")}`
         : pending
           ? labels.selectCheckOut
           : labels.selectCheckIn;
@@ -323,11 +331,12 @@ export function AvailabilityCalendar({
         showOutsideDays={false}
         classNames={monthsClasses}
         {...props}
+        {...months}
       />
     ) : (
       <Calendar
         mode="range"
-        selected={range}
+        selected={range ? { from: range.from && zoned(range.from), to: range.to && zoned(range.to) } : undefined}
         onSelect={(_, day) => pick(day)}
         numberOfMonths={numberOfMonths}
         size={showPrices ? "lg" : "md"}
@@ -342,6 +351,7 @@ export function AvailabilityCalendar({
         classNames={monthsClasses}
         modifiersClassNames={{ too_short: "opacity-50" }}
         {...props}
+        {...months}
       />
     );
 

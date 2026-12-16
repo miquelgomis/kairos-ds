@@ -248,6 +248,8 @@ export function PromoCodeField({
   const [localError, setLocalError] = React.useState<string>();
   const error = errorProp ?? localError;
   const inputRef = React.useRef<HTMLInputElement>(null);
+  // Set when the applied code is removed from here: its button unmounts, so the keyboard lands in the code input instead.
+  const focusInputAfterRemove = React.useRef(false);
   const status = appliedCode ? "applied" : pending ? "applying" : error ? "error" : "idle";
 
   const apply = async () => {
@@ -268,6 +270,12 @@ export function PromoCodeField({
     }
   };
 
+  React.useEffect(() => {
+    if (appliedCode || !focusInputAfterRemove.current) return;
+    focusInputAfterRemove.current = false;
+    inputRef.current?.focus();
+  }, [appliedCode]);
+
   if (appliedCode) {
     return (
       <div data-slot="promo-code-field" data-status={status} className={cn("flex items-center justify-between gap-3", className)} {...props}>
@@ -282,6 +290,7 @@ export function PromoCodeField({
           <button
             type="button"
             onClick={() => {
+              focusInputAfterRemove.current = true;
               onRemove();
               announce(labels.removed(appliedCode));
               setOpen(true);

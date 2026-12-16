@@ -26,8 +26,12 @@ export interface PricingRules {
   cleaningFee?: number | null;
   /** Per guest per night above `extraGuestAfter` guests. */
   extraGuestFee?: number | null;
+  /** Default 2. */
   extraGuestAfter?: number;
 }
+
+/** Guests included in the price when `extraGuestAfter` is not set: the field shows it and the preview charges from it. */
+const DEFAULT_EXTRA_GUEST_AFTER = 2;
 
 export interface PricingPreviewStay {
   id: string;
@@ -57,7 +61,7 @@ export function previewPricing(rules: PricingRules, stay: PricingPreviewStay, fe
   const nightsTotal = base * (stay.nights - stay.weekendNights) + weekend * stay.weekendNights;
   const discountRate = stay.nights >= 28 && rules.monthlyDiscount ? rules.monthlyDiscount : stay.nights >= 7 && rules.weeklyDiscount ? rules.weeklyDiscount : 0;
   const discount = nightsTotal * discountRate;
-  const extraGuests = Math.max(0, stay.guests - (rules.extraGuestAfter ?? stay.guests));
+  const extraGuests = Math.max(0, stay.guests - (rules.extraGuestAfter ?? DEFAULT_EXTRA_GUEST_AFTER));
   const extra = (rules.extraGuestFee ?? 0) * extraGuests * stay.nights;
   const cleaning = rules.cleaningFee ?? 0;
   const subtotal = nightsTotal - discount + extra + cleaning;
@@ -269,7 +273,7 @@ export function PricingRulesEditor({
             </Field>
             <Field>
               <FieldLabel>{labels.extraGuestAfter}</FieldLabel>
-              <NumberField value={value.extraGuestAfter ?? 2} min={1} max={16} onValueChange={(n) => set({ extraGuestAfter: n ?? 1 })} locale={locale} />
+              <NumberField value={value.extraGuestAfter ?? DEFAULT_EXTRA_GUEST_AFTER} min={1} max={16} onValueChange={(n) => set({ extraGuestAfter: n ?? 1 })} locale={locale} />
             </Field>
           </div>
         </Section>
