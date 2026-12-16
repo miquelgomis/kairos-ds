@@ -889,9 +889,9 @@ function TimeRangePickerDemo() {
 
 function DateTimePickerDemo() {
   const [at, setAt] = useState<Date | null>(() => {
+    // 10:00 UTC two days from now: setHours would give a different instant on the server and in the browser.
     const d = addDays(today(), 2);
-    d.setHours(10, 0);
-    return d;
+    return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 10));
   });
   return (
     <div className="grid w-full max-w-sm gap-6">

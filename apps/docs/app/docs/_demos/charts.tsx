@@ -727,7 +727,7 @@ function SparklineDemo() {
     { name: "Lead research", value: "$2,260", data: [140, 160, 90, 180, 210, 60, 70, 150, 190, 170, 220, 80, 60, 240], variant: "bar" as const, highlight: true },
   ];
   return (
-    <div tabIndex={0} role="region" aria-label="Agent spend" className="w-full overflow-x-auto rounded-xs outline-none focus-visible:outline-2 focus-visible:outline-ring">
+    <div tabIndex={0} role="region" aria-label="Agent spend" className="w-full overflow-x-auto rounded-xs outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring">
       <table className="w-full min-w-[28rem] text-body-sm">
         <thead>
           <tr className="border-b border-border text-caption text-muted-foreground">

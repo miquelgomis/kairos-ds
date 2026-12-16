@@ -265,7 +265,7 @@ function GridDemo() {
         </GridItem>
       </Grid>
       {/* a sticky side column: it sticks only where it sits beside the main column (@lg of this frame) */}
-      <div tabIndex={0} role="region" aria-label="Sticky side column preview" className="@container h-72 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-background p-4 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+      <div tabIndex={0} role="region" aria-label="Sticky side column preview" className="@container h-72 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-background p-4 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring">
         <Grid cols={{ base: 1, "@lg": 12 }} gap={4}>
           <GridItem span={{ base: "full", "@lg": 8 }} className="grid gap-3">
             {Array.from({ length: 8 }, (_, i) => (

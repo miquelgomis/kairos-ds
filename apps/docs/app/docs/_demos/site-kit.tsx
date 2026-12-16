@@ -221,7 +221,7 @@ function Viewport({
         data-width={width}
         className={`mx-auto w-full overflow-hidden rounded-2xl border border-border bg-background transition-[max-width] motion-layout ${widths[width]}`}
       >
-        <div ref={scrollRef} tabIndex={0} role="region" aria-label="Scrolling page preview" className={`relative overflow-y-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${height}`}>
+        <div ref={scrollRef} tabIndex={0} role="region" aria-label="Scrolling page preview" className={`relative overflow-y-auto overscroll-contain outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring ${height}`}>
           {children(scrollRef)}
         </div>
       </div>

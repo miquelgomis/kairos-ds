@@ -866,8 +866,9 @@ function ReservationCardDemo() {
 
 function ReservationDetailDemo() {
   const origin = useMemo(nextMonth, []);
-  const checkIn = new Date(origin.getFullYear(), origin.getMonth(), 15, 15);
-  const checkOut = new Date(origin.getFullYear(), origin.getMonth(), 20, 11);
+  // Instants in UTC: built from the visitor's local time they would differ between the server and the browser.
+  const checkIn = new Date(Date.UTC(origin.getFullYear(), origin.getMonth(), 15, 15));
+  const checkOut = new Date(Date.UTC(origin.getFullYear(), origin.getMonth(), 20, 11));
   return (
     <ReservationDetail className="w-full max-w-2xl">
       <ReservationDetailHeader headingAs="h2" title="Your stay at Casa Azul" subtitle="Sóller, Mallorca · 5 nights · 2 guests" status="upcoming" code="HMX4RT2Q9P" />
