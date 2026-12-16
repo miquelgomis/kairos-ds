@@ -116,7 +116,8 @@ export function Slider({
   const formatValue = formatProp ?? ((n: number) => formatNumber(n, locale, formatOptions));
   const field = useFieldControl(props);
   // id, description and invalid state are placed from `field`, so they never reach the wrapper raw.
-  const rootProps = omit(props, ["id", "aria-describedby", "aria-invalid"]);
+  // The form gets the real values (Radix's own inputs would post log positions), and none at all when disabled.
+  const rootProps = omit(props, ["id", "aria-describedby", "aria-invalid", "name", "form"]);
   const labelId = useLabelledBy(field.id, !ariaLabel && !ariaLabelledBy);
   const labelledBy = ariaLabelledBy ?? labelId;
 
@@ -312,6 +313,17 @@ export function Slider({
           </SliderPrimitive.Thumb>
         );
       })}
+      {props.name !== undefined &&
+        current.map((v, index) => (
+          <input
+            key={index}
+            type="hidden"
+            name={count > 1 ? `${props.name}[]` : props.name}
+            value={v}
+            form={props.form}
+            disabled={props.disabled}
+          />
+        ))}
     </SliderPrimitive.Root>
   );
 }

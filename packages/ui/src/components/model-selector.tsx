@@ -141,7 +141,9 @@ export function ModelSelector({
   const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
   const value = valueProp ?? uncontrolled;
   const [openState, setOpenState] = React.useState(defaultOpen ?? false);
-  const open = openProp ?? openState;
+  // Disabled while open (a form that starts sending): close, so nothing can still be picked.
+  if (disabled && openState) setOpenState(false);
+  const open = !disabled && (openProp ?? openState);
   const setOpen = (next: boolean) => {
     setOpenState(next);
     onOpenChange?.(next);
