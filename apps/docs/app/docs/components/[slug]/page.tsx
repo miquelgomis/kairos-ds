@@ -6,6 +6,7 @@ import { familyOf, Shape, type Family } from "../../../_components/parts";
 import { blockHref, blocksUsing } from "../../../../lib/blocks";
 import { componentFamilies, components, getComponent, groupOf, importOf, SITE } from "../../../../lib/docs";
 import { ComponentDemo } from "../../_demos";
+import { PlaygroundButton } from "../../_playground/playground";
 import { CodeBlock } from "../../_components/preview";
 import { Chip, Code, DataTable, PageHeader, Pager, Section } from "../../_components/prose";
 import { formatDate, lastUpdated } from "../../../../lib/history";
@@ -121,6 +122,7 @@ export default async function ComponentPage({ params }: { params: Promise<{ slug
           >
             View .md
           </a>
+          <PlaygroundButton slug={slug} name={c.name} manifest={{ variants: c.variants, props: c.props }} />
           <a
             href={`/r/${slug}.json`}
             className="inline-flex h-8 items-center rounded-full border border-input px-3 text-body-sm font-semibold transition-colors motion-hover focus-ring hover:border-foreground"
