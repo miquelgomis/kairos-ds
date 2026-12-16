@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import type { HourCycle } from "../lib/format.ts";
 import { CheckIcon, ClockIcon } from "../lib/icons.tsx";
 import { TimeField, type TimeValue } from "./date-field.tsx";
@@ -177,6 +178,10 @@ export function TimePicker({
   const ctx = useLocale(locale);
   const [internal, setInternal] = React.useState<TimeValue | null>(defaultValue ?? null);
   const time = value !== undefined ? value : internal;
+  // A form reset brings an uncontrolled time picker back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (value === undefined) setInternal(defaultValue ?? null);
+  });
   const set = (next: TimeValue | null) => {
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
@@ -187,7 +192,7 @@ export function TimePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div data-slot="time-picker" className={cn("w-full", className)}>
+        <div ref={resetRef} data-slot="time-picker" className={cn("w-full", className)}>
           <TimeField
             value={time}
             onValueChange={set}

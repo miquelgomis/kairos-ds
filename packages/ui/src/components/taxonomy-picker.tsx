@@ -4,6 +4,7 @@ import * as React from "react";
 import { Plus, Star } from "lucide-react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { CheckIcon, CloseIcon } from "../lib/icons.tsx";
 import {
   Command,
@@ -184,7 +185,18 @@ export function TaxonomyPicker({
   const [search, setSearch] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const full = max !== undefined && value.length >= max;
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement | null>(null);
+  // A form reset brings uncontrolled terms back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (!valueProp) setInternal([...defaultValue]);
+  });
+  const setTrigger = React.useCallback(
+    (el: HTMLButtonElement | null) => {
+      triggerRef.current = el;
+      resetRef(el);
+    },
+    [resetRef],
+  );
 
   const set = (next: string[]) => {
     if (!valueProp) setInternal(next);
@@ -307,7 +319,7 @@ export function TaxonomyPicker({
       >
         <PopoverTrigger asChild>
           <button
-            ref={triggerRef}
+            ref={setTrigger}
             type="button"
             data-slot="taxonomy-picker-trigger"
             aria-haspopup="dialog"

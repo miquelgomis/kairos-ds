@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { getUnitLabel } from "../lib/format.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { ButtonGroup } from "./button-group.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { NumberField, type NumberFieldProps } from "./number-field.tsx";
@@ -45,8 +46,13 @@ export function UnitInput({
   ...props
 }: UnitInputProps) {
   const { locale } = useLocale(localeProp);
-  const [internal, setInternal] = React.useState<UnitValue>(defaultValue ?? { amount: null, unit: units[0] ?? "unit" });
+  const initial = (): UnitValue => defaultValue ?? { amount: null, unit: units[0] ?? "unit" };
+  const [internal, setInternal] = React.useState<UnitValue>(initial);
   const current = value ?? internal;
+  // NumberField is always controlled here, so it leaves resets to us: amount and unit go back to defaultValue.
+  const resetRef = useFormReset(() => {
+    if (value === undefined) setInternal(initial());
+  });
   const set = (next: UnitValue) => {
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
@@ -66,7 +72,7 @@ export function UnitInput({
         {...props}
       />
       {/* The amount posts under name (NumberField), the unit beside it, as CurrencyInput does. */}
-      {name && <input type="hidden" name={`${name}.unit`} value={current.unit} disabled={disabled} data-kairos-aux="" />}
+      {name && <input ref={resetRef} type="hidden" name={`${name}.unit`} value={current.unit} disabled={disabled} data-kairos-aux="" />}
       {units.length > 1 ? (
         <Select value={current.unit} onValueChange={(unit) => set({ ...current, unit })} disabled={disabled}>
           <SelectTrigger

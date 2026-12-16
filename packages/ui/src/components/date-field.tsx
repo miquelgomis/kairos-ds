@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { omit } from "../lib/omit.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import {
   getDateFieldOrder,
   getFieldName,
@@ -383,7 +384,13 @@ function useSyncedSegments<T>(
     setLast(value);
     setSegments(toSegments(value));
   }
-  return [segments, setSegments, last, setLast] as const;
+  // A form reset brings an uncontrolled field back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (value !== undefined) return;
+    setLast(defaultValue);
+    setSegments(toSegments(defaultValue));
+  });
+  return [segments, setSegments, last, setLast, resetRef] as const;
 }
 
 const sameDate = (a: Date | null | undefined, b: Date | null | undefined) => (a?.getTime() ?? null) === (b?.getTime() ?? null);
@@ -446,7 +453,7 @@ export function DateField({
   const cycle = hourCycle ?? ctx.hourCycle;
   // A day is a local calendar date (local midnight), so only a time of day is read in a zone.
   const zone = granularity === "minute" ? timeZone ?? ctx.timeZone : undefined;
-  const [segments, setSegments, last, setLast] = useSyncedSegments<Date>(
+  const [segments, setSegments, last, setLast, resetRef] = useSyncedSegments<Date>(
     value,
     defaultValue,
     (v) => segmentsFromDate(v ? toZonedWallTime(v, zone) : v, granularity, cycle),
@@ -485,6 +492,7 @@ export function DateField({
       />
       {name && (
         <input
+          ref={resetRef}
           type="hidden"
           name={name}
           value={settled ? hiddenDateValue(current, granularity) : ""}
@@ -515,7 +523,7 @@ export interface TimeFieldProps extends Omit<React.ComponentProps<"div">, "defau
 export function TimeField({ value, defaultValue, onValueChange, locale, hourCycle, name, ...props }: TimeFieldProps) {
   const ctx = useLocale(locale);
   const cycle = hourCycle ?? ctx.hourCycle;
-  const [segments, setSegments, last, setLast] = useSyncedSegments<TimeValue>(value, defaultValue, (v) => segmentsFromTime(v, cycle), sameTime);
+  const [segments, setSegments, last, setLast, resetRef] = useSyncedSegments<TimeValue>(value, defaultValue, (v) => segmentsFromTime(v, cycle), sameTime);
   const current = value !== undefined ? value : last;
   return (
     <>
@@ -537,6 +545,7 @@ export function TimeField({ value, defaultValue, onValueChange, locale, hourCycl
       />
       {name && (
         <input
+          ref={resetRef}
           type="hidden"
           name={name}
           disabled={props.disabled}

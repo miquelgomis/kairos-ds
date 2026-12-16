@@ -3,6 +3,7 @@
 import * as React from "react";
 import type { Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { formatDate, formatRelativeTime, fromZonedWallTime, hiddenDateValue, toZonedWallTime, type HourCycle } from "../lib/format.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
 import { Calendar } from "./calendar.tsx";
@@ -12,6 +13,9 @@ import { controlClasses } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
 import { useHydrated, useHydratedNow } from "./relative-time.tsx";
+
+/** The runtime's own zone, the one local-midnight Dates (and wall-clock Dates) are drawn in. */
+const deviceTimeZone = (locale: string) => new Intl.DateTimeFormat(locale).resolvedOptions().timeZone;
 
 /** Icon hosts: SVGs and non-SVG icons wrapped in [data-icon] get a 16px box. */
 const iconHost =
@@ -235,6 +239,10 @@ export function DatePicker({
   const ctx = useLocale(localeProp);
   const [internal, setInternal] = React.useState<Date | null>(defaultValue ?? null);
   const date = value !== undefined ? value : internal;
+  // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (value === undefined) setInternal(defaultValue ?? null);
+  });
   const setDate = (next: Date | null) => {
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
@@ -283,6 +291,9 @@ export function DatePicker({
       <Calendar
         mode="single"
         locale={ctx.locale}
+        // `wall` holds the day in its local fields (a civil date, or the provider-zone wall clock): the
+        // calendar reads it in the device's zone, or a provider zone west of the device shifts it a day.
+        timeZone={deviceTimeZone(ctx.locale)}
         selected={wall ?? undefined}
         onSelect={pick}
         defaultMonth={wall ?? undefined}
@@ -307,7 +318,7 @@ export function DatePicker({
             {...(props as React.ComponentProps<"button">)}
           />
         </PopoverTrigger>
-        {name && <input type="hidden" name={name} value={hydrated ? hiddenDateValue(date, granularity) : ""} disabled={disabled} />}
+        {name && <input ref={resetRef} type="hidden" name={name} value={hydrated ? hiddenDateValue(date, granularity) : ""} disabled={disabled} />}
         {content}
       </Popover>
     );
@@ -316,7 +327,7 @@ export function DatePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div data-slot="date-picker" className={cn("w-full", className)}>
+        <div ref={resetRef} data-slot="date-picker" className={cn("w-full", className)}>
           <DateField
             value={date}
             onValueChange={setDate}

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
 import { useFieldControl } from "./field.tsx";
 import { controlClasses } from "./input.tsx";
@@ -68,6 +69,10 @@ export function YearPicker({
   const field = useFieldControl(props);
   const [internal, setInternal] = React.useState<number | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
+  // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (value === undefined) setInternal(defaultValue ?? null);
+  });
   // The clock only after hydration: the server's "this year" is the build's.
   const now = useHydratedNow();
   const thisYear = now === null ? null : new Date(now).getFullYear();
@@ -106,7 +111,7 @@ export function YearPicker({
       })}
     />
   );
-  const hidden = name && <input type="hidden" name={name} value={current ?? ""} disabled={disabled} />;
+  const hidden = name && <input ref={resetRef} type="hidden" name={name} value={current ?? ""} disabled={disabled} />;
   if (variant === "inline") {
     return (
       <div data-slot="year-picker" className={cn("w-fit rounded-2xl border border-border bg-card", className)}>

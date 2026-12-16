@@ -3,6 +3,7 @@
 import * as React from "react";
 import type { DateRange, Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { formatDate, formatDateRange, formatUnit, hiddenDateValue } from "../lib/format.ts";
 import { omit } from "../lib/omit.ts";
 import { Calendar } from "./calendar.tsx";
@@ -12,6 +13,9 @@ import { FieldBoundary, useFieldControl, useLabelledBy } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
 import { useHydrated } from "./relative-time.tsx";
+
+/** The runtime's own zone, the one local-midnight Dates are drawn in. */
+const deviceTimeZone = (locale: string) => new Intl.DateTimeFormat(locale).resolvedOptions().timeZone;
 
 const DAY = 86_400_000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -59,6 +63,7 @@ export const dateRangePresets = {
 };
 
 export interface DateRangePickerProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
+  /** Controlled when the prop is present, even as `undefined` (no range): pass back what onValueChange gives. */
   value?: DateRange;
   defaultValue?: DateRange;
   onValueChange?: (value: DateRange | undefined) => void;
@@ -109,7 +114,14 @@ export const defaultDateRangePickerLabels: DateRangePickerLabels = {
  * them on a calendar (two months on wide screens, one on narrow). The first
  * click sets the start, the second the end; Escape keeps the previous range.
  */
-export function DateRangePicker({
+export function DateRangePicker(allProps: DateRangePickerProps) {
+  // Controlled by the prop's presence: `undefined` is a value here (no range), as onValueChange reports it.
+  const controlled = "value" in allProps;
+  return <DateRangePickerImpl {...allProps} controlled={controlled} />;
+}
+
+function DateRangePickerImpl({
+  controlled,
   value,
   defaultValue,
   onValueChange,
@@ -133,7 +145,7 @@ export function DateRangePicker({
   icon,
   className,
   ...props
-}: DateRangePickerProps) {
+}: DateRangePickerProps & { controlled: boolean }) {
   const ctx = useLocale(localeProp);
   const t = { ...defaultDateRangePickerLabels, ...labelsProp };
   const placeholder = placeholderProp ?? t.placeholder;
@@ -142,9 +154,13 @@ export function DateRangePicker({
   const wide = useMediaQuery("(min-width: 640px)", true);
   const months = numberOfMonths ?? (wide ? 2 : 1);
   const [internal, setInternal] = React.useState<DateRange | undefined>(defaultValue);
-  const range = value !== undefined ? value : internal;
+  const range = controlled ? value : internal;
+  // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (!controlled) setInternal(defaultValue);
+  });
   const setRange = (next: DateRange | undefined) => {
-    if (value === undefined) setInternal(next);
+    if (!controlled) setInternal(next);
     onValueChange?.(next);
   };
   const [openState, setOpenState] = React.useState(false);
@@ -208,6 +224,8 @@ export function DateRangePicker({
       <Calendar
         mode="range"
         locale={ctx.locale}
+        // The range's days are civil dates (local midnight): drawn in the device's zone, never shifted by the provider's.
+        timeZone={deviceTimeZone(ctx.locale)}
         selected={shown}
         numberOfMonths={months}
         defaultMonth={shown?.from}
@@ -235,7 +253,7 @@ export function DateRangePicker({
 
   const hidden = name && (
     <>
-      <input type="hidden" name={`${name}.from`} value={hydrated ? hiddenDateValue(range?.from) : ""} disabled={disabled} />
+      <input ref={resetRef} type="hidden" name={`${name}.from`} value={hydrated ? hiddenDateValue(range?.from) : ""} disabled={disabled} />
       <input type="hidden" name={`${name}.to`} value={hydrated ? hiddenDateValue(range?.to) : ""} disabled={disabled} />
     </>
   );

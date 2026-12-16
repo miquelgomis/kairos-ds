@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { getMonthNames } from "../lib/format.ts";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "../lib/icons.tsx";
 import { buttonVariants } from "./button.tsx";
@@ -50,6 +51,16 @@ function cellName(label: string, full: string) {
   return f === l || (f.startsWith(l) && /[\s,.]/.test(f.charAt(l.length))) ? full : `${label}, ${full}`;
 }
 
+/** `index` if that cell can be picked, otherwise the closest one that can (`index` when none can). */
+function nearestEnabled(cells: readonly PeriodCell[], index: number): number {
+  if (cells[index] && !cells[index].disabled) return index;
+  for (let d = 1; d < cells.length; d++) {
+    if (cells[index - d] && !cells[index - d]!.disabled) return index - d;
+    if (cells[index + d] && !cells[index + d]!.disabled) return index + d;
+  }
+  return index;
+}
+
 export function PeriodGrid({
   title,
   cells,
@@ -65,8 +76,11 @@ export function PeriodGrid({
   className,
   ...props
 }: PeriodGridProps) {
-  const initial = Math.max(0, cells.findIndex((c) => c.selected) >= 0 ? cells.findIndex((c) => c.selected) : cells.findIndex((c) => c.current));
+  const selectedIndex = cells.findIndex((c) => c.selected);
+  const initial = nearestEnabled(cells, Math.max(0, selectedIndex >= 0 ? selectedIndex : cells.findIndex((c) => c.current)));
   const [focused, setFocused] = React.useState(initial);
+  // The grid's one tab stop is always a cell that can be picked: a disabled one can't take focus.
+  const tabStop = nearestEnabled(cells, focused);
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const pendingFocus = React.useRef<number | null>(autoFocus ? initial : null);
   const titleId = React.useId();
@@ -129,7 +143,7 @@ export function PeriodGrid({
             aria-label={cellName(cell.label, cell.fullLabel)}
             aria-current={cell.current ? "date" : undefined}
             disabled={cell.disabled}
-            tabIndex={i === focused ? 0 : -1}
+            tabIndex={i === tabStop ? 0 : -1}
             onFocus={() => setFocused(i)}
             onClick={() => onSelect(i)}
             onKeyDown={(event) => {
@@ -235,6 +249,10 @@ export function MonthPicker({
   const field = useFieldControl(props);
   const [internal, setInternal] = React.useState<MonthValue | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
+  // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (value === undefined) setInternal(defaultValue ?? null);
+  });
   // The clock only after hydration: the server's "this month" is the build's.
   const now = useHydratedNow();
   const today = now === null ? null : new Date(now);
@@ -276,7 +294,7 @@ export function MonthPicker({
       })}
     />
   );
-  const hidden = name && <input type="hidden" name={name} value={current ? `${current.year}-${String(current.month).padStart(2, "0")}` : ""} disabled={disabled} />;
+  const hidden = name && <input ref={resetRef} type="hidden" name={name} value={current ? `${current.year}-${String(current.month).padStart(2, "0")}` : ""} disabled={disabled} />;
 
   if (variant === "inline") {
     return (

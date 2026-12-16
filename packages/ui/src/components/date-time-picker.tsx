@@ -3,6 +3,7 @@
 import * as React from "react";
 import type { Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { formatDateTime, formatTimeZone, fromZonedWallTime, toZonedWallTime, type HourCycle } from "../lib/format.ts";
 import { Calendar } from "./calendar.tsx";
 import { DateField, TimeField } from "./date-field.tsx";
@@ -10,6 +11,9 @@ import { DatePickerButton } from "./date-picker.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popover.tsx";
 import { useHydratedNow } from "./relative-time.tsx";
+
+/** The runtime's own zone, the one wall-clock Dates are drawn in. */
+const deviceTimeZone = (locale: string) => new Intl.DateTimeFormat(locale).resolvedOptions().timeZone;
 
 export interface DateTimePickerProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
   value?: Date | null;
@@ -80,6 +84,10 @@ export function DateTimePicker({
   const zone = timeZone ?? ctx.timeZone;
   const [internal, setInternal] = React.useState<Date | null>(defaultValue ?? null);
   const date = value !== undefined ? value : internal;
+  // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (value === undefined) setInternal(defaultValue ?? null);
+  });
   const set = (next: Date | null) => {
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
@@ -101,7 +109,7 @@ export function DateTimePicker({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild>
-        <div data-slot="date-time-picker" className={cn("w-full", className)}>
+        <div ref={resetRef} data-slot="date-time-picker" className={cn("w-full", className)}>
           <DateField
             granularity="minute"
             value={date}
@@ -140,6 +148,9 @@ export function DateTimePicker({
         <Calendar
           mode="single"
           locale={ctx.locale}
+          // `wall` holds the zone's wall clock in its local fields: the calendar reads it in the device's
+          // zone, or a provider zone west of the device shifts the day.
+          timeZone={deviceTimeZone(ctx.locale)}
           selected={wall ?? undefined}
           defaultMonth={wall ?? undefined}
           disabled={bounds}

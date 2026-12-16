@@ -5,6 +5,7 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { LockIcon } from "../lib/icons.tsx";
 import { Checkbox } from "./checkbox.tsx";
+import { useFormReset } from "../lib/form-reset.ts";
 
 export interface MatrixColumn {
   id: string;
@@ -133,12 +134,44 @@ export function CheckboxMatrix({
   const [internal, setInternal] = React.useState<CheckboxMatrixValue>(defaultValue);
   const value = valueProp ?? internal;
   const [active, setActive] = React.useState<{ r: number; c: number } | null>(null);
-  const tableRef = React.useRef<HTMLTableElement>(null);
+  const tableRef = React.useRef<HTMLTableElement | null>(null);
+  // A change not rendered yet: several changes in one tick build on each other instead of on the render's copy.
+  const pending = React.useRef<CheckboxMatrixValue | null>(null);
+  const current = () => pending.current ?? value;
 
   const commit = (next: CheckboxMatrixValue) => {
+    pending.current = next;
+    queueMicrotask(() => {
+      pending.current = null;
+    });
     if (valueProp === undefined) setInternal(next);
     onValueChange?.(next);
   };
+
+  // Each box also reports a change when its form is reset (back to how it was when it mounted, one box
+  // at a time): only clicks count, and the matrix resets as a whole below.
+  const clicked = React.useRef(false);
+  const onUserChange = (apply: (on: boolean) => void) => ({
+    onClick: () => {
+      clicked.current = true;
+    },
+    onCheckedChange: (v: boolean | "indeterminate") => {
+      if (!clicked.current) return;
+      clicked.current = false;
+      apply(v === true);
+    },
+  });
+  // A form reset brings an uncontrolled matrix back to defaultValue, as native checkboxes do.
+  const resetRef = useFormReset(() => {
+    if (valueProp === undefined) setInternal(defaultValue);
+  });
+  const setTable = React.useCallback(
+    (el: HTMLTableElement | null) => {
+      tableRef.current = el;
+      resetRef(el);
+    },
+    [resetRef],
+  );
 
   const cell = (row: string, col: string): MatrixCellState => getCell?.(row, col) ?? {};
   const editable = (row: string, col: string) => {
@@ -155,7 +188,7 @@ export function CheckboxMatrix({
   };
 
   const setMany = (rows: readonly MatrixRow[], col: string, on: boolean, label: string) => {
-    let next = value;
+    let next = current();
     for (const r of rows) if (editable(r.id, col)) next = setCell(next, r.id, col, on);
     commit(next);
     announce(labels.toggled(label, on));
@@ -218,7 +251,7 @@ export function CheckboxMatrix({
 
   return (
     <table
-      ref={tableRef}
+      ref={setTable}
       data-slot="checkbox-matrix"
       onKeyDown={onKeyDown}
       className={cn(
@@ -248,7 +281,7 @@ export function CheckboxMatrix({
                       {...nav(0, ci)}
                       checked={all}
                       aria-label={labels.allColumn(col.label)}
-                      onCheckedChange={(v) => setMany(groups.flatMap((g) => g.rows), col.id, v === true, labels.allColumn(col.label))}
+                      {...onUserChange((on) => setMany(groups.flatMap((g) => g.rows), col.id, on, labels.allColumn(col.label)))}
                     />
                     </span>
                   ) : null}
@@ -278,7 +311,7 @@ export function CheckboxMatrix({
                             {...nav(groupRow, ci)}
                             checked={all}
                             aria-label={labels.groupColumn(group.label!, col.label)}
-                            onCheckedChange={(v) => setMany(group.rows, col.id, v === true, `${group.label}, ${col.label}`)}
+                            {...onUserChange((on) => setMany(group.rows, col.id, on, `${group.label}, ${col.label}`))}
                           />
                           <span aria-hidden="true" className="text-caption text-muted-foreground sm:hidden">{labels.allColumn(col.label)}</span>
                         </label>
@@ -326,9 +359,7 @@ export function CheckboxMatrix({
                               checked={checked}
                               disabled={!!s.locked || !!s.inherited}
                               aria-label={`${row.label}, ${col.label}${note ? ` (${note}${s.reason ? `: ${s.reason}` : ""})` : ""}`}
-                              onCheckedChange={(v) => {
-                                commit(setCell(value, row.id, col.id, v === true));
-                              }}
+                              {...onUserChange((on) => commit(setCell(current(), row.id, col.id, on)))}
                               className={cn(
                                 (s.locked || s.inherited) && "disabled:opacity-100",
                                 s.inherited && "data-[state=checked]:border-foreground/30 data-[state=checked]:bg-foreground/30 data-[state=checked]:text-background",

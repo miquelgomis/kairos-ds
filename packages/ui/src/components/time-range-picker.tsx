@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { formatList, formatUnit, type HourCycle } from "../lib/format.ts";
 import { omit } from "../lib/omit.ts";
 import { TimeField, type TimeValue } from "./date-field.tsx";
@@ -84,6 +85,10 @@ export function TimeRangePicker({
   const ctx = useLocale(locale);
   const [internal, setInternal] = React.useState<TimeRange>(defaultValue);
   const range = value ?? internal;
+  // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (value === undefined) setInternal(defaultValue);
+  });
   const set = (next: TimeRange) => {
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
@@ -159,7 +164,7 @@ export function TimeRangePicker({
       )}
       {name && (
         <>
-          <input type="hidden" name={`${name}.start`} value={hhmm(range.start)} disabled={disabled} />
+          <input ref={resetRef} type="hidden" name={`${name}.start`} value={hhmm(range.start)} disabled={disabled} />
           <input type="hidden" name={`${name}.end`} value={hhmm(range.end)} disabled={disabled} />
         </>
       )}

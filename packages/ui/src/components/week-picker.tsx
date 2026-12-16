@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { formatDateRange, formatNumber, getWeekNumber, type DayOfWeek } from "../lib/format.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
 import { Calendar, type CalendarProps } from "./calendar.tsx";
@@ -9,6 +10,9 @@ import { useFieldControl } from "./field.tsx";
 import { controlClasses } from "./input.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
+
+/** The runtime's own zone, the one local-midnight Dates are drawn in. */
+const deviceTimeZone = (locale: string) => new Intl.DateTimeFormat(locale).resolvedOptions().timeZone;
 
 /** A week under the locale's rules: ISO weeks (Monday, week 1 holds Jan 4) in most of Europe, US weeks (Sunday, week 1 holds Jan 1) in the US. */
 export interface WeekValue {
@@ -88,14 +92,20 @@ export function WeekPicker({
   const field = useFieldControl(props);
   const [internal, setInternal] = React.useState<WeekValue | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
+  // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (value === undefined) setInternal(defaultValue ?? null);
+  });
   const [open, setOpen] = React.useState(false);
   const label = (w: WeekValue) =>
-    `${new Intl.DisplayNames(ctx.locale, { type: "dateTimeField" }).of("weekOfYear") ?? "Week"} ${formatNumber(w.week, ctx.locale)} · ${formatDateRange(w.from, w.to, ctx.locale, { month: "short", day: "numeric", timeZone: ctx.timeZone })}`;
+    `${new Intl.DisplayNames(ctx.locale, { type: "dateTimeField" }).of("weekOfYear") ?? "Week"} ${formatNumber(w.week, ctx.locale)} · ${formatDateRange(w.from, w.to, ctx.locale, { month: "short", day: "numeric" })}`;
 
   const calendar = (
     <Calendar
       mode="range"
       locale={ctx.locale}
+      // Weeks hold civil dates (local midnight): drawn in the device's zone, never shifted by the provider's.
+      timeZone={deviceTimeZone(ctx.locale)}
       showWeekNumber
       labels={labels.calendar}
       selected={current ? { from: current.from, to: current.to } : undefined}
@@ -110,7 +120,7 @@ export function WeekPicker({
       footer={current ? label(current) : labels.empty}
     />
   );
-  const hidden = name && <input type="hidden" name={name} value={current ? `${current.year}-W${String(current.week).padStart(2, "0")}` : ""} disabled={disabled} />;
+  const hidden = name && <input ref={resetRef} type="hidden" name={name} value={current ? `${current.year}-W${String(current.week).padStart(2, "0")}` : ""} disabled={disabled} />;
 
   if (variant === "inline") {
     return (

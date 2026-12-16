@@ -4,6 +4,7 @@ import * as React from "react";
 import { Checkbox as CheckboxPrimitive, RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { omit } from "../lib/omit.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { iconHostLg } from "./icon.tsx";
 
 type GroupType = "radio" | "checkbox";
@@ -91,17 +92,35 @@ function CheckboxGroup({
   required,
   ...props
 }: Omit<ChoiceCardGroupCheckboxProps, "type" | "columns">) {
-  const groupRef = React.useRef<HTMLDivElement>(null);
+  const groupRef = React.useRef<HTMLDivElement | null>(null);
   const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
   const values = valueProp ?? uncontrolled;
+  // A change not rendered yet: several toggles in one tick build on each other instead of on the render's copy.
+  const pending = React.useRef<string[] | null>(null);
   const toggle = (v: string, checked: boolean) => {
-    const next = checked ? [...values.filter((x) => x !== v), v] : values.filter((x) => x !== v);
+    const current = pending.current ?? values;
+    const next = checked ? [...current.filter((x) => x !== v), v] : current.filter((x) => x !== v);
+    pending.current = next;
+    queueMicrotask(() => {
+      pending.current = null;
+    });
     if (valueProp === undefined) setUncontrolled(next);
     onValueChange?.(next);
   };
+  // A form reset brings uncontrolled cards back to defaultValue in one go (each card ignores its own reset).
+  const resetRef = useFormReset(() => {
+    if (valueProp === undefined) setUncontrolled(defaultValue);
+  });
+  const setGroup = React.useCallback(
+    (el: HTMLDivElement | null) => {
+      groupRef.current = el;
+      resetRef(el);
+    },
+    [resetRef],
+  );
   return (
     <ChoiceContext.Provider value={{ type: "checkbox", values, toggle, disabled }}>
-      <div ref={groupRef} data-slot="choice-card-group" data-type="checkbox" role="group" className={cn("relative", className)} {...props}>
+      <div ref={setGroup} data-slot="choice-card-group" data-type="checkbox" role="group" className={cn("relative", className)} {...props}>
         {children}
         {/* A plain form post gets one entry per checked card, as native checkboxes send. */}
         {name && values.map((v) => <input key={v} type="hidden" name={name} value={v} disabled={disabled} />)}
@@ -169,9 +188,11 @@ function Indicator({ type }: { type: GroupType }) {
 }
 
 /** One selectable card. Its title names it; the description describes it. */
-export function ChoiceCard({ value, title, description, icon, aside, children, className, disabled, ...props }: ChoiceCardProps) {
+export function ChoiceCard({ value, title, description, icon, aside, children, className, disabled, onClick, ...props }: ChoiceCardProps) {
   const ctx = React.useContext(ChoiceContext);
   const id = React.useId();
+  // Set by a click (pointer or keyboard). The checkbox also reports a change on form reset; the group handles that itself.
+  const clicked = React.useRef(false);
   const type = ctx?.type ?? "radio";
   const body = (
     <>
@@ -210,10 +231,18 @@ export function ChoiceCard({ value, title, description, icon, aside, children, c
         value={value}
         checked={checked}
         disabled={disabled ?? ctx.disabled}
-        onCheckedChange={(c) => ctx.toggle(value, c === true)}
         className={cn(cardClass, className)}
         {...a11y}
         {...(props as Omit<React.ComponentProps<typeof CheckboxPrimitive.Root>, "value" | "checked">)}
+        onClick={(e) => {
+          onClick?.(e);
+          clicked.current = !e.defaultPrevented;
+        }}
+        onCheckedChange={(c) => {
+          if (!clicked.current) return;
+          clicked.current = false;
+          ctx.toggle(value, c === true);
+        }}
       >
         {body}
       </CheckboxPrimitive.Root>
@@ -222,6 +251,7 @@ export function ChoiceCard({ value, title, description, icon, aside, children, c
   return (
     <RadioGroupPrimitive.Item
       {...(props as Omit<React.ComponentProps<typeof RadioGroupPrimitive.Item>, "value">)}
+      onClick={onClick}
       data-slot="choice-card"
       value={value}
       disabled={disabled ?? ctx?.disabled}

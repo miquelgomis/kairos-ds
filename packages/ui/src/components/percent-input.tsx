@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useFormReset } from "../lib/form-reset.ts";
 import { NumberField, type NumberFieldProps } from "./number-field.tsx";
 
 export interface PercentInputProps extends Omit<NumberFieldProps, "formatOptions" | "value" | "defaultValue" | "onValueChange"> {
@@ -35,10 +36,13 @@ export function PercentInput({
   // The form gets the value in valueMode's scale (25 in "percent"), not NumberField's ratio.
   const [posted, setPosted] = React.useState<number | null>(defaultValue ?? null);
   const current = value !== undefined ? value : posted;
+  // In "percent" mode the field's value lives here (NumberField has no name to reset by): a form reset
+  // brings it back to defaultValue, shown and posted.
+  const resetRef = useFormReset(() => setPosted(defaultValue ?? null));
   return (
     <>
     <NumberField
-      value={toRatio(value)}
+      value={scale === 1 ? toRatio(value) : toRatio(current)}
       defaultValue={toRatio(defaultValue) ?? null}
       onValueChange={(v) => {
         setPosted(fromRatio(v));
@@ -51,7 +55,7 @@ export function PercentInput({
       formatOptions={{ style: "percent", minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits }}
       {...props}
     />
-    {name && scale !== 1 && <input type="hidden" name={name} value={current ?? ""} disabled={props.disabled} />}
+    {name && scale !== 1 && <input ref={resetRef} type="hidden" name={name} value={current ?? ""} disabled={props.disabled} />}
     </>
   );
 }

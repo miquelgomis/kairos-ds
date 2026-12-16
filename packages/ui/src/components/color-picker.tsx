@@ -180,6 +180,8 @@ export function ColorPicker({
   const display = (hex: string, f: "hex" | "oklch") => (f === "hex" ? hex : formatOklch(hexToOklch(hex) ?? { l: 0, c: 0, h: 0 }));
   const [text, setText] = React.useState(display(value, format));
   const [invalid, setInvalid] = React.useState(false);
+  // True while the person is typing in the field: their text is left as typed until blur or Enter.
+  const [editing, setEditing] = React.useState(false);
   // Feature-detected after hydration, so server and client agree.
   const hasEyeDropper = React.useSyncExternalStore(noopSubscribe, () => "EyeDropper" in window, () => false);
   const canDrop = eyedropper && hasEyeDropper;
@@ -188,12 +190,16 @@ export function ColorPicker({
     if (valueProp === undefined) setUncontrolled(hex);
     onValueChange?.(hex);
   };
-  // Keep the text in step with outside changes, unless the person is mid-edit with an invalid value.
+  // Keep the text in step with outside changes, unless the person is typing (their text is normalised on blur or Enter).
   const [synced, setSynced] = React.useState({ value, format });
   if (synced.value !== value || synced.format !== format) {
     setSynced({ value, format });
-    if (!invalid) setText(display(value, format));
+    if (!invalid && !editing) setText(display(value, format));
   }
+  const normalizeText = () => {
+    setEditing(false);
+    if (!invalid) setText(display(value, format));
+  };
 
   const parse = (input: string): string | null => {
     const hex = normalizeHex(input);
@@ -265,14 +271,16 @@ export function ColorPicker({
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? `${id}-error` : undefined}
             onChange={(e) => {
+              setEditing(true);
               setText(e.target.value);
               const hex = parse(e.target.value);
               setInvalid(!hex);
               if (hex) commit(hex);
             }}
-            onBlur={() => {
-              if (!invalid) setText(display(value, format));
+            onKeyDown={(e) => {
+              if (e.key === "Enter") normalizeText();
             }}
+            onBlur={normalizeText}
             className={cn(controlClasses, "h-9 px-3 font-mono text-code", formats.length > 1 && "pe-20")}
           />
           {formats.length > 1 ? (
