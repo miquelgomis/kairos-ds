@@ -270,7 +270,7 @@ function SegmentedInput({
         "inline-flex w-full min-w-0 items-center gap-1 rounded-lg border border-input bg-card px-2.5 text-foreground tabular-nums shadow-xs",
         "transition-[border-color,box-shadow] motion-hover hover:border-foreground",
         // the group carries the focus ring; the focused segment fills pink
-        "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+        "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
         "data-invalid:border-destructive data-invalid:has-focus-visible:outline-destructive aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
         sizes[size],
         className,

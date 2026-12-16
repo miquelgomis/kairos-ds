@@ -140,7 +140,7 @@ export function ReviewWall({
       >
         {shown.map((r) => (
           <li key={r.id} className="mb-4 break-inside-avoid">
-            <ReviewCard review={r} variant={cardVariant} clamp={clamp} showReply={false} tabIndex={-1} headingLevel={headingLevel === 4 ? 4 : ((headingLevel + 1) as 3 | 4)} className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" />
+            <ReviewCard review={r} variant={cardVariant} clamp={clamp} showReply={false} tabIndex={-1} headingLevel={headingLevel === 4 ? 4 : ((headingLevel + 1) as 3 | 4)} className="outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring" />
           </li>
         ))}
       </ul>

@@ -62,6 +62,9 @@ const libItems = [
   { name: "url", file: "lib/url.ts", target: "lib/kairos/url.ts", dependencies: [] },
   { name: "files", file: "lib/files.ts", target: "lib/kairos/files.ts", dependencies: [] },
   { name: "basic-markdown", file: "lib/basic-markdown.tsx", target: "lib/kairos/basic-markdown.tsx", dependencies: [], registryDependencies: ["utils"] },
+  { name: "popover-tab", file: "lib/popover-tab.ts", target: "lib/kairos/popover-tab.ts", dependencies: [] },
+  { name: "theme-script", file: "lib/theme-script.ts", target: "lib/kairos/theme-script.ts", dependencies: [] },
+  { name: "direction", file: "lib/direction.ts", target: "lib/kairos/direction.ts", dependencies: [] },
 ];
 
 const libByFile = new Map(libItems.map((l) => [l.file.replace(/^lib\//, "").replace(/\.tsx?$/, ""), l.name]));

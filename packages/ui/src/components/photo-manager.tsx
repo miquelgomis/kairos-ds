@@ -245,7 +245,7 @@ export function PhotoManager({
                     onChange={(e) => patchPhoto(photo.id, { caption: e.target.value })}
                     placeholder={labels.captionPlaceholder}
                     aria-label={`${labels.caption}, ${group.title} ${i + 1}`}
-                    className="h-10 w-full min-w-0 border-t border-border bg-transparent px-3 text-body-sm outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                    className="h-10 w-full min-w-0 border-t border-border bg-transparent px-3 text-body-sm outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   />
                 </SortableGridItem>
               );

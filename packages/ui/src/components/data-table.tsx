@@ -284,7 +284,7 @@ function useVirtualRows(options: {
 // Important, because the row's [&>td] fill (transparent by default) is more specific than a plain class and would
 // otherwise let scrolled cells show through the pinned ones.
 const stickyBase = "sticky z-[1] bg-[var(--row-bg,var(--color-card))]!";
-const cellFocus = "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+const cellFocus = "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 const rowButton = "rounded-full text-muted-foreground pressable focus-ring hover:bg-accent hover:text-foreground";
 
 function BooleanValue({ value, t }: { value: DataTableValue; t: BodyLabels }) {
@@ -373,7 +373,7 @@ function CellEditor<TRow>({
     onBlur: () => {
       if (!done.current && !commit()) cancel();
     },
-    className: cn(controlClasses, "h-8 w-full px-2 text-body-sm", column.align === "end" && "text-right tabular-nums"),
+    className: cn(controlClasses, "h-8 w-full px-2 text-body-sm", column.align === "end" && "text-end tabular-nums"),
   };
   return (
     <div className="relative">
@@ -399,7 +399,7 @@ function CellEditor<TRow>({
         />
       )}
       {error ? (
-        <p id={errorId} role="alert" className="absolute top-full left-0 z-20 mt-1 w-max max-w-64 rounded-md border border-destructive/40 bg-popover px-2.5 py-1.5 text-caption text-destructive shadow-md animate-snap-in">
+        <p id={errorId} role="alert" className="absolute top-full start-0 z-20 mt-1 w-max max-w-64 rounded-md border border-destructive/40 bg-popover px-2.5 py-1.5 text-caption text-destructive shadow-md animate-snap-in">
           {error}
         </p>
       ) : null}
@@ -838,7 +838,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
         className={cn(
           "px-3 align-middle",
           cellY,
-          end && "text-right tabular-nums",
+          end && "text-end tabular-nums",
           bordered && "border-x border-border",
           stickyClass(column.id),
           grid && cellFocus,
@@ -878,15 +878,15 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
               onClick={() => startEdit(entry, column)}
               aria-label={t.editCell(column.label, table.formatValue(column, table.getValue(entry.original, column.id, entry.id)))}
               className={cn(
-                "-mx-1 min-w-0 flex-1 truncate rounded-xs px-1 py-0.5 text-left decoration-input decoration-dashed underline-offset-4 hover:underline",
+                "-mx-1 min-w-0 flex-1 truncate rounded-xs px-1 py-0.5 text-start decoration-input decoration-dashed underline-offset-4 hover:underline",
                 "focus-ring",
-                end && "text-right",
+                end && "text-end",
               )}
             >
               {content}
             </button>
           ) : (
-            <div className={cn("min-w-0", end ? "text-right" : "flex-1 truncate")}>{content}</div>
+            <div className={cn("min-w-0", end ? "text-end" : "flex-1 truncate")}>{content}</div>
           )}
           {edit?.status === "error" && !isEditing ? (
             <span title={edit.error} className="inline-flex shrink-0 text-destructive">
@@ -1008,7 +1008,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
             data-slot="data-table-actions-cell"
             style={stickyStyle("__actions")}
             {...cellNav(cellKey(entry.key, "__actions"))}
-            className={cn("w-13 px-1 text-right align-middle", cellY, stickyClass("__actions"), grid && cellFocus)}
+            className={cn("w-13 px-1 text-end align-middle", cellY, stickyClass("__actions"), grid && cellFocus)}
           >
             <RowActions row={entry.original} label={label} actions={rowActions!(entry.original)} t={t} />
           </td>
@@ -1027,7 +1027,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
         data-slot="data-table-group-toggle"
         aria-expanded={!entry.collapsed}
         onClick={() => table.toggleGroupCollapsed(entry.id)}
-        className="inline-flex min-h-7 items-center gap-1.5 rounded-full pr-2 text-left pressable focus-ring hover:text-foreground pointer-coarse:min-h-11"
+        className="inline-flex min-h-7 items-center gap-1.5 rounded-full pe-2 text-start pressable focus-ring hover:text-foreground pointer-coarse:min-h-11"
         style={{ paddingInlineStart: entry.depth * 20 }}
       >
         <ChevronRightIcon className={cn("size-3.5 shrink-0 transition-transform motion-press rtl:rotate-180", !entry.collapsed && "rotate-90 rtl:rotate-90")} />
@@ -1053,7 +1053,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
           const agg = entry.aggregates[c.id];
           const kind = typeof c.aggregate === "string" ? c.aggregate : "";
           return (
-            <td key={c.id} className={cn("px-3 py-1.5 text-caption font-medium tabular-nums text-muted-foreground", c.align === "end" && "text-right")}>
+            <td key={c.id} className={cn("px-3 py-1.5 text-caption font-medium tabular-nums text-muted-foreground", c.align === "end" && "text-end")}>
               {agg != null ? (
                 <>
                   <span>{kind ? `${t.aggregate[kind]} ` : ""}</span>
@@ -1095,7 +1095,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
                       type="button"
                       aria-expanded={!entry.collapsed}
                       onClick={() => table.toggleGroupCollapsed(entry.id)}
-                      className="flex min-h-11 w-full items-center gap-2 rounded-full px-1 text-left text-body-sm pressable focus-ring"
+                      className="flex min-h-11 w-full items-center gap-2 rounded-full px-1 text-start text-body-sm pressable focus-ring"
                     >
                       <ChevronRightIcon className={cn("size-4 transition-transform rtl:rotate-180", !entry.collapsed && "rotate-90 rtl:rotate-90")} />
                       <span className="font-display text-heading-4">{entry.label}</span>
@@ -1254,7 +1254,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
               tabIndex={maxHeight && !grid ? 0 : undefined}
               style={maxHeight ? { maxHeight } : undefined}
               className={cn(
-                "group/scroller relative w-full overflow-x-auto overscroll-x-contain outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                "group/scroller relative w-full overflow-x-auto overscroll-x-contain outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
                 maxHeight && "overflow-y-auto",
               )}
             >
@@ -1345,8 +1345,8 @@ export function DataTable<TRow>(props: DataTableProps<TRow>) {
                           onDragEnd={() => setDrag(null)}
                           {...headerCellNav(column.id)}
                           className={cn(
-                            "relative h-11 bg-card px-3 text-left align-middle text-caption font-semibold whitespace-nowrap text-muted-foreground",
-                            column.align === "end" && "text-right",
+                            "relative h-11 bg-card px-3 text-start align-middle text-caption font-semibold whitespace-nowrap text-muted-foreground",
+                            column.align === "end" && "text-end",
                             bordered && "border-x border-border",
                             stickyClass(column.id, true),
                             "data-dragging:opacity-50",

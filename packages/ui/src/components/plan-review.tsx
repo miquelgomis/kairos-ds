@@ -440,7 +440,7 @@ export function PlanReview({
           placeholder={t.addStep}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-3 text-body-sm placeholder:text-muted-foreground transition-[border-color] motion-hover hover:border-input focus-visible:border-ring focus-visible:bg-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="h-9 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-3 text-body-sm placeholder:text-muted-foreground transition-[border-color] motion-hover hover:border-input focus-visible:border-ring focus-visible:bg-background focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
         {draft.trim() ? <Button type="submit" size="sm" variant="outline">{t.add}</Button> : null}
       </form>

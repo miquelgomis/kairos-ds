@@ -192,7 +192,7 @@ export function NumberField({
         "flex w-full min-w-0 items-stretch rounded-lg border border-input bg-card text-body-sm shadow-xs",
         "transition-[border-color,box-shadow] motion-hover hover:border-foreground",
         // the group carries the focus ring
-        "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+        "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
         "has-aria-invalid:border-destructive has-aria-invalid:has-focus-visible:outline-destructive data-disabled:cursor-not-allowed data-disabled:opacity-50",
         sizes[size],
         groupClassName,

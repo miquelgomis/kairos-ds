@@ -400,7 +400,7 @@ export function Rating({
           onPointerLeave={() => setHover(null)}
           onKeyDown={onKey}
           className={cn(
-            "inline-flex items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+            "inline-flex items-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
             numeric ? "w-full gap-1" : isEmoji ? "gap-1" : "-m-0.5",
           )}
           {...props}

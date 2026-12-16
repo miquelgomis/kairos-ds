@@ -342,7 +342,7 @@ export function DomainVerification({
                         {mailboxes.map((box) => (
                           <label
                             key={box}
-                            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-input px-3 font-mono text-code has-checked:border-transparent has-checked:bg-highlight has-checked:text-highlight-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-coarse:h-10"
+                            className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-input px-3 font-mono text-code has-checked:border-transparent has-checked:bg-highlight has-checked:text-highlight-foreground has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-ring pointer-coarse:h-10"
                           >
                             <input type="radio" name={mailboxName} value={box} checked={mailbox === box} onChange={() => setMailbox(box)} className="sr-only" />
                             {box}@{domain}

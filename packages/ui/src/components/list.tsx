@@ -38,7 +38,7 @@ export const listItemVariants = cva(
     // plain rows are rounded so their hover and selected fills read as pills of the list
     "group-data-[variant=plain]/list:rounded-xl",
     "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground [button&]:hover:bg-accent [button&]:hover:text-accent-foreground",
-    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+    "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
     // the selected or current row is the pink highlight fill
     "aria-[current=page]:bg-highlight aria-[current=page]:text-highlight-foreground data-[state=selected]:bg-highlight data-[state=selected]:text-highlight-foreground",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:shrink-0",

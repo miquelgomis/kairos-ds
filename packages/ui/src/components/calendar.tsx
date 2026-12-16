@@ -180,7 +180,7 @@ export function CalendarDayButton({ day, modifiers, className, children, ...prop
       className={cn(
         "relative flex size-(--cell-size) flex-col items-center justify-center rounded-full text-body-sm leading-none tabular-nums",
         "transition-[background-color,color,box-shadow] motion-hover hover:bg-accent hover:text-accent-foreground",
-        "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+        "focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring",
         // Today: a short rule under the number, the ruler motif.
         "data-today:after:absolute data-today:after:bottom-1 data-today:after:h-0.5 data-today:after:w-2.5 data-today:after:rounded-full data-today:after:bg-foreground",
         "data-has-content:data-today:after:hidden data-has-content:data-today:font-semibold data-has-content:data-today:[&>[data-slot=calendar-day-number]]:underline data-has-content:data-today:[&>[data-slot=calendar-day-number]]:underline-offset-2",
@@ -280,7 +280,7 @@ export function Calendar({
         ),
         dropdowns: "flex h-(--cell-size) items-center justify-center gap-1.5",
         dropdown_root:
-          "relative rounded-sm border border-input has-focus-visible:outline-2 has-focus-visible:outline-ring/40",
+          "relative rounded-sm border border-input has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-ring/40",
         dropdown: "absolute inset-0 cursor-pointer opacity-0",
         month_grid: "w-full border-collapse",
         weekdays: "flex",

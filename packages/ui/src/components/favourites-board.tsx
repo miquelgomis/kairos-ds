@@ -125,7 +125,7 @@ function NameDialog({
               maxLength={maxLength}
               onChange={(e) => setName(e.target.value)}
               placeholder={labels.namePlaceholder}
-              className="h-11 rounded-lg border border-input bg-card px-3 text-body shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="h-11 rounded-lg border border-input bg-card px-3 text-body shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
             />
             <p className="text-caption text-muted-foreground tabular-nums">
               {name.length}/{maxLength}

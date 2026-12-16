@@ -171,7 +171,7 @@ export function VariantOption({
         "ring-1 ring-border ring-offset-0 transition-shadow motion-hover hover:ring-foreground/50",
         // selected: a 2px foreground frame with a gap, so the product colour stays true
         "data-[state=checked]:ring-2 data-[state=checked]:ring-foreground data-[state=checked]:ring-offset-2 data-[state=checked]:ring-offset-background",
-        "outline-none focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-ring",
+        "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[6px] focus-visible:outline-ring",
         "disabled:pointer-events-none disabled:opacity-50",
         dim,
         className,

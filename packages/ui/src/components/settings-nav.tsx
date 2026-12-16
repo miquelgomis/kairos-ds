@@ -79,7 +79,7 @@ export function SettingsNav({ groups, value, onValueChange, searchable, renderLi
             placeholder={l.searchPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="h-9 w-full rounded-lg border border-input bg-card ps-9 pe-3 text-body-sm shadow-xs outline-none placeholder:text-muted-foreground hover:border-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="h-9 w-full rounded-lg border border-input bg-card ps-9 pe-3 text-body-sm shadow-xs outline-none placeholder:text-muted-foreground hover:border-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
           />
         </div>
       ) : null}

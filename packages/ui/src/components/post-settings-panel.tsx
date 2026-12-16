@@ -363,7 +363,7 @@ export function PostSettingsPanel({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "grid size-5 place-items-center rounded-full border-[1.5px] border-input text-caption font-semibold tabular-nums peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
+                  "grid size-5 place-items-center rounded-full border-[1.5px] border-input text-caption font-semibold tabular-nums peer-focus-visible:outline-2 peer-focus-visible:outline-solid peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
                   on && "border-primary bg-primary text-primary-foreground"
                 )}
               >

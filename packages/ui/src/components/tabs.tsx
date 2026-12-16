@@ -75,7 +75,7 @@ export function TabsContent({ className, ...props }: React.ComponentProps<typeof
       data-slot="tabs-content"
       className={cn(
         "flex-1 outline-none data-[state=active]:animate-fade-in",
-        "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+        "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-4 focus-visible:outline-ring",
         className,
       )}
       {...props}

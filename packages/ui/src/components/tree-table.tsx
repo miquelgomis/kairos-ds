@@ -222,7 +222,7 @@ export function TreeTable<TNode>({
                 }}
                 className={cn(
                   "transition-colors motion-hover hover:bg-raised aria-selected:bg-highlight/15",
-                  "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                  "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
                   onRowActivate && "cursor-pointer",
                 )}
               >

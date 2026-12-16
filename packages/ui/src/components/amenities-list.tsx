@@ -164,7 +164,7 @@ export function AmenitiesPicker({ amenities, value: valueProp, defaultValue = []
     <div data-slot="amenities-picker" className={cn("flex flex-col gap-5", className)} {...props}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {showSearch ? (
-          <label className="flex h-10 w-full max-w-xs items-center gap-2 rounded-lg border border-input bg-card px-3 shadow-xs has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+          <label className="flex h-10 w-full max-w-xs items-center gap-2 rounded-lg border border-input bg-card px-3 shadow-xs has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
             <SearchIcon className="size-4 text-muted-foreground" />
             <input
               type="search"

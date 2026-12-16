@@ -228,7 +228,7 @@ export function UptimeBar({
               }}
               className={cn(
                 "group/day flex min-w-0 flex-1 items-end rounded-xs outline-none",
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
               )}
             >
               <span

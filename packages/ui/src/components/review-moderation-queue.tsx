@@ -340,7 +340,7 @@ export function ReviewModerationQueue({
                   onKeyDown={(e) => onKeyDown(e, id, index)}
                   className={cn(
                     "grid gap-4 rounded-2xl border border-border bg-card p-4 text-card-foreground outline-none sm:p-5",
-                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                    "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
                     selected.includes(id) && !done && "border-foreground",
                     done && "bg-transparent",
                   )}

@@ -231,7 +231,7 @@ export function ConversationContent({
       tabIndex={0}
       className={cn(
         "min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]",
-        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", // inset ring: the log fills its frame, an outer ring would be clipped
+        "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring", // inset ring: the log fills its frame, an outer ring would be clipped
         className,
       )}
       {...props}

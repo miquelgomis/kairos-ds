@@ -503,7 +503,7 @@ export function PublishPanel({
 
           <Field invalid={slugMissing}>
             <FieldLabel>{l.address}</FieldLabel>
-            <div className="flex min-w-0 items-center rounded-lg border border-input bg-card shadow-xs has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+            <div className="flex min-w-0 items-center rounded-lg border border-input bg-card shadow-xs has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
               <span
                 className="max-w-[45%] shrink-0 truncate ps-3 text-body-sm text-muted-foreground"
                 title={host(siteUrl)}

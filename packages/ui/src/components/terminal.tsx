@@ -287,7 +287,7 @@ export function Terminal({
           pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
         }}
         // inset ring: the output fills the clipped frame
-        className="max-h-80 overflow-auto py-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="max-h-80 overflow-auto py-3 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
         {shown.length === 0 ? (
           <div className="px-4 font-sans text-body-sm text-muted-foreground">{running ? t.waiting : t.noOutput}</div>

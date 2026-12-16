@@ -613,7 +613,7 @@ export function PromptInput({
         className={cn(
           "relative grid min-w-0 grid-cols-[minmax(0,1fr)] cursor-text gap-2 rounded-2xl border border-input bg-card p-3 shadow-sm",
           "transition-[border-color,box-shadow] motion-hover hover:border-foreground",
-          "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring focus-within:border-ring",
+          "has-focus-visible:border-ring has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-ring focus-within:border-ring",
           // while the agent answers, a hairline runs along the top edge (ambient only under expressive)
           "data-[status=streaming]:before:absolute data-[status=streaming]:before:inset-x-3 data-[status=streaming]:before:-top-px data-[status=streaming]:before:h-px data-[status=streaming]:before:origin-left data-[status=streaming]:before:bg-ai data-[status=streaming]:before:animate-draw-x data-[status=streaming]:before:content-['']",
           className,
@@ -799,7 +799,7 @@ function AltTextEditor({ name, alt, onChange, labels }: { name: string; alt: str
           defaultValue={alt}
           placeholder={labels.describePlaceholder}
           onChange={(e) => onChange(e.target.value)}
-          className="field-sizing-content min-h-14 w-full resize-none rounded-lg border border-input bg-card px-3 py-2 text-body-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="field-sizing-content min-h-14 w-full resize-none rounded-lg border border-input bg-card px-3 py-2 text-body-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
         <PopoverClose className="justify-self-end rounded-full px-3 py-1 text-body-sm font-semibold text-foreground pressable focus-ring hover:bg-accent">
           {labels.done}

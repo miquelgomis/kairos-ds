@@ -456,7 +456,7 @@ export const sidebarMenuButtonVariants = cva(
     "peer/menu-button relative flex w-full items-center gap-2.5 overflow-hidden rounded-full px-3 py-2 text-start text-body-sm outline-none",
     "transition-[width,height,padding,background-color,color] motion-hover",
     "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+    "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
     "active:bg-sidebar-accent disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
     "group-has-data-[slot=sidebar-menu-action]/menu-item:pe-8",
     "data-[state=open]:hover:bg-sidebar-accent",
@@ -625,7 +625,7 @@ export function SidebarMenuSubButton({
       className={cn(
         "flex h-8 min-w-0 items-center gap-2 overflow-hidden rounded-full px-3 text-sidebar-foreground/80 outline-none",
         "transition-colors motion-hover hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
         "aria-disabled:pointer-events-none aria-disabled:opacity-50",
         "data-[active=true]:bg-highlight data-[active=true]:font-semibold data-[active=true]:text-highlight-foreground",
         "data-[size=sm]:h-7 data-[size=sm]:text-caption data-[size=md]:text-body-sm",

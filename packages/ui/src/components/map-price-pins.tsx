@@ -194,7 +194,7 @@ export function SchematicMap({
         aria-label={label}
         aria-describedby={interactive ? hintId : undefined}
         tabIndex={interactive ? 0 : undefined}
-        className={cn("absolute inset-0 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring", interactive && "cursor-grab touch-none active:cursor-grabbing")}
+        className={cn("absolute inset-0 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring", interactive && "cursor-grab touch-none active:cursor-grabbing")}
         onPointerDown={(e) => {
           if (!interactive || (e.target as HTMLElement).closest("button,a,input")) return;
           drag.current = { x: e.clientX, y: e.clientY, view };
@@ -493,7 +493,7 @@ export function MapPricePins({
         className="size-full"
       >
         {onSearchAsMoveChange ? (
-          <label className="absolute start-1/2 top-3 z-10 flex h-9 -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-body-sm font-semibold whitespace-nowrap shadow-sm rtl:translate-x-1/2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+          <label className="absolute start-1/2 top-3 z-10 flex h-9 -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-body-sm font-semibold whitespace-nowrap shadow-sm rtl:translate-x-1/2 has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
             <input type="checkbox" checked={!!searchAsMove} onChange={(e) => onSearchAsMoveChange(e.target.checked)} className="size-4 accent-primary" />
             {labels.searchAsMove}
           </label>

@@ -5,7 +5,7 @@ import { ScrollArea as ScrollAreaPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 
 /** Focus ring for a scroll container: drawn inside, so an overflow parent never clips it. */
-export const scrollRegionFocus = "outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring";
+export const scrollRegionFocus = "outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring";
 
 /** The name of the scrolled content itself (a direct child's caption, label or labelledby), never of a control deep inside. */
 function regionName(el: HTMLElement): string {
@@ -86,7 +86,7 @@ export function ScrollArea({ orientation = "vertical", viewportProps, className,
         tabIndex={0}
         className={cn(
           "size-full rounded-[inherit] outline-none",
-          "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
           viewportClassName,
         )}
         {...viewport}

@@ -114,7 +114,7 @@ export function TimeList({ value, onSelect, step = 30, minTime, maxTime, locale,
             className={cn(
               "relative flex h-8 shrink-0 cursor-default items-center rounded-md ps-2.5 pe-8 text-body-sm tabular-nums outline-none select-none",
               "transition-colors motion-hover hover:bg-accent hover:text-accent-foreground",
-              "focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+              "focus-visible:bg-accent focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
               // the picked time: the pink selected fill
               "aria-selected:bg-highlight aria-selected:font-semibold aria-selected:text-highlight-foreground",
             )}

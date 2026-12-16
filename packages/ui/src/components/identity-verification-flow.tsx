@@ -522,7 +522,7 @@ export function IdentityVerificationFlow({
                   data-state={checked ? "checked" : "unchecked"}
                   className={cn(
                     "flex cursor-pointer items-center gap-3 rounded-2xl border border-border bg-card p-4",
-                    "transition-[border-color] motion-hover hover:border-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                    "transition-[border-color] motion-hover hover:border-foreground has-focus-visible:outline-2 has-focus-visible:outline-solid has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
                     checked && "border-2 border-foreground p-[calc(1rem-1px)]",
                   )}
                 >

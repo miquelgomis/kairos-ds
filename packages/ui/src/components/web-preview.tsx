@@ -167,7 +167,7 @@ export function WebPreview({
             autoComplete="off"
             className={cn(
               "h-9 w-full min-w-0 rounded-lg border border-input bg-background px-3 font-mono text-code text-foreground",
-              "transition-[border-color] motion-hover hover:border-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              "transition-[border-color] motion-hover hover:border-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring",
               "read-only:hover:border-input",
               loadingSince !== null && "pr-24",
             )}

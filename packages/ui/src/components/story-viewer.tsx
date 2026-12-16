@@ -280,7 +280,7 @@ export function StoryViewerContent({ className, children, ...props }: React.Comp
   const pressHandlers = usePressAndHold(autoplay.setHeld);
 
   const zone =
-    "absolute inset-y-0 z-20 cursor-pointer outline-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring";
+    "absolute inset-y-0 z-20 cursor-pointer outline-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-4 focus-visible:outline-ring";
 
   return (
     <div
