@@ -4,7 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatCurrency, formatDate, formatPercent } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
-import { useHydratedNow } from "./relative-time.tsx";
+import { useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export interface RefundTier {
   /** The tier ends at this moment. The last tier usually ends at check-in. */
@@ -90,7 +90,9 @@ export function CancellationPolicy({
   if (!last || last.until < checkIn || last.refund > 0) rows.push({ until: checkIn, refund: 0, start: last?.until, tail: true });
   const currentIndex = now === null ? -1 : rows.findIndex((r) => now < r.until.valueOf());
 
-  const when = (d: Date) => formatDate(d, ctx.locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  // Deadlines are instants: the provider's zone, or UTC until hydration, so server and client agree.
+  const timeZone = useHydrationSafeTimeZone();
+  const when = (d: Date) => formatDate(d, ctx.locale, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });
   const tierLabel = (r: RefundTier) =>
     r.label ?? (r.refund >= 1 ? labels.fullRefund : r.refund <= 0 ? labels.noRefund : labels.partialRefund(formatPercent(r.refund, ctx.locale)));
   const h = orientation === "horizontal";

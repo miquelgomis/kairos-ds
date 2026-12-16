@@ -9,6 +9,7 @@ import { Slot } from "../lib/slot.tsx";
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { LightboxCarousel, LightboxCarouselTrigger, type LightboxImage } from "./lightbox-carousel.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { Rating } from "./rating.tsx";
 
 export { ReviewSummary, type ReviewSummaryProps, type ReviewSummaryBucket } from "./review-summary.tsx";
@@ -296,9 +297,11 @@ export interface ReviewDateProps extends Omit<React.ComponentProps<"time">, "chi
 
 export function ReviewDate({ date, locale: localeProp, format = "date", className, ...props }: ReviewDateProps) {
   const { locale } = useLocale(localeProp);
+  // An instant: printed in the provider's zone, or UTC until hydration, so server and client agree.
+  const timeZone = useHydrationSafeTimeZone();
   return (
-    <time data-slot="review-date" dateTime={toIsoDate(date)} className={className} {...props}>
-      {formatDate(date, locale, format === "month" ? { month: "long", year: "numeric" } : { day: "numeric", month: "short", year: "numeric" })}
+    <time data-slot="review-date" dateTime={toIsoDate(date, timeZone)} className={className} {...props}>
+      {formatDate(date, locale, format === "month" ? { month: "long", year: "numeric", timeZone } : { day: "numeric", month: "short", year: "numeric", timeZone })}
     </time>
   );
 }

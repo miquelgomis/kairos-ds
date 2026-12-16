@@ -151,7 +151,7 @@ export function BookingWidget({
     return false;
   }, [dates?.from, dates?.to, getDay, nights]);
   const error = errorProp ?? (blockedInside ? labels.unavailable : nights > 0 && nights < minNights ? labels.minStay(minNights) : null);
-  const short = (d?: Date) => (d ? formatDate(d, ctx.locale, { day: "numeric", month: "numeric", year: "numeric" }) : labels.addDate);
+  const short = (d?: Date) => (d ? formatDate(d, ctx.locale, { day: "numeric", month: "numeric", year: "numeric", timeZone: ctx.timeZone }) : labels.addDate);
   const errorId = React.useId();
   const titleId = React.useId();
 

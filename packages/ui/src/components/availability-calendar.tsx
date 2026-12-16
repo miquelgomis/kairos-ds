@@ -225,7 +225,7 @@ export function AvailabilityCalendar({
       }
       setMessage(null);
       setRange({ from: pending, to: d });
-      announce(`${labels.nights(nightsBetween(pending, d))}, ${formatDateRange(pending, d, ctx.locale, { day: "numeric", month: "long" }).replace(/\s/g, " ")}`);
+      announce(`${labels.nights(nightsBetween(pending, d))}, ${formatDateRange(pending, d, ctx.locale, { day: "numeric", month: "long", timeZone: ctx.timeZone }).replace(/\s/g, " ")}`);
       return;
     }
     if (pending && d.valueOf() === pending.valueOf()) {
@@ -293,7 +293,7 @@ export function AvailabilityCalendar({
         ? labels.selected(selected.length)
         : labels.hostHint
       : nights
-        ? `${labels.nights(nights)} · ${formatDateRange(range!.from!, range!.to!, ctx.locale, { day: "numeric", month: "short" }).replace(/\s/g, " ")}`
+        ? `${labels.nights(nights)} · ${formatDateRange(range!.from!, range!.to!, ctx.locale, { day: "numeric", month: "short", timeZone: ctx.timeZone }).replace(/\s/g, " ")}`
         : pending
           ? labels.selectCheckOut
           : labels.selectCheckIn;
@@ -392,6 +392,6 @@ export function AvailabilityCalendar({
 }
 
 /** "12 May" style short date, exported for booking summaries. */
-export function formatStayDate(date: Date, locale: string): string {
-  return formatDate(date, locale, { day: "numeric", month: "short" });
+export function formatStayDate(date: Date, locale: string, timeZone?: string): string {
+  return formatDate(date, locale, { day: "numeric", month: "short", timeZone });
 }

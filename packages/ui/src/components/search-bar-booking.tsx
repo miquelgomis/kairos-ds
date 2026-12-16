@@ -155,9 +155,9 @@ export function SearchBarBooking({
   const flex = value.flexibility ? ` ${labels.flexible(value.flexibility).replace(/ days?$/, "")}` : "";
   const datesText =
     value.dates?.from && value.dates.to
-      ? `${formatDateRange(value.dates.from, value.dates.to, ctx.locale, { day: "numeric", month: "short" }).replace(/\s/g, " ")}${flex}`
+      ? `${formatDateRange(value.dates.from, value.dates.to, ctx.locale, { day: "numeric", month: "short", timeZone: ctx.timeZone }).replace(/\s/g, " ")}${flex}`
       : value.dates?.from
-        ? new Intl.DateTimeFormat(ctx.locale, { day: "numeric", month: "short" }).format(value.dates.from)
+        ? new Intl.DateTimeFormat(ctx.locale, { day: "numeric", month: "short", timeZone: ctx.timeZone }).format(value.dates.from)
         : undefined;
   const guestTotal = value.guests.adults + value.guests.children + value.guests.infants + value.guests.pets;
   const guestsText = guestTotal ? formatGuestSummary(value.guests, ctx.locale) : undefined;

@@ -90,7 +90,7 @@ export function WeekPicker({
   const current = value !== undefined ? value : internal;
   const [open, setOpen] = React.useState(false);
   const label = (w: WeekValue) =>
-    `${new Intl.DisplayNames(ctx.locale, { type: "dateTimeField" }).of("weekOfYear") ?? "Week"} ${formatNumber(w.week, ctx.locale)} · ${formatDateRange(w.from, w.to, ctx.locale, { month: "short", day: "numeric" })}`;
+    `${new Intl.DisplayNames(ctx.locale, { type: "dateTimeField" }).of("weekOfYear") ?? "Week"} ${formatNumber(w.week, ctx.locale)} · ${formatDateRange(w.from, w.to, ctx.locale, { month: "short", day: "numeric", timeZone: ctx.timeZone })}`;
 
   const calendar = (
     <Calendar

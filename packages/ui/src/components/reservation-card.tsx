@@ -6,6 +6,7 @@ import { formatCurrency, formatDateRange } from "../lib/format.ts";
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { Badge } from "./badge.tsx";
 import { useLocale } from "./locale-provider.tsx";
+import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 
 export type ReservationStatus = "upcoming" | "in_progress" | "completed" | "cancelled" | "pending" | "request";
 
@@ -113,6 +114,8 @@ export function ReservationCard({
 }: ReservationCardProps) {
   const labels = { ...defaultReservationLabels, ...labelsProp, status: { ...defaultReservationLabels.status, ...labelsProp?.status } };
   const ctx = useLocale(locale);
+  // Check-in and check-out usually come from the server as instants: the provider's zone, or UTC until hydration.
+  const timeZone = useHydrationSafeTimeZone();
   const currency = currencyProp ?? ctx.currency;
   const person = perspective === "host" ? guest : host;
   return (
@@ -158,7 +161,7 @@ export function ReservationCard({
             <div>
               <dt className="sr-only">{labels.dates}</dt>
               <dd className={cn("font-semibold tabular-nums", status === "cancelled" && "line-through decoration-foreground/40")}>
-                <time dateTime={checkIn.toISOString()}>{formatDateRange(checkIn, checkOut, ctx.locale, { day: "numeric", month: "short" }).replace(/\s/g, " ")}</time>
+                <time dateTime={checkIn.toISOString()}>{formatDateRange(checkIn, checkOut, ctx.locale, { day: "numeric", month: "short", timeZone }).replace(/\s/g, " ")}</time>
               </dd>
             </div>
             {guests ? (
