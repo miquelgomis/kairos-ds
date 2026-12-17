@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Mono, Funnel_Display, Funnel_Sans } from "next/font/google";
 import { Toaster, TooltipProvider } from "@kairos-ds/ui";
+import { Analytics } from "@vercel/analytics/next";
 import type { ReactNode } from "react";
 import { displayBootScript } from "./_components/display-settings";
 import { SiteFooter } from "./_components/site-footer";
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <SiteFooter />
         </TooltipProvider>
         <Toaster />
+        <Analytics />
       </body>
     </html>
   );

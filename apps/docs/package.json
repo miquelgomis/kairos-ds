@@ -11,6 +11,7 @@
   "dependencies": {
     "@kairos-ds/tokens": "workspace:*",
     "@kairos-ds/ui": "workspace:*",
+    "@vercel/analytics": "^2.0.1",
     "lucide-react": "^1.91.0",
     "next": "^16.5.1",
     "react": "^19.3.1",
