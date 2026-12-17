@@ -22,7 +22,7 @@ export default defineMeta({
     { name: "onValueChange", type: "(value: UnitValue) => void", description: "Called when either part changes. Converting between units is up to you." },
     { name: "units", type: "string[]", description: "Intl units (\"kilometer\", \"mile\", \"megabyte\", \"gigabyte\")." },
     { name: "unitLabel", type: "string", default: "\"Unit\"", description: "Accessible name of the selector." },
-    { name: "maximumFractionDigits", type: "number", default: "2", description: "Digits of the amount." },
+    { name: "maximumFractionDigits", type: "number", default: "2", description: "Digits of the amount. Without a step, typed amounts keep them (1.5 stays 1.5) and the arrows move by 1; with a step they snap to it." },
     { name: "locale", type: "string", default: "LocaleProvider", description: "Unit names and separators." },
   ],
   states: ["data-disabled", "aria-invalid"],

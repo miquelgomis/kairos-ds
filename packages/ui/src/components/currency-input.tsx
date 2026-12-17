@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
-import { getCurrencyAffix, getCurrencyDigits, getSeparators, toLatinDigits } from "../lib/format.ts";
+import { formatNumberInput, getCurrencyAffix, getCurrencyDigits, getSeparators, parseNumberInput, toLatinDigits } from "../lib/format.ts";
 import { InputGroup, InputGroupAddon, InputGroupText } from "./input-group.tsx";
 import { useFieldControl } from "./field.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -114,6 +114,8 @@ export function CurrencyInput({
   onBlur,
   onKeyDown,
   disabled,
+  readOnly,
+  onPaste,
   name,
   ...props
 }: CurrencyInputProps) {
@@ -133,7 +135,8 @@ export function CurrencyInput({
   const [text, setText] = React.useState(() => formatFull(value, locale, digits));
   const focused = React.useRef(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
-  // A form reset brings an uncontrolled field back to defaultValue and the provider's currency.
+  // A form reset brings an uncontrolled field back to defaultValue and the provider's currency, with
+  // or without a name: the group is always there to find the form by.
   const resetRef = useFormReset(() => {
     if (valueProp === undefined) {
       setInternal(defaultValue);
@@ -182,7 +185,7 @@ export function CurrencyInput({
         setCurrencyState(c);
         onCurrencyChange?.(c);
       }}
-      disabled={disabled}
+      disabled={disabled || readOnly}
     >
       <SelectTrigger
         aria-label={labels?.currency ?? defaultCurrencyInputLabels.currency}
@@ -206,7 +209,7 @@ export function CurrencyInput({
   );
 
   return (
-    <InputGroup data-slot="currency-input" size={size} className={groupClassName} dir={ctx.dir}>
+    <InputGroup ref={resetRef} data-slot="currency-input" size={size} className={groupClassName} dir={ctx.dir}>
       {(affix.position === "prefix" || currencies) && (
         <InputGroupAddon align="inline-start" className={currencies ? "ps-1" : undefined}>
           {symbol}
@@ -221,10 +224,11 @@ export function CurrencyInput({
         spellCheck={false}
         value={text}
         disabled={disabled}
+        readOnly={readOnly}
         onChange={(event) => apply(event.target.value, event.target.selectionStart ?? event.target.value.length)}
         onKeyDown={(event) => {
           onKeyDown?.(event);
-          if (event.defaultPrevented) return;
+          if (event.defaultPrevented || readOnly) return;
           // A "." or "," that is not the locale's decimal separator still means decimal (numpads).
           if ((event.key === "." || event.key === ",") && event.key !== sep.decimal && digits > 0) {
             event.preventDefault();
@@ -239,6 +243,22 @@ export function CurrencyInput({
             }
             apply(text.slice(0, start) + sep.decimal + text.slice(end), start + 1);
           }
+        }}
+        onPaste={(event) => {
+          onPaste?.(event);
+          if (event.defaultPrevented || readOnly) return;
+          // Pasted text may come from another locale ("1,234.56" into es-ES): read it with
+          // parseNumberInput's rule and insert it in this locale's form, so it keeps its size.
+          const pasted = event.clipboardData?.getData("text/plain") ?? "";
+          const n = parseNumberInput(pasted, locale);
+          if (n === null) return;
+          event.preventDefault();
+          const el = event.currentTarget;
+          const start = el.selectionStart ?? text.length;
+          const end = el.selectionEnd ?? start;
+          const local = formatNumberInput(Math.abs(n), locale).replace(/[‎‏؜‪-‮⁦-⁩]/g, "");
+          const insert = (n < 0 && start === 0 ? "-" : "") + local;
+          apply(text.slice(0, start) + insert + text.slice(end), start + insert.length);
         }}
         onFocus={(event) => {
           focused.current = true;
@@ -272,7 +292,7 @@ export function CurrencyInput({
       {affix.position === "suffix" && !currencies && <InputGroupAddon align="inline-end">{symbol}</InputGroupAddon>}
       {name && (
         <>
-          <input ref={resetRef} type="hidden" name={name} value={value ?? ""} disabled={disabled} />
+          <input type="hidden" name={name} value={value ?? ""} disabled={disabled} />
           <input type="hidden" name={`${name}.currency`} value={currency} disabled={disabled} data-kairos-aux="" />
         </>
       )}

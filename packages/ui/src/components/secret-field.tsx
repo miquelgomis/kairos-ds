@@ -100,7 +100,8 @@ export function SecretField({
   const regenerateLabel = regenerateLabelProp ?? l.regenerate;
   const id = React.useId();
   const [uncontrolled, setUncontrolled] = React.useState(defaultRevealed || once);
-  const revealed = revealedProp ?? uncontrolled;
+  // "Shown only once" has no reveal toggle, so it is always revealed, whenever `once` turns on.
+  const revealed = once || (revealedProp ?? uncontrolled);
   const setRevealed = (next: boolean) => {
     if (revealedProp === undefined) setUncontrolled(next);
     onRevealedChange?.(next);

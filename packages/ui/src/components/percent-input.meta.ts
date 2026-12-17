@@ -17,7 +17,7 @@ export default defineMeta({
     { name: "value / defaultValue", type: "number | null", description: "In the unit valueMode says." },
     { name: "onValueChange", type: "(value: number | null) => void", description: "Called on commit." },
     { name: "min / max / step", type: "number", default: "0 / 100% / 1%", description: "In valueMode units." },
-    { name: "fractionDigits", type: "number", default: "0", description: "Digits after the decimal separator." },
+    { name: "fractionDigits", type: "number", default: "0", description: "Digits after the decimal separator. Without a step, typed values keep them (12.34% stays 12.34%); with a step they snap to it." },
     { name: "locale", type: "string", default: "LocaleProvider", description: "Sign position and spacing, digits." },
   ],
   states: ["data-disabled", "aria-invalid"],

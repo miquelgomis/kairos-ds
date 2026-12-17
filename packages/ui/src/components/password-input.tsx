@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { TriangleAlertIcon } from "../lib/icons.tsx";
 import { useFieldControl } from "./field.tsx";
 import { InputGroup, InputGroupAddon, InputGroupButton } from "./input-group.tsx";
@@ -103,6 +104,8 @@ export function PasswordInput({
   const [capsLock, setCapsLock] = React.useState(false);
   const [text, setText] = React.useState(String(value ?? defaultValue ?? ""));
   const current = value !== undefined ? String(value) : text;
+  // The input is native and resets itself; the meter and hint read this copy, so it resets with it.
+  const resetRef = useFormReset(() => setText(String(defaultValue ?? "")));
   const labels = { ...defaultPasswordInputLabels, ...labelsProp };
   const estimate = strength ? (typeof strength === "function" ? strength(current) : estimatePasswordStrength(current, labels)) : undefined;
   const showStatus = (estimate && current) || capsLock;
@@ -115,7 +118,7 @@ export function PasswordInput({
   };
 
   return (
-    <div data-slot="password-input" className={cn("grid gap-1.5", groupClassName)}>
+    <div ref={resetRef} data-slot="password-input" className={cn("grid gap-1.5", groupClassName)}>
       <InputGroup size={size}>
         <input
           data-slot="input-group-control"

@@ -21,6 +21,7 @@ export default defineMeta({
     { name: "defaultValue", type: "string", description: "Uncontrolled starting code; a form reset brings it back, as native inputs do." },
     { name: "onComplete", type: "(value: string) => void", description: "Called when every slot is filled: verify here." },
     { name: "pattern", type: "string", description: "Allowed characters, e.g. REGEXP_ONLY_DIGITS (re-exported)." },
+    { name: "pasteTransformer", type: "(pasted: string) => string", default: "strips spaces and dashes", description: "Cleans pasted text before the pattern is checked, so \"123 456\" and \"123-456\" fill the slots." },
     { name: "index (InputOTPSlot)", type: "number", description: "Which character the slot shows." },
   ],
   states: ["data-active", "data-filled", "aria-invalid", "disabled"],

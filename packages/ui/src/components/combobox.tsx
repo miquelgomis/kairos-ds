@@ -270,6 +270,14 @@ export function Combobox(props: ComboboxProps) {
   const [search, setSearch] = React.useState("");
   const listRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  // The trigger is always there (name or not) and is form-associated, so the reset follows its form.
+  const setTriggerRef = React.useCallback(
+    (node: HTMLButtonElement | null) => {
+      triggerRef.current = node;
+      resetRef(node);
+    },
+    [resetRef],
+  );
   const tabTarget = React.useRef<"trigger" | "next" | null>(null);
 
   const byValue = new Map(options.map((o) => [o.value, o]));
@@ -299,7 +307,7 @@ export function Combobox(props: ComboboxProps) {
   const trigger = (
     <PopoverTrigger asChild>
       <button
-        ref={triggerRef}
+        ref={setTriggerRef}
         type="button"
         role="combobox"
         aria-expanded={open}
@@ -408,7 +416,7 @@ export function Combobox(props: ComboboxProps) {
         trigger
       )}
       {name &&
-        (selected.length ? selected : [""]).map((v, i) => <input key={i} ref={i === 0 ? resetRef : undefined} type="hidden" name={name} value={v} disabled={disabled} />)}
+        (selected.length ? selected : [""]).map((v, i) => <input key={i} type="hidden" name={name} value={v} disabled={disabled} />)}
       <PopoverContent
         data-slot="combobox-content"
         aria-label={ariaLabel ?? placeholder}

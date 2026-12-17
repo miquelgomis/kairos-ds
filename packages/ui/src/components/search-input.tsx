@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { CloseIcon, SearchIcon } from "../lib/icons.tsx";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "./input-group.tsx";
 import { Kbd } from "./kbd.tsx";
@@ -68,6 +69,7 @@ export function SearchInput({
   labels: labelsProp,
   onKeyDown,
   disabled,
+  readOnly,
   ...props
 }: SearchInputProps) {
   const labels = { ...defaultSearchInputLabels, ...labelsProp };
@@ -77,6 +79,10 @@ export function SearchInput({
   const value = valueProp ?? internal;
   const inputRef = React.useRef<HTMLInputElement>(null);
   const mac = useIsMac();
+  // A form reset brings an uncontrolled field back to defaultValue, as native inputs do.
+  const resetRef = useFormReset(() => {
+    if (valueProp === undefined) setInternal(defaultValue);
+  });
 
   const set = (next: string) => {
     if (valueProp === undefined) setInternal(next);
@@ -98,6 +104,7 @@ export function SearchInput({
 
   return (
     <InputGroup
+      ref={resetRef}
       data-slot="search-input"
       data-state={loading ? "loading" : value ? "filled" : "empty"}
       size={size}
@@ -116,6 +123,7 @@ export function SearchInput({
         value={value}
         placeholder={placeholder}
         disabled={disabled}
+        readOnly={readOnly}
         aria-busy={loading || undefined}
         aria-keyshortcuts={shortcut ? `${mac ? "Meta" : "Control"}+${shortcut.toUpperCase()}` : undefined}
         autoComplete="off"
@@ -126,10 +134,11 @@ export function SearchInput({
           if (event.defaultPrevented) return;
           if (event.key === "Enter") onSearch?.(value);
           if (event.key === "Escape") {
-            if (value) {
+            // Read-only text is not cleared.
+            if (value && !readOnly) {
               event.preventDefault();
               set("");
-            } else event.currentTarget.blur();
+            } else if (!value) event.currentTarget.blur();
           }
         }}
         className={cn("[&::-webkit-search-cancel-button]:appearance-none", className)}
@@ -142,7 +151,7 @@ export function SearchInput({
             size="icon-xs"
             aria-label={clearLabel}
             data-slot="search-input-clear"
-            disabled={disabled}
+            disabled={disabled || readOnly}
             onClick={() => {
               set("");
               inputRef.current?.focus();

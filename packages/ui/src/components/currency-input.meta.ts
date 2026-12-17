@@ -37,6 +37,7 @@ export default defineMeta({
     keyboard: [
       { keys: "0–9", action: "Type digits; group separators appear as you go and the caret stays after the digit typed" },
       { keys: ". or ,", action: "Either key types the locale's decimal separator" },
+      { keys: "Cmd/Ctrl + V", action: "Paste an amount in any locale's form (\"1,234.56\" or \"1.234,56\"); it keeps its size" },
       { keys: "-", action: "Negative amount, when min allows it" },
       { keys: "Backspace over a separator", action: "Deletes the digit before it" },
       { keys: "Tab (blur)", action: "Pads to the currency's decimals and clamps to min / max" },

@@ -18,6 +18,8 @@ export interface NumberFieldProps
   max?: number;
   /** Arrow keys and the buttons move by this much. Typed values snap to it on commit. Default 1. */
   step?: number;
+  /** Typed values snap to `step` on commit. Set false to keep what was typed, rounded to the digits formatOptions shows; the arrows still move by step. Default true. */
+  snapToStep?: boolean;
   /** Page Up/Down and Shift+Arrow move by this much. Default step × 10. */
   largeStep?: number;
   /** Intl number formatting: currency, percent, units, fraction digits. */
@@ -70,6 +72,7 @@ export function NumberField({
   min = Number.NEGATIVE_INFINITY,
   max = Number.POSITIVE_INFINITY,
   step = 1,
+  snapToStep = true,
   largeStep,
   formatOptions,
   locale: localeProp,
@@ -98,7 +101,8 @@ export function NumberField({
   const [draft, setDraft] = React.useState<string | null>(null);
   const percent = formatOptions?.style === "percent";
   const big = largeStep ?? step * 10;
-  const precision = Math.max(decimalsOf(step), percent ? 2 : 0, formatOptions?.maximumFractionDigits ?? 0);
+  // A percent shows the ratio × 100, so its shown digits are two more decimals of the value.
+  const precision = Math.max(decimalsOf(step), (formatOptions?.maximumFractionDigits ?? 0) + (percent ? 2 : 0), percent ? 2 : 0);
 
   const formatter = React.useMemo(() => new Intl.NumberFormat(locale, formatOptions), [locale, formatOptions]);
   const format = (n: number | null) => (n === null ? "" : formatter.format(n));
@@ -106,12 +110,13 @@ export function NumberField({
   const normalise = (n: number) => {
     const clamped = Math.min(max, Math.max(min, n));
     const base = Number.isFinite(min) ? min : 0;
-    const snapped = Math.round((clamped - base) / step) * step + base;
+    const snapped = snapToStep ? Math.round((clamped - base) / step) * step + base : clamped;
     const fixed = Number(Math.min(max, Math.max(min, snapped)).toFixed(precision));
     return Object.is(fixed, -0) ? 0 : fixed;
   };
 
-  // A form reset brings an uncontrolled field back to defaultValue, as native inputs do.
+  // A form reset brings an uncontrolled field back to defaultValue, as native inputs do, with or
+  // without a name: the group is always there to find the form by.
   const resetRef = useFormReset(() => {
     if (valueProp === undefined) setInternal(defaultValue);
     setDraft(null);
@@ -193,6 +198,7 @@ export function NumberField({
 
   return (
     <div
+      ref={resetRef}
       data-slot="number-field"
       data-disabled={disabled || undefined}
       className={cn(
@@ -257,7 +263,7 @@ export function NumberField({
         {...field}
       />
       {stepper && stepButton(1)}
-      {name && <input ref={resetRef} type="hidden" name={name} value={value ?? ""} disabled={disabled} />}
+      {name && <input type="hidden" name={name} value={value ?? ""} disabled={disabled} />}
     </div>
   );
 }

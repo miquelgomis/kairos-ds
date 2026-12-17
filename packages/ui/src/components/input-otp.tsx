@@ -12,10 +12,16 @@ export { REGEXP_ONLY_CHARS, REGEXP_ONLY_DIGITS, REGEXP_ONLY_DIGITS_AND_CHARS } f
 export type InputOTPProps = React.ComponentProps<typeof OTPInput>;
 
 /**
+ * Codes are often pasted with the spacing they were sent with ("123 456", "123-456", " 123456 "):
+ * spaces and dashes go before the pattern is checked. Pass `pasteTransformer` to replace this.
+ */
+const stripCodeSeparators = (pasted: string) => pasted.replace(/[\s\-‐‑‒–—―−]/gu, "");
+
+/**
  * A one-time code split into slots. One real input sits underneath, so paste,
  * autofill (autocomplete="one-time-code") and screen readers behave natively.
  */
-export function InputOTP({ className, containerClassName, value: valueProp, defaultValue, onChange, ref, ...props }: InputOTPProps) {
+export function InputOTP({ className, containerClassName, value: valueProp, defaultValue, onChange, ref, pasteTransformer = stripCodeSeparators, ...props }: InputOTPProps) {
   const field = useFieldControl(props);
   const initial = defaultValue === undefined ? "" : String(defaultValue);
   // Uncontrolled, the code lives here so a form reset can bring it back to defaultValue, as native inputs do.
@@ -48,6 +54,7 @@ export function InputOTP({ className, containerClassName, value: valueProp, defa
       className={cn("disabled:cursor-not-allowed", className)}
       autoComplete="one-time-code"
       spellCheck={false}
+      pasteTransformer={pasteTransformer}
       {...props}
       {...field}
     />
