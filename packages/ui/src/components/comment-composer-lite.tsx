@@ -108,8 +108,11 @@ export function CommentComposerLite({
   const [error, setError] = React.useState<string | null>(null);
   const submitRef = React.useRef<() => void>(() => {});
   const cancelRef = React.useRef(onCancel);
+  // Escape cancels like the Cancel button, so it is off while posting, as that button is.
+  const pendingRef = React.useRef(false);
   React.useLayoutEffect(() => {
     cancelRef.current = onCancel;
+    pendingRef.current = pending;
   });
   const keys = React.useMemo(
     () =>
@@ -123,6 +126,7 @@ export function CommentComposerLite({
             },
             Escape: () => {
               if (!cancelRef.current) return false;
+              if (pendingRef.current) return true;
               cancelRef.current();
               return true;
             },
@@ -153,7 +157,10 @@ export function CommentComposerLite({
   const submit = async (e: Editor | null = editor) => {
     if (!e || pending || disabled || !e.getText().trim()) return;
     setPending(true);
+    pendingRef.current = true;
     setError(null);
+    // Read-only while posting: what is cleared on success is exactly what was sent, nothing typed meanwhile.
+    e.setEditable(false);
     try {
       await onSubmit({
         html: e.getHTML(),
@@ -171,6 +178,8 @@ export function CommentComposerLite({
       );
       announce(t.notPosted, "assertive");
     } finally {
+      pendingRef.current = false;
+      if (!e.isDestroyed) e.setEditable(!disabled);
       setPending(false);
     }
   };
