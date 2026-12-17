@@ -20,6 +20,8 @@ import {
 import {
   EditorBlockTypeMenu,
   EditorToolbarButton,
+  EditorToolbarScope,
+  EditorToolbarStandaloneFrame,
   type EditorToolbarItem,
 } from "./editor-toolbar.tsx";
 import {
@@ -123,6 +125,7 @@ export function EditorBubbleMenu({
       {...props}
     >
       <TooltipProvider delayDuration={400}>
+       <EditorToolbarScope>
         <ToolbarPrimitive.Root
           aria-label={labels.selectionFormatting}
           className="flex items-center gap-0.5 overflow-x-auto p-1"
@@ -154,20 +157,32 @@ export function EditorBubbleMenu({
           ) : null}
           {children}
         </ToolbarPrimitive.Root>
+       </EditorToolbarScope>
       </TooltipProvider>
     </BubbleMenu>
   );
 }
 
 /** Row, column and header actions for the table under the caret. */
-export function EditorTableMenu({
-  editor: editorProp,
-  labels: labelsProp,
-}: {
+export interface EditorTableMenuProps {
   editor?: Editor | null;
   /** Its words; default the RichTextEditor `labels.table` of this editor. */
   labels?: Partial<EditorTableMenuLabels>;
-}) {
+}
+
+/** Table actions; on its own (without EditorToolbar or EditorBubbleMenu) it brings its own toolbar. */
+export function EditorTableMenu(props: EditorTableMenuProps) {
+  return (
+    <EditorToolbarStandaloneFrame>
+      <EditorTableMenuInner {...props} />
+    </EditorToolbarStandaloneFrame>
+  );
+}
+
+function EditorTableMenuInner({
+  editor: editorProp,
+  labels: labelsProp,
+}: EditorTableMenuProps) {
   const editor = useEditorFromProps(editorProp);
   if (!editor) return null;
   const t = { ...getEditorLabels(editor).table, ...labelsProp };

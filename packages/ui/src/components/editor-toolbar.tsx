@@ -148,6 +148,28 @@ function useCommandState(
   );
 }
 
+const InEditorToolbar = React.createContext(false);
+
+/** Marks EditorToolbar and EditorBubbleMenu contents, so their pieces know a toolbar is around them. */
+export function EditorToolbarScope({ children }: { children?: React.ReactNode }) {
+  return <InEditorToolbar.Provider value>{children}</InEditorToolbar.Provider>;
+}
+
+/**
+ * A toolbar piece used on its own (in EditorRoot without EditorToolbar) needs a toolbar and a tooltip
+ * provider around it, or it throws: outside one it brings a one-item toolbar of its own.
+ */
+export function EditorToolbarStandaloneFrame({ children }: { children: React.ReactNode }) {
+  if (React.useContext(InEditorToolbar)) return <>{children}</>;
+  return (
+    <TooltipProvider delayDuration={400}>
+      <ToolbarPrimitive.Root className="inline-flex items-center">
+        <EditorToolbarScope>{children}</EditorToolbarScope>
+      </ToolbarPrimitive.Root>
+    </TooltipProvider>
+  );
+}
+
 const toolbarItemClasses = cn(
   toggleVariants({ size: "sm" }),
   "data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground"
@@ -166,7 +188,7 @@ export interface EditorToolbarButtonProps
 }
 
 /** One command as a toolbar control: pressed state, tooltip with its shortcut, aria-keyshortcuts. */
-export function EditorToolbarButton({
+function EditorToolbarButtonInner({
   command,
   editor: editorProp,
   active: activeProp,
@@ -225,7 +247,7 @@ export interface EditorBlockTypeMenuProps
 }
 
 /** "Text ▾": shows the block under the caret and turns it into another. */
-export function EditorBlockTypeMenu({
+function EditorBlockTypeMenuInner({
   editor: editorProp,
   className,
   disabled,
@@ -402,6 +424,7 @@ export function EditorToolbar({
 
   return (
     <TooltipProvider delayDuration={400}>
+     <EditorToolbarScope>
       <ToolbarPrimitive.Root
         ref={rootRef}
         data-slot="editor-toolbar"
@@ -547,6 +570,23 @@ export function EditorToolbar({
           ))}
         </div>
       </ToolbarPrimitive.Root>
+     </EditorToolbarScope>
     </TooltipProvider>
+  );
+}
+
+export function EditorToolbarButton(props: EditorToolbarButtonProps) {
+  return (
+    <EditorToolbarStandaloneFrame>
+      <EditorToolbarButtonInner {...props} />
+    </EditorToolbarStandaloneFrame>
+  );
+}
+
+export function EditorBlockTypeMenu(props: EditorBlockTypeMenuProps) {
+  return (
+    <EditorToolbarStandaloneFrame>
+      <EditorBlockTypeMenuInner {...props} />
+    </EditorToolbarStandaloneFrame>
   );
 }

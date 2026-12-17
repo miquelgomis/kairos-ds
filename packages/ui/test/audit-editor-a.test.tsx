@@ -40,3 +40,29 @@ describe("EmbedBlock: consent belongs to one embed", () => {
     expect(container.querySelector("iframe")).toBeNull();
   });
 });
+
+import { EditorRoot } from "../src/components/rich-text-editor.tsx";
+import { EditorBlockTypeMenu, EditorToolbar, EditorToolbarButton } from "../src/components/editor-toolbar.tsx";
+import { EditorTableMenu } from "../src/components/editor-bubble-menu.tsx";
+
+describe("Editor toolbar pieces on their own", () => {
+  it("render in EditorRoot without EditorToolbar instead of throwing", () => {
+    render(
+      <EditorRoot editor={null}>
+        <EditorToolbarButton command="bold" />
+        <EditorBlockTypeMenu />
+        <EditorTableMenu />
+      </EditorRoot>,
+    );
+    expect(screen.getAllByRole("toolbar")).toHaveLength(3);
+  });
+
+  it("inside EditorToolbar they don't add a toolbar of their own", () => {
+    render(
+      <EditorRoot editor={null}>
+        <EditorToolbar groups={[{ id: "marks", label: "Text style", items: ["bold"] }]} />
+      </EditorRoot>,
+    );
+    expect(screen.getAllByRole("toolbar")).toHaveLength(1);
+  });
+});
