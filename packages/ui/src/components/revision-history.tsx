@@ -166,6 +166,8 @@ export interface RevisionHistoryLabels {
   cancel: string;
   restored: string;
   restoreVersion: string;
+  /** Shown in the dialog when onRestore rejects. */
+  restoreFailed: string;
   empty: string;
 }
 
@@ -200,6 +202,7 @@ export const defaultRevisionHistoryLabels: RevisionHistoryLabels = {
   cancel: "Cancel",
   restored: "Version restored",
   restoreVersion: "Restore version",
+  restoreFailed: "Couldn't restore this version. Try again.",
   empty: "No versions yet. They appear as you write.",
 };
 
@@ -254,6 +257,7 @@ export function RevisionHistory({
   >("current");
   const [confirming, setConfirming] = React.useState(false);
   const [restoring, setRestoring] = React.useState(false);
+  const [restoreError, setRestoreError] = React.useState(false);
   const detailRef = React.useRef<HTMLHeadingElement>(null);
   const titleId = `${React.useId().replace(/[^\w-]/g, "")}-revision`;
   const index = revisions.findIndex((r) => r.id === selectedId);
@@ -451,7 +455,10 @@ export function RevisionHistory({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setConfirming(true)}
+                  onClick={() => {
+                    setRestoreError(false);
+                    setConfirming(true);
+                  }}
                 >
                   <RotateCcw aria-hidden strokeWidth={1.75} />
                   {t.restore}
@@ -585,6 +592,11 @@ export function RevisionHistory({
                     })}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
+                {restoreError ? (
+                  <p role="alert" className="text-body-sm text-destructive">
+                    {t.restoreFailed}
+                  </p>
+                ) : null}
                 <AlertDialogFooter>
                   <AlertDialogCancel disabled={restoring}>
                     {t.cancel}
@@ -595,10 +607,15 @@ export function RevisionHistory({
                     onClick={async (event) => {
                       event.preventDefault();
                       setRestoring(true);
+                      setRestoreError(false);
                       try {
                         await onRestore?.(selected);
                         announce(t.restored);
                         setConfirming(false);
+                      } catch {
+                        // A failed restore stays in the dialog and says so, instead of an unhandled rejection.
+                        setRestoreError(true);
+                        announce(t.restoreFailed);
                       } finally {
                         setRestoring(false);
                       }

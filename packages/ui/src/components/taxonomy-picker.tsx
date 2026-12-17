@@ -25,6 +25,8 @@ export interface TaxonomyPickerLabels {
   added: (label: string, asPrimary: boolean) => string;
   madePrimary: (label: string) => string;
   created: (label: string) => string;
+  /** Announced when onCreate rejects. */
+  createFailed: (label: string) => string;
   primary: string;
   makePrimary: (label: string) => string;
   makePrimaryTitle: string;
@@ -54,6 +56,7 @@ export function taxonomyPickerLabels(
       `${label} added${asPrimary ? ` as primary ${kind}` : ""}`,
     madePrimary: (label) => `${label} is now the primary ${kind}`,
     created: (label) => `${label} created and added`,
+    createFailed: (label) => `Couldn't create ${label}. Try again.`,
     primary: "Primary",
     makePrimary: (label) => `Make ${label} the primary ${kind}`,
     makePrimaryTitle: "Make primary",
@@ -198,7 +201,11 @@ export function TaxonomyPicker({
     [resetRef],
   );
 
+  // The value as of now, for work that ends later (a slow onCreate must not undo picks made meanwhile).
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
   const set = (next: string[]) => {
+    valueRef.current = next;
     if (!valueProp) setInternal(next);
     onValueChange?.(next);
   };
@@ -234,9 +241,12 @@ export function TaxonomyPicker({
     try {
       const term = await onCreate(q);
       setCreated((c) => [...c, term]);
-      set([...value, term.id]);
+      const current = valueRef.current;
+      if (!current.includes(term.id)) set([...current, term.id]);
       setSearch("");
       announce(t.created(term.label));
+    } catch {
+      announce(t.createFailed(q));
     } finally {
       setBusy(false);
     }

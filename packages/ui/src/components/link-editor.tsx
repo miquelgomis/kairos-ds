@@ -46,6 +46,8 @@ export interface LinkEditorLabels {
   placeholder: string;
   invalid: string;
   required: string;
+  /** Shown when searchLinks rejects. */
+  searchFailed: string;
   pages: string;
   text: string;
   textPlaceholder: string;
@@ -62,6 +64,7 @@ export const defaultLinkEditorLabels: LinkEditorLabels = {
   placeholder: "example.com/page",
   invalid: "Enter a full web address, like example.com/page",
   required: "Enter a web address",
+  searchFailed: "Couldn't search pages. Paste the address instead.",
   pages: "Pages",
   text: "Text",
   textPlaceholder: "Shown instead of the address",
@@ -111,7 +114,8 @@ export function LinkEditor({
   const [text, setText] = React.useState(defaultValue?.text ?? "");
   const [newTab, setNewTab] = React.useState(defaultValue?.newTab ?? false);
   const [error, setError] = React.useState<string | null>(null);
-  const [results, setResults] = React.useState<readonly LinkSuggestion[]>([]);
+  const [found, setFound] = React.useState<{ query: string; items: readonly LinkSuggestion[] }>({ query: "", items: [] });
+  const [searchFailed, setSearchFailed] = React.useState(false);
   const [active, setActive] = React.useState(-1);
   const listId = React.useId();
   const editing = Boolean(defaultValue?.url);
@@ -119,17 +123,26 @@ export function LinkEditor({
   // Only words are searched; an address (scheme, path or a dot) clears the list.
   const query = url.trim();
   const searchable = Boolean(searchLinks) && Boolean(query) && !/^[a-z]+:|^\/|\./i.test(query);
-  if (searchLinks && !searchable && results.length) setResults([]);
+  // Suggestions belong to the query they were found for: while a new search runs, none can be picked.
+  const results = searchable && found.query === query ? found.items : [];
 
   React.useEffect(() => {
     if (!searchLinks || !searchable) return;
     const q = query;
     let live = true;
     const t = setTimeout(async () => {
-      const found = await searchLinks(q);
-      if (live) {
-        setResults(found.slice(0, 6));
-        setActive(-1);
+      try {
+        const items = await searchLinks(q);
+        if (live) {
+          setFound({ query: q, items: items.slice(0, 6) });
+          setSearchFailed(false);
+          setActive(-1);
+        }
+      } catch {
+        if (live) {
+          setFound({ query: q, items: [] });
+          setSearchFailed(true);
+        }
       }
     }, 150);
     return () => {
@@ -208,6 +221,11 @@ export function LinkEditor({
           }}
         />
         <FieldError>{error}</FieldError>
+        {searchFailed && searchable && !error ? (
+          <p role="status" className="text-body-sm text-muted-foreground">
+            {t.searchFailed}
+          </p>
+        ) : null}
         {results.length ? (
           <ul
             id={listId}

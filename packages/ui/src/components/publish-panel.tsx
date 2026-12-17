@@ -134,6 +134,8 @@ export interface PublishPanelLabels {
   doneEmail: (count: string, n: number) => string;
   linkCopied: string;
   copied: string;
+  /** Announced when the clipboard refuses the link (no permission, insecure page). */
+  copyFailed: string;
   copyLink: string;
   close: string;
 }
@@ -206,6 +208,7 @@ export const defaultPublishPanelLabels: PublishPanelLabels = {
   doneEmail: (count) => `The email is on its way to ${count} subscribers.`,
   linkCopied: "Link copied",
   copied: "Copied",
+  copyFailed: "Couldn't copy the link. Select it and copy it by hand.",
   copyLink: "Copy link",
   close: "Close",
 };
@@ -704,10 +707,17 @@ export function PublishPanel({
               type="button"
               size="sm"
               variant="secondary"
-              onClick={() => {
-                void navigator.clipboard?.writeText(`https://${address}`);
-                setCopied(true);
-                announce(l.linkCopied);
+              onClick={async () => {
+                // "Copied" only once the clipboard took it: a refusal says so instead.
+                try {
+                  if (!navigator.clipboard) throw new Error("no clipboard");
+                  await navigator.clipboard.writeText(`https://${address}`);
+                  setCopied(true);
+                  announce(l.linkCopied);
+                } catch {
+                  setCopied(false);
+                  announce(l.copyFailed);
+                }
               }}
             >
               {copied ? (
