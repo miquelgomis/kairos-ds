@@ -395,7 +395,9 @@ export function EditorImageBlock({
             ) : null}
           </div>
         ) : null}
-        {editable && !uploading ? (
+        {/* The alt-text badge shares the bottom edge with the error banner: while an upload has failed it gives way
+            (the only next step is Retry or Replace), so the two never overlap, even at the small size. */}
+        {editable && !uploading && !error ? (
           <Popover
             open={altOpen}
             onOpenChange={(open) => {

@@ -113,13 +113,15 @@ export function ReviewRequest({
       aria-labelledby={headingId}
       className={cn(
         "relative grid min-w-0 gap-4 rounded-2xl border border-border bg-card p-5 text-card-foreground",
-        inline && "gap-3 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:p-4",
+        // Inline wraps instead of a fixed three-column grid: the question keeps at least 16rem and the actions drop
+        // below it when the row is too narrow for all three.
+        inline && "flex flex-wrap items-center gap-x-6 gap-y-3 sm:p-4",
         inline && onDismiss && "sm:pe-14",
         className,
       )}
       {...props}
     >
-      <div className={cn("flex min-w-0 items-center gap-3", !inline && "pe-8")}>
+      <div data-slot="review-request-item" className={cn("flex min-w-0 items-center gap-3", !inline && "pe-8", inline && "max-w-full")}>
         {item.image ? (
           <img src={item.image} alt={item.imageAlt ?? ""} className={cn("shrink-0 rounded-lg border border-border object-cover", inline ? "size-12" : "size-16")} />
         ) : null}
@@ -128,7 +130,7 @@ export function ReviewRequest({
           {item.subtitle ? <p className="truncate text-caption text-muted-foreground">{item.subtitle}</p> : null}
         </div>
       </div>
-      <div className="grid min-w-0 gap-2">
+      <div data-slot="review-request-body" className={cn("grid min-w-0 gap-2", inline && "flex-[1_1_16rem]")}>
         <Heading id={headingId} className={cn("font-display text-balance", inline ? "text-heading-4" : "text-heading-3")}>
           {question}
         </Heading>
@@ -156,7 +158,7 @@ export function ReviewRequest({
         ) : null}
       </div>
       {onWrite || external || onRemindLater ? (
-        <div className={cn("flex flex-wrap items-center gap-2", inline && "sm:justify-end")}>
+        <div data-slot="review-request-actions" className={cn("flex flex-wrap items-center gap-2", inline && "sm:ms-auto sm:justify-end")}>
           {onWrite ? <Button onClick={onWrite}>{writeLabel}</Button> : null}
           {external ? (
             <Button asChild variant={onWrite ? "outline" : "primary"}>

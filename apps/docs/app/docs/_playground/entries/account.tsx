@@ -818,8 +818,8 @@ export const account: Record<string, PlaygroundEntry> = {
               ) : null}
             </DirectoryListingBody>
             <DirectoryListingAside>
-              {/* A one-line sidebar item has no room for a price: the docs never pair them. */}
-              {p.price && layout !== "mini" ? <DirectoryListingPrice>From €8 / user / month</DirectoryListingPrice> : null}
+              {/* A sidebar row has little room: keep its price short. A long one truncates; the name keeps 10rem. */}
+              {p.price ? <DirectoryListingPrice>{layout === "mini" ? "€8 / mo" : "From €8 / user / month"}</DirectoryListingPrice> : null}
               <DirectoryListingActions>
                 <VoteButton size="compact" count={412} itemName="Northwind" readOnly={layout === "mini"} />
               </DirectoryListingActions>
@@ -833,7 +833,7 @@ export const account: Record<string, PlaygroundEntry> = {
       { name: "verified", kind: "boolean", default: true, description: "A VerificationBadge as the title mark." },
       { name: "badges", kind: "boolean", default: true, description: "DirectoryListingBadges." },
       { name: "details", kind: "boolean", default: true, description: "Excerpt and features (shown in row and card)." },
-      { name: "price", kind: "boolean", default: true, description: "DirectoryListingPrice (not in mini)." },
+      { name: "price", kind: "boolean", default: true, description: "DirectoryListingPrice (short in mini, where a long one truncates before the name does)." },
     ],
     override: { href: { default: "#northwind" }, rank: { default: "1" } },
     stageClassName: "w-[min(46rem,calc(100vw-6rem))]",
@@ -842,7 +842,7 @@ export const account: Record<string, PlaygroundEntry> = {
         v.badges ? `\n      <DirectoryListingBadges><Badge variant="outline">Free plan</Badge></DirectoryListingBadges>` : ""
       }\n    </DirectoryListingHeader>\n    <DirectoryListingTagline>Plan sprints and client work on one shared board.</DirectoryListingTagline>\n    <DirectoryListingMeta>\n      <DirectoryListingMetaItem icon={<MapPin />}>Lisbon, Portugal</DirectoryListingMetaItem>\n    </DirectoryListingMeta>${
         v.details ? `\n    <DirectoryListingExcerpt showIn={["row", "card"]} text={description} />\n    <DirectoryListingFeatures showIn={["row", "card"]} items={features} />` : ""
-      }\n  </DirectoryListingBody>\n  <DirectoryListingAside>${v.price && v.layout !== "mini" ? "\n    <DirectoryListingPrice>From €8 / user / month</DirectoryListingPrice>" : ""}\n    <DirectoryListingActions><VoteButton size="compact" count={412} itemName="Northwind" /></DirectoryListingActions>\n  </DirectoryListingAside>\n</DirectoryListingCard>`,
+      }\n  </DirectoryListingBody>\n  <DirectoryListingAside>${v.price ? `\n    <DirectoryListingPrice>${v.layout === "mini" ? "€8 / mo" : "From €8 / user / month"}</DirectoryListingPrice>` : ""}\n    <DirectoryListingActions><VoteButton size="compact" count={412} itemName="Northwind" /></DirectoryListingActions>\n  </DirectoryListingAside>\n</DirectoryListingCard>`,
   },
 
   "domain-verification": {

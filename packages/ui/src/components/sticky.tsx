@@ -126,7 +126,9 @@ export function Sticky({
       else if (ref) (ref as React.RefObject<HTMLElement | null>).current = node;
     },
     className: cn(
-      "sticky z-(--z-sticky) self-start",
+      // z-30: under the site header (z-40) and every overlay (dialogs, sheets, popovers: z-50). The --z-sticky token
+      // (100) sits above those overlays, so a pinned bar on the page showed through an open dialog.
+      "sticky z-30 self-start",
       "transition-[box-shadow,background-color,border-color] motion-hover",
       className,
     ),

@@ -33,7 +33,7 @@ export default defineMeta({
     { name: "as / asChild", type: "React.ElementType / boolean", default: '"div"', description: "Render an aside, nav or header, or merge onto your own element." },
   ],
   states: ["data-stuck", "data-state=\"stuck|static\"", "data-side"],
-  tokens: ["z-sticky", "spacing", "--kairos-header-height"],
+  tokens: ["spacing", "--kairos-header-height"],
   motion: ["motion-hover (shadow and border as it pins)"],
   accessibility: {
     keyboard: [],

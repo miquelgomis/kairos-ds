@@ -112,7 +112,7 @@ export function AppShellHeader({ asChild = false, className, ...props }: RegionP
     <Comp
       data-slot="app-shell-header"
       className={cn(
-        "[grid-area:header] sticky top-0 z-(--z-header) flex h-(--app-shell-header-height) min-w-0 items-center gap-3 border-b border-border bg-background px-4",
+        "[grid-area:header] sticky top-0 z-40 flex h-(--app-shell-header-height) min-w-0 items-center gap-3 border-b border-border bg-background px-4",
         "[&_[data-icon]]:shrink-0",
         className,
       )}

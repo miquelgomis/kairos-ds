@@ -31,9 +31,31 @@ export interface NewsletterFormProps extends Omit<React.ComponentProps<"form">, 
   requireConsent?: boolean;
   /** Shown instead of the form after success. */
   successMessage?: React.ReactNode;
-  /** Controlled status, if the parent owns the request. */
+  /** Controlled status, if the parent owns the request. With "error", `errorMessage` (or labels.error) is shown. */
   status?: NewsletterStatus;
+  /** The failure reason shown when the controlled `status` is "error". Default labels.error. */
+  errorMessage?: React.ReactNode;
+  /** Every built-in message, for translation. Defaults in defaultNewsletterFormLabels. */
+  labels?: Partial<NewsletterFormLabels>;
 }
+
+export interface NewsletterFormLabels {
+  /** Submitted with an empty field. */
+  emailRequired: string;
+  /** Submitted with something that is not an address. */
+  emailInvalid: string;
+  /** requireConsent and the box is not ticked. */
+  consentRequired: string;
+  /** The request failed without a reason (a rejection with no message, or status="error" with no errorMessage). */
+  error: string;
+}
+
+export const defaultNewsletterFormLabels: NewsletterFormLabels = {
+  emailRequired: "Enter your email address.",
+  emailInvalid: "Enter a full email address, like name@example.com.",
+  consentRequired: "Tick the box to agree before subscribing.",
+  error: "That did not go through. Try again in a moment.",
+};
 
 /**
  * An email field and a button, with every state a real signup has: invalid
@@ -51,15 +73,21 @@ export function NewsletterForm({
   requireConsent = false,
   successMessage = "Check your inbox to confirm your subscription.",
   status: statusProp,
+  errorMessage,
+  labels: labelsProp,
   className,
   ...props
 }: NewsletterFormProps) {
+  const l = { ...defaultNewsletterFormLabels, ...labelsProp };
   const id = React.useId();
   const [email, setEmail] = React.useState("");
   const [agreed, setAgreed] = React.useState(false);
   const [internalStatus, setStatus] = React.useState<NewsletterStatus>("idle");
-  const [error, setError] = React.useState<string | null>(null);
+  const [ownError, setError] = React.useState<string | null>(null);
   const status = statusProp ?? internalStatus;
+  // A controlled "error" always shows a reason: the parent's, or the default. A reason from a rejected
+  // onSubscribe (or a validation message) is kept while it is there.
+  const error: React.ReactNode = ownError ?? (statusProp === "error" ? (errorMessage ?? l.error) : null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const successRef = React.useRef<HTMLDivElement>(null);
 
@@ -77,12 +105,12 @@ export function NewsletterForm({
     if (status === "submitting") return;
     const value = email.trim();
     if (!EMAIL.test(value)) {
-      setError(value ? "Enter a full email address, like name@example.com." : "Enter your email address.");
+      setError(value ? l.emailInvalid : l.emailRequired);
       inputRef.current?.focus();
       return;
     }
     if (requireConsent && !agreed) {
-      setError("Tick the box to agree before subscribing.");
+      setError(l.consentRequired);
       return;
     }
     setError(null);
@@ -92,7 +120,7 @@ export function NewsletterForm({
       setStatus("success");
     } catch (reason) {
       setStatus("error");
-      setError(reason instanceof Error && reason.message ? reason.message : "That did not go through. Try again in a moment.");
+      setError(reason instanceof Error && reason.message ? reason.message : l.error);
       inputRef.current?.focus();
     }
   };
@@ -113,7 +141,7 @@ export function NewsletterForm({
     );
   }
 
-  const invalidEmail = !!error && !(requireConsent && !agreed && EMAIL.test(email.trim()));
+  const invalidEmail = !!ownError && !(requireConsent && !agreed && EMAIL.test(email.trim()));
   return (
     <form
       noValidate
@@ -140,7 +168,7 @@ export function NewsletterForm({
           value={email}
           onChange={(event) => {
             setEmail(event.target.value);
-            if (error) setError(null);
+            if (ownError) setError(null);
           }}
           aria-invalid={invalidEmail || undefined}
           aria-describedby={[error ? errorId : "", consent && !requireConsent ? consentId : ""].filter(Boolean).join(" ") || undefined}
@@ -164,7 +192,7 @@ export function NewsletterForm({
               checked={agreed}
               onCheckedChange={(checked) => {
                 setAgreed(checked === true);
-                if (error) setError(null);
+                if (ownError) setError(null);
               }}
               className="mt-0.5"
             />

@@ -4,14 +4,19 @@ import * as React from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { cn } from "../lib/cn.ts";
 
-/** A row or column of panels people can resize by dragging or with the arrow keys. */
+/**
+ * A row or column of panels people can resize by dragging or with the arrow keys.
+ * It fills its parent. A vertical group needs a height to split, so it keeps at least
+ * 12rem when the parent has none (panels would otherwise collapse to nothing);
+ * set a height on the parent, or `className="min-h-0"`, to change it.
+ */
 export function ResizablePanelGroup({ className, orientation = "horizontal", ...props }: React.ComponentProps<typeof Group>) {
   return (
     <Group
       data-slot="resizable-panel-group"
       data-orientation={orientation}
       orientation={orientation}
-      className={cn("flex size-full data-[orientation=vertical]:flex-col", className)}
+      className={cn("flex size-full data-[orientation=vertical]:min-h-48 data-[orientation=vertical]:flex-col", className)}
       {...props}
     />
   );

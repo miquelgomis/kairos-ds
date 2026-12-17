@@ -1229,6 +1229,7 @@ export const marketing: Record<string, PlaygroundEntry> = {
         submitLabel={text(p.submitLabel) || undefined}
         consent={text(p.consent) || undefined}
         successMessage={text(p.successMessage) || undefined}
+        errorMessage={text(p.errorMessage) || undefined}
         onSubscribe={(email) => wait(1000).then(() => (email.startsWith("fail") ? Promise.reject(new Error("Our mail service did not answer. Try again in a minute.")) : undefined))}
       />
     ),
@@ -1236,6 +1237,7 @@ export const marketing: Record<string, PlaygroundEntry> = {
       { name: "submitLabel", kind: "text", default: "Subscribe", description: "The button." },
       { name: "consent", kind: "text", default: "One email a month. Unsubscribe with one click.", description: "Consent line under the field. Empty leaves it out." },
       { name: "successMessage", kind: "text", default: "", description: "Shown after subscribing. Empty uses the default." },
+      { name: "errorMessage", kind: "text", default: "", description: "The reason shown with status error. Empty uses labels.error." },
     ],
     skip: ["onSubscribe"],
     stageClassName: wide(28),

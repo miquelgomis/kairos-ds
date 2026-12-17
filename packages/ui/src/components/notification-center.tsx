@@ -154,7 +154,7 @@ export function NotificationCenter({
     <Popover open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         {trigger ?? (
-          <Button data-slot="notification-center-trigger" variant="ghost" size="icon" aria-label={triggerLabel} className="relative">
+          <Button data-slot="notification-center-trigger" variant="ghost" size="icon" aria-label={triggerLabel} className="relative overflow-visible">
             <BellIcon />
             {unread.length > 0 ? (
               <span
@@ -162,7 +162,10 @@ export function NotificationCenter({
                 data-tone={needsYou ? "moment" : "default"}
                 aria-hidden="true"
                 className={cn(
-                  "absolute top-0.5 right-0.5 grid h-4.5 min-w-4.5 animate-snap-in place-content-center rounded-full px-1 text-overline leading-none tabular-nums ring-2 ring-background",
+                  // Anchored to the bell, not the button's corner: it starts just right of the icon's centre and above it, so it
+                  // sits on the bell's top corner and grows outward (99+) instead of over the icon. The button lets it overflow
+                  // (Button clips its content to the round shape by default).
+                  "absolute -top-0.5 start-[calc(50%+3px)] grid h-4.5 min-w-4.5 animate-snap-in place-content-center rounded-full px-1 text-overline leading-none tabular-nums ring-2 ring-background",
                   needsYou ? "bg-primary text-primary-foreground" : "bg-foreground text-background",
                 )}
               >

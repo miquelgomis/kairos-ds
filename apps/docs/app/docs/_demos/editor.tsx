@@ -71,7 +71,7 @@ import {
 import {
   MarkdownEditor,
 } from "@kairos-ds/ui/code";
-import { ogSample, photo } from "./media";
+import { demoVideo, ogSample, photo } from "./media";
 
 /* ------------------------------------------------------------------------------------------------
  * Shared demo data
@@ -393,7 +393,8 @@ function LinkEditorDemo() {
 
 function EditorImageBlockDemo() {
   const [attrs, setAttrs] = React.useState<ImageBlockAttrs>({
-    src: photo("harbour", 1200, 700),
+    // A raster file: EditorImageBlock passes src through sanitizeImageSrc, which takes data: URLs of raster images only.
+    src: demoVideo.poster,
     alt: "",
     caption: "Morning light over the harbour",
     size: "medium",

@@ -59,7 +59,8 @@ const rootLayout: Record<DirectoryListingLayout, string> = {
     "grid grid-cols-[auto_auto_minmax(0,1fr)] items-start rounded-xl px-2.5 py-2.5 @lg/listing:items-center",
     "[grid-template-areas:'rank_logo_main'_'rank_logo_aside'] @lg/listing:grid-cols-[auto_auto_minmax(0,1fr)_auto] @lg/listing:[grid-template-areas:'rank_logo_main_aside']",
   ),
-  mini: "grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center rounded-lg px-2 py-1.5 [grid-template-areas:'rank_logo_main_aside']",
+  // The name keeps at least 10rem; the aside (price, actions) gets what is left and its price truncates.
+  mini: "grid grid-cols-[auto_auto_minmax(min(10rem,100%),1fr)_minmax(0,auto)] items-center rounded-lg px-2 py-1.5 [grid-template-areas:'rank_logo_main_aside']",
   card: "flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-5",
 };
 
@@ -423,7 +424,7 @@ export function DirectoryListingAside({ className, ...props }: React.ComponentPr
         "flex min-w-0 items-center gap-3 [grid-area:aside]",
         layout === "row" && "mt-3 flex-wrap @xl/listing:mt-0 @xl/listing:ms-4 @xl/listing:flex-col @xl/listing:items-end @xl/listing:justify-center @xl/listing:self-center",
         layout === "compact" && "mt-2 @lg/listing:mt-0 @lg/listing:ms-3",
-        layout === "mini" && "ms-2",
+        layout === "mini" && "ms-2 gap-2 [&>[data-slot=directory-listing-price]]:min-w-0 [&>[data-slot=directory-listing-price]]:truncate",
         layout === "card" && "mt-1 justify-between border-t border-border pt-4",
         className,
       )}
