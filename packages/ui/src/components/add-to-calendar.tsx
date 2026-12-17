@@ -25,8 +25,27 @@ export interface CalendarEvent {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const toDate = (v: Date | string | number) => (v instanceof Date ? v : new Date(v));
+const warned = new Set<string>();
+const isUsable = (d: Date) => !Number.isNaN(d.getTime());
 
+/** Why an event can't be written to a calendar (an unparsable start or end, an end before the start), or null when it can. */
+export function calendarEventError(event: CalendarEvent): string | null {
+  const start = toDate(event.start);
+  if (!isUsable(start)) return `start is not a valid date (${String(event.start)})`;
+  if (event.end === undefined) return null;
+  const end = toDate(event.end);
+  if (!isUsable(end)) return `end is not a valid date (${String(event.end)})`;
+  if (end.getTime() < start.getTime()) return "end is before start";
+  return null;
+}
+
+/**
+ * The event's start and end. Throws a RangeError on an invalid date, so the
+ * helpers below never write NaN into a file or a link.
+ */
 function range(event: CalendarEvent): { start: Date; end: Date } {
+  const error = calendarEventError(event);
+  if (error) throw new RangeError(`[kairos] Add to calendar: ${error}.`);
   const start = toDate(event.start);
   const end = event.end !== undefined ? toDate(event.end) : new Date(start.getTime() + (event.allDay ? 0 : 3_600_000));
   return { start, end };
@@ -206,6 +225,21 @@ export interface AddToCalendarProps extends Omit<ButtonProps, "children"> {
  * Times are written in UTC so every calendar shows them in the reader's zone.
  */
 export function AddToCalendar({ event, providers = ["google", "apple", "outlook", "office365", "yahoo"], label = "Add to calendar", icons = {}, variant = "outline", className, ...props }: AddToCalendarProps) {
+  const error = calendarEventError(event);
+  if (error) {
+    // Never offer a corrupt file: the button stays, disabled and without a menu, and development says why.
+    const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.NODE_ENV;
+    const message = `[kairos] AddToCalendar: ${error}. The button is disabled until the event has valid dates.`;
+    if (env !== undefined && env !== "production" && !warned.has(message)) {
+      warned.add(message);
+      console.warn(message);
+    }
+    return (
+      <Button data-slot="add-to-calendar" data-invalid="" variant={variant} startIcon={<CalendarIcon />} className={cn(className)} {...props} disabled>
+        {label}
+      </Button>
+    );
+  }
   const open = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
   const select = (p: CalendarProvider) => {
     switch (p) {

@@ -17,8 +17,8 @@ export default defineMeta({
     { name: "size", values: ["sm", "md", "lg", "icon-sm", "icon", "icon-lg"], default: "md", description: "Icons are 14px in sm, 16px in md, 20px in lg. icon-* sizes are square, icon-only buttons." },
   ],
   props: [
-    { name: "asChild", type: "boolean", default: "false", description: "Render the child element with button styles." },
-    { name: "pending", type: "boolean", default: "false", description: "Busy state: sets aria-busy, ignores clicks, keeps focus." },
+    { name: "asChild", type: "boolean", default: "false", description: "Render the child element with button styles. With disabled (or pending) the child gets aria-disabled, leaves the tab order (disabled) and its clicks stop before its own onClick or href run." },
+    { name: "pending", type: "boolean", default: "false", description: "Busy state: sets aria-busy, ignores clicks (and the onClick prop), keeps focus. Server-safe: a Server Component can render <Button pending>." },
     { name: "startIcon", type: "React.ReactNode", description: "Icon before the label, from any source (lucide, heroicons, inline SVG, <Icon name font />, <Icon src />). Decorative." },
     { name: "endIcon", type: "React.ReactNode", description: "Icon after the label. Decorative." },
   ],
@@ -35,9 +35,10 @@ export default defineMeta({
       "Icon-only buttons (size icon-sm, icon, icon-lg) need aria-label; a development warning fires when they have no accessible name.",
       "startIcon and endIcon are wrapped aria-hidden: the label names the button.",
       "pending keeps the button focusable and announces busy instead of disabling it.",
+      "asChild with disabled sets aria-disabled and tabindex=-1 on the slotted element (a link has no disabled state) and blocks its activation.",
     ],
   },
-  registryDependencies: ["utils", "slot", "icon"],
+  registryDependencies: ["utils", "slot", "activation-guard", "icon"],
   dependencies: ["class-variance-authority", "radix-ui"],
   example: `import { Rocket, ChevronDown, X } from "lucide-react";\n\n<Button startIcon={<Rocket />}>Deploy</Button>\n<Button variant="outline" endIcon={<ChevronDown />}>Branch</Button>\n<Button size="icon" variant="ghost" aria-label="Close"><X /></Button>\n<Button>Deploy</Button>\n<Button variant="outline" pending>Saving</Button>`,
 });

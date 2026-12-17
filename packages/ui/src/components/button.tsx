@@ -3,6 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn.ts";
 import { Slot as RadixSlot } from "radix-ui";
 import { Slot } from "../lib/slot.tsx";
+import { ActivationGuard } from "../lib/activation-guard.tsx";
 import { iconHost, iconHostLg, iconHostSm, warnIfUnnamed } from "./icon.tsx";
 
 export const buttonVariants = cva(
@@ -11,6 +12,8 @@ export const buttonVariants = cva(
     // colour eases on hover; scale dips on press and springs back (motion-release)
     "pressable focus-ring",
     "disabled:pointer-events-none disabled:opacity-50 aria-busy:cursor-progress",
+    // asChild + disabled: a link has no disabled state of its own
+    "data-disabled:pointer-events-none data-disabled:opacity-50",
     // forced colours drop the fills: a system-coloured border keeps it a button
     "forced-colors:border forced-colors:border-[ButtonText]",
     // pending: a hairline crosses the foot of the button for as long as the work runs
@@ -52,6 +55,7 @@ export interface ButtonProps
   /**
    * Shows a busy state and blocks repeat clicks without removing the button
    * from the tab order, so focus is never lost while work is in flight.
+   * Server-safe: a Server Component can render <Button pending>.
    */
   pending?: boolean;
   /** Icon before the label, from any source (lucide, an inline SVG, <Icon name font />…). Decorative. */
@@ -73,7 +77,7 @@ export function Button({
   variant,
   size,
   asChild = false,
-  pending = false,
+  pending: pendingProp,
   disabled,
   onClick,
   children,
@@ -81,6 +85,7 @@ export function Button({
   endIcon,
   ...props
 }: ButtonProps) {
+  const pending = pendingProp ?? false;
   const Comp = asChild ? Slot : "button";
   const iconOnly = size === "icon" || size === "icon-sm" || size === "icon-lg";
   if (iconOnly) warnIfUnnamed("Button size=\"icon\"", { children, ...props });
@@ -93,30 +98,36 @@ export function Button({
     : asChild
       ? [start, <RadixSlot.Slottable key="label">{children}</RadixSlot.Slottable>, end]
       : [start, <React.Fragment key="label">{children}</React.Fragment>, end];
-  return (
+  // asChild has no native disabled: the slotted element is marked and taken out of the tab order.
+  const slotDisabled = asChild && !!disabled;
+  const element = (
     <Comp
       data-slot="button"
       data-variant={variant ?? "primary"}
       data-size={size ?? "md"}
+      data-disabled={slotDisabled || undefined}
       className={cn(buttonVariants({ variant, size }), className)}
       disabled={disabled}
       aria-busy={pending || undefined}
-      aria-disabled={pending || undefined}
-      // Only attach a handler when one is needed, so a server-rendered <Button asChild><Link/></Button> stays serialisable.
-      onClick={
-        pending || onClick
-          ? (event: React.MouseEvent<HTMLButtonElement>) => {
-              if (pending) {
-                event.preventDefault();
-                return;
-              }
-              onClick?.(event);
-            }
-          : undefined
-      }
+      aria-disabled={pending || slotDisabled || undefined}
+      // No handler is created here, so a Server Component can render any Button (pending included):
+      // blocking lives in ActivationGuard, a client module, and onClick is only passed through.
+      onClick={pending || slotDisabled ? undefined : onClick}
       {...props}
+      {...(slotDisabled ? { tabIndex: -1 } : null)}
     >
       {content}
     </Comp>
+  );
+  // The guard is mounted whenever pending (or asChild + disabled) is passed at all, even as false, so flipping
+  // it never changes the tree and the element keeps its focus. A plain <Button> gets no guard and no client code.
+  // asChild: the child's own onClick and href would still run, so the guard stops the click in the capture phase.
+  const guarded = pendingProp !== undefined || (asChild && disabled !== undefined);
+  return guarded ? (
+    <ActivationGuard blocked={pending || slotDisabled} capture={asChild}>
+      {element}
+    </ActivationGuard>
+  ) : (
+    element
   );
 }

@@ -56,12 +56,18 @@ export function useCopy({ timeout = 2000, copiedMessage = "Copied to clipboard",
   React.useEffect(() => () => clearTimeout(timer.current), []);
   const copy = React.useCallback(
     async (value: string | (() => string | Promise<string>)) => {
-      const text = typeof value === "function" ? await value() : value;
-      const ok = await copyText(text);
+      // A value function that throws or rejects is a failed copy, like a denied clipboard.
+      let text: string | undefined;
+      try {
+        text = typeof value === "function" ? await value() : value;
+      } catch {
+        text = undefined;
+      }
+      const ok = text !== undefined && (await copyText(text));
       clearTimeout(timer.current);
       setState(ok ? "copied" : "error");
       announce(ok ? copiedMessage : errorMessage, ok ? "polite" : "assertive");
-      if (ok) onCopy?.(text);
+      if (ok && text !== undefined) onCopy?.(text);
       else onError?.();
       timer.current = setTimeout(() => setState("idle"), timeout);
       return ok;

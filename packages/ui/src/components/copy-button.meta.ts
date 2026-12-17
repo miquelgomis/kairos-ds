@@ -18,7 +18,7 @@ export default defineMeta({
     { name: "size", values: ["icon-sm", "icon", "sm", "md"], default: "icon-sm (sm with a label)" },
   ],
   props: [
-    { name: "value", type: "string | (() => string | Promise<string>)", description: "What to copy, or a function read at click time." },
+    { name: "value", type: "string | (() => string | Promise<string>)", description: "What to copy, or a function read at click time. A function that throws or rejects counts as a failed copy (error state, assertive announcement, onError)." },
     { name: "label", type: "string", default: "\"Copy\"", description: "Accessible name, and visible text with showLabel." },
     { name: "copiedLabel", type: "string", default: "\"Copied\"", description: "Label while confirmed." },
     { name: "showLabel", type: "boolean", default: "false", description: "Show text next to the icon." },
