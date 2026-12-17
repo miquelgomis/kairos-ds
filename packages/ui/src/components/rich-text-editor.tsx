@@ -685,7 +685,8 @@ function inlineMarkdownToHtml(text: string, inCell = false): string {
   s = s.replace(
     /!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)/g,
     (_, alt: string, src: string, title?: string) => {
-      const safe = sanitizeUrl(src);
+      // Images read back with the image rules (data:image is allowed), the same ones that wrote them.
+      const safe = sanitizeImageSrc(src);
       return safe
         ? keep(
             `<img src="${safe}" alt="${alt}"${
@@ -898,7 +899,7 @@ function blocksToHtml(lines: string[]): string {
       line
     );
     if (image) {
-      const src = sanitizeUrl(image[2]!);
+      const src = sanitizeImageSrc(image[2]!);
       if (src) {
         out.push(
           `<figure data-type="image-block"><img src="${escapeHtml(

@@ -46,7 +46,7 @@ describe("Editor URLs: normalized, or refused out loud", () => {
   });
 
   it("OgPreview never puts a javascript: image in an <img>, and the check says there is none", () => {
-    const { container } = render(<OgPreview title="T" url="https://example.com" image="javascript:alert(1)" />);
+    const { container } = render(<OgPreview title="T" description="D" url="https://example.com" image="javascript:alert(1)" />);
     expect(container.querySelector('img[src^="javascript"]')).toBeNull();
     expect(checkOgImage({ src: "javascript:alert(1)", width: 1200, height: 630 })).toEqual(["noImage"]);
   });

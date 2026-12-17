@@ -150,6 +150,24 @@ function useCommandState(
 
 const InEditorToolbar = React.createContext(false);
 
+/**
+ * Where focus goes when a toolbar menu closes: back to the editor after a pick or Escape, but a click
+ * outside leaves it where the person clicked.
+ */
+function useMenuCloseFocus(editor: { commands: { focus: () => unknown } } | null | undefined) {
+  const outside = React.useRef(false);
+  return {
+    onPointerDownOutside: () => {
+      outside.current = true;
+    },
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault();
+      if (!outside.current) editor?.commands.focus();
+      outside.current = false;
+    },
+  };
+}
+
 /** Marks EditorToolbar and EditorBubbleMenu contents, so their pieces know a toolbar is around them. */
 export function EditorToolbarScope({ children }: { children?: React.ReactNode }) {
   return <InEditorToolbar.Provider value>{children}</InEditorToolbar.Provider>;
@@ -254,6 +272,7 @@ function EditorBlockTypeMenuInner({
   ...props
 }: EditorBlockTypeMenuProps) {
   const editor = useEditorFromProps(editorProp);
+  const closeFocus = useMenuCloseFocus(editor);
   const { features, labels } = useRichTextEditorContext();
   const ids = blockTypeIds.filter((id) => commandAllowed(id, features));
   const state = useCommandState(editor, []);
@@ -287,10 +306,7 @@ function EditorBlockTypeMenuInner({
       <DropdownMenuContent
         align="start"
         className="w-56"
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          editor?.commands.focus();
-        }}
+        {...closeFocus}
       >
         <DropdownMenuLabel>{labels.turnInto}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
@@ -344,6 +360,7 @@ export function EditorToolbar({
   ...props
 }: EditorToolbarProps) {
   const editor = useEditorFromProps(editorProp);
+  const closeFocus = useMenuCloseFocus(editor);
   const { features, labels } = useRichTextEditorContext();
   const ariaLabel = ariaLabelProp ?? labels.toolbar;
   const resolved = React.useMemo(
@@ -484,10 +501,7 @@ export function EditorToolbar({
             <DropdownMenuContent
               align="end"
               className="w-60"
-              onCloseAutoFocus={(event) => {
-                event.preventDefault();
-                editor?.commands.focus();
-              }}
+              {...closeFocus}
             >
               {hidden.map((group, gi) => (
                 <React.Fragment key={group.id}>

@@ -351,7 +351,8 @@ export function PublishPanel({
     setPending(true);
     setError(null);
     try {
-      await onPublish(value);
+      // The payload says what the summary said: no email when the segment is gone or it's an update.
+      await onPublish({ ...value, email: emailing });
       setStep("done");
       announce(
         isUpdate

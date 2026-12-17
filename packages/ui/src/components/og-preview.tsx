@@ -591,13 +591,19 @@ export function OgPreview({
   const formats = (formatsProp ?? ogFormats).filter((f, i, all) =>
     ogFormats.includes(f) && all.indexOf(f) === i
   );
-  const list = formats.length ? formats : ogFormats;
+  // All five only when formats is left out: an empty list shows none.
+  const list = formatsProp === undefined ? ogFormats : formats;
   const valid = (v: unknown): v is OgFormat | "all" =>
     v === "all" || list.includes(v as OgFormat);
   const [internal, setInternal] = React.useState<OgFormat | "all">(
     valid(defaultView) ? defaultView : "all"
   );
   const current = valid(viewProp) ? viewProp : valid(internal) ? internal : "all";
+  // Both reports of one click arrive before a re-render: compare with the last view told, not state.
+  const shownView = React.useRef(current);
+  React.useLayoutEffect(() => {
+    shownView.current = current;
+  });
 
   const pct = (n: number) =>
     formatNumber(n, locale, { style: "percent", maximumFractionDigits: 0 });
@@ -709,7 +715,9 @@ export function OgPreview({
       <Tabs
         value={current}
         onValueChange={(v) => {
-          if (!valid(v)) return;
+          // Tabs report the same value again (pointer down, then focus): tell the app once per change.
+          if (!valid(v) || v === shownView.current) return;
+          shownView.current = v;
           setInternal(v);
           onViewChange?.(v);
         }}

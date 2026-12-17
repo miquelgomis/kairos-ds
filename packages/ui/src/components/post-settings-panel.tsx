@@ -217,8 +217,13 @@ export function PostSettingsPanel({
     ...defaultValue,
   });
   const value = valueProp ?? internal;
+  // Two panels on one page must not share label ids.
+  const uid = React.useId();
   const set = (patch: Partial<PostSettings>) => {
     const next = { ...value, ...patch };
+    // The address shown comes from the title until a slug is typed: the value says the same, so what
+    // the app saves is the address people saw (an explicit clear of the field is kept).
+    if (!next.slug && !("slug" in patch)) next.slug = slugify(postTitle);
     if (!valueProp) setInternal(next);
     onValueChange?.(next);
   };
@@ -290,11 +295,11 @@ export function PostSettingsPanel({
     taxonomy: (
       <div className="grid gap-4">
         <div className="grid gap-1.5">
-          <span id="post-settings-tags" className="text-label">
+          <span id={`${uid}-tags`} className="text-label">
             {t.tags}
           </span>
           <TaxonomyPicker
-            aria-labelledby="post-settings-tags"
+            aria-labelledby={`${uid}-tags`}
             terms={tagTerms}
             value={value.tags}
             onValueChange={(tags) => set({ tags })}
@@ -309,11 +314,11 @@ export function PostSettingsPanel({
         </div>
         {categoryTerms ? (
           <div className="grid gap-1.5">
-            <span id="post-settings-categories" className="text-label">
+            <span id={`${uid}-categories`} className="text-label">
               {t.categories}
             </span>
             <TaxonomyPicker
-              aria-labelledby="post-settings-categories"
+              aria-labelledby={`${uid}-categories`}
               terms={categoryTerms}
               value={value.categories}
               onValueChange={(categories) => set({ categories })}
