@@ -151,13 +151,18 @@ export function Icon({
     return <img {...(shared as React.ComponentProps<"img">)} src={src} alt={label ?? ""} className={cn(shared.className, "object-contain")} />;
   }
   if (name !== undefined || font) {
+    // The glyph sits in its own span sized to the box (100cqmin), not to the font's own CSS: icon
+    // fonts set a fixed font-size (Material Symbols: 24px), so a host that sizes the box (a 16px
+    // Button slot) would otherwise clip or overflow the glyph.
     return (
       <span
         {...(shared as React.ComponentProps<"span">)}
         translate="no"
-        className={cn(font, "inline-flex items-center justify-center overflow-hidden leading-none select-none", shared.className)}
+        className={cn("inline-flex items-center justify-center overflow-hidden leading-none select-none [container-type:size]", shared.className)}
       >
-        {name}
+        <span aria-hidden="true" className={cn(font, "leading-none")} style={{ fontSize: "100cqmin" }}>
+          {name}
+        </span>
       </span>
     );
   }

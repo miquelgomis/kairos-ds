@@ -99,7 +99,11 @@ describe("Icon contract", () => {
     expect(icons[0]).toHaveAttribute("aria-hidden", "true");
     expect(icons[1]?.getAttribute("class")).toContain("size-5");
     expect(icons[2]?.tagName).toBe("SPAN");
-    expect(icons[2]).toHaveClass("material-symbols-rounded");
+    // The font class sits on an inner glyph sized to the box, so a host's 16px slot can't clip a 24px font glyph.
+    const glyph = icons[2]!.firstElementChild as HTMLElement;
+    expect(glyph).toHaveClass("material-symbols-rounded");
+    expect(glyph.style.fontSize).toBe("100cqmin");
+    expect(icons[2]).toHaveClass("[container-type:size]");
     expect(icons[2]).toHaveAttribute("translate", "no");
     expect((icons[2] as HTMLElement).style.width).toBe("20px");
     expect(screen.getByRole("img", { name: "Stripe" }).tagName).toBe("IMG");
