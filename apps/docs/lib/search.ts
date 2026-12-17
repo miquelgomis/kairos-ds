@@ -34,11 +34,19 @@ export const searchIndex: SearchEntry[] = [
       compactTitle: compact(item.title),
       ids: normalise([meta?.slug ?? block?.slug ?? "", ...(meta?.parts.map((p) => p.name) ?? [])].join(" ")),
       section: normalise(block ? `${section} block template page` : section),
-      summary: normalise(item.summary),
-      extra: normalise([...(meta?.use ?? []), ...(block?.uses ?? [])].join(" ")),
+      // Twice: split ("you tube") and as written ("youtube"), so brand words match either way.
+      summary: both(item.summary),
+      extra: both([...(meta?.use ?? []), ...(block?.uses ?? [])].join(" ")),
     },
   };
 });
 
 
 export const searchDocs = (query: string, limit = 50): SearchResult[] => searchIn(searchIndex, query, limit);
+
+/** A field normalised with camelCase split, plus the words as written when that differs ("YouTube" → "you tube youtube"). */
+function both(text: string): string {
+  const split = normalise(text);
+  const plain = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return plain === split ? split : `${split} ${plain}`;
+}
