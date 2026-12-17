@@ -102,8 +102,16 @@ export function PeriodGrid({
     let index = target;
     if (delta !== 0) while (index >= 0 && index < cells.length && cells[index]!.disabled) index += delta;
     if (index < 0 || index >= cells.length) {
-      // Only skipped disabled cells to the edge of this page: stay put rather than turn the page.
-      if (target >= 0 && target < cells.length) return;
+      // Only skipped disabled cells to the edge of this page: go to the last cell that can be picked
+      // that way (the max month when Arrow Down lands past it), or stay put; never turn the page.
+      if (target >= 0 && target < cells.length) {
+        const from = target - delta;
+        let fallback = -1;
+        if (delta > 0) for (let k = cells.length - 1; k > from; k--) { if (!cells[k]!.disabled) { fallback = k; break; } }
+        else for (let k = 0; k < from; k++) { if (!cells[k]!.disabled) { fallback = k; break; } }
+        if (fallback < 0) return;
+        index = fallback;
+      }
     }
     if (index < 0) {
       if (!canPrevious) return;

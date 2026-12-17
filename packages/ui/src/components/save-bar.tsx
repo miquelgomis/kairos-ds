@@ -101,7 +101,9 @@ export function SaveBar({
   }, [open]);
 
   // Focus inside the bar when it closes (Save or Discard pressed, then open turns false) would fall to
-  // <body>. It goes back to where it came from, else the form the bar saves, else <main>.
+  // <body>. It goes back to where it came from, else the form the bar saves, else <main>, else the
+  // bar's own container, the page's <h1> or its first focusable element (a bar open from mount on a
+  // bare page), so focus is never left on <body>.
   const cameFrom = React.useRef<HTMLElement | null>(null);
   const formIdRef = React.useRef(form);
   React.useLayoutEffect(() => {
@@ -111,13 +113,24 @@ export function SaveBar({
     (node: HTMLDivElement | null) => {
       barRef.current = node;
       if (!node) return;
+      const container = node.parentElement;
       return () => {
         barRef.current = null;
         if (typeof document === "undefined" || !node.contains(document.activeElement)) return;
         const origin = cameFrom.current;
         cameFrom.current = null;
         const formId = formIdRef.current;
-        const target = [origin, formId ? document.getElementById(formId) : null, document.querySelector<HTMLElement>("main")].find(
+        const firstFocusable = [
+          ...document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, [tabindex]:not([tabindex='-1'])"),
+        ].find((el) => !node.contains(el) && !el.matches(":disabled"));
+        const target = [
+          origin,
+          formId ? document.getElementById(formId) : null,
+          document.querySelector<HTMLElement>("main"),
+          container && container !== document.body ? container : null,
+          document.querySelector<HTMLElement>("h1"),
+          firstFocusable ?? null,
+        ].find(
           (el): el is HTMLElement => !!el && el.isConnected && !node.contains(el) && !el.matches(":disabled"),
         );
         if (!target) return;
