@@ -1,11 +1,26 @@
 {
- "generatedAt": "2026-12-17T08:25:35.347Z",
+ "generatedAt": "2026-12-17T09:08:42.314Z",
  "versions": {
-  "@kairos-ds/ui": "0.4.13",
+  "@kairos-ds/ui": "0.4.14",
   "@kairos-ds/tokens": "0.5.0",
   "kairos-ds": "0.4.10"
  },
  "commits": [
+  {
+   "hash": "9bbbcc2",
+   "date": "2026-12-17T10:08:42+01:00",
+   "subject": "docs: playgrounds for the marketing area (52 components)"
+  },
+  {
+   "hash": "fab1e58",
+   "date": "2026-12-17T09:45:49+01:00",
+   "subject": "ui: synced lyrics for AudioPlayer; subtitle languages, SRT and Kairos-drawn captions for Video"
+  },
+  {
+   "hash": "697b619",
+   "date": "2026-12-17T09:25:35+01:00",
+   "subject": "chore: release @kairos-ds/ui 0.4.13 (AudioPlayer, Video playlist)"
+  },
   {
    "hash": "b68a7ea",
    "date": "2026-12-17T09:25:35+01:00",
@@ -1278,21 +1293,21 @@
   }
  ],
  "files": {
+  "apps/docs/app/docs/_playground/entries/marketing.tsx": "2026-12-17T10:08:42+01:00",
+  "apps/docs/app/docs/_demos/layout-type.tsx": "2026-12-17T09:45:49+01:00",
+  "apps/docs/app/docs/_demos/media.ts": "2026-12-17T09:45:49+01:00",
+  "apps/docs/app/docs/_playground/entries/layout.tsx": "2026-12-17T09:45:49+01:00",
+  "packages/ui/src/components/audio-player.meta.ts": "2026-12-17T09:45:49+01:00",
+  "packages/ui/src/components/audio-player.tsx": "2026-12-17T09:45:49+01:00",
+  "packages/ui/src/components/video.meta.ts": "2026-12-17T09:45:49+01:00",
+  "packages/ui/src/components/video.tsx": "2026-12-17T09:45:49+01:00",
   "apps/docs/app/docs/_playground/entries/commerce.tsx": "2026-12-17T09:25:35+01:00",
   "apps/docs/app/docs/_playground/entries/data.tsx": "2026-12-17T09:25:35+01:00",
-  "apps/docs/app/docs/_demos/layout-type.tsx": "2026-12-17T09:02:45+01:00",
-  "apps/docs/app/docs/_demos/media.ts": "2026-12-17T09:02:45+01:00",
-  "apps/docs/app/docs/_playground/entries/layout.tsx": "2026-12-17T09:02:45+01:00",
-  "packages/ui/src/components/audio-player.meta.ts": "2026-12-17T09:02:45+01:00",
-  "packages/ui/src/components/audio-player.tsx": "2026-12-17T09:02:45+01:00",
   "packages/ui/src/components/embed-block.meta.ts": "2026-12-17T09:02:45+01:00",
-  "packages/ui/src/components/video.meta.ts": "2026-12-17T09:02:45+01:00",
-  "packages/ui/src/components/video.tsx": "2026-12-17T09:02:45+01:00",
   "apps/docs/app/docs/_playground/entries/agent.tsx": "2026-12-16T21:45:44+01:00",
   "apps/docs/app/docs/_playground/entries/editor.tsx": "2026-12-16T21:45:44+01:00",
   "apps/docs/app/docs/_playground/playground.tsx": "2026-12-16T21:45:44+01:00",
   "apps/docs/app/docs/_demos/editor.tsx": "2026-12-16T21:44:06+01:00",
-  "apps/docs/app/docs/_playground/entries/marketing.tsx": "2026-12-16T21:44:06+01:00",
   "packages/ui/src/components/og-preview.meta.ts": "2026-12-16T21:44:06+01:00",
   "packages/ui/src/components/og-preview.tsx": "2026-12-16T21:44:06+01:00",
   "packages/ui/src/components/seo-preview.meta.ts": "2026-12-16T21:44:06+01:00",
