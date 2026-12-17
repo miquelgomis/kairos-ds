@@ -40,13 +40,48 @@ export interface DragHandleProps extends React.ComponentProps<"button">, Variant
   label?: string;
 }
 
+const INTERACTIVE = new Set(["button", "input", "select", "textarea", "summary", "option"]);
+
+/** A host element that is not focusable or operable by itself: a div, an img, a li. */
+function needsButtonRole(child: React.ReactNode): boolean {
+  if (!React.isValidElement(child) || typeof child.type !== "string") return false;
+  const p = child.props as { role?: string; tabIndex?: number; href?: string; contentEditable?: unknown };
+  if (INTERACTIVE.has(child.type) || p.role !== undefined || p.tabIndex !== undefined || p.contentEditable !== undefined) return false;
+  return !((child.type === "a" || child.type === "area") && p.href !== undefined);
+}
+
 /**
  * The grip a person grabs to move something. A real button, so it is in the
  * tab order and can carry the keyboard alternative to dragging. On touch it
- * leaves scrolling alone: lifting takes a short press.
+ * leaves scrolling alone: lifting takes a short press. With asChild on an
+ * element that is not interactive (a card, an image), that element becomes a
+ * button: role="button", in the tab order, Enter and Space activate it.
  */
 export function DragHandle({ className, size, orientation, asChild = false, label = "Drag to reorder", children, ...props }: DragHandleProps) {
   const Comp = asChild ? Slot : "button";
+  const asButton = asChild && needsButtonRole(children);
+  const { onKeyDown, onKeyUp } = props;
+  const buttonProps = asButton
+    ? {
+        role: "button",
+        tabIndex: 0,
+        "aria-disabled": props.disabled || props["aria-disabled"] || undefined,
+        // What a <button> does natively: Enter clicks on press, Space on release (without scrolling the page).
+        onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
+          onKeyDown?.(event);
+          if (event.defaultPrevented || event.target !== event.currentTarget) return;
+          if (event.key === "Enter") {
+            event.preventDefault();
+            if (!props.disabled) event.currentTarget.click();
+          } else if (event.key === " ") event.preventDefault();
+        },
+        onKeyUp: (event: React.KeyboardEvent<HTMLButtonElement>) => {
+          onKeyUp?.(event);
+          if (event.defaultPrevented || event.target !== event.currentTarget || event.key !== " ") return;
+          if (!props.disabled) event.currentTarget.click();
+        },
+      }
+    : null;
   return (
     <Comp
       type={asChild ? undefined : "button"}
@@ -55,6 +90,7 @@ export function DragHandle({ className, size, orientation, asChild = false, labe
       aria-label={label}
       className={cn(asChild ? "touch-manipulation select-none [-webkit-touch-callout:none]" : dragHandleVariants({ size, orientation }), className)}
       {...props}
+      {...buttonProps}
     >
       {children ?? <GripIcon />}
     </Comp>

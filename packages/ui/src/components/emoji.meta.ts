@@ -46,6 +46,7 @@ export default defineMeta({
       "With label: role=\"img\" and aria-label. Without: aria-hidden, so screen readers do not read \"party popper\" in the middle of a sentence.",
       "Glyphs use the platform colour emoji font first (Apple, Segoe UI, Noto), overridable with --font-kairos-emoji.",
       "Data: Unicode emoji-test.txt (Emoji 18.0) and CLDR English annotations, Unicode License v3 (https://www.unicode.org/license.txt). ~1,900 emoji, about 36 kB gzipped, loaded by dynamic import only when a picker or autocomplete needs it.",
+      "A data loader that rejects ends in an error state (useEmojiDataState: status, error, retry) instead of loading forever; a failed built-in import is not cached, so the next picker tries again.",
       "Recent, frequent and skin tone are read with useSyncExternalStore: the server renders defaults, the client reads localStorage after hydration.",
     ],
   },

@@ -40,7 +40,7 @@ export default defineMeta({
       { keys: "Enter", action: "Save (⌘/Ctrl+Enter when multiline)" },
       { keys: "Escape", action: "Cancel and return focus to the view" },
     ],
-    notes: ["The view is a button named \"Edit project name: Atlas\".", "Focus returns to the view after save or cancel.", "Saving is announced; errors are announced assertively and the old value comes back."],
+    notes: ["The view is a button named \"Edit project name: Atlas\".", "Focus returns to the view after save or cancel.", "Saving is announced; errors are announced assertively and the old value comes back.", "Enter and Escape during an IME composition (Japanese, Chinese, Korean input) belong to the IME: they neither save nor cancel."],
   },
   registryDependencies: ["input", "icons", "announce"],
   dependencies: [],

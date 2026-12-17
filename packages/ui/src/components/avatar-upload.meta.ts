@@ -39,6 +39,7 @@ export default defineMeta({
       "The crop area takes focus when the editor opens; focus returns to Replace after Apply or Cancel.",
       "The frame always stays covered by the image; zoom keeps the centre.",
       "cropImage() is exported for custom croppers.",
+      "A file that passes the type and size checks but does not decode closes the editor with an alert (labels.unreadable) and reaches onFilesRejected with reason \"type\".",
     ],
   },
   registryDependencies: ["utils", "icons", "announce", "button", "slider", "locale-provider", "dropzone", "object-url"],

@@ -44,6 +44,8 @@ export default defineMeta({
       "The field keeps focus; aria-activedescendant points at the highlighted option and aria-controls at the list.",
       "The count of suggestions and every insert are announced.",
       "Inserts go through setRangeText and an input event, so React onChange, controlled values and native undo keep working.",
+      "Escape dismisses the list for that shortcode: typing on in it keeps it closed; a new \":\" opens it again.",
+      "If the data loader fails there are no suggestions; the next focus tries to load again.",
       "It ignores times and URLs (\"10:30\", \"https://\"): a shortcode starts at the beginning of the text or after a space or bracket.",
     ],
   },

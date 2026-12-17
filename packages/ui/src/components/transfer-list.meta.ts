@@ -43,6 +43,7 @@ export default defineMeta({
       "Dragging a selected item carries the whole selection; the overlay shows the count.",
       "Moves are announced: \"3 items moved to Selected. Selected has 5.\"",
       "With a search active, Move all moves only the items shown.",
+      "Enter moves the focused item (or the selection) and keeps focus in the pane, on the next item that stays; when the pane empties focus follows the moved item.",
     ],
   },
   registryDependencies: ["utils", "icons", "announce", "input", "sortable"],

@@ -40,6 +40,7 @@ export default defineMeta({
       "Each move announces the new parent, level and position: \"Pricing, under Products, level 2, position 1 of 3\".",
       "The drop slot is indented at the level the row will land on, so the nesting is visible while dragging.",
       "Left and Right are mirrored in RTL.",
+      "maxDepth counts the moving item's children: Up and Down skip spots where its subtree would land deeper, and a drag there drops nothing.",
     ],
   },
   registryDependencies: ["utils", "icons", "announce", "drag-handle", "sortable"],

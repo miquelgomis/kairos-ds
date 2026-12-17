@@ -151,6 +151,8 @@ export function InlineEdit({
             if (error) setError(null);
           }}
           onKeyDown={(e: React.KeyboardEvent) => {
+            // Enter and Escape during an IME composition belong to the IME (Safari ends one with keyCode 229).
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
             if (e.key === "Escape") {
               e.preventDefault();
               cancel();

@@ -94,7 +94,11 @@ function subtreeHeight(node: SortableTreeNode): number {
   return node.children?.length ? 1 + Math.max(...node.children.map(subtreeHeight)) : 0;
 }
 
-/** Where an item would land: depth clamped by its new neighbours, and its new parent. */
+/**
+ * Where an item would land: depth clamped by its new neighbours, and its new
+ * parent. `valid` is false when no depth fits there: the item below forces a
+ * level that would push the item's own subtree past maxDepth.
+ */
 function project<T extends SortableTreeNode>(visible: FlatTreeNode<T>[], activeId: SortableId, overId: SortableId, desired: number, maxDepth: number) {
   const activeIndex = visible.findIndex((i) => i.id === activeId);
   const overIndex = visible.findIndex((i) => i.id === overId);
@@ -111,7 +115,7 @@ function project<T extends SortableTreeNode>(visible: FlatTreeNode<T>[], activeI
     else if (depth > prev.depth) parentId = prev.id;
     else parentId = moved.slice(0, overIndex).reverse().find((i) => i.depth === depth)?.parentId ?? null;
   }
-  return { depth, parentId, min, max };
+  return { depth, parentId, min, max, valid: min <= max };
 }
 
 function applyMove<T extends SortableTreeNode>(tree: T[], activeId: SortableId, overId: SortableId, depth: number, parentId: SortableId | null) {
@@ -227,9 +231,11 @@ export function SortableTree<T extends SortableTreeNode>({
   const visible = withoutDescendantsOf(flat, hiddenRoots);
   const rtl = () => !!listRef.current && getComputedStyle(listRef.current).direction === "rtl";
 
-  const projection = drag
+  const projected = drag
     ? project(visible, drag.activeId, drag.overId, (flat.find((i) => i.id === drag.activeId)?.depth ?? 0) + Math.round(((drag.rtl ? -1 : 1) * drag.offset) / indent), maxDepth)
     : null;
+  // A spot where the subtree would end up deeper than maxDepth is not offered: dropping there changes nothing.
+  const projection = projected?.valid ? projected : null;
 
   const labelOf = (id: SortableId, list = flat) => list.find((i) => i.id === id)?.node.label ?? String(id);
   const describe = (id: SortableId, t: T[]) => {
@@ -291,17 +297,27 @@ export function SortableTree<T extends SortableTreeNode>({
     let next: T[] | null = null;
     if (key === "ArrowUp" || key === "ArrowDown") {
       event.preventDefault();
-      const over = visible[index + (key === "ArrowUp" ? -1 : 1)];
-      if (!over) {
-        announce(labels.alreadyEdge(labelOf(id), key === "ArrowUp" ? "first" : "last"));
+      const step = key === "ArrowUp" ? -1 : 1;
+      // Skip spots where the item and its subtree would go deeper than maxDepth.
+      let target = index + step;
+      let p: ReturnType<typeof project> | null = null;
+      for (; visible[target]; target += step) {
+        const q = project(visible, id, visible[target]!.id, item.depth, maxDepth);
+        if (q.valid) {
+          p = q;
+          break;
+        }
+      }
+      const over = visible[target];
+      if (!over || !p) {
+        announce(visible[index + step] ? labels.tooDeep(labelOf(id)) : labels.alreadyEdge(labelOf(id), key === "ArrowUp" ? "first" : "last"));
         return;
       }
-      const p = project(visible, id, over.id, item.depth, maxDepth);
       next = applyMove(tree, id, over.id, p.depth, p.parentId);
     } else if (key === forward) {
       event.preventDefault();
       const p = project(visible, id, id, item.depth + 1, maxDepth);
-      if (p.depth === item.depth) {
+      if (!p.valid || p.depth === item.depth) {
         announce(index === 0 ? labels.noParent(labelOf(id)) : labels.tooDeep(labelOf(id)));
         return;
       }
@@ -313,7 +329,7 @@ export function SortableTree<T extends SortableTreeNode>({
         return;
       }
       const p = project(visible, id, id, item.depth - 1, maxDepth);
-      if (p.depth < item.depth) {
+      if (p.valid && p.depth < item.depth) {
         next = applyMove(tree, id, id, p.depth, p.parentId);
       } else {
         // Items follow it in the same parent: step out after the parent's last descendant, as outliners do.
@@ -322,6 +338,10 @@ export function SortableTree<T extends SortableTreeNode>({
         for (let i = parentIndex + 1; i < visible.length && visible[i]!.depth > visible[parentIndex]!.depth; i++) last = i;
         const over = visible[last]!;
         const q = project(visible, id, over.id, item.depth - 1, maxDepth);
+        if (!q.valid) {
+          announce(labels.tooDeep(labelOf(id)));
+          return;
+        }
         next = applyMove(tree, id, over.id, q.depth, q.parentId);
       }
     } else if (key === "Home" || key === "End") {
@@ -329,6 +349,10 @@ export function SortableTree<T extends SortableTreeNode>({
       const over = key === "Home" ? visible[0]! : visible[visible.length - 1]!;
       if (over.id === id) return;
       const p = project(visible, id, over.id, 0, maxDepth);
+      if (!p.valid) {
+        announce(labels.tooDeep(labelOf(id)));
+        return;
+      }
       next = applyMove(tree, id, over.id, p.depth, p.parentId);
     }
     if (next) {

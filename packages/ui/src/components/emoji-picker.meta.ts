@@ -17,7 +17,7 @@ export default defineMeta({
     "A short fixed set of reactions or faces: show them directly (EmojiReactions, Rating variant emoji)",
   ],
   parts: [
-    { name: "EmojiPicker", slot: "emoji-picker", description: "Root; data-state loading | browsing | searching." },
+    { name: "EmojiPicker", slot: "emoji-picker", description: "Root; data-state loading | error | browsing | searching." },
     { name: "(internal)", slot: "emoji-picker-header", description: "Search field and category bar." },
     { name: "(internal)", slot: "emoji-picker-search", description: "The search field: a combobox that drives the grid (aria-activedescendant)." },
     { name: "(internal)", slot: "emoji-picker-categories", description: "Toolbar of category buttons; the current one is the highlight pill (data-state active)." },
@@ -27,6 +27,7 @@ export default defineMeta({
     { name: "(internal)", slot: "emoji-picker-cell", description: "One emoji (role gridcell); data-active, data-custom." },
     { name: "(internal)", slot: "emoji-picker-empty", description: "No results for the query." },
     { name: "(internal)", slot: "emoji-picker-skeleton", description: "Placeholder tiles while the data loads." },
+    { name: "(internal)", slot: "emoji-picker-error", description: "Shown when the data failed to load: an alert (labels.loadError) and a Try again button (labels.retry)." },
     { name: "(internal)", slot: "emoji-picker-footer", description: "Preview and skin tone." },
     { name: "(internal)", slot: "emoji-picker-preview", description: "Glyph, name and :shortcode: of the emoji under the pointer or keyboard." },
     { name: "(internal)", slot: "emoji-picker-skin-tone-trigger", description: "Opens the skin tones." },
@@ -51,7 +52,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<EmojiPickerLabels>", description: "Every string, including category names and the six tone names, for localisation." },
     { name: "EmojiPickerPopover", type: "children, open, onOpenChange, closeOnSelect, side, align", description: "Popover wrapper; takes every picker prop too." },
   ],
-  states: ["data-state (loading | browsing | searching)", "data-active", "data-keyboard", "aria-current (category)", "aria-checked (tone)"],
+  states: ["data-state (loading | error | browsing | searching)", "data-active", "data-keyboard", "aria-current (category)", "aria-checked (tone)"],
   tokens: ["popover", "popover-foreground", "border", "accent", "accent-foreground", "highlight", "highlight-foreground", "muted-foreground", "foreground", "ring", "input", "z-popover"],
   motion: ["press", "hover", "popover enter/exit"],
   accessibility: {
@@ -75,7 +76,7 @@ export default defineMeta({
       "Recent, frequent and skin tone persist in localStorage and are SSR-safe (defaults on the server).",
     ],
   },
-  registryDependencies: ["utils", "announce", "icons", "surface", "emoji", "emoji-core", "input"],
+  registryDependencies: ["utils", "announce", "icons", "surface", "emoji", "emoji-core", "button", "input"],
   dependencies: ["radix-ui", "lucide-react"],
   example: `import { SmilePlus } from "lucide-react";\n\n<EmojiPickerPopover onSelect={(e) => insert(e.native ?? e.shortcode)}>\n  <Button variant="ghost" size="icon" aria-label="Add emoji"><SmilePlus /></Button>\n</EmojiPickerPopover>\n\n<EmojiPicker custom={[{ id: "acme", name: "Acme", src: "/emoji/acme.png", keywords: ["logo"] }]} onSelect={console.log} />`,
 });

@@ -18,7 +18,7 @@ import {
 } from "../lib/emoji.ts";
 import { Slot } from "../lib/slot.tsx";
 import { popoverSurface } from "../lib/surface.ts";
-import { customEmojiItems, emojiFontClass, resolveEmojiImage, useEmojiContext, useEmojiData, useEmojiPreferences, type CustomEmoji } from "./emoji.tsx";
+import { customEmojiItems, emojiFontClass, resolveEmojiImage, useEmojiContext, useEmojiDataState, useEmojiPreferences, type CustomEmoji } from "./emoji.tsx";
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
@@ -153,7 +153,8 @@ export function useEmojiShortcodes(options: UseEmojiShortcodesOptions = {}): Emo
   });
   const context = useEmojiContext();
   const [wanted, setWanted] = React.useState(false);
-  const data = useEmojiData(wanted ? options.data : EMPTY);
+  // A failed loader leaves no suggestions (and no unhandled rejection); the next focus tries again.
+  const { data, status: dataStatus, retry: retryData } = useEmojiDataState(wanted ? options.data : EMPTY);
   const prefs = useEmojiPreferences();
   const skinTone = options.skinTone ?? prefs.skinTone;
   const maxVersion = options.maxVersion ?? context.maxVersion ?? 15;
@@ -218,11 +219,13 @@ export function useEmojiShortcodes(options: UseEmojiShortcodesOptions = {}): Emo
   const read = (field: TextField) => {
     fieldRef.current = field;
     const caret = field.selectionStart ?? 0;
-    if (caret !== field.selectionEnd) return setMatch(null);
-    const m = QUERY.exec(field.value.slice(0, caret));
-    if (!m) return setMatch(null);
-    const start = caret - m[1]!.length;
-    setMatch({ query: normalizeEmojiQuery(m[2]!), start, end: caret });
+    let next: { query: string; start: number; end: number } | null = null;
+    if (caret === field.selectionEnd) {
+      const m = QUERY.exec(field.value.slice(0, caret));
+      if (m) next = { query: normalizeEmojiQuery(m[2]!), start: caret - m[1]!.length, end: caret };
+    }
+    setMatch(next);
+    return next;
   };
 
   const textFor = (item: EmojiItem) =>
@@ -275,13 +278,15 @@ export function useEmojiShortcodes(options: UseEmojiShortcodesOptions = {}): Emo
           return;
         }
       }
-      setDismissed(null);
-      read(field);
+      // Escape dismisses the list for this shortcode: typing on in it keeps it closed; a new ":" opens again.
+      const next = read(field);
+      setDismissed((d) => (next && next.start === d ? d : null));
     },
     onSelect: (event) => read(event.currentTarget),
     onFocus: (event) => {
       fieldRef.current = event.currentTarget;
       setWanted(true);
+      if (dataStatus === "error") retryData();
     },
     onBlur: () => setMatch(null),
     "aria-autocomplete": "list",

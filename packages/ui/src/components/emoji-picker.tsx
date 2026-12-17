@@ -26,11 +26,12 @@ import {
   emojiFontClass,
   resolveEmojiImage,
   useEmojiContext,
-  useEmojiData,
+  useEmojiDataState,
   useEmojiPreferences,
   type CustomEmoji,
   type EmojiImageUrl,
 } from "./emoji.tsx";
+import { Button } from "./button.tsx";
 import { Input } from "./input.tsx";
 
 // ── Types ────────────────────────────────────────────────────────────────
@@ -63,6 +64,10 @@ export interface EmojiPickerLabels {
   noResults: (query: string) => string;
   noResultsHint: string;
   loading: string;
+  /** Shown (and announced) when the emoji data failed to load. */
+  loadError: string;
+  /** The button that loads the data again after an error. */
+  retry: string;
   /** Spoken after a search: "12 emoji". */
   resultCount: (count: number) => string;
   skinTone: string;
@@ -82,6 +87,8 @@ export const defaultEmojiPickerLabels: EmojiPickerLabels = {
   noResults: (q) => `No emoji for “${q}”`,
   noResultsHint: "Try a shorter word or a shortcode like thumbs.",
   loading: "Loading emoji",
+  loadError: "Emoji couldn’t load.",
+  retry: "Try again",
   resultCount: (n) => (n === 1 ? "1 emoji" : `${n} emoji`),
   skinTone: "Skin tone",
   skinTones: ["Default", "Light", "Medium-light", "Medium", "Medium-dark", "Dark"],
@@ -217,7 +224,8 @@ export function EmojiPicker({
   ...props
 }: EmojiPickerProps) {
   const context = useEmojiContext();
-  const data = useEmojiData(dataProp);
+  const { data, status: dataStatus, retry: retryData } = useEmojiDataState(dataProp);
+  const failed = dataStatus === "error";
   const storageKey = storageKeyProp ?? context.storageKey ?? "kairos-emoji";
   const prefs = useEmojiPreferences(storageKey);
   const maxVersion = maxVersionProp ?? context.maxVersion ?? 15;
@@ -488,7 +496,7 @@ export function EmojiPicker({
   return (
     <div
       data-slot="emoji-picker"
-      data-state={!data ? "loading" : trimmed ? "searching" : "browsing"}
+      data-state={failed ? "error" : !data ? "loading" : trimmed ? "searching" : "browsing"}
       className={cn("inline-flex max-h-full max-w-full min-h-0 flex-col overflow-hidden text-foreground", className)}
       style={{ width: `min(100%, calc(${columns * CELL}px + 1rem + 2px))`, ...style }}
       {...props}
@@ -570,104 +578,118 @@ export function EmojiPicker({
         </div>
       ) : null}
 
-      <div
-        ref={gridRef}
-        id={gridId}
-        role="grid"
-        aria-label={!data ? labels.loading : trimmed ? labels.searchResults : labels.grid}
-        aria-rowcount={cellRowIndexes.length}
-        aria-colcount={columns}
-        aria-busy={!data || undefined}
-        aria-activedescendant={search ? undefined : activeId}
-        tabIndex={search ? -1 : 0}
-        data-slot="emoji-picker-grid"
-        data-keyboard={keyboard ? "" : undefined}
-        onKeyDown={onKeyDown}
-        onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
-        onMouseLeave={() => setHovered(-1)}
-        className="relative h-72 min-h-24 shrink overflow-x-hidden overflow-y-auto overscroll-contain px-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
-      >
-        {!data ? (
-          <div aria-hidden="true" className="grid gap-1 pt-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-            {Array.from({ length: columns * 5 }, (_, i) => (
-              <span key={i} data-slot="emoji-picker-skeleton" className="m-1.5 size-7 rounded-full bg-foreground/15" />
-            ))}
-          </div>
-        ) : trimmed && !results.length ? (
-          <div data-slot="emoji-picker-empty" className="grid h-full place-content-center justify-items-center gap-2 px-4 text-center">
-            <span aria-hidden="true" className={cn("text-heading-1 leading-none grayscale", emojiFontClass)}>
-              🔎
-            </span>
-            <p className="text-label text-foreground">{labels.noResults(trimmed)}</p>
-            <p className="max-w-[24ch] text-body-sm text-pretty text-muted-foreground">{labels.noResultsHint}</p>
-          </div>
-        ) : (
-          <div role="presentation" className="relative" style={{ height: layout.height }}>
-            {visible.map(({ row, i }) =>
-              row.kind === "header" ? (
-                <div
-                  key={`h-${row.section}`}
-                  aria-hidden="true"
-                  data-slot="emoji-picker-section"
-                  className="absolute inset-x-0 flex items-end px-1 pb-1.5 text-caption text-muted-foreground"
-                  style={{ top: row.top, height: HEADER }}
-                >
-                  {row.label}
-                </div>
-              ) : (
-                <div
-                  key={`r-${i}`}
-                  role="row"
-                  aria-rowindex={cellRowIndexes.indexOf(i) + 1}
-                  className="absolute inset-x-0 flex"
-                  style={{ top: row.top, height: CELL }}
-                >
-                  {row.cells.map((ci) => {
-                    const { item, col } = cells[ci]!;
-                    const isActive = ci === active;
-                    return (
-                      <div
-                        key={item.id}
-                        id={cellId(ci)}
-                        role="gridcell"
-                        aria-colindex={col + 1}
-                        aria-selected={isActive}
-                        aria-label={emojiDisplayName(item.name)}
-                        data-slot="emoji-picker-cell"
-                        data-active={isActive ? "" : undefined}
-                        data-custom={item.src ? "" : undefined}
-                        style={{ width: `${100 / columns}%` }}
-                        onMouseMove={() => hovered !== ci && setHovered(ci)}
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={(event) => {
-                          setActive(ci);
-                          pick(ci, event);
-                        }}
-                        className={cn(
-                          "group/cell grid h-10 min-w-0 shrink-0 cursor-pointer place-items-center text-heading-3 leading-none select-none",
-                          emojiFontClass,
-                        )}
-                      >
-                        {/* The round mark stays round when narrow screens squeeze the columns. */}
-                        <span
+      {failed ? (
+        <div
+          data-slot="emoji-picker-error"
+          className="grid h-72 min-h-24 shrink place-content-center justify-items-center gap-3 px-4 text-center"
+        >
+          <p role="alert" className="text-body-sm text-pretty text-muted-foreground">
+            {labels.loadError}
+          </p>
+          <Button type="button" variant="outline" size="sm" data-slot="emoji-picker-retry" onClick={retryData}>
+            {labels.retry}
+          </Button>
+        </div>
+      ) : (
+        <div
+          ref={gridRef}
+          id={gridId}
+          role="grid"
+          aria-label={!data ? labels.loading : trimmed ? labels.searchResults : labels.grid}
+          aria-rowcount={cellRowIndexes.length}
+          aria-colcount={columns}
+          aria-busy={!data || undefined}
+          aria-activedescendant={search ? undefined : activeId}
+          tabIndex={search ? -1 : 0}
+          data-slot="emoji-picker-grid"
+          data-keyboard={keyboard ? "" : undefined}
+          onKeyDown={onKeyDown}
+          onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+          onMouseLeave={() => setHovered(-1)}
+          className="relative h-72 min-h-24 shrink overflow-x-hidden overflow-y-auto overscroll-contain px-2 outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        >
+          {!data ? (
+            <div aria-hidden="true" className="grid gap-1 pt-2" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+              {Array.from({ length: columns * 5 }, (_, i) => (
+                <span key={i} data-slot="emoji-picker-skeleton" className="m-1.5 size-7 rounded-full bg-foreground/15" />
+              ))}
+            </div>
+          ) : trimmed && !results.length ? (
+            <div data-slot="emoji-picker-empty" className="grid h-full place-content-center justify-items-center gap-2 px-4 text-center">
+              <span aria-hidden="true" className={cn("text-heading-1 leading-none grayscale", emojiFontClass)}>
+                🔎
+              </span>
+              <p className="text-label text-foreground">{labels.noResults(trimmed)}</p>
+              <p className="max-w-[24ch] text-body-sm text-pretty text-muted-foreground">{labels.noResultsHint}</p>
+            </div>
+          ) : (
+            <div role="presentation" className="relative" style={{ height: layout.height }}>
+              {visible.map(({ row, i }) =>
+                row.kind === "header" ? (
+                  <div
+                    key={`h-${row.section}`}
+                    aria-hidden="true"
+                    data-slot="emoji-picker-section"
+                    className="absolute inset-x-0 flex items-end px-1 pb-1.5 text-caption text-muted-foreground"
+                    style={{ top: row.top, height: HEADER }}
+                  >
+                    {row.label}
+                  </div>
+                ) : (
+                  <div
+                    key={`r-${i}`}
+                    role="row"
+                    aria-rowindex={cellRowIndexes.indexOf(i) + 1}
+                    className="absolute inset-x-0 flex"
+                    style={{ top: row.top, height: CELL }}
+                  >
+                    {row.cells.map((ci) => {
+                      const { item, col } = cells[ci]!;
+                      const isActive = ci === active;
+                      return (
+                        <div
+                          key={item.id}
+                          id={cellId(ci)}
+                          role="gridcell"
+                          aria-colindex={col + 1}
+                          aria-selected={isActive}
+                          aria-label={emojiDisplayName(item.name)}
+                          data-slot="emoji-picker-cell"
+                          data-active={isActive ? "" : undefined}
+                          data-custom={item.src ? "" : undefined}
+                          style={{ width: `${100 / columns}%` }}
+                          onMouseMove={() => hovered !== ci && setHovered(ci)}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={(event) => {
+                            setActive(ci);
+                            pick(ci, event);
+                          }}
                           className={cn(
-                            "grid size-9 max-w-full place-items-center rounded-full transition-[background-color,scale] motion-hover",
-                            "group-hover/cell:bg-accent group-active/cell:scale-90",
-                            isActive && "bg-accent",
-                            isActive && keyboard && "outline-2 -outline-offset-2 outline-ring",
+                            "group/cell grid h-10 min-w-0 shrink-0 cursor-pointer place-items-center text-heading-3 leading-none select-none",
+                            emojiFontClass,
                           )}
                         >
-                          {renderGlyph(item)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ),
-            )}
-          </div>
-        )}
-      </div>
+                          {/* The round mark stays round when narrow screens squeeze the columns. */}
+                          <span
+                            className={cn(
+                              "grid size-9 max-w-full place-items-center rounded-full transition-[background-color,scale] motion-hover",
+                              "group-hover/cell:bg-accent group-active/cell:scale-90",
+                              isActive && "bg-accent",
+                              isActive && keyboard && "outline-2 -outline-offset-2 outline-ring",
+                            )}
+                          >
+                            {renderGlyph(item)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ),
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {preview || skinTones ? (
         <div data-slot="emoji-picker-footer" className="flex h-14 items-center gap-2.5 border-t border-border px-3">

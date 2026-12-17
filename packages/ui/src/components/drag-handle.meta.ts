@@ -26,6 +26,7 @@ export default defineMeta({
     notes: [
       "Touch: lifting needs a short press, so swipes keep scrolling; the long-press callout and text selection are disabled.",
       "The keyboard model (Space to lift, arrows, Space to drop, Escape) comes from the component that owns the handle.",
+      "asChild on an element that is not interactive (a div, an img) makes it a button: role=\"button\", tabIndex 0, Enter and Space activate. Links, buttons and fields keep their own semantics.",
     ],
   },
   registryDependencies: ["utils", "icons", "slot"],

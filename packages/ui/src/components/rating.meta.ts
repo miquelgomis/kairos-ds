@@ -58,7 +58,7 @@ export default defineMeta({
       "A slider, not a radio group, so half values and 11-point scales work with one tab stop.",
       "Pointer hover previews without committing; clicking the current star again clears it.",
       "With labels the value is read as \"4 out of 5 stars, Good\".",
-      "Read-only ratings are one image with a text alternative (\"4.5 out of 5 stars\"), not five.",
+      "Read-only ratings are one image with a text alternative (\"4.5 out of 5 stars\"), not five. An aria-label is composed with the value (\"Rate your stay: 4.5 out of 5 stars\", messages.named); aria-labelledby gets the value appended.",
       "Emoji variant: the faces are decorative (aria-hidden); the slider speaks the value and label (\"4 out of 5, Happy\"). Unchosen faces are greyed, never removed, so the scale stays readable.",
       "Empty stars are drawn at foreground/30 so they stay visible on cards in dark mode.",
       "The printed value and count follow LocaleProvider (\"4,5 (1.284)\" in es-ES).",

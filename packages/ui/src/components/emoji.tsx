@@ -93,24 +93,71 @@ export function useEmojiContext(): EmojiContextValue {
   return React.useContext(EmojiContext);
 }
 
+/** Emoji data and how loading it went: data while loaded, error when the loader failed, retry to try again. */
+export interface EmojiDataState {
+  data: EmojiData | null;
+  /** The loader rejected, threw or resolved to something that is not emoji data. */
+  error: unknown;
+  status: "loading" | "ready" | "error";
+  /** Runs the loader again (after an error). */
+  retry: () => void;
+}
+
+function isEmojiData(value: unknown): value is EmojiData {
+  return Boolean(value) && typeof value === "object" && Array.isArray((value as EmojiData).categories);
+}
+
 /**
- * Emoji data for a component: the prop, then the provider, then the built-in
- * set (dynamic import on first use). null while it loads, and on the server.
+ * Emoji data for a component, with its loading state: the prop, then the
+ * provider, then the built-in set (dynamic import on first use). A failed
+ * loader ends in status "error" instead of loading forever.
  */
-export function useEmojiData(source?: EmojiData | (() => Promise<EmojiData>)): EmojiData | null {
+export function useEmojiDataState(source?: EmojiData | (() => Promise<EmojiData>)): EmojiDataState {
   const context = useEmojiContext();
   const input = source ?? context.data ?? loadEmojiData;
-  const [loaded, setLoaded] = React.useState<{ from: unknown; data: EmojiData } | null>(null);
+  const [attempt, setAttempt] = React.useState(0);
+  const [loaded, setLoaded] = React.useState<{ from: unknown; attempt: number; data: EmojiData | null; error: unknown } | null>(null);
   React.useEffect(() => {
     if (typeof input !== "function") return;
     let live = true;
-    input().then((data) => live && setLoaded({ from: input, data }));
+    let pending: Promise<EmojiData>;
+    try {
+      pending = Promise.resolve(input());
+    } catch (error) {
+      pending = Promise.reject(error);
+    }
+    pending.then(
+      (data) => {
+        if (!live) return;
+        if (isEmojiData(data)) setLoaded({ from: input, attempt, data, error: null });
+        else setLoaded({ from: input, attempt, data: null, error: new TypeError("Emoji data loader resolved to something that is not emoji data") });
+      },
+      (error: unknown) => {
+        if (live) setLoaded({ from: input, attempt, data: null, error: error ?? new Error("Emoji data failed to load") });
+      },
+    );
     return () => {
       live = false;
     };
-  }, [input]);
-  if (typeof input !== "function") return input;
-  return loaded?.from === input ? loaded.data : null;
+  }, [input, attempt]);
+  const retry = React.useCallback(() => setAttempt((n) => n + 1), []);
+  if (typeof input !== "function") {
+    return isEmojiData(input)
+      ? { data: input, error: null, status: "ready", retry }
+      : { data: null, error: new TypeError("Emoji data is not emoji data"), status: "error", retry };
+  }
+  const current = loaded?.from === input && loaded.attempt === attempt ? loaded : null;
+  if (!current) return { data: null, error: null, status: "loading", retry };
+  return current.data ? { data: current.data, error: null, status: "ready", retry } : { data: null, error: current.error, status: "error", retry };
+}
+
+/**
+ * Emoji data for a component: the prop, then the provider, then the built-in
+ * set (dynamic import on first use). null while it loads, when it failed, and
+ * on the server. useEmojiDataState also tells loading from failed.
+ */
+export function useEmojiData(source?: EmojiData | (() => Promise<EmojiData>)): EmojiData | null {
+  return useEmojiDataState(source).data;
 }
 
 /** Recent, frequent and skin tone from localStorage, shared by every picker on the page. Defaults on the server. */

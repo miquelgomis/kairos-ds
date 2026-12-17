@@ -58,6 +58,8 @@ export interface AvatarUploadLabels {
   zoom: string;
   cancel: string;
   apply: string;
+  /** The file passed the type and size checks but is not an image the browser can open. */
+  unreadable: (name: string) => string;
   /** Sentences of refused files (see checkFiles). */
   fileCheck?: Partial<FileCheckMessages>;
 }
@@ -81,6 +83,7 @@ export const defaultAvatarUploadLabels: AvatarUploadLabels = {
   zoom: "Zoom",
   cancel: "Cancel",
   apply: "Apply",
+  unreadable: (name) => `${name} can't be opened as an image. Try another file.`,
 };
 
 export interface AvatarUploadProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {
@@ -213,6 +216,15 @@ export function AvatarUpload({
             announce(t.cancelled);
             requestAnimationFrame(() => chooseRef.current?.focus());
           }}
+          onError={() => {
+            // A file that passes the checks but does not decode: close the editor and say so, like a refused file.
+            const message = t.unreadable(file.name);
+            setFile(null);
+            setError(message);
+            onFilesRejected?.([{ file, reason: "type", message }]);
+            announce(message);
+            requestAnimationFrame(() => chooseRef.current?.focus());
+          }}
           onApply={(blob) => {
             setFile(null);
             setResult(blob);
@@ -283,10 +295,12 @@ interface CropperProps {
   outputType: string;
   onCancel: () => void;
   onApply: (blob: Blob) => void;
+  /** The image did not decode. */
+  onError: () => void;
   labels: AvatarUploadLabels;
 }
 
-function AvatarCropper({ file, shape, outputSize, outputType, onCancel, onApply, labels: t }: CropperProps) {
+function AvatarCropper({ file, shape, outputSize, outputType, onCancel, onApply, onError, labels: t }: CropperProps) {
   const { locale } = useLocale();
   const url = useObjectUrl(file);
   const imgRef = React.useRef<HTMLImageElement>(null);
@@ -391,6 +405,7 @@ function AvatarCropper({ file, shape, outputSize, outputType, onCancel, onApply,
             alt=""
             draggable={false}
             onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth || 1, h: e.currentTarget.naturalHeight || 1 })}
+            onError={onError}
             className="pointer-events-none absolute top-0 left-0 max-w-none origin-top-left"
             style={
               natural

@@ -246,6 +246,7 @@ export function TransferList<T extends TransferItem>({
       onCommit={(ids) => transfer(side, ids)}
       onReorder={(id, to) => reorder(side, id, to)}
       registerNode={(id, el) => (el ? nodes.current.set(id, el) : nodes.current.delete(id))}
+      focusNode={(id) => nodes.current.get(id)?.focus()}
     />
   );
 
@@ -340,6 +341,8 @@ interface PaneProps<T extends TransferItem> {
   onCommit: (ids: SortableId[]) => void;
   onReorder: (id: SortableId, to: number) => void;
   registerNode: (id: SortableId, el: HTMLElement | null) => void;
+  /** Focuses an option in either pane (after a move empties this one). */
+  focusNode: (id: SortableId) => void;
 }
 
 function TransferPane<T extends TransferItem>({
@@ -358,6 +361,7 @@ function TransferPane<T extends TransferItem>({
   onCommit,
   onReorder,
   registerNode,
+  focusNode,
 }: PaneProps<T>) {
   const id = React.useId();
   const [focused, setFocused] = React.useState<SortableId | null>(null);
@@ -397,7 +401,21 @@ function TransferPane<T extends TransferItem>({
       anchor.current = item.id;
     } else if (key === "Enter") {
       event.preventDefault();
-      onCommit(selected.size > 0 ? [...selected] : [item.id]);
+      const ids = selected.size > 0 ? [...selected] : [item.id];
+      const moves = (i: T) => ids.includes(i.id) && !i.disabled;
+      if (!visible.some(moves)) return;
+      // Focus stays in this pane on the next item that stays (or the one before); with none left, it follows the move.
+      const stay = !moves(item) ? item : visible.slice(index + 1).find((i) => !moves(i)) ?? visible.slice(0, index).reverse().find((i) => !moves(i));
+      const follow = moves(item) ? item.id : ids.find((x) => visible.some((i) => i.id === x && moves(i)))!;
+      const from = event.currentTarget;
+      onCommit(ids);
+      requestAnimationFrame(() => {
+        // Only take focus back if the move lost it (focus went to body); never steal it from where the person went since.
+        const now = document.activeElement;
+        if (now && now !== document.body && now !== from) return;
+        if (stay && refs.current.has(stay.id)) focusItem(stay.id);
+        else focusNode(follow);
+      });
     } else if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === "a") {
       event.preventDefault();
       onSelectAll(visible.filter((i) => !i.disabled).map((i) => i.id));

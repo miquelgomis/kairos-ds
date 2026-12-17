@@ -139,6 +139,8 @@ export interface RatingMessages {
   pick: Record<"stars" | "numeric" | "emoji", string>;
   /** Read with the description when `required`. */
   required: string;
+  /** A read-only rating with its own name: "Rate your stay: 4.5 out of 5 stars". */
+  named: (name: string, value: string) => string;
 }
 
 export const defaultRatingMessages: RatingMessages = {
@@ -150,6 +152,7 @@ export const defaultRatingMessages: RatingMessages = {
   noStars: (max) => `No rating, out of ${max} stars`,
   pick: { stars: "Tap a star", numeric: "Pick a number", emoji: "Pick a face" },
   required: "Required.",
+  named: (name, value) => `${name}: ${value}`,
 };
 
 /** The label for a value: labels[0] is the lowest whole value (1 star, or `min` on a numeric scale). */
@@ -206,6 +209,7 @@ export function Rating({
   const hasValue = numeric ? value >= floor : value > 0;
   const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
   const requiredId = React.useId();
+  const valueId = React.useId();
   const [hover, setHover] = React.useState<number | null>(null);
   const shown = hover ?? value;
   const interactive = !readOnly && !disabled;
@@ -417,7 +421,15 @@ export function Rating({
           {marks}
         </div>
       ) : (
-        <Root role="img" aria-label={label} data-slot="rating-control" className={cn("inline-flex items-center", isEmoji && "gap-1")} {...props}>
+        // The image's name keeps the value: a consumer aria-label is composed with it, and aria-labelledby gets it appended.
+        <Root
+          role="img"
+          data-slot="rating-control"
+          className={cn("inline-flex items-center", isEmoji && "gap-1")}
+          {...props}
+          aria-label={props["aria-label"] ? m.named(props["aria-label"], label) : label}
+          aria-labelledby={props["aria-labelledby"] ? `${props["aria-labelledby"]} ${valueId}` : undefined}
+        >
           {marks}
         </Root>
       )}
@@ -433,6 +445,7 @@ export function Rating({
         </span>
       )}
       {interactive && required ? <span id={requiredId} hidden>{m.required}</span> : null}
+      {!interactive && props["aria-labelledby"] ? <span id={valueId} hidden>{label}</span> : null}
       {name && <input ref={resetRef} type="hidden" name={name} value={hasValue ? value : ""} disabled={disabled} />}
     </Root>
   );

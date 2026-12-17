@@ -138,7 +138,13 @@ let builtin: Promise<EmojiData> | undefined;
 
 /** The built-in English dataset, loaded once on first call (a separate chunk in bundlers). */
 export function loadEmojiData(): Promise<EmojiData> {
-  builtin ??= import("./emoji-data.ts").then((m) => parseEmojiData(m.default));
+  // A failed import is not cached: the next caller (a retry, another picker) tries again.
+  builtin ??= import("./emoji-data.ts")
+    .then((m) => parseEmojiData(m.default))
+    .catch((error: unknown) => {
+      builtin = undefined;
+      throw error;
+    });
   return builtin;
 }
 
