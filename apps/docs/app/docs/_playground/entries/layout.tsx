@@ -164,6 +164,8 @@ import {
   TypographyList,
   TypographyListItem,
   VisuallyHidden,
+  AudioPlayer,
+  Video,
   createLocalSuggestions,
   getPaginationRange,
   navigationMenuTriggerStyle,
@@ -218,7 +220,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { photo } from "../../_demos/media";
+import { demoAudio, demoVideo, photo } from "../../_demos/media";
 import { join, text, type Control, type PlaygroundEntry, type Props } from "../types";
 
 /* -------------------------------------------------------------------------- */
@@ -2461,5 +2463,99 @@ export const layout: Record<string, PlaygroundEntry> = {
     skip: ["asChild"],
     code: (_a, v) =>
       `${v.focusable ? '<VisuallyHidden focusable>\n  <a href="#main">Skip to content</a>\n</VisuallyHidden>\n\n' : ""}<Button size="icon" variant="outline">\n  <Download />\n  <VisuallyHidden>${text(v.children)}</VisuallyHidden>\n</Button>`,
+  },
+  "audio-player": {
+    render: (p) => {
+      const n = clamp(p.tracks, 3, 0, demoAudio.length);
+      const list = demoAudio.slice(0, n).map((t) => (p.cover ? t : { ...t, cover: undefined }));
+      return (
+        <AudioPlayer
+          key={`${n}-${String(p.defaultRepeat)}-${String(p.speed)}`}
+          playlist={list}
+          layout={(text(p.layout) || "full") as "full" | "compact" | "minimal"}
+          showSkip={p.showSkip as boolean}
+          showRepeat={p.showRepeat as boolean}
+          showShuffle={p.showShuffle as boolean}
+          showPlaylist={p.showPlaylist as boolean}
+          showVolume={p.showVolume as boolean}
+          defaultRepeat={(text(p.defaultRepeat) || "off") as "off" | "all" | "one"}
+          playbackRates={p.speed ? [1, 1.25, 1.5, 2] : undefined}
+        />
+      );
+    },
+    extra: [
+      { name: "tracks", kind: "number", default: "3", description: "Tracks in the playlist (0–3). 0 shows the empty state." },
+      { name: "cover", kind: "boolean", default: true, description: "Tracks with cover art (playground only: leave cover out of the tracks)." },
+      { name: "defaultRepeat", kind: "select", options: ["off", "all", "one"], default: "off", description: "Repeat mode at start." },
+      { name: "speed", kind: "boolean", default: false, description: "A speed button: playbackRates={[1, 1.25, 1.5, 2]}." },
+    ],
+    override: {
+      showSkip: { default: true },
+      showRepeat: { default: true },
+      showVolume: { default: true },
+      showPlaylist: { default: true },
+    },
+    skip: ["preload"],
+    stageClassName: "w-[min(28rem,calc(100vw-6rem))]",
+    code: (attrs, v) => {
+      const rest = strip(attrs, "tracks", "cover", "speed");
+      const speed = v.speed ? " playbackRates={[1, 1.25, 1.5, 2]}" : "";
+      return `<AudioPlayer\n  playlist={tracks} ${rest}${speed}\n/>\n\n// const tracks = [{ src: "/audio/pine-morning.m4a", title: "Pine morning", artist: "Kairos ensemble"${v.cover ? ', cover: "/covers/pine.jpg"' : ""} }, …]`;
+    },
+  },
+
+  video: {
+    render: (p) => {
+      const n = clamp(p.videos, 1, 1, 3);
+      const captions = [{ src: demoVideo.captions, srclang: "en", label: "English" }];
+      const playlist =
+        n > 1
+          ? [
+              { src: demoVideo.src, title: "1. The agent asks before it refunds", poster: demoVideo.poster, tracks: captions, duration: 5 },
+              { src: demoVideo.src, title: "2. Approving from your phone", poster: photo("course-2", 1280, 720), tracks: captions, duration: 5 },
+              { src: demoVideo.src, title: "3. Reading the audit log", poster: photo("course-3", 1280, 720), tracks: captions, duration: 5 },
+            ].slice(0, n)
+          : undefined;
+      return (
+        <Video
+          key={`${n}-${String(p.defaultRepeat)}`}
+          frameClassName="w-full"
+          crossOrigin="anonymous"
+          src={demoVideo.src}
+          poster={demoVideo.poster}
+          tracks={captions}
+          title={text(p.title) || undefined}
+          caption={p.caption ? "Six seconds: the agent works, stops at a refund, a person approves." : undefined}
+          controls={(text(p.controls) || "custom") as "custom" | "native" | "none"}
+          rounded={(text(p.rounded) || "2xl") as "2xl"}
+          autoPlay={p.autoPlay as boolean}
+          playlist={playlist}
+          showSkip={p.showSkip as boolean}
+          showRepeat={p.showRepeat as boolean}
+          showShuffle={p.showShuffle as boolean}
+          showPlaylist={p.showPlaylist as boolean}
+          defaultRepeat={(text(p.defaultRepeat) || "off") as "off" | "all" | "one"}
+        />
+      );
+    },
+    extra: [
+      { name: "videos", kind: "number", default: "1", description: "1 plays one src; 2–3 make a playlist (the same clip with different titles and posters)." },
+      { name: "defaultRepeat", kind: "select", options: ["off", "all", "one"], default: "off", description: "Repeat mode at start (playlist only)." },
+    ],
+    nodes: { caption: "Six seconds: the agent works, stops at a refund, a person approves." },
+    nodeCode: { caption: '"Six seconds: the agent works…"' },
+    override: {
+      title: { default: "Refund approval, start to finish" },
+      showSkip: { default: true },
+      showPlaylist: { default: true },
+    },
+    skip: ["frameClassName", "poster", "ratio"],
+    stageClassName: wide,
+    code: (attrs, v) => {
+      const rest = strip(attrs, "videos");
+      return Number(v.videos) > 1
+        ? `<Video\n  playlist={videos} ${rest}\n/>\n\n// const videos = [{ src: "/media/intro.webm", title: "The agent asks before it refunds", poster: "/media/intro.jpg", tracks: captions }, …]`
+        : `<Video\n  src="/media/tour.webm"\n  poster="/media/tour.webp"\n  tracks={[{ src: "/media/tour.en.vtt", srclang: "en", label: "English" }]} ${strip(rest, "showSkip", "showRepeat", "showShuffle", "showPlaylist", "defaultRepeat")}\n/>`;
+    },
   },
 };

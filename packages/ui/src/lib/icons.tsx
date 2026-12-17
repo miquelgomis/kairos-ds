@@ -154,3 +154,12 @@ export const IdCardIcon = (p: IconProps) => <Icon {...p}><rect x="1.75" y="3.25"
 export const CameraIcon = (p: IconProps) => <Icon {...p}><path d="M2 5.5a1 1 0 0 1 1-1h2l1-1.5h4l1 1.5h2a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z" /><circle cx="8" cy="8.5" r="2.25" /></Icon>;
 export const PrinterIcon = (p: IconProps) => <Icon {...p}><path d="M4.5 5.5V2.5h7v3M4.5 11.5h-1a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-1" /><rect x="4.5" y="9.5" width="7" height="4" rx=".5" /></Icon>;
 export const BuildingIcon = (p: IconProps) => <Icon {...p}><path d="M3 14V3a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v11M10 6.5h2a1 1 0 0 1 1 1V14M1.75 14h12.5M5.5 4.75h2M5.5 7.25h2M5.5 9.75h2" /></Icon>;
+
+/* Media transport: previous and next track, repeat (all / one), shuffle, a playlist and a music note. */
+export const SkipBackIcon = (p: IconProps) => <Icon {...p}><path d="M12.5 3.5v9L6 8z" fill="currentColor" /><path d="M3.5 3.5v9" /></Icon>;
+export const SkipForwardIcon = (p: IconProps) => <Icon {...p}><path d="M3.5 3.5v9L10 8z" fill="currentColor" /><path d="M12.5 3.5v9" /></Icon>;
+export const RepeatIcon = (p: IconProps) => <Icon {...p}><path d="M11 1.75l1.75 1.75L11 5.25M12.75 3.5H5a2.5 2.5 0 0 0-2.5 2.5v1M5 14.25L3.25 12.5 5 10.75M3.25 12.5H11a2.5 2.5 0 0 0 2.5-2.5V9" /></Icon>;
+export const RepeatOneIcon = (p: IconProps) => <Icon {...p}><path d="M11 1.75l1.75 1.75L11 5.25M12.75 3.5H5a2.5 2.5 0 0 0-2.5 2.5v1M5 14.25L3.25 12.5 5 10.75M3.25 12.5H11a2.5 2.5 0 0 0 2.5-2.5V9" /><path d="M7.4 7.1l.85-.6v3.25" strokeWidth={1.25} /></Icon>;
+export const ShuffleIcon = (p: IconProps) => <Icon {...p}><path d="M11.5 2.5l2 2-2 2M11.5 9.5l2 2-2 2M2.5 4.5h2.25c1.4 0 2.2.7 2.9 1.9l1.7 3.2c.7 1.2 1.5 1.9 2.9 1.9h1.25M2.5 11.5h2.25c.8 0 1.4-.25 1.9-.7M9.35 5.2c.5-.45 1.1-.7 1.9-.7h2.25" /></Icon>;
+export const ListMusicIcon = (p: IconProps) => <Icon {...p}><path d="M2.5 4h7M2.5 7.5h7M2.5 11h4" /><circle cx="11" cy="12" r="1.5" /><path d="M12.5 12V5.5l1.5-.5" /></Icon>;
+export const MusicIcon = (p: IconProps) => <Icon {...p}><circle cx="4.75" cy="11.75" r="1.75" /><circle cx="11.25" cy="10.25" r="1.75" /><path d="M6.5 11.75V4l6.5-1.5v7.75" /></Icon>;

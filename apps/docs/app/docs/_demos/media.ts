@@ -54,6 +54,16 @@ export const missingImage = "data:image/jpeg;base64,/9j/AA==";
 
 export const demoVideo = { src: "/demo/kairos-loop.webm", captions: "/demo/kairos-loop.vtt", poster: "/demo/kairos-loop-poster.webp" } as const;
 
+/**
+ * Three short original pieces synthesised for the docs (additive synth, no samples), AAC in .m4a.
+ * Covers are drawn by photo() so nothing is fetched from elsewhere.
+ */
+export const demoAudio = [
+  { src: "/demo/audio/pine-morning.m4a", title: "Pine morning", artist: "Kairos ensemble", album: "Parts and pieces", cover: photo("cover-pine", 600, 600), duration: 17.9 },
+  { src: "/demo/audio/pink-hour.m4a", title: "Pink hour", artist: "Kairos ensemble", album: "Parts and pieces", cover: photo("cover-pink-2", 600, 600), duration: 18.2 },
+  { src: "/demo/audio/paper-boats.m4a", title: "Paper boats", artist: "Kairos ensemble", album: "Parts and pieces", cover: photo("cover-boats-1", 600, 600), duration: 16 },
+] as const;
+
 const svgUrl = (svg: string) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 
 /**

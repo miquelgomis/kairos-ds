@@ -12,7 +12,7 @@ export default defineMeta({
     "Bookmark cards for links, with titles your server resolves (oEmbed or Open Graph)",
   ],
   avoid: [
-    "Your own videos: use Video",
+    "Your own videos or a playlist of them: use Video",
     "Arbitrary embed HTML: Kairos never renders third-party HTML, only iframe URLs",
   ],
   parts: [

@@ -8,9 +8,15 @@ import {
   MinimizeIcon,
   PauseIcon,
   PlayIcon,
+  RepeatIcon,
+  RepeatOneIcon,
+  ShuffleIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
   VolumeIcon,
   VolumeOffIcon,
 } from "../lib/icons.tsx";
+import { useMediaPlaylist, type MediaPlaylistItem, type RepeatMode } from "../lib/media-playlist.ts";
 import { describeDuration } from "../lib/time.ts";
 import { resolveAspectRatio, type AspectRatioValue } from "./aspect-ratio.tsx";
 import { FigureCaption } from "./figure.tsx";
@@ -41,6 +47,20 @@ export interface VideoLabels {
   unmute: string;
   fullScreen: string;
   exitFullScreen: string;
+  previous: string;
+  next: string;
+  /** The repeat button names the current mode. */
+  repeat: (mode: RepeatMode) => string;
+  shuffle: string;
+  playlist: string;
+  /** Spoken position of a playlist row: "Video 2 of 3". */
+  itemOf: (n: number, total: number) => string;
+}
+
+/** One video of a playlist: the shared playlist item plus a poster and its own captions. */
+export interface VideoPlaylistItem extends MediaPlaylistItem {
+  poster?: string;
+  tracks?: readonly VideoTrack[];
 }
 
 export const defaultVideoLabels: VideoLabels = {
@@ -55,6 +75,12 @@ export const defaultVideoLabels: VideoLabels = {
   unmute: "Unmute",
   fullScreen: "Full screen",
   exitFullScreen: "Exit full screen",
+  previous: "Previous video",
+  next: "Next video",
+  repeat: (mode) => (mode === "one" ? "Repeat: this video" : mode === "all" ? "Repeat: all videos" : "Repeat: off"),
+  shuffle: "Shuffle",
+  playlist: "Playlist",
+  itemOf: (n, total) => `Video ${n} of ${total}`,
 };
 
 export interface VideoProps extends Omit<React.ComponentProps<"video">, "controls" | "src" | "title"> {
@@ -76,7 +102,29 @@ export interface VideoProps extends Omit<React.ComponentProps<"video">, "control
   frameClassName?: string;
   /** Every string of the custom controls, for translation. Defaults in defaultVideoLabels. */
   labels?: Partial<VideoLabels>;
+  /** Several videos played in turn. Each item brings its src, title, poster and captions; src, poster and tracks props are the fallback. */
+  playlist?: readonly VideoPlaylistItem[];
+  /** Previous and next buttons. Default: shown when the playlist has more than one video. */
+  showSkip?: boolean;
+  /** The repeat button (off → all → one). Default false. */
+  showRepeat?: boolean;
+  /** The shuffle button. Default false. */
+  showShuffle?: boolean;
+  /** The list of videos beside the player (under it in narrow containers). Default false. */
+  showPlaylist?: boolean;
+  /** Controlled current video of the playlist. */
+  trackIndex?: number;
+  defaultTrackIndex?: number;
+  onTrackChange?: (index: number) => void;
+  repeat?: RepeatMode;
+  defaultRepeat?: RepeatMode;
+  onRepeatChange?: (mode: RepeatMode) => void;
+  shuffle?: boolean;
+  defaultShuffle?: boolean;
+  onShuffleChange?: (on: boolean) => void;
 }
+
+const validItem = (t: unknown): t is VideoPlaylistItem => !!t && typeof t === "object" && typeof (t as VideoPlaylistItem).src === "string";
 
 const roundedClass = { none: "rounded-none", md: "rounded-md", lg: "rounded-lg", xl: "rounded-xl", "2xl": "rounded-2xl", "3xl": "rounded-3xl" } as const;
 
@@ -130,9 +178,51 @@ export function Video({
   onEnded,
   ref,
   labels: labelsProp,
+  playlist,
+  showSkip,
+  showRepeat = false,
+  showShuffle = false,
+  showPlaylist = false,
+  trackIndex,
+  defaultTrackIndex,
+  onTrackChange,
+  repeat: repeatProp,
+  defaultRepeat,
+  onRepeatChange,
+  shuffle: shuffleProp,
+  defaultShuffle,
+  onShuffleChange,
   ...props
 }: VideoProps) {
   const t = { ...defaultVideoLabels, ...labelsProp };
+  const items = React.useMemo(() => (Array.isArray(playlist) ? playlist.filter(validItem) : null), [playlist]);
+  const queue = useMediaPlaylist({
+    length: items?.length ?? 0,
+    index: trackIndex,
+    defaultIndex: defaultTrackIndex,
+    onIndexChange: onTrackChange,
+    repeat: repeatProp,
+    defaultRepeat,
+    onRepeatChange,
+    shuffle: shuffleProp,
+    defaultShuffle,
+    onShuffleChange,
+  });
+  const item = items ? items[queue.index] : undefined;
+  if (items) {
+    src = item?.src;
+    poster = item?.poster ?? item?.cover ?? poster;
+    tracks = item?.tracks ?? tracks;
+    title = item?.title || title;
+    sources = undefined;
+  }
+  const many = (items?.length ?? 0) > 1;
+  const skipShown = Boolean(items) && (showSkip ?? many);
+  const repeatShown = Boolean(items) && showRepeat;
+  const shuffleShown = Boolean(items) && showShuffle;
+  const resume = React.useRef(false);
+  // With a visible playlist, frameClassName sizes the player and its list together.
+  const listShown = Boolean(items && showPlaylist && items.length);
   const videoRef = React.useRef<HTMLVideoElement | null>(null);
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   const [playing, setPlaying] = React.useState(false);
@@ -176,7 +266,21 @@ export function Video({
 
   React.useEffect(() => {
     showCaptions(videoRef.current, captionsOn);
-  }, [captionsOn]);
+  }, [captionsOn, src]);
+
+  // A new video of the playlist: reset the clock and keep playing when asked.
+  const shown = React.useRef({ src, index: queue.index });
+  React.useEffect(() => {
+    const before = shown.current;
+    if (before.src === src && before.index === queue.index) return;
+    shown.current = { src, index: queue.index };
+    const video = videoRef.current;
+    // The same file under another item does not reload: rewind it by hand.
+    if (video && before.src === src) video.currentTime = 0;
+    setTime(0);
+    if (before.src !== src) setDuration(0);
+    if (video && resume.current) Promise.resolve().then(() => video.play()).catch(() => {});
+  }, [src, queue.index]);
 
   const toggle = () => {
     const video = videoRef.current;
@@ -195,6 +299,22 @@ export function Video({
     if (!video) return;
     video.muted = !video.muted;
     setMuted(video.muted);
+  };
+  const goNext = () => {
+    resume.current = playing;
+    queue.next();
+  };
+  const goPrevious = () => {
+    const video = videoRef.current;
+    if (queue.previous(video?.currentTime ?? time) === "restart") seek(0);
+    else resume.current = playing;
+  };
+  const choose = (i: number) => {
+    resume.current = true;
+    if (i === queue.index) {
+      seek(0);
+      toggle();
+    } else queue.select(i);
   };
   const toggleFullscreen = () => {
     const root = rootRef.current;
@@ -233,10 +353,10 @@ export function Video({
           : undefined
       }
       className={cn(
-        "group/video relative isolate flex min-w-0 flex-col overflow-hidden border border-border bg-card",
+        "group/video @container/video relative isolate flex min-w-0 flex-col overflow-hidden border border-border bg-card",
         roundedClass[rounded],
         fullscreen && "rounded-none border-0",
-        frameClassName,
+        !listShown && frameClassName,
       )}
     >
       <div
@@ -256,10 +376,12 @@ export function Video({
           onPlay={(e) => {
             setPlaying(true);
             setStarted(true);
+            resume.current = true;
             onPlay?.(e);
           }}
           onPause={(e) => {
             setPlaying(false);
+            resume.current = false;
             onPause?.(e);
           }}
           onTimeUpdate={(e) => {
@@ -281,6 +403,13 @@ export function Video({
           onEnded={(e) => {
             setPlaying(false);
             onEnded?.(e);
+            if (!items) return;
+            const video = e.currentTarget;
+            const result = queue.ended();
+            if (result.action === "replay") {
+              video.currentTime = 0;
+              Promise.resolve().then(() => video.play()).catch(() => {});
+            } else resume.current = result.action === "advance";
           }}
           className={cn("absolute inset-0 size-full object-contain", custom && "cursor-pointer", className)}
           {...props}
@@ -304,10 +433,28 @@ export function Video({
       </div>
 
       {custom ? (
-        <div data-slot="video-controls" className="flex items-center gap-1.5 border-t border-border px-2 py-1.5">
+        <div
+          data-slot="video-controls"
+          className={cn(
+            "flex items-center gap-1.5 border-t border-border px-2 py-1.5",
+            // With playlist buttons, narrow players put the clock and scrubber on a row of their own.
+            (skipShown || repeatShown || shuffleShown) &&
+              "flex-wrap @max-md/video:[&>[data-slot=video-scrubber]]:order-first @max-md/video:[&>[data-slot=video-time]]:order-first @max-md/video:[&>[data-slot=video-controls-break]]:order-first",
+          )}
+        >
+          {skipShown ? (
+            <VideoButton label={t.previous} onClick={goPrevious}>
+              <SkipBackIcon className="size-4" />
+            </VideoButton>
+          ) : null}
           <VideoButton label={playing ? t.pause : t.play} onClick={toggle}>
             {playing ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
           </VideoButton>
+          {skipShown ? (
+            <VideoButton label={t.next} onClick={goNext} disabled={!queue.hasNext}>
+              <SkipForwardIcon className="size-4" />
+            </VideoButton>
+          ) : null}
           <span data-slot="video-time" className="shrink-0 px-1 font-mono text-caption text-muted-foreground tabular-nums" aria-hidden="true">
             <span className="text-foreground">{clock(time)}</span> / {clock(duration)}
           </span>
@@ -336,6 +483,17 @@ export function Video({
               } as React.CSSProperties
             }
           />
+          {skipShown || repeatShown || shuffleShown ? <span data-slot="video-controls-break" aria-hidden="true" className="hidden basis-full @max-md/video:block" /> : null}
+          {shuffleShown ? (
+            <VideoButton label={t.shuffle} pressed={queue.shuffle} onClick={() => queue.setShuffle(!queue.shuffle)} disabled={!many}>
+              <ShuffleIcon className="size-4" />
+            </VideoButton>
+          ) : null}
+          {repeatShown ? (
+            <VideoButton label={t.repeat(queue.repeat)} pressed={queue.repeat !== "off"} data-mode={queue.repeat} onClick={queue.cycleRepeat}>
+              {queue.repeat === "one" ? <RepeatOneIcon className="size-4" /> : <RepeatIcon className="size-4" />}
+            </VideoButton>
+          ) : null}
           {hasCaptions ? (
             <VideoButton label={t.captions} pressed={captionsOn} onClick={() => setCaptionsOn((on) => !on)}>
               <CaptionsIcon className="size-4" />
@@ -353,10 +511,61 @@ export function Video({
     </div>
   );
 
-  if (!caption) return player;
+  const list =
+    items && listShown ? (
+      <div data-slot="video-playlist" className="min-w-0 @2xl/video-layout:relative">
+        <div className="grid content-start gap-1 @2xl/video-layout:absolute @2xl/video-layout:inset-0 @2xl/video-layout:overflow-y-auto">
+          <p className="flex items-center gap-1.5 px-1 text-label text-muted-foreground">{t.playlist}</p>
+          <ol className="grid gap-1">
+            {items.map((entry, i) => {
+              const current = i === queue.index;
+              const thumb = entry.poster ?? entry.cover;
+              return (
+                <li key={`${entry.src}-${i}`}>
+                  <button
+                    type="button"
+                    data-slot="video-playlist-item"
+                    aria-current={current ? "true" : undefined}
+                    aria-label={[entry.title, t.itemOf(i + 1, items.length)].filter(Boolean).join(", ")}
+                    onClick={() => choose(i)}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-xl p-1.5 text-start pressable hover:bg-accent focus-ring",
+                      current && "bg-highlight text-highlight-foreground hover:bg-highlight/90",
+                    )}
+                  >
+                    <span aria-hidden="true" className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-ink">
+                      {thumb ? <img src={thumb} alt="" className="absolute inset-0 size-full object-cover" /> : null}
+                      {Number.isFinite(entry.duration) && (entry.duration ?? 0) > 0 ? (
+                        <span className="absolute end-1 bottom-1 rounded-xs bg-ink/80 px-1 font-mono text-caption text-ink-foreground tabular-nums">
+                          {clock(entry.duration as number)}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="line-clamp-2 min-w-0 flex-1 text-label">{entry.title}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    ) : null;
+
+  const body = list ? (
+    <div data-slot="video-layout" className={cn("@container/video-layout min-w-0", frameClassName)}>
+      <div className="grid min-w-0 gap-3 @2xl/video-layout:grid-cols-[minmax(0,1fr)_17rem]">
+        {player}
+        {list}
+      </div>
+    </div>
+  ) : (
+    player
+  );
+
+  if (!caption) return body;
   return (
     <figure data-slot="video-figure" className="grid min-w-0 gap-2.5">
-      {player}
+      {body}
       <FigureCaption>{caption}</FigureCaption>
     </figure>
   );

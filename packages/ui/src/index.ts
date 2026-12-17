@@ -67,3 +67,4 @@ export * from "./areas/geo-trust.ts";
 export * from "./areas/forms-admin.ts";
 export * from "./areas/easter-egg.ts";
 export { useObjectUrl, useObjectUrls } from "./lib/object-url.ts";
+export { useMediaPlaylist, clampIndex as clampPlaylistIndex, stepIndex as stepPlaylistIndex, type RepeatMode, type MediaPlaylistItem, type MediaPlaylist, type UseMediaPlaylistOptions } from "./lib/media-playlist.ts";
