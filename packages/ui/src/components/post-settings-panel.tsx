@@ -174,9 +174,12 @@ const sectionIcons: Record<PostSettingsSection, React.ReactNode> = {
   advanced: <Link2 strokeWidth={1.75} />,
 };
 
+// What the message asks for: written out as https://, with a host that has a dot ("https:evil.com" and
+// "http://…" are refused, though URL() would accept them).
 const isUrl = (v: string) => {
+  if (!/^https:\/\/[^\s/?#]+\.[^\s/?#]+/i.test(v.trim())) return false;
   try {
-    return /^https?:$/.test(new URL(v).protocol);
+    return new URL(v.trim()).protocol === "https:";
   } catch {
     return false;
   }

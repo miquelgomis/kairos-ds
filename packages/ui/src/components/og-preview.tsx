@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, ImageOff, TriangleAlert, X } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
+import { sanitizeImageSrc } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 import {
   SeoLengthMeter,
@@ -201,7 +202,8 @@ export function checkOgImage({
   failed?: boolean;
   alt?: string | null;
 }): OgIssue[] {
-  if (!str(src).trim()) return ["noImage"];
+  // A javascript: or other unsafe source is no image at all: no app will show it.
+  if (!sanitizeImageSrc(str(src).trim() || null)) return ["noImage"];
   if (failed) return ["imageError"];
   const out: OgIssue[] = [];
   if (positive(width) && positive(height)) {
@@ -528,7 +530,7 @@ export function OgPreview({
   const host = hostOf(url);
 
   const img = typeof image === "string" ? { src: image } : image && typeof image === "object" ? image : null;
-  const src = str(img?.src).trim() || null;
+  const src = sanitizeImageSrc(str(img?.src).trim() || null);
   const givenW = positive(img?.width) ? img.width : null;
   const givenH = positive(img?.height) ? img.height : null;
 

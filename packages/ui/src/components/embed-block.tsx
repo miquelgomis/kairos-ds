@@ -31,6 +31,14 @@ export interface ParsedEmbed {
   host: string;
 }
 
+/** A YouTube start time: "90", "90s", "1m30s" or "1h2m3s", in seconds; 0 when it can't be read. */
+function startSeconds(value: string): number {
+  if (/^\d+$/.test(value)) return Number(value);
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i.exec(value);
+  if (!m || !(m[1] || m[2] || m[3])) return 0;
+  return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
+}
+
 /** Recognises YouTube, Vimeo and X links; everything else is a "link" for a bookmark card. */
 export function parseEmbedUrl(input: string): ParsedEmbed {
   let url: URL;
@@ -52,7 +60,7 @@ export function parseEmbedUrl(input: string): ParsedEmbed {
           /^\/(?:embed|shorts|live)\/([\w-]{6,})/.exec(url.pathname)?.[1];
     if (id && /^[\w-]{6,}$/.test(id)) {
       const start = url.searchParams.get("t") ?? url.searchParams.get("start");
-      const seconds = start ? Number.parseInt(start, 10) : 0;
+      const seconds = start ? startSeconds(start) : 0;
       return {
         provider: "youtube",
         providerName: "YouTube",
@@ -279,11 +287,12 @@ export function EmbedBlock({
             onSubmit={(event) => {
               event.preventDefault();
               try {
-                const u = new URL(
-                  draft.trim().startsWith("http")
-                    ? draft.trim()
-                    : `https://${draft.trim()}`
-                );
+                // Only web addresses: "httpx://…" or "ftp://…" is an error, not a silent reset to empty.
+                const typed = draft.trim();
+                const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(typed);
+                if (hasScheme && !/^https?:\/\//i.test(typed)) throw new Error("scheme");
+                const u = new URL(hasScheme ? typed : `https://${typed}`);
+                if (!u.hostname.includes(".")) throw new Error("host");
                 onUrlChange?.(u.toString());
               } catch {
                 setDraftError(t.invalidLink);

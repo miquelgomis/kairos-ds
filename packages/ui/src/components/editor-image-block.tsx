@@ -52,6 +52,8 @@ export type ImageBlockAlign = "left" | "center" | "right";
 export interface EditorImageBlockLabels {
   upload: string;
   imageAddress: string;
+  /** Shown when the typed image address can't be used. */
+  invalidImageUrl: string;
   /** Link placeholder when there is also an upload button. */
   pasteLinkAlt: string;
   pasteLink: string;
@@ -88,6 +90,7 @@ export interface EditorImageBlockLabels {
 export const defaultEditorImageBlockLabels: EditorImageBlockLabels = {
   upload: "Upload image",
   imageAddress: "Image address",
+  invalidImageUrl: "Enter a full image address, like example.com/photo.jpg",
   pasteLinkAlt: "or paste an image link",
   pasteLink: "Paste an image link",
   add: "Add",
@@ -181,6 +184,7 @@ export function EditorImageBlock({
 }: EditorImageBlockProps) {
   const t = { ...defaultEditorImageBlockLabels, ...labelsProp };
   const [urlDraft, setUrlDraft] = React.useState("");
+  const [urlError, setUrlError] = React.useState(false);
   const [altOpen, setAltOpen] = React.useState(false);
   const [altDraft, setAltDraft] = React.useState(attrs.alt);
   const [decorativeDraft, setDecorativeDraft] = React.useState(
@@ -225,21 +229,36 @@ export function EditorImageBlock({
               className="flex w-full max-w-sm gap-2"
               onSubmit={(event) => {
                 event.preventDefault();
-                const url = sanitizeUrl(urlDraft);
-                if (url && /^(https?:|\/)/.test(url)) onChange?.({ src: url });
+                // A bare address gets https:// (as EmbedBlock and LinkEditor do); anything else says why.
+                const typed = urlDraft.trim();
+                const withScheme = /^[a-z][a-z0-9+.-]*:|^\//i.test(typed) ? typed : `https://${typed}`;
+                const url = sanitizeUrl(withScheme);
+                if (typed && url && /^(https?:\/\/[^/\s]+\.|\/)/i.test(url)) {
+                  setUrlError(false);
+                  onChange?.({ src: url });
+                } else setUrlError(true);
               }}
             >
               <Input
                 aria-label={t.imageAddress}
                 placeholder={onPickFile ? t.pasteLinkAlt : t.pasteLink}
                 value={urlDraft}
-                onChange={(event) => setUrlDraft(event.target.value)}
+                onChange={(event) => {
+                  setUrlDraft(event.target.value);
+                  setUrlError(false);
+                }}
+                aria-invalid={urlError || undefined}
                 className="h-8"
               />
               <Button type="submit" size="sm" variant="outline">
                 {t.add}
               </Button>
             </form>
+            {urlError ? (
+              <p role="alert" className="text-body-sm text-destructive">
+                {t.invalidImageUrl}
+              </p>
+            ) : null}
             {onRemove ? (
               <Button
                 type="button"

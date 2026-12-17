@@ -30,12 +30,14 @@ export interface LinkSuggestion {
 export function normalizeLinkUrl(input: string): string | null {
   const value = input.trim();
   if (!value || /\s/.test(value)) return null;
-  if (/^[^@/\s]+@[^@/\s]+\.[a-z]{2,}$/i.test(value)) return `mailto:${value}`;
   if (/^(\/|#|\?|\.\/|\.\.\/)/.test(value)) return value;
-  // A host with a port ("localhost:3000", "example.com:8443/docs") before schemes: digits after the colon are a port.
-  if (/^(localhost|[\w-]+(\.[\w-]+)+)(:\d+)?(\/.*)?$/i.test(value))
+  // A bare host, international names included, with an optional port, then a path, query or fragment
+  // ("localhost:3000", "example.com?ref=a", "münchen.de#map"). Before schemes: digits after a colon are a port.
+  if (/^(localhost|[\p{L}\p{N}_-]+(\.[\p{L}\p{N}_-]+)+)(:\d+)?([/?#].*)?$/iu.test(value))
     return `https://${value}`;
+  // A scheme as typed ("mailto:ana@example.com", "tel:…") goes before the bare-email guess.
   if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return sanitizeUrl(value);
+  if (/^[^@/\s:]+@[^@/\s]+\.[\p{L}]{2,}$/iu.test(value)) return `mailto:${value}`;
   return null;
 }
 
