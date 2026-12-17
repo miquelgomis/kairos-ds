@@ -240,13 +240,16 @@ export function EmbedBlock({
     parsed?.provider === "link"
       ? metadata?.siteName ?? parsed.providerName
       : parsed?.providerName ?? "";
-  const [loaded, setLoaded] = React.useState(
-    () => consent === "granted" || (!!consentKey && consented.has(consentKey))
-  );
-  // A remembered origin loads as soon as it is known (a resolver's frame on the client).
-  if (!loaded && consentKey && consented.has(consentKey)) setLoaded(true);
-  // Granting consent from outside loads it, and it stays loaded.
-  if (consent === "granted" && !loaded) setLoaded(true);
+  // Consent is given to one embed, not to the block: a new url (another video, another provider)
+  // asks again unless its origin was remembered or consent is granted from outside.
+  const [loadedFor, setLoadedFor] = React.useState<string | null>(null);
+  const loaded =
+    consent === "granted" ||
+    (!!consentKey && consented.has(consentKey)) ||
+    (embedUrl != null && loadedFor === embedUrl);
+  const setLoaded = (value: boolean) => setLoadedFor(value ? embedUrl ?? null : null);
+  // Granting consent from outside loads this embed, and it stays loaded if the prop goes back.
+  if (consent === "granted" && embedUrl != null && loadedFor !== embedUrl) setLoadedFor(embedUrl);
   const ratio = parsed?.aspectRatio ?? metadata?.aspectRatio;
 
   if (!url || !parsed) {

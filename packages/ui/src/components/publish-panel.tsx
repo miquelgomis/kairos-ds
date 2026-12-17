@@ -306,7 +306,9 @@ export function PublishPanel({
   const isUpdate = status === "published";
   const segment = segments?.find((s) => s.value === value.segment);
   const emailing = value.email && !isUpdate && Boolean(segment);
-  const scheduleMissing = value.when === "schedule" && !value.scheduledAt;
+  // An Invalid Date counts as no date: it can't be scheduled or shown.
+  const scheduleMissing =
+    value.when === "schedule" && !(value.scheduledAt && Number.isFinite(value.scheduledAt.valueOf()));
   const now = useScheduleClock(value.when === "schedule");
   const scheduleInPast =
     value.when === "schedule" &&
@@ -318,7 +320,7 @@ export function PublishPanel({
   const whenText =
     value.when === "now"
       ? l.whenNow
-      : value.scheduledAt
+      : value.scheduledAt && Number.isFinite(value.scheduledAt.valueOf())
       ? l.whenOn(formatDateTime(value.scheduledAt, locale, {
           dateStyle: "full",
           timeStyle: "short",
@@ -335,6 +337,14 @@ export function PublishPanel({
     : l.publish;
 
   const confirm = async () => {
+    // The time may have passed while the summary was open: send them back to pick another.
+    if (
+      value.when === "schedule" &&
+      (scheduleMissing || (value.scheduledAt && value.scheduledAt.valueOf() < Date.now()))
+    ) {
+      setStep("settings");
+      return;
+    }
     setPending(true);
     setError(null);
     try {
