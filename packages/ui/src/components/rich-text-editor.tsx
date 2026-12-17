@@ -1308,6 +1308,34 @@ export interface UseRichTextEditorOptions
   onBlur?: (editor: Editor) => void;
 }
 
+/**
+ * JSON documents get the same URL rules as HTML and Markdown, both read in and handed out: a link's
+ * href goes through sanitizeUrl, an image src through sanitizeImageSrc, an embed url must be http(s).
+ * What an app stores is then safe to render outside Kairos too. An unsafe value is dropped.
+ */
+function sanitizeJsonContent(node: JSONContent): JSONContent {
+  const out: JSONContent = { ...node };
+  if (node.attrs) {
+    const attrs: Record<string, unknown> = { ...node.attrs };
+    if (typeof attrs.href === "string") attrs.href = sanitizeUrl(attrs.href);
+    if (typeof attrs.src === "string") attrs.src = sanitizeImageSrc(attrs.src);
+    if (typeof attrs.url === "string") {
+      const safe = sanitizeUrl(attrs.url);
+      attrs.url = safe && /^https?:\/\//i.test(safe) ? safe : null;
+    }
+    out.attrs = attrs;
+  }
+  if (node.marks) {
+    out.marks = node.marks.flatMap((mark) => {
+      if (mark.type !== "link") return [mark];
+      const href = sanitizeUrl(typeof mark.attrs?.href === "string" ? mark.attrs.href : null);
+      return href ? [{ ...mark, attrs: { ...mark.attrs, href } }] : [];
+    });
+  }
+  if (node.content) out.content = node.content.map(sanitizeJsonContent);
+  return out;
+}
+
 function parseValue(
   value: EditorValue | undefined,
   format: EditorValueFormat
@@ -1315,11 +1343,12 @@ function parseValue(
   if (value === undefined || value === "") return "";
   if (format === "markdown" && typeof value === "string")
     return markdownToHtml(value);
+  if (typeof value === "object" && value !== null) return sanitizeJsonContent(value);
   return value;
 }
 
 function serialize(editor: Editor, format: EditorValueFormat): EditorValue {
-  if (format === "json") return editor.getJSON();
+  if (format === "json") return sanitizeJsonContent(editor.getJSON());
   if (format === "markdown") return editorToMarkdown(editor);
   return editor.isEmpty ? "" : editor.getHTML();
 }
