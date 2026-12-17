@@ -29,7 +29,7 @@ describe("readOnly and disabled really block", () => {
   });
 
   it("EditorImageBlock not editable has no Retry", () => {
-    render(<EditorImageBlock attrs={{ src: "https://example.com/x.jpg", alt: "" }} error="Upload failed" onRetry={() => {}} editable={false} />);
+    render(<EditorImageBlock attrs={{ src: "https://example.com/x.jpg", alt: "", caption: "", size: "medium", align: "center", decorative: false }} error="Upload failed" onRetry={() => {}} editable={false} />);
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
   });
 });

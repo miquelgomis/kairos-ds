@@ -70,7 +70,31 @@ function lcs<T>(
   return pairs;
 }
 
-function diffSeq(a: readonly string[], b: readonly string[]): DiffPart[] {
+/** Above this many cells (rows × columns) the LCS table costs too much memory and time to build in render. */
+const MAX_LCS_CELLS = 1_000_000;
+
+function diffSeq(a: readonly string[], b: readonly string[], sep = ""): DiffPart[] {
+  // The unchanged start and end are matched directly; only the middle needs the LCS table.
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let end = 0;
+  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  const head = a.slice(0, start).map((text): DiffPart => ({ type: "same", text }));
+  const tail = a.slice(a.length - end).map((text): DiffPart => ({ type: "same", text }));
+  const midA = a.slice(start, a.length - end);
+  const midB = b.slice(start, b.length - end);
+  // Too big for a word-level table (a rewritten 4,000-word paragraph): show it as removed, then added.
+  const middle =
+    midA.length * midB.length > MAX_LCS_CELLS
+      ? [
+          ...(midA.length ? [{ type: "remove", text: midA.join(sep) } as DiffPart] : []),
+          ...(midB.length ? [{ type: "add", text: midB.join(sep) } as DiffPart] : []),
+        ]
+      : lcsDiff(midA, midB);
+  return [...head, ...middle, ...tail];
+}
+
+function lcsDiff(a: readonly string[], b: readonly string[]): DiffPart[] {
   const out: DiffPart[] = [];
   const pairs = lcs(a, b, (x, y) => x === y);
   let i = 0;
@@ -92,7 +116,7 @@ const words = (s: string) => s.match(/\s+|[^\s]+/g) ?? [];
 export function diffText(before: string, after: string): DiffPart[][] {
   const pa = before.split(/\n{2,}/);
   const pb = after.split(/\n{2,}/);
-  const blocks = diffSeq(pa, pb);
+  const blocks = diffSeq(pa, pb, "\n\n");
   const out: DiffPart[][] = [];
   for (let k = 0; k < blocks.length; ) {
     if (blocks[k]!.type === "same") {
@@ -252,7 +276,7 @@ export function RevisionHistory({
   );
   const selectedId = selectedProp ?? internal;
   const [mobileDetail, setMobileDetail] = React.useState(false);
-  const [compare, setCompare] = React.useState<
+  const [compareState, setCompare] = React.useState<
     "current" | "previous" | "preview"
   >("current");
   const [confirming, setConfirming] = React.useState(false);
@@ -260,9 +284,13 @@ export function RevisionHistory({
   const [restoreError, setRestoreError] = React.useState(false);
   const detailRef = React.useRef<HTMLHeadingElement>(null);
   const titleId = `${React.useId().replace(/[^\w-]/g, "")}-revision`;
-  const index = revisions.findIndex((r) => r.id === selectedId);
+  // A selected id that isn't in the list (revisions loaded after mount, a stale id) shows the newest.
+  const found = revisions.findIndex((r) => r.id === selectedId);
+  const index = found >= 0 ? found : revisions.length ? 0 : -1;
   const selected = revisions[index];
   const previous = index >= 0 ? revisions[index + 1] : undefined;
+  // The oldest version has nothing before it: "changes made" compares with the current text instead.
+  const compare = compareState === "previous" && !previous ? "current" : compareState;
 
   const select = (id: string) => {
     if (!selectedProp) setInternal(id);
@@ -335,7 +363,7 @@ export function RevisionHistory({
             </h3>
             <ul className="grid gap-0.5">
               {g.items.map((r) => {
-                const active = r.id === selectedId;
+                const active = r.id === selected?.id;
                 return (
                   <li key={r.id}>
                     <button
