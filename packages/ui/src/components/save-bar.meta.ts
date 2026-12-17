@@ -38,7 +38,7 @@ export default defineMeta({
       { keys: "⌘S / Ctrl+S", action: "Saves while open" },
       { keys: "Tab", action: "Reaches Discard and Save" },
     ],
-    notes: ["Appearing is announced once (\"Unsaved changes. Save or discard.\").", "guard=\"links\" stops in-page link clicks, re-enters the bar, moves focus to Save and says why.", "Save is the view's one pink button."],
+    notes: ["Appearing is announced once (\"Unsaved changes. Save or discard.\"); a message that changes while the bar is open is not announced again.", "When the bar closes with focus inside it (Save or Discard pressed), focus goes back to where it came from, else to the form named by `form`, else to <main>.", "guard=\"links\" stops in-page link clicks, re-enters the bar, moves focus to Save and says why.", "Save is the view's one pink button."],
   },
   registryDependencies: ["button", "icons", "announce"],
   dependencies: [],

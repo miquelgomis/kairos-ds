@@ -77,6 +77,7 @@ export function SaveBar({
   form,
   labels: labelsProp,
   className,
+  onFocus,
   ...props
 }: SaveBarProps) {
   const l = { ...defaultSaveBarLabels, ...labelsProp };
@@ -89,9 +90,47 @@ export function SaveBar({
   const openedText = l.opened(typeof message === "string" ? message : l.message);
   const leavingText = l.leaving;
 
+  // Announced when the bar appears, once: a message that changes while it is open ("Unsaved changes (2 fields)")
+  // is not news. The text is read through a ref so the effect depends on `open` alone.
+  const openedRef = React.useRef(openedText);
+  React.useLayoutEffect(() => {
+    openedRef.current = openedText;
+  });
   React.useEffect(() => {
-    if (open) announce(openedText);
-  }, [open, openedText]);
+    if (open) announce(openedRef.current);
+  }, [open]);
+
+  // Focus inside the bar when it closes (Save or Discard pressed, then open turns false) would fall to
+  // <body>. It goes back to where it came from, else the form the bar saves, else <main>.
+  const cameFrom = React.useRef<HTMLElement | null>(null);
+  const formIdRef = React.useRef(form);
+  React.useLayoutEffect(() => {
+    formIdRef.current = form;
+  });
+  const attachBar = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      barRef.current = node;
+      if (!node) return;
+      return () => {
+        barRef.current = null;
+        if (typeof document === "undefined" || !node.contains(document.activeElement)) return;
+        const origin = cameFrom.current;
+        cameFrom.current = null;
+        const formId = formIdRef.current;
+        const target = [origin, formId ? document.getElementById(formId) : null, document.querySelector<HTMLElement>("main")].find(
+          (el): el is HTMLElement => !!el && el.isConnected && !node.contains(el) && !el.matches(":disabled"),
+        );
+        if (!target) return;
+        if (target !== origin && !target.matches("a[href], button, input, select, textarea, [tabindex]")) {
+          // A form or <main> takes focus for this once, then drops the tabindex again.
+          target.setAttribute("tabindex", "-1");
+          target.addEventListener("blur", () => target.removeAttribute("tabindex"), { once: true });
+        }
+        target.focus({ preventScroll: true });
+      };
+    },
+    [],
+  );
 
   React.useEffect(() => {
     if (!open || guard === "none") return;
@@ -136,7 +175,12 @@ export function SaveBar({
   if (!open) return null;
   return (
     <div
-      ref={barRef}
+      ref={attachBar}
+      onFocus={(event) => {
+        onFocus?.(event);
+        const from = event.relatedTarget as HTMLElement | null;
+        if (from && !event.currentTarget.contains(from)) cameFrom.current = from;
+      }}
       role="region"
       aria-label={typeof message === "string" ? message : l.message}
       data-slot="save-bar"

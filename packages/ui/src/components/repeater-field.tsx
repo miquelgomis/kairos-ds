@@ -3,6 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { useFormReset } from "../lib/form-reset.ts";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { iconHost } from "./icon.tsx";
@@ -118,7 +119,11 @@ export interface RepeaterFieldProps<T extends object> extends Omit<React.Compone
   createRow: () => T;
   /** The fields of one row. */
   renderRow: (row: RepeaterRowContext<T>) => React.ReactNode;
-  /** Stable id per row. Default: internal keys that follow adds, removes and moves. */
+  /**
+   * Stable id per row. Recommended with a controlled `value` whose rows the parent replaces with new
+   * objects. Default: internal keys that follow each row object through adds, removes and moves,
+   * the parent's included; a row replaced by an edited copy keeps the key of the row it replaced.
+   */
   getRowId?: (row: T, index: number) => string;
   /** Fewest rows: remove is disabled at this count. Default 0. */
   min?: number;
@@ -181,18 +186,47 @@ function RenderRepeaterRow<T>({ render, ctx }: { render: (ctx: RepeaterRowContex
   return render(ctx);
 }
 
-interface RowKeys {
-  keys: string[];
-  /** The number in the next key made. */
-  next: number;
-}
+/**
+ * Stable keys for rows without getRowId. A row keeps its key by object identity, so a row removed or
+ * moved by the parent (controlled value) takes its inputs with it instead of leaving them at its old
+ * position. A row the keeper hasn't seen (the parent replaced it with an edited copy) takes the key of
+ * the row that was at its index, when that row is gone; else a new one. Keys come from a per-instance
+ * counter in render order: the same on the server and the client.
+ */
+class RowKeyKeeper {
+  private byRow = new WeakMap<object, string>();
+  private next = 0;
+  /** Rows and keys of the last committed render. */
+  committed: { rows: readonly unknown[]; keys: string[] } = { rows: [], keys: [] };
 
-/** Drop keys past `length`, or add new ones up to it. */
-function resizeKeys(state: RowKeys, length: number): RowKeys {
-  const keys = state.keys.slice(0, length);
-  let next = state.next;
-  while (keys.length < length) keys.push(`k${next++}`);
-  return { keys, next };
+  fresh(): string {
+    return `k${this.next++}`;
+  }
+
+  remember(row: unknown, key: string) {
+    if (typeof row === "object" && row !== null) this.byRow.set(row, key);
+  }
+
+  keysFor(rows: readonly unknown[]): string[] {
+    const used = new Set<string>();
+    const keys: (string | undefined)[] = rows.map((row) => {
+      const key = typeof row === "object" && row !== null ? this.byRow.get(row) : undefined;
+      if (key === undefined || used.has(key)) return undefined;
+      used.add(key);
+      return key;
+    });
+    const { rows: prevRows, keys: prevKeys } = this.committed;
+    return keys.map((key, i) => {
+      if (key !== undefined) return key;
+      const inherited = prevKeys[i];
+      const prevRow = prevRows[i];
+      const gone = inherited !== undefined && !used.has(inherited) && !rows.includes(prevRow);
+      const next = gone ? inherited : this.fresh();
+      used.add(next);
+      this.remember(rows[i], next);
+      return next;
+    });
+  }
 }
 
 /**
@@ -241,20 +275,37 @@ export function RepeaterField<T extends object>({
   });
   const rows = (controlled ? value : internal) as readonly T[];
 
-  // Internal keys follow the rows through our own operations; external changes resync by length.
-  // A per-instance counter names them: the same keys on the server and the client.
-  const [keyState, setKeyState] = React.useState<RowKeys>(() => resizeKeys({ keys: [], next: 0 }, rows.length));
-  const synced = !getRowId && keyState.keys.length !== rows.length ? resizeKeys(keyState, rows.length) : keyState;
-  if (synced !== keyState) setKeyState(synced);
-  const keys = synced.keys;
+  // Without getRowId, rows keep their keys by identity (see RowKeyKeeper), through our own operations
+  // and the parent's alike.
+  const [keeper] = React.useState(() => new RowKeyKeeper());
+  const keys = getRowId ? [] : keeper.keysFor(rows);
   const ids = rows.map((row, i) => (getRowId ? getRowId(row, i) : keys[i]!));
+  React.useLayoutEffect(() => {
+    if (!getRowId) keeper.committed = { rows, keys };
+  });
+
+  // The rows a form reset goes back to: defaultValue padded to min, the same objects (so the same keys).
+  const [initialRows] = React.useState(() => internal);
 
   const rootRef = React.useRef<HTMLFieldSetElement>(null);
+  // A form reset brings back the starting rows, as native fields go back to their defaults.
+  // Controlled rows belong to the parent: it hears the reset from the form, not from here.
+  const resetRef = useFormReset(() => {
+    if (controlled) return;
+    setInternal(initialRows);
+    onValueChange?.([...initialRows]);
+  });
+  const setRoot = React.useCallback(
+    (el: HTMLFieldSetElement | null) => {
+      rootRef.current = el;
+      resetRef(el);
+    },
+    [resetRef],
+  );
   const addRef = React.useRef<HTMLButtonElement>(null);
   const pendingFocus = React.useRef<{ id: string } | "add" | null>(null);
 
-  const commit = (next: T[], nextKeys?: string[], nextKeyNumber = synced.next) => {
-    if (nextKeys && !getRowId) setKeyState({ keys: nextKeys, next: nextKeyNumber });
+  const commit = (next: T[]) => {
     if (!controlled) setInternal(next);
     onValueChange?.(next);
   };
@@ -266,11 +317,14 @@ export function RepeaterField<T extends object>({
     if (!canAdd) return;
     const row = createRow();
     const next = [...rows, row];
-    const key = `k${synced.next}`;
-    const nextKeys = [...keys, key];
-    const id = getRowId ? getRowId(row, next.length - 1) : key;
+    let id: string;
+    if (getRowId) id = getRowId(row, next.length - 1);
+    else {
+      id = keeper.fresh();
+      keeper.remember(row, id);
+    }
     pendingFocus.current = { id };
-    commit(next, nextKeys, synced.next + 1);
+    commit(next);
     announce(t.added(itemLabel(row, next.length - 1), next.length));
   };
 
@@ -278,26 +332,24 @@ export function RepeaterField<T extends object>({
     if (!canRemove) return;
     const label = itemLabel(rows[index]!, index);
     const next = rows.filter((_, i) => i !== index);
-    const nextKeys = keys.filter((_, i) => i !== index);
     const nextIds = ids.filter((_, i) => i !== index);
     // Focus the row that took its place, else the one before, else Add.
     const neighbour = nextIds[index] ?? nextIds[index - 1];
     pendingFocus.current = neighbour ? { id: neighbour } : "add";
-    commit(next, nextKeys);
+    commit(next);
     announce(t.removed(label, next.length));
   };
 
   const reorder = (nextIds: (string | number)[]) => {
     const byId = new Map(ids.map((id, i) => [id, i]));
     const order = nextIds.map((id) => byId.get(String(id))!);
-    commit(
-      order.map((i) => rows[i]!),
-      order.map((i) => keys[i]!),
-    );
+    commit(order.map((i) => rows[i]!));
   };
 
   const update = (index: number, patch: Partial<T>) => {
     const next = rows.map((row, i) => (i === index ? { ...row, ...patch } : row));
+    // The edited copy is the same row: it keeps its key (and its inputs, and their focus).
+    if (!getRowId) keeper.remember(next[index], keys[index]!);
     commit(next);
   };
 
@@ -313,7 +365,10 @@ export function RepeaterField<T extends object>({
     const field = row?.querySelector<HTMLElement>(
       "[data-slot=repeater-field-row-body] :is(input:not([type=hidden]),select,textarea,button,[tabindex]:not([tabindex='-1']),[contenteditable=true]):not(:disabled)",
     );
-    (field ?? row?.querySelector<HTMLElement>("[data-slot=repeater-field-remove]"))?.focus();
+    const removeButton = row?.querySelector<HTMLButtonElement>("[data-slot=repeater-field-remove]:not(:disabled)");
+    // A row with nothing enabled to focus (its Remove is off at min): Add, as after removing the last row.
+    const fallback = addRef.current && !addRef.current.disabled ? addRef.current : null;
+    (field ?? removeButton ?? fallback)?.focus();
   });
 
   // Blank rows are dropped and the rest renumbered in the posted data.
@@ -368,7 +423,7 @@ export function RepeaterField<T extends object>({
 
   return (
     <fieldset
-      ref={rootRef}
+      ref={setRoot}
       data-slot="repeater-field"
       data-layout={layout}
       data-count={count}

@@ -7,11 +7,14 @@ import {
   getDirection,
   getHourCycle,
   getWeekInfo,
+  usableTimeZone,
   type DayOfWeek,
   type HourCycle,
 } from "../lib/format.ts";
 
-// The most used helpers are re-exported here; the full set (formatBytes, toLatinDigits…) lives in lib/format.
+// The most used helpers, re-exported for client code that imports "@kairos-ds/ui/locale-provider". This module
+// is "use client", so a Server Component gets client references from here: the package root ("@kairos-ds/ui")
+// exports the same names straight from lib/format (see areas/forms-inputs.ts), and so does "@kairos-ds/ui/lib/format".
 export {
   formatCompact,
   formatCurrency,
@@ -87,13 +90,39 @@ function usableLocale(tag: string | undefined): string {
   }
 }
 
+const warnedCurrencies = new Set<string>();
+
+/**
+ * An ISO 4217 code Intl can format, upper-cased ("eur" → "EUR"), or the
+ * locale's own currency (with a console warning, once per code) for one it
+ * can't ("EURO", "EU", ""), instead of a RangeError in the first Price or
+ * CurrencyInput under the provider.
+ */
+function usableCurrency(code: string | undefined, locale: string): string {
+  const fallback = getDefaultCurrency(locale);
+  if (code === undefined || code === null) return fallback;
+  const upper = String(code).trim().toUpperCase();
+  try {
+    if (!/^[A-Z]{3}$/.test(upper)) throw new RangeError(upper);
+    new Intl.NumberFormat(locale, { style: "currency", currency: upper });
+    return upper;
+  } catch {
+    if (!warnedCurrencies.has(String(code))) {
+      warnedCurrencies.add(String(code));
+      console.warn(`LocaleProvider: "${String(code)}" isn't an ISO 4217 currency code; using ${fallback}.`);
+    }
+    return fallback;
+  }
+}
+
 export function resolveLocale(options: Omit<LocaleProviderProps, "children"> = {}): LocaleContextValue {
   const locale = usableLocale(options.locale);
   const week = getWeekInfo(locale);
   return {
     locale,
-    currency: options.currency ?? getDefaultCurrency(locale),
-    timeZone: options.timeZone,
+    currency: usableCurrency(options.currency, locale),
+    // A zone Intl can't read ("Foo/Bar") falls back to the device's, with a warning, instead of throwing.
+    timeZone: usableTimeZone(options.timeZone),
     weekStartsOn: options.weekStartsOn ?? week.firstDay,
     weekend: week.weekend,
     firstWeekContainsDate: options.firstWeekContainsDate ?? week.minimalDays,

@@ -127,12 +127,17 @@ export function Form({
         if (!focusFirstInvalid) return;
         // Let React commit the error state before reading it.
         requestAnimationFrame(() => {
-          // A FormErrorSummary with autoFocus takes focus itself and is read as an alert.
-          if (form.querySelector("[data-slot=form-error-summary][data-autofocus]")) return;
+          // A FormErrorSummary with autoFocus takes focus on each submit and is read as an alert.
+          const summary = form.querySelector<HTMLElement>("[data-slot=form-error-summary][data-autofocus]");
+          if (summary) {
+            summary.focus({ preventScroll: true });
+            summary.scrollIntoView?.({ block: "start" });
+            return;
+          }
           const invalid = form.querySelectorAll<HTMLElement>("[aria-invalid=true]");
-          const first = invalid[0];
-          if (!first) return;
-          first.focus();
+          if (invalid.length === 0) return;
+          // The first invalid control that can take focus: a disabled, hidden or inert one is skipped.
+          Array.from(invalid).find(canFocus)?.focus();
           // One field can hold several invalid controls (a DateField's segments): count fields, not controls.
           const fields = new Set(
             Array.from(invalid, (el) => el.closest("[data-slot=field]") ?? el),
@@ -143,6 +148,13 @@ export function Form({
       {...props}
     />
   );
+}
+
+/** A control that can take focus now: not a hidden input, not disabled, not inside [hidden] or [inert], and rendered. */
+function canFocus(el: HTMLElement): boolean {
+  if (el.matches("input[type=hidden], :disabled") || el.closest("[hidden], [inert]")) return false;
+  if (typeof el.checkVisibility === "function") return el.checkVisibility({ visibilityProperty: true });
+  return true;
 }
 
 export interface FormSectionProps extends React.ComponentProps<"fieldset"> {
@@ -211,6 +223,11 @@ export interface FormErrorSummaryProps extends Omit<React.ComponentProps<"div">,
   labels?: Partial<FormLabels>;
 }
 
+/** A string for the summary's content signature; never throws on odd values (a React node as message). */
+function signaturePart(value: unknown): string {
+  return typeof value === "string" || typeof value === "number" ? String(value) : value == null ? "" : typeof value;
+}
+
 function followHash(target: string) {
   window.location.hash = target;
 }
@@ -255,13 +272,17 @@ export function FormErrorSummary({
   const titleId = `${rootId}-title`;
   const ref = React.useRef<HTMLDivElement>(null);
 
+  // What the list says, not the array's identity: an inline errors={[…]} is a new array on every
+  // render (each keystroke in a sibling input) and must not pull focus each time. Form focuses the
+  // summary itself on each submit, even when the list is unchanged.
+  const signature = errors.map((e) => [e?.target, e?.message, e?.step].map(signaturePart).join("\u001f")).join("\u001e");
   React.useEffect(() => {
-    if (!autoFocus || errors.length === 0) return;
+    if (!autoFocus || signature === "") return;
     const el = ref.current;
     if (!el) return;
     el.focus({ preventScroll: true });
     el.scrollIntoView?.({ block: "start" });
-  }, [autoFocus, errors]);
+  }, [autoFocus, signature]);
 
   if (errors.length === 0) return null;
   const Heading = `h${headingLevel}` as const;
@@ -271,7 +292,20 @@ export function FormErrorSummary({
     const root: ParentNode = event.currentTarget.closest("form") ?? document;
     event.preventDefault();
     if (onNavigate) {
-      const result = await onNavigate(error);
+      let result: void | boolean;
+      try {
+        result = await onNavigate(error);
+      } catch (failure) {
+        // The step didn't open: still reach the field if it is in the page, else follow the #hash.
+        if (typeof reportError === "function") reportError(failure);
+        else console.error(failure);
+        result = undefined;
+        const el = findControl(root, target);
+        if (!el) {
+          followHash(target);
+          return;
+        }
+      }
       if (result === false) return;
       requestAnimationFrame(() => focusWhenReady(root, target));
       return;
