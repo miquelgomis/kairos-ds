@@ -157,6 +157,13 @@ export function CoverImagePicker({
   const [error, setError] = React.useState<string | null>(null);
   const [focusing, setFocusing] = React.useState(false);
   const [dragOver, setDragOver] = React.useState(false);
+  // The value as of now and which upload is the latest: a slow upload must not undo an alt typed, a
+  // Remove pressed, or a newer replacement made while it ran.
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
+  const uploadSeq = React.useRef(0);
+  const focalButtonRef = React.useRef<HTMLButtonElement>(null);
+  if (disabled && focusing) setFocusing(false);
 
   const take = async (file: File | undefined) => {
     if (!file || matchesAccept(file, RASTER_IMAGE_TYPES) !== true) {
@@ -176,33 +183,40 @@ export function CoverImagePicker({
       });
       return;
     }
+    const seq = ++uploadSeq.current;
+    const latest = () => seq === uploadSeq.current;
     setPreview(local);
     setProgress(0);
     try {
       const src = await onUpload(file, {
-        onProgress: (f) => setProgress(clamp(f)),
+        onProgress: (f) => latest() && setProgress(clamp(f)),
       });
+      if (!latest()) return;
+      const now = valueRef.current;
       set({
         src,
-        alt: value?.alt ?? "",
+        alt: now?.alt ?? "",
         focalX: 0.5,
         focalY: 0.5,
-        caption: value?.caption,
-        credit: value?.credit,
+        caption: now?.caption,
+        credit: now?.credit,
       });
       announce(t.uploaded);
     } catch (reason) {
+      if (!latest()) return;
       setError(reason instanceof Error ? reason.message : t.uploadError);
       announce(t.uploadFailed, "assertive");
     } finally {
-      setProgress(null);
-      setPreview(null);
+      if (latest()) {
+        setProgress(null);
+        setPreview(null);
+      }
       URL.revokeObjectURL(local);
     }
   };
 
   const moveFocal = (x: number, y: number) =>
-    value && set({ ...value, focalX: clamp(x), focalY: clamp(y) });
+    !disabled && value && set({ ...value, focalX: clamp(x), focalY: clamp(y) });
   const pointTo = (clientX: number, clientY: number) => {
     const r = frameRef.current?.getBoundingClientRect();
     if (!r || !value) return;
@@ -224,7 +238,8 @@ export function CoverImagePicker({
     />
   );
 
-  const src = value?.src ?? preview;
+  // While a replacement uploads, its local preview shows, not the image it replaces.
+  const src = preview ?? value?.src ?? null;
 
   if (!src) {
     return (
@@ -389,6 +404,8 @@ export function CoverImagePicker({
                 } else if (event.key === "Enter" || event.key === "Escape") {
                   event.preventDefault();
                   setFocusing(false);
+                  // The handle goes away: focus returns to the button that opened it, never to <body>.
+                  requestAnimationFrame(() => focalButtonRef.current?.focus());
                 }
               }}
             >
@@ -414,6 +431,7 @@ export function CoverImagePicker({
             variant={focusing ? "secondary" : "outline"}
             aria-pressed={focusing}
             disabled={disabled}
+            ref={focalButtonRef}
             onClick={() => setFocusing((f) => !f)}
           >
             <Crosshair aria-hidden strokeWidth={1.75} />
@@ -448,6 +466,10 @@ export function CoverImagePicker({
             className="ms-auto text-destructive hover:bg-destructive/10 hover:text-destructive"
             disabled={disabled}
             onClick={() => {
+              // A Remove wins over an upload still running.
+              uploadSeq.current++;
+              setProgress(null);
+              setPreview(null);
               set(null);
               setFocusing(false);
               announce(t.removed);
