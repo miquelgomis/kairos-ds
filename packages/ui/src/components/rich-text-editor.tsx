@@ -72,7 +72,7 @@ import {
   type EmbedBlockLabels,
   type EmbedResolver,
 } from "./embed-block.tsx";
-import { WordCount, type WordCountLabels } from "./word-count.tsx";
+import { WordCount, countCharacters, type WordCountLabels } from "./word-count.tsx";
 import { useFieldControl } from "./field.tsx";
 
 export type { Editor, JSONContent } from "@tiptap/react";
@@ -1238,7 +1238,13 @@ export function createEditorExtensions(
       showOnlyCurrent: true,
       includeChildren: false,
     }),
-    CharacterCount.configure({ limit: options.characterLimit ?? null }),
+    // Characters as people count them (an emoji is one), the same count WordCount shows. Initial
+    // content over the limit is kept whole and shown as over, never cut in silence; typing can't add more.
+    CharacterCount.configure({
+      limit: options.characterLimit ?? null,
+      textCounter: countCharacters,
+      autoTrim: false,
+    }),
     KairosKeys,
   ];
   if (f.taskList) list.push(TaskList, TaskItem.configure({ nested: true }));

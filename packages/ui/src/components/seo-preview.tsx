@@ -8,11 +8,20 @@ import { useLocale } from "./locale-provider.tsx";
 import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs.tsx";
 
+function graphemes(text: string): string[] {
+  if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
+    return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), (s) => s.segment);
+  }
+  return Array.from(text);
+}
+
 /** Cut text at a word boundary before `max` characters and add an ellipsis, the way result pages do. */
 export function truncateForPreview(text: string, max: number): string {
   const t = text.trim().replace(/\s+/g, " ");
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max - 1);
+  // Counted and cut by characters as people see them: an emoji is one and is never split in half.
+  const chars = graphemes(t);
+  if (chars.length <= max) return t;
+  const cut = chars.slice(0, max - 1).join("");
   const space = cut.lastIndexOf(" ");
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(
     /[\s,.;:–-]+$/,
@@ -379,7 +388,7 @@ export function SeoPreview({
         >
           <SeoLengthMeter
             label={t.title}
-            length={title.trim().length}
+            length={graphemes(title.trim()).length}
             min={tMin}
             max={tMax}
             locale={locale}
@@ -387,7 +396,7 @@ export function SeoPreview({
           />
           <SeoLengthMeter
             label={t.description}
-            length={description.trim().length}
+            length={graphemes(description.trim()).length}
             min={dMin}
             max={dMax}
             locale={locale}
