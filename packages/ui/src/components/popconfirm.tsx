@@ -17,6 +17,8 @@ export interface PopconfirmProps extends Omit<React.ComponentProps<typeof Popove
   /** Say what it does: "Delete", "Remove". Default "Confirm". */
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Shown in the popover when onConfirm rejects. Default "That didn't work. Try again." */
+  errorLabel?: string;
   /** Runs on confirm. Return a promise to keep the popover open with a pending button until it settles. */
   onConfirm: () => void | Promise<unknown>;
   onCancel?: () => void;
@@ -38,6 +40,7 @@ export function Popconfirm({
   description,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
+  errorLabel = "That didn't work. Try again.",
   onConfirm,
   onCancel,
   destructive = true,
@@ -57,15 +60,21 @@ export function Popconfirm({
   const cancelRef = React.useRef<HTMLButtonElement>(null);
   const setOpen = (value: boolean) => {
     if (openProp === undefined) setOpenState(value);
+    if (value) setFailed(false);
     onOpenChange?.(value);
   };
+  const [failed, setFailed] = React.useState(false);
   const confirm = async () => {
     const result = onConfirm();
     if (result && typeof (result as Promise<unknown>).then === "function") {
       setPending(true);
+      setFailed(false);
       try {
         await result;
         setOpen(false);
+      } catch {
+        // A rejection stays in the popover and says so, instead of an unhandled rejection.
+        setFailed(true);
       } finally {
         setPending(false);
       }
@@ -109,6 +118,11 @@ export function Popconfirm({
               {description ? (
                 <p id={`${id}-desc`} data-slot="popconfirm-description" className="text-body-sm text-muted-foreground">
                   {description}
+                </p>
+              ) : null}
+              {failed ? (
+                <p role="alert" data-slot="popconfirm-error" className="text-body-sm text-destructive">
+                  {errorLabel}
                 </p>
               ) : null}
             </div>

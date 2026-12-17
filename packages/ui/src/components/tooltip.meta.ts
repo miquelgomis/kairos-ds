@@ -9,7 +9,7 @@ export default defineMeta({
   use: ["Naming an icon-only button", "Showing a keyboard shortcut"],
   avoid: ["Information the user needs to complete a task: put it on the page", "Interactive content: use Popover"],
   parts: [
-    { name: "TooltipProvider", slot: "tooltip-provider", description: "Shared delay. One near the root." },
+    { name: "TooltipProvider", slot: "tooltip-provider", description: "Shared delay. One near the root; a Tooltip without one brings its own, so it never throws." },
     { name: "Tooltip", slot: "tooltip", description: "State root." },
     { name: "TooltipTrigger", slot: "tooltip-trigger", description: "The anchor." },
     { name: "TooltipContent", slot: "tooltip-content", description: "The label (role=tooltip)." },

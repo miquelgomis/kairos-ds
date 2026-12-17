@@ -81,6 +81,23 @@ function useRect(el: Element | null, active: boolean) {
   return active && el ? rect : null;
 }
 
+// Storage can be blocked (private mode, sandboxed iframes, cookie settings) and then throws: the
+// tour just counts as not dismissed and doesn't remember, instead of taking the page down.
+function readStorage(key: string): string | null {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function writeStorage(key: string, value: string) {
+  try {
+    if (typeof localStorage !== "undefined") localStorage.setItem(key, value);
+  } catch {
+    // Not remembered; nothing else to do.
+  }
+}
+
 /**
  * An onboarding tour: anchored step popovers with "2 of 5", a spotlight on
  * the target, Back / Next / Done and Skip. Focus moves into each step and
@@ -107,7 +124,7 @@ export function Tour({
   // Read after hydration, so the server and the hydrating render agree.
   const dismissed = React.useSyncExternalStore(
     noopSubscribe,
-    () => Boolean(storageKey && localStorage.getItem(storageKey)),
+    () => Boolean(storageKey && readStorage(storageKey)),
     () => false,
   );
 
@@ -126,7 +143,7 @@ export function Tour({
     onStepChange?.(value);
   };
   const end = (finished: boolean) => {
-    if (storageKey && typeof localStorage !== "undefined") localStorage.setItem(storageKey, finished ? "done" : "skipped");
+    if (storageKey) writeStorage(storageKey, finished ? "done" : "skipped");
     setOpen(false);
     if (finished) onFinish?.();
     returnFocus.current?.focus?.();

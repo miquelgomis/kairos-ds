@@ -6,12 +6,25 @@ import { cn } from "../lib/cn.ts";
 import { iconHostXs } from "./icon.tsx";
 import { anchoredMotion } from "../lib/surface.ts";
 
+const HasProvider = React.createContext(false);
+
 /** Put one provider near the root so tooltips share their open delay. */
-export function TooltipProvider({ delayDuration = 300, ...props }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
-  return <TooltipPrimitive.Provider data-slot="tooltip-provider" delayDuration={delayDuration} {...props} />;
+export function TooltipProvider({ delayDuration = 300, children, ...props }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
+  return (
+    <TooltipPrimitive.Provider data-slot="tooltip-provider" delayDuration={delayDuration} {...props}>
+      <HasProvider.Provider value>{children}</HasProvider.Provider>
+    </TooltipPrimitive.Provider>
+  );
 }
 
-export const Tooltip = TooltipPrimitive.Root;
+/**
+ * One tooltip. Under a TooltipProvider it shares that provider's delay; without one it brings its
+ * own, so a tooltip copied on its own works instead of throwing.
+ */
+export function Tooltip(props: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+  const root = <TooltipPrimitive.Root {...props} />;
+  return React.useContext(HasProvider) ? root : <TooltipProvider>{root}</TooltipProvider>;
+}
 export const TooltipTrigger = TooltipPrimitive.Trigger;
 
 export function TooltipContent({ className, sideOffset = 6, children, ...props }: React.ComponentProps<typeof TooltipPrimitive.Content>) {
