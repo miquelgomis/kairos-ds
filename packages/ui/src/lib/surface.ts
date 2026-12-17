@@ -20,7 +20,7 @@ export const anchoredMotion = [
 
 /** Elevation 2: menus, popovers, selects, hover cards. */
 export const popoverSurface = [
-  "z-50 rounded-xl border border-border bg-popover text-popover-foreground shadow-md outline-none",
+  "z-popover rounded-xl border border-border bg-popover text-popover-foreground shadow-md outline-none",
   "origin-(--radix-popper-transform-origin)",
 ].join(" ");
 

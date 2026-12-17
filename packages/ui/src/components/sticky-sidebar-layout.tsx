@@ -221,7 +221,7 @@ export function StickySidebarLayoutAside({
       <div
         data-slot="sticky-sidebar-layout-bar"
         className={cn(
-          "sticky top-(--k-aside-top) z-30 order-first flex justify-start",
+          "sticky top-(--k-aside-top) z-sticky order-first flex justify-start",
           bp.hideWide,
         )}
       >

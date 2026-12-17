@@ -29,7 +29,7 @@ export default defineMeta({
     { name: "startIcon / endIcon", type: "React.ReactNode", description: "On items, checkbox and radio items (startIcon also on SubTrigger): icons from any source, 16px, muted, aria-hidden. Children-based icons keep working." },
   ],
   states: ["data-state=open|closed", "data-highlighted", "data-disabled", "data-variant", "data-side"],
-  tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "destructive", "border", "muted-foreground"],
+  tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "destructive", "border", "muted-foreground", "z-popover"],
   motion: ["enter-popover", "exit-popover", "hover", "release"],
   accessibility: {
     role: "menu",

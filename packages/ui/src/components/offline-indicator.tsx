@@ -114,7 +114,7 @@ export function OfflineIndicator({
     <div
       data-slot="offline-indicator"
       data-state={state}
-      className={cn(position === "fixed" && "pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]", className)}
+      className={cn(position === "fixed" && "pointer-events-none fixed inset-x-0 bottom-0 z-toast flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]", className)}
       {...props}
     >
       <div

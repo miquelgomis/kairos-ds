@@ -123,7 +123,8 @@ export default defineMeta({
     "primary",
     "primary-foreground",
     "destructive",
-    "muted-foreground"
+    "muted-foreground",
+    "z-header"
   ],
   "motion": [
     "enter-popover",

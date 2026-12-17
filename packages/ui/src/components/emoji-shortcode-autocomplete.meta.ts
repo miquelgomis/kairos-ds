@@ -30,7 +30,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<EmojiShortcodeLabels>", description: "Every string, for translation: the list name (listLabel wins) and the suggestions / inserted announcements. Also an option of useEmojiShortcodes. Defaults in defaultEmojiShortcodeLabels." },
   ],
   states: ["data-emoji-shortcodes (open | closed)", "data-highlighted", "data-side"],
-  tokens: ["popover", "popover-foreground", "border", "accent", "accent-foreground", "muted-foreground"],
+  tokens: ["popover", "popover-foreground", "border", "accent", "accent-foreground", "muted-foreground", "z-popover"],
   motion: ["popover enter"],
   accessibility: {
     role: "textbox with aria-autocomplete=list controlling a listbox",

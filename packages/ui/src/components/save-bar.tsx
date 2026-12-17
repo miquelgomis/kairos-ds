@@ -142,7 +142,7 @@ export function SaveBar({
       data-slot="save-bar"
       data-state={saving ? "saving" : error ? "error" : "dirty"}
       className={cn(
-        "z-40 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+        "z-header flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
         position === "fixed" ? "pointer-events-none fixed inset-x-0 bottom-0" : "sticky bottom-0",
         className,
       )}

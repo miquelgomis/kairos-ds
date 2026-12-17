@@ -21,7 +21,7 @@ export function TooltipContent({ className, sideOffset = 6, children, ...props }
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          "z-50 max-w-64 rounded-md bg-foreground px-2.5 py-1.5 text-caption font-medium text-background text-balance shadow-sm",
+          "z-tooltip max-w-64 rounded-md bg-foreground px-2.5 py-1.5 text-caption font-medium text-background text-balance shadow-sm",
           // icons inside a tooltip sit at caption size
           "[&_svg]:inline [&_svg]:align-[-0.15em]",
           iconHostXs,

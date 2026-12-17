@@ -30,7 +30,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<LightboxCarouselLabels>", description: "Every string, for translation: viewer name and instructions, zoom and close buttons, counter and caption announcements, and the inner carousel's words (carousel); numbers arrive formatted in the locale. Defaults in defaultLightboxCarouselLabels." },
   ],
   states: ["data-state=open|closed (dialog)", "data-zoomed (stage)", "data-state=active|inactive (slide)"],
-  tokens: ["background", "border", "foreground", "muted-foreground", "ring"],
+  tokens: ["background", "border", "foreground", "muted-foreground", "ring", "z-overlay", "z-modal"],
   motion: ["enter-overlay", "exit-overlay", "layout", "press"],
   accessibility: {
     role: "dialog containing a region (carousel)",

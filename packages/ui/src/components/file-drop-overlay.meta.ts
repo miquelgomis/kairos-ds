@@ -18,7 +18,7 @@ export default defineMeta({
     { name: "title / hint / children", type: "ReactNode", default: '"Drop to attach"', description: "Content." },
   ],
   states: ["data-state=accept|partial|reject (absent when hidden)"],
-  tokens: ["background", "foreground", "muted-foreground", "warning", "destructive"],
+  tokens: ["background", "foreground", "muted-foreground", "warning", "destructive", "z-overlay"],
   motion: ["fade-in", "enter-content"],
   accessibility: {
     keyboard: [{ keys: "Escape", action: "Hides the overlay during a drag" }],

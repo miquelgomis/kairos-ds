@@ -33,7 +33,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<SheetLabels>", description: "On SheetContent, every string, for translation: the close button's name. Defaults in defaultSheetLabels." },
   ],
   states: ["data-state=open|closed", "data-side=top|right|bottom|left", "data-dragging"],
-  tokens: ["popover", "popover-foreground", "ink", "border", "foreground", "muted-foreground", "accent", "font-display", "text-heading-3", "shadow-lg", "radius-3xl"],
+  tokens: ["popover", "popover-foreground", "ink", "border", "foreground", "muted-foreground", "accent", "font-display", "text-heading-3", "shadow-lg", "radius-3xl", "z-overlay", "z-modal"],
   motion: ["enter-overlay", "exit-overlay", "layout"],
   accessibility: {
     role: "dialog",

@@ -51,7 +51,7 @@ export function Fab({ icon, label, tone = "primary", position = "fixed", placeme
         fabClass,
         toneClass[tone],
         label ? "h-14 px-5 text-body" : "size-14",
-        position === "fixed" && cn("fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-40", placementClass[placement]),
+        position === "fixed" && cn("fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-header", placementClass[placement]),
         className,
       )}
       {...props}
@@ -138,7 +138,7 @@ export function SpeedDial({
       className={cn(
         "flex flex-col gap-3",
         end ? "items-end" : "items-start",
-        position === "fixed" && cn("fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-40", placementClass[placement]),
+        position === "fixed" && cn("fixed bottom-[max(1rem,env(safe-area-inset-bottom))] z-header", placementClass[placement]),
         className,
       )}
       onKeyDown={(e) => {

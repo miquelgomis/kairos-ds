@@ -109,7 +109,7 @@ export function ChatWidget({ open: openProp, defaultOpen = false, onOpenChange, 
 
 const launcherVariants = cva(
   [
-    "fixed bottom-5 z-50 grid size-14 place-content-center rounded-full shadow-lg pressable focus-ring",
+    "fixed bottom-5 z-header grid size-14 place-content-center rounded-full shadow-lg pressable focus-ring",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-6 [&_svg]:transition-[rotate,opacity] [&_svg]:motion-press",
     "[&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-6 [&_img]:size-6",
   ],
@@ -184,7 +184,7 @@ export function ChatWidgetPanel({ className, onInteractOutside, container, dropT
           event.preventDefault();
         }}
         className={cn(
-          "fixed inset-0 z-50 flex flex-col overflow-hidden bg-popover text-popover-foreground outline-none",
+          "fixed inset-0 z-modal flex flex-col overflow-hidden bg-popover text-popover-foreground outline-none",
           "sm:inset-auto sm:bottom-24 sm:h-[min(40rem,calc(100dvh-8rem))] sm:w-[min(24rem,calc(100vw-2.5rem))] sm:rounded-2xl sm:border sm:border-border sm:shadow-lg",
           side === "right" ? "sm:right-5 sm:origin-bottom-right" : "sm:left-5 sm:origin-bottom-left",
           "[--kairos-from-y:1] data-[state=open]:animate-enter-popover data-[state=closed]:animate-exit-popover",

@@ -1,4 +1,4 @@
-import { shadows } from "@kairos-ds/tokens";
+import { shadows, zIndex, zIndexDescriptions } from "@kairos-ds/tokens";
 import type { Metadata } from "next";
 import { metadataFor } from "../../../../lib/seo";
 import { Code, DataTable, Pager, PageHeader, Section } from "../../_components/prose";
@@ -84,6 +84,31 @@ export default function ElevationPage() {
           head={["Token", "Description"]}
           rows={Object.entries(shadows).map(([k, s]) => [<Code key={k}>{`shadow-${k}`}</Code>, s.description])}
         />
+      </Section>
+
+      <Section id="stacking" title="Stacking layers">
+        <p>
+          What sits on top of what is a token too. Every component that leaves the page plane uses a layer utility, never a
+          raw <Code>z-50</Code>, so a select inside a dialog opens on top of it, a toast shows over an open dialog, and a
+          sticky bar never shows through a scrim. The numbers sit on Tailwind&apos;s <Code>z-0</Code>…<Code>z-50</Code> steps,
+          so your own <Code>z-40</Code> header or <Code>z-50</Code> modal lands where you expect.
+        </p>
+        <DataTable
+          caption="Stacking layers, lowest first"
+          widths={["8rem", "8.5rem", "3.5rem", "auto"]}
+          head={["Utility", "Variable", "Value", "For"]}
+          rows={(Object.keys(zIndex) as Array<keyof typeof zIndex>).map((k) => [
+            <Code key="u">{`z-${k}`}</Code>,
+            <Code key="v">{`--z-${k}`}</Code>,
+            String(zIndex[k]),
+            zIndexDescriptions[k],
+          ])}
+        />
+        <p>
+          Overlay and modal share a step on purpose: whatever opens later portals later, so a dialog opened from a sheet
+          covers the sheet. Small local steps (<Code>z-10</Code>, <Code>z-[2]</Code>) are still fine for layering inside one
+          component, such as a badge over an image or a pinned table column.
+        </p>
       </Section>
 
       <Pager href="/docs/foundations/elevation" />

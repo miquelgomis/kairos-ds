@@ -5,7 +5,7 @@ import { SiteHeader } from "./site-header";
 export function SimplePage({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto max-w-[90rem] px-5 sm:px-8">
-      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-highlight focus:px-4 focus:py-2 focus:text-highlight-foreground">
+      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-max focus:rounded-full focus:bg-highlight focus:px-4 focus:py-2 focus:text-highlight-foreground">
         Skip to content
       </a>
       <SiteHeader />

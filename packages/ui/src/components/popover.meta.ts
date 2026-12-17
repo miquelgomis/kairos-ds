@@ -21,7 +21,7 @@ export default defineMeta({
   ],
   props: [{ name: "modal", type: "boolean", default: "false", description: "Trap focus and block outside interaction." }],
   states: ["data-state=open|closed", "data-side", "data-align"],
-  tokens: ["popover", "popover-foreground", "border", "shadow-md", "radius-lg"],
+  tokens: ["popover", "popover-foreground", "border", "shadow-md", "radius-lg", "z-popover"],
   motion: ["enter-popover", "exit-popover"],
   accessibility: {
     role: "dialog",

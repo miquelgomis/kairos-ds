@@ -101,7 +101,7 @@ export function EditorBubbleMenu({
       editor={editor}
       ref={ref}
       data-slot="editor-bubble-menu"
-      className={cn(popoverSurface, "z-40 max-w-[calc(100vw-1rem)]", className)}
+      className={cn(popoverSurface, "z-popover max-w-[calc(100vw-1rem)]", className)}
       options={{
         placement: "top",
         offset: 8,

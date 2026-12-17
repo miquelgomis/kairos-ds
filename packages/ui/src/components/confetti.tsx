@@ -74,7 +74,7 @@ export interface ConfettiOptions {
    * primary, sun, foreground, ink and ai.
    */
   colors?: readonly string[];
-  /** Stacking order of the full-screen canvas. Default 9999. */
+  /** Stacking order of the full-screen canvas. Default the `max` layer (`var(--z-max)`), above toasts. */
   zIndex?: number;
   /** Draw inside this element instead of over the whole viewport. */
   container?: Element | React.RefObject<Element | null> | null;
@@ -586,7 +586,7 @@ function sceneFor(target: Element | null, zIndex: number | undefined): Scene | n
     width: "100%",
     height: "100%",
     pointerEvents: "none",
-    zIndex: target ? "1" : String(zIndex ?? 9999),
+    zIndex: target ? "1" : zIndex === undefined ? "var(--z-max, 9999)" : String(zIndex),
     // Never part of layout or the focus order.
     display: "block",
     border: "0",

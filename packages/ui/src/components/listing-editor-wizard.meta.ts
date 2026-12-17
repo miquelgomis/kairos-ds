@@ -89,7 +89,8 @@ export default defineMeta({
     "background",
     "foreground",
     "muted-foreground",
-    "destructive"
+    "destructive",
+    "z-modal"
   ],
   "motion": [
     "fade-in",

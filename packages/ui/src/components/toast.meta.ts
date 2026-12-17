@@ -30,7 +30,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<ToasterLabels>", description: "On Toaster, every string, for translation: the region name and the close button (label wins). Defaults in defaultToasterLabels." },
   ],
   states: ["data-state=open|closed", "data-swipe", "data-tone"],
-  tokens: ["popover", "popover-foreground", "border", "success", "destructive", "ai", "muted-foreground", "primary", "shadow-lg"],
+  tokens: ["popover", "popover-foreground", "border", "success", "destructive", "ai", "muted-foreground", "primary", "shadow-lg", "z-toast"],
   motion: ["enter-toast", "exit-toast", "hover", "release", "reveal"],
   accessibility: {
     role: "status",

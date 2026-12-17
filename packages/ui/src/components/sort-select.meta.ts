@@ -18,7 +18,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<SortSelectLabels>", description: "Every string, for translation: the Sort by prefix (the label prop wins) and the default orders' names under options (used when options is not passed). Defaults in defaultSortSelectLabels." },
   ],
   states: ["data-state=open|closed"],
-  tokens: ["input", "muted-foreground", "foreground", "popover", "accent"],
+  tokens: ["input", "muted-foreground", "foreground", "popover", "accent", "z-popover"],
   motion: ["enter-popover", "exit-popover"],
   accessibility: {
     role: "combobox",

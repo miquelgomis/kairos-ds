@@ -55,7 +55,8 @@ export default defineMeta({
     "border",
     "muted-foreground",
     "ring",
-    "text-body-sm"
+    "text-body-sm",
+    "z-sticky"
   ],
   "motion": [
     "enter-popover"

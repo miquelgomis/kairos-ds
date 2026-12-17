@@ -52,7 +52,7 @@ export default defineMeta({
     { name: "EmojiPickerPopover", type: "children, open, onOpenChange, closeOnSelect, side, align", description: "Popover wrapper; takes every picker prop too." },
   ],
   states: ["data-state (loading | browsing | searching)", "data-active", "data-keyboard", "aria-current (category)", "aria-checked (tone)"],
-  tokens: ["popover", "popover-foreground", "border", "accent", "accent-foreground", "highlight", "highlight-foreground", "muted-foreground", "foreground", "ring", "input"],
+  tokens: ["popover", "popover-foreground", "border", "accent", "accent-foreground", "highlight", "highlight-foreground", "muted-foreground", "foreground", "ring", "input", "z-popover"],
   motion: ["press", "hover", "popover enter/exit"],
   accessibility: {
     role: "combobox (search) controlling a grid",

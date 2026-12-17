@@ -174,7 +174,9 @@ export function CookieConsent({
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}
       className={cn(
-        "@container/cookies z-50 text-popover-foreground",
+        "@container/cookies text-popover-foreground",
+        // Over page chrome (header, floating buttons) but under any dialog, which portals later on the same step.
+        position !== "inline" && "z-overlay",
         position === "bottom" && "fixed inset-x-0 bottom-0 border-t border-border bg-popover pb-[env(safe-area-inset-bottom)] shadow-lg",
         position === "corner" &&
           "fixed bottom-4 left-4 w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-border bg-popover shadow-lg",

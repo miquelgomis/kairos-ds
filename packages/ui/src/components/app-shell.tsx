@@ -86,7 +86,7 @@ export function AppShellSkipLink({ href = "#main", className, children = "Skip t
       data-slot="app-shell-skip-link"
       href={href}
       className={cn(
-        "sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-(--z-tooltip) focus:rounded-full focus:bg-highlight focus:px-4 focus:py-2",
+        "sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-max focus:rounded-full focus:bg-highlight focus:px-4 focus:py-2",
         "focus:text-label focus:text-highlight-foreground focus:shadow-md focus-ring",
         className,
       )}
@@ -112,7 +112,7 @@ export function AppShellHeader({ asChild = false, className, ...props }: RegionP
     <Comp
       data-slot="app-shell-header"
       className={cn(
-        "[grid-area:header] sticky top-0 z-40 flex h-(--app-shell-header-height) min-w-0 items-center gap-3 border-b border-border bg-background px-4",
+        "[grid-area:header] sticky top-0 z-header flex h-(--app-shell-header-height) min-w-0 items-center gap-3 border-b border-border bg-background px-4",
         "[&_[data-icon]]:shrink-0",
         className,
       )}

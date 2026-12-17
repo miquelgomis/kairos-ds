@@ -22,7 +22,7 @@ export default defineMeta({
     { name: "focusTarget", type: "string", description: "Selector focused at the top; defaults to main, then body." },
   ],
   states: ["data-state=visible|hidden", "inert (when hidden)"],
-  tokens: ["popover", "border", "foreground", "accent", "ring"],
+  tokens: ["popover", "border", "foreground", "accent", "ring", "z-header"],
   motion: ["enter-popover", "press"],
   accessibility: {
     role: "button",

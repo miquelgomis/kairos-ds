@@ -42,7 +42,7 @@ export function SheetOverlay({ className, ...props }: React.ComponentProps<typeo
     <DialogPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-ink/60",
+        "fixed inset-0 z-overlay bg-ink/60",
         "data-[state=open]:animate-scrim-in data-[state=closed]:animate-scrim-out",
         className,
       )}
@@ -132,7 +132,7 @@ export function SheetContent({
         data-side={side}
         data-dragging={dragging ? "" : undefined}
         className={cn(
-          "fixed z-50 flex flex-col gap-4 overflow-y-auto border-border bg-popover text-popover-foreground shadow-lg outline-none",
+          "fixed z-modal flex flex-col gap-4 overflow-y-auto border-border bg-popover text-popover-foreground shadow-lg outline-none",
           "[--kairos-enter-scale:1]",
           "data-[state=open]:animate-enter-overlay data-[state=closed]:animate-exit-overlay",
           "transition-transform motion-layout data-dragging:transition-none",

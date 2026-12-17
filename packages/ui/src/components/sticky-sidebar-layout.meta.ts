@@ -39,7 +39,7 @@ export default defineMeta({
     { name: "StickySidebarLayoutAside sheetSide", type: '"left" | "right" | "bottom"', default: '"bottom"', description: "Edge the sheet enters from." },
   ],
   states: ["data-side", "data-collapse", "data-breakpoint"],
-  tokens: ["spacing", "--kairos-header-height", "secondary", "shadow-sm"],
+  tokens: ["spacing", "--kairos-header-height", "secondary", "shadow-sm", "z-sticky"],
   motion: ["enter-overlay (the sheet)"],
   accessibility: {
     role: "complementary (the aside), named by label",

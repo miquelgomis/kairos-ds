@@ -42,7 +42,7 @@ export default defineMeta({
     { name: "SiteHeaderSearch/Actions.desktopOnly", type: "boolean", default: "false", description: "Hide below the breakpoint (move it into MobileNavFooter)." },
   ],
   states: ["data-state=visible|hidden", "data-scrolled", "data-variant", "aria-current=page", "data-active"],
-  tokens: ["background", "foreground", "muted-foreground", "border", "accent", "popover", "ring", "radius-md"],
+  tokens: ["background", "foreground", "muted-foreground", "border", "accent", "popover", "ring", "radius-md", "z-header"],
   motion: ["layout", "release", "hover", "enter-popover"],
   accessibility: {
     role: "banner (header) containing navigation and search landmarks",

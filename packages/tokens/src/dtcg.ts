@@ -21,7 +21,7 @@ import {
 } from "./color-system.ts";
 import {
   blur, breakpoints, createRadius, durationScale, easings, fontFamilies, motion, opacity, resolveMotion,
-  shadows, typeScale, zIndex, baseRadius, type MotionName,
+  shadows, typeScale, zIndex, zIndexDescriptions, baseRadius, type MotionName,
 } from "./foundations.ts";
 import { compileSpring, springs } from "./spring.ts";
 
@@ -100,7 +100,7 @@ export function createPrimitiveTokens(seed: ColorSeed = defaultColorSeed, radius
     ),
     breakpoint: Object.fromEntries(Object.entries(breakpoints).map(([k, v]) => [k, { $type: "dimension", $value: dim(v, "rem") }])),
     zIndex: Object.fromEntries(
-      Object.entries(zIndex).map(([k, v]) => [k, { $type: "number", $value: v, ...ext({ cssVar: `--z-${k}`, tailwind: [`z-(--z-${k})`] }) }]),
+      Object.entries(zIndex).map(([k, v]) => [k, { $type: "number", $value: v, $description: zIndexDescriptions[k as keyof typeof zIndex], ...ext({ cssVar: `--z-${k}`, tailwind: [`z-${k}`] }) }]),
     ),
     opacity: Object.fromEntries(
       Object.entries(opacity).map(([k, v]) => [k, {

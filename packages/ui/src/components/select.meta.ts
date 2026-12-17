@@ -30,7 +30,7 @@ export default defineMeta({
     { name: "startIcon (SelectTrigger)", type: "React.ReactNode", description: "A fixed decorative icon before the value." },
   ],
   states: ["data-state=open|closed", "data-placeholder", "data-highlighted", "data-side"],
-  tokens: ["input", "popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground"],
+  tokens: ["input", "popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "z-popover"],
   motion: ["enter-popover", "exit-popover", "hover", "release"],
   accessibility: {
     role: "combobox + listbox",

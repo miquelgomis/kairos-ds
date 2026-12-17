@@ -30,7 +30,7 @@ export default defineMeta({
     { name: "form", type: "string", description: "Id of the form Save submits." },
   ],
   states: ["data-state=dirty|saving|error"],
-  tokens: ["popover", "border", "warning", "destructive", "primary"],
+  tokens: ["popover", "border", "warning", "destructive", "primary", "z-header"],
   motion: ["enter-toast"],
   accessibility: {
     role: "region",

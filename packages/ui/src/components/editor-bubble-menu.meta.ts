@@ -58,6 +58,7 @@ export default defineMeta({
     "ring",
     "radius-xl",
     "shadow-md",
+    "z-popover",
   ],
   motion: ["press", "hover"],
   accessibility: {

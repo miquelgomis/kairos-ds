@@ -73,7 +73,7 @@ export function DataTableBulkActions<TRow = unknown>({ children, placement = "fl
       role="toolbar"
       aria-label={t.selectedCount(count)}
       className={cn(
-        "z-30 flex animate-snap-in items-center gap-2 rounded-full border border-border bg-popover py-1.5 ps-3 pe-1.5 text-popover-foreground shadow-lg",
+        "z-sticky flex animate-snap-in items-center gap-2 rounded-full border border-border bg-popover py-1.5 ps-3 pe-1.5 text-popover-foreground shadow-lg",
         "data-[placement=floating]:sticky data-[placement=floating]:bottom-3 data-[placement=floating]:mx-auto data-[placement=floating]:w-fit data-[placement=floating]:max-w-full",
         "data-[placement=bar]:fixed data-[placement=bar]:inset-x-2 data-[placement=bar]:bottom-[max(0.5rem,env(safe-area-inset-bottom))]",
         // On phones the floating bar becomes a bottom bar with full-size targets.

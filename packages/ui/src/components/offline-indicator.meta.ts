@@ -22,7 +22,7 @@ export default defineMeta({
     { name: "useOnline()", type: "hook", description: "navigator.onLine as state." },
   ],
   states: ["data-state=offline|restored"],
-  tokens: ["popover", "border", "success", "muted-foreground"],
+  tokens: ["popover", "border", "success", "muted-foreground", "z-toast"],
   motion: ["enter-toast"],
   accessibility: {
     keyboard: [],

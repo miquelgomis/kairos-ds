@@ -83,18 +83,14 @@ describe("ReviewRequest inline layout", () => {
 });
 
 describe("Sticky stacking", () => {
-  it("sits under the site header and every overlay (dialogs and sheets are z-50)", () => {
+  it("sits on the sticky layer, under the header and every overlay", () => {
     render(<Sticky data-testid="bar">Filters</Sticky>);
-    const bar = screen.getByTestId("bar");
-    expect(bar.className).toMatch(/\bz-30\b/);
-    expect(bar.className).not.toMatch(/z-\(--z-sticky\)/);
+    expect(screen.getByTestId("bar").className).toMatch(/\bz-sticky\b/);
   });
 
-  it("keeps the AppShell header under overlays too", () => {
+  it("keeps the AppShell header on the header layer, under overlays", () => {
     render(<AppShellHeader data-testid="header">Kairos</AppShellHeader>);
-    const header = screen.getByTestId("header");
-    expect(header.className).toMatch(/\bz-40\b/);
-    expect(header.className).not.toMatch(/z-\(--z-header\)/);
+    expect(screen.getByTestId("header").className).toMatch(/\bz-header\b/);
   });
 });
 

@@ -14,6 +14,7 @@ export const kairosTheme = {
   shadow: ["glow", "glow-ai", "edge"],
   font: ["sans", "display", "mono", "serif"],
   blur: ["glass-sm", "glass", "glass-lg"],
+  z: ["base", "raised", "sticky", "header", "sidebar", "overlay", "modal", "popover", "tooltip", "toast", "max"],
   ease: ["standard", "emphasized", "decelerate", "accelerate", "linear", "spring-snappy", "spring-gentle", "spring-bouncy"],
   animate: [
     "enter-popover", "exit-popover", "enter-overlay", "exit-overlay", "enter-toast", "exit-toast",
@@ -39,6 +40,7 @@ const twMerge = extendTailwindMerge<"kairos-motion">({
       animate: [...kairosTheme.animate],
     },
     classGroups: {
+      z: [{ z: [...kairosTheme.z] }],
       "kairos-motion": [{ motion: [...kairosTheme.motion] }],
     },
   },

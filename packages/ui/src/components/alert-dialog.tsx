@@ -16,7 +16,7 @@ export function AlertDialogOverlay({ className, ...props }: React.ComponentProps
     <AlertDialogPrimitive.Overlay
       data-slot="alert-dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-ink/60",
+        "fixed inset-0 z-overlay bg-ink/60",
         "data-[state=open]:animate-scrim-in data-[state=closed]:animate-scrim-out",
         className,
       )}
@@ -38,7 +38,7 @@ export function AlertDialogContent({ className, size = "default", ...props }: Al
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog fixed inset-0 z-50 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-5 overflow-y-auto",
+          "group/alert-dialog fixed inset-0 z-modal m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] gap-5 overflow-y-auto",
           overlaySurface,
           "p-6 sm:p-7",
           "max-w-md data-[size=sm]:max-w-xs",

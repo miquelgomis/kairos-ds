@@ -329,7 +329,7 @@ export function EditorImageBlock({
             contentEditable={false}
             className={cn(
               popoverSurface,
-              "absolute top-2 right-2 flex items-center gap-0.5 p-1 shadow-sm transition-opacity motion-hover",
+              "absolute top-2 right-2 z-10 flex items-center gap-0.5 p-1 shadow-sm transition-opacity motion-hover",
               "opacity-0 group-hover/image:opacity-100 group-focus-within/image:opacity-100",
               selected && "opacity-100"
             )}

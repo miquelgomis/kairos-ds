@@ -37,7 +37,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<DatePickerLabels>", description: "Every string, for translation: placeholder, calendar button, popover and presets names, empty footer. placeholder wins. Also accepted by DatePickerButton and DatePickerPresets. Defaults in defaultDatePickerLabels." },
   ],
   states: ["aria-expanded", "aria-invalid", "data-placeholder", "aria-pressed (preset)"],
-  tokens: ["input", "ring", "popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "foreground", "primary", "highlight", "highlight-foreground", "destructive", "radius-full"],
+  tokens: ["input", "ring", "popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "foreground", "primary", "highlight", "highlight-foreground", "destructive", "radius-full", "z-popover"],
   motion: ["enter-popover", "exit-popover", "hover"],
   accessibility: {
     role: "group of spinbuttons + button + dialog + grid",

@@ -160,7 +160,7 @@ export function UnsavedChangesBar({ open, saving, onSave, onDiscard, message: me
       role="region"
       aria-label={l.region}
       className={cn(
-        "sticky bottom-4 z-40 mx-auto flex w-full max-w-xl animate-snap-in flex-wrap items-center justify-between gap-3 rounded-full border border-border bg-popover py-2 ps-5 pe-2 text-popover-foreground shadow-lg",
+        "sticky bottom-4 z-header mx-auto flex w-full max-w-xl animate-snap-in flex-wrap items-center justify-between gap-3 rounded-full border border-border bg-popover py-2 ps-5 pe-2 text-popover-foreground shadow-lg",
         className,
       )}
       {...props}

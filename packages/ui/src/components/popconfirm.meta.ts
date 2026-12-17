@@ -28,7 +28,7 @@ export default defineMeta({
     { name: "side / align", type: "", description: "Default top / center." },
   ],
   states: ["data-state", "data-side"],
-  tokens: ["popover", "border", "destructive", "foreground", "muted-foreground"],
+  tokens: ["popover", "border", "destructive", "foreground", "muted-foreground", "z-popover"],
   motion: ["enter-popover", "exit-popover"],
   accessibility: {
     role: "alertdialog",

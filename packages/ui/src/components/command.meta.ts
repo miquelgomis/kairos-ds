@@ -31,7 +31,7 @@ export default defineMeta({
     { name: "commandProps", type: "ComponentProps<Command>", description: "On CommandDialog: props for the inner Command." },
   ],
   states: ["data-selected=true", "data-disabled=true", "aria-selected", "--cmdk-list-height"],
-  tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "text-caption", "font-mono (shortcuts)", "radius-xl", "shadow-lg"],
+  tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "text-caption", "font-mono (shortcuts)", "radius-xl", "shadow-lg", "z-overlay", "z-modal"],
   motion: ["enter-overlay", "exit-overlay", "layout"],
   accessibility: {
     role: "combobox + listbox",

@@ -146,7 +146,7 @@ export function ListingEditorWizard({
       <div
         data-slot="listing-editor-wizard"
         data-step={current}
-        className={cn("flex flex-col bg-background text-foreground", layout === "fullscreen" ? "fixed inset-0 z-40" : "relative min-h-[32rem]", className)}
+        className={cn("flex flex-col bg-background text-foreground", layout === "fullscreen" ? "fixed inset-0 z-modal" : "relative min-h-[32rem]", className)}
         {...props}
       >
         <header data-slot="listing-editor-wizard-header" className="flex h-16 shrink-0 items-center justify-between gap-3 px-5 sm:px-8">

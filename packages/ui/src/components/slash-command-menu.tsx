@@ -140,7 +140,7 @@ export function createSuggestionRenderer<I>(
         renderer = new ReactRenderer(Component, {
           props,
           editor: props.editor,
-          className: "z-50",
+          className: "z-popover",
         });
         unmount = props.mount(renderer.element);
       },

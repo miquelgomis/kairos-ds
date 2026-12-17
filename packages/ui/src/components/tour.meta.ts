@@ -29,7 +29,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<TourLabels>", description: "Every string, for translation: next, back, done, skip, progress(current, total, fmt) with numbers in the locale. Defaults in defaultTourLabels." },
   ],
   states: ["data-state", "data-side"],
-  tokens: ["popover", "border", "ink", "ring", "foreground"],
+  tokens: ["popover", "border", "ink", "ring", "foreground", "z-overlay", "z-modal", "z-popover"],
   motion: ["enter-popover", "scrim-in", "layout"],
   accessibility: {
     role: "dialog",

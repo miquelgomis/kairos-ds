@@ -166,7 +166,7 @@ export function Tour({
   return (
     <PopoverPrimitive.Root open modal={false}>
       {spotlight ? (
-        <svg data-slot="tour-spotlight" aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 size-full fill-ink/55 animate-scrim-in">
+        <svg data-slot="tour-spotlight" aria-hidden="true" className="pointer-events-none fixed inset-0 z-overlay size-full fill-ink/55 animate-scrim-in">
           <path
             fillRule="evenodd"
             d={
@@ -185,7 +185,7 @@ export function Tour({
         <div
           data-slot="tour-target-ring"
           aria-hidden="true"
-          className="pointer-events-none fixed z-50 rounded-xl outline-2 outline-offset-2 outline-ring"
+          className="pointer-events-none fixed z-modal rounded-xl outline-2 outline-offset-2 outline-ring"
           style={{ left: rect.left - pad, top: rect.top - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 }}
         />
       ) : null}
@@ -206,7 +206,7 @@ export function Tour({
           }}
           onEscapeKeyDown={() => end(false)}
           onInteractOutside={(event) => event.preventDefault()}
-          className={cn(popoverSurface, anchoredMotion, "z-[51] grid w-[min(22rem,calc(100vw-1.5rem))] gap-3 p-5")}
+          className={cn(popoverSurface, anchoredMotion, "z-popover grid w-[min(22rem,calc(100vw-1.5rem))] gap-3 p-5")}
         >
           <div className="flex items-start justify-between gap-3">
             <p data-slot="tour-progress" className="text-caption font-semibold text-muted-foreground tabular-nums">

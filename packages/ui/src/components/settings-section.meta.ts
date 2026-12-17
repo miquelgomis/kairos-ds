@@ -94,7 +94,8 @@ export default defineMeta({
     "popover",
     "foreground",
     "muted-foreground",
-    "primary"
+    "primary",
+    "z-header",
   ],
   motion: [
     "snap-in",

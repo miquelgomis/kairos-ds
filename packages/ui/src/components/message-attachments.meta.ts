@@ -32,7 +32,7 @@ export default defineMeta({
     { name: "items[].icon", type: "ReactNode", description: "Replaces the file-kind glyph on file cards. Any icon source (SVG, data-icon span, <img>)." },
   ],
   states: ["data-layout", "data-count", "data-kind", "data-status=sent|sending|failed", "data-state=playing|paused (audio)"],
-  tokens: ["card", "card-foreground", "popover", "popover-foreground", "border", "muted-foreground", "foreground", "background", "ink", "destructive", "ai", "accent", "accent-foreground", "ring", "font-display", "font-mono", "text-caption"],
+  tokens: ["card", "card-foreground", "popover", "popover-foreground", "border", "muted-foreground", "foreground", "background", "ink", "destructive", "ai", "accent", "accent-foreground", "ring", "font-display", "font-mono", "text-caption", "z-overlay", "z-modal"],
   motion: ["press", "hover", "enter-overlay", "exit-overlay", "scrim-in", "scrim-out", "layout", "loading"],
   accessibility: {
     role: "group",

@@ -23,7 +23,7 @@ export default defineMeta({
     { name: "label", type: "string", default: "\"Loading page\"", description: "" },
   ],
   states: ["data-state=running|done", "aria-busy"],
-  tokens: ["foreground", "ai"],
+  tokens: ["foreground", "ai", "z-toast"],
   motion: ["layout", "release"],
   accessibility: {
     role: "progressbar",

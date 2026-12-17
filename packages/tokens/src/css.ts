@@ -308,6 +308,7 @@ ${block('[data-motion="off"]', offMotionLines())}
 
 @theme inline {
 ${semanticNames.map((n) => `  --color-${n}: var(--${n});`).join("\n")}
+${Object.keys(zIndex).map((k) => `  --z-index-${k}: var(--z-${k});`).join("\n")}
 }
 
 @theme {

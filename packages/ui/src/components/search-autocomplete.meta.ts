@@ -52,7 +52,7 @@ export default defineMeta({
     { name: "inputProps", type: "InputHTMLAttributes", description: "Extra props for the input." },
   ],
   states: ["data-state (open | closed)", "data-status (idle | loading | ready | error)", "aria-expanded", "aria-busy", "aria-selected on the active option"],
-  tokens: ["input", "card", "popover", "border", "accent", "accent-foreground", "foreground", "muted-foreground", "ring", "shadow-md", "radius-lg", "radius-xl", "radius-md"],
+  tokens: ["input", "card", "popover", "border", "accent", "accent-foreground", "foreground", "muted-foreground", "ring", "shadow-md", "radius-lg", "radius-xl", "radius-md", "z-popover"],
   motion: ["snap-in (popup)", "loading line (animate-progress, off with reduced motion)", "hover"],
   accessibility: {
     role: "search landmark; combobox + listbox with groups once hydrated",

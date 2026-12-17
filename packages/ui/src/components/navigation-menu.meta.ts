@@ -27,7 +27,7 @@ export default defineMeta({
     { name: "active", type: "boolean", description: "On NavigationMenuLink: the current page (aria-current)." },
   ],
   states: ["data-state=open|closed", "data-motion=from-start|from-end|to-start|to-end", "data-active", "data-viewport", "data-orientation"],
-  tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "border", "foreground", "muted-foreground", "ring", "highlight", "highlight-foreground", "radius-full", "radius-xl", "shadow-md"],
+  tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "border", "foreground", "muted-foreground", "ring", "highlight", "highlight-foreground", "radius-full", "radius-xl", "shadow-md", "z-popover"],
   motion: ["enter-popover", "exit-popover", "layout", "hover"],
   accessibility: {
     role: "navigation",

@@ -69,7 +69,8 @@ export default defineMeta({
     "accent",
     "muted-foreground",
     "primary",
-    "ring"
+    "ring",
+    "z-popover",
   ],
   motion: [
     "enter-popover",

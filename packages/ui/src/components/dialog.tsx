@@ -16,7 +16,7 @@ export function DialogOverlay({ className, ...props }: React.ComponentProps<type
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-ink/60",
+        "fixed inset-0 z-overlay bg-ink/60",
         "data-[state=open]:animate-scrim-in data-[state=closed]:animate-scrim-out",
         className,
       )}
@@ -47,7 +47,7 @@ export function DialogContent({ className, children, showClose = true, labels, .
         data-slot="dialog-content"
         className={cn(
           // Centred with inset + auto margins, not translate: the enter keyframes own `translate`.
-          "fixed inset-0 z-50 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg gap-4 overflow-y-auto",
+          "fixed inset-0 z-modal m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg gap-4 overflow-y-auto",
           overlaySurface,
           "p-6 sm:p-7",
           "data-[state=open]:animate-enter-overlay data-[state=closed]:animate-exit-overlay",

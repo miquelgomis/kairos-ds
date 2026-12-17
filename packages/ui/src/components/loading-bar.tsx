@@ -75,7 +75,7 @@ export function LoadingBar({ loading, progress, position = "fixed", tone = "defa
       aria-valuenow={progress !== undefined ? Math.round(shown * 100) : undefined}
       aria-busy={phase === "running"}
       className={cn(
-        "pointer-events-none inset-x-0 top-0 z-[60] h-[3px] overflow-hidden",
+        "pointer-events-none inset-x-0 top-0 z-toast h-[3px] overflow-hidden",
         position === "fixed" ? "fixed" : "absolute",
         "transition-opacity motion-release data-[state=done]:opacity-0 data-[state=done]:delay-200",
         className,

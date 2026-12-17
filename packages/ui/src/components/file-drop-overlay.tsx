@@ -147,7 +147,7 @@ export function FileDropOverlay({
       data-state={state}
       aria-hidden="true"
       className={cn(
-        target === "window" ? "fixed inset-0 z-50" : "absolute inset-0 z-20",
+        target === "window" ? "fixed inset-0 z-overlay" : "absolute inset-0 z-20",
         "pointer-events-none grid place-items-center bg-background/80 p-4 animate-fade-in",
         className,
       )}

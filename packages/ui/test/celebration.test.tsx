@@ -75,7 +75,7 @@ describe("confetti()", () => {
     expect(canvas.getAttribute("aria-hidden")).toBe("true");
     expect(canvas.style.pointerEvents).toBe("none");
     expect(canvas.style.position).toBe("fixed");
-    expect(canvas.style.zIndex).toBe("9999");
+    expect(canvas.style.zIndex).toBe("var(--z-max, 9999)");
     expect(canvas.tabIndex).toBe(-1);
     runFrames(3);
     expect(calls).toContain("fill");

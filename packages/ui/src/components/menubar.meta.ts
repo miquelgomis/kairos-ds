@@ -33,7 +33,7 @@ export default defineMeta({
     { name: "onSelect", type: "(event: Event) => void", description: "On items: run the action." },
   ],
   states: ["data-state=open|closed", "data-highlighted", "data-disabled", "data-side", "data-variant"],
-  tokens: ["card", "popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "destructive", "primary", "ring", "text-caption", "radius-full", "radius-xl", "shadow-md"],
+  tokens: ["card", "popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "destructive", "primary", "ring", "text-caption", "radius-full", "radius-xl", "shadow-md", "z-popover"],
   motion: ["enter-popover", "exit-popover", "hover"],
   accessibility: {
     role: "menubar",

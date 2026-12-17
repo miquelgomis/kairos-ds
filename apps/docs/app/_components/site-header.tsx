@@ -100,7 +100,7 @@ export function SiteHeader() {
   return (
     <header
       className={
-        "sticky top-0 z-40 flex h-16 items-center gap-4 sm:gap-6 " +
+        "sticky top-0 z-header flex h-16 items-center gap-4 sm:gap-6 " +
         // Full-bleed background and rule behind a header that lives inside a centred container.
         "before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-[100vw] before:-translate-x-1/2 before:border-b before:border-border before:bg-background"
       }

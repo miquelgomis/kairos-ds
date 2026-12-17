@@ -34,7 +34,7 @@ export default defineMeta({
     { name: "onOpenChange", type: "(open: boolean) => void", description: "Open state handler." },
   ],
   states: ["data-state=open|closed", "data-size"],
-  tokens: ["popover", "popover-foreground", "ink", "border", "raised", "muted-foreground", "font-display", "text-heading-3", "shadow-lg", "radius-3xl"],
+  tokens: ["popover", "popover-foreground", "ink", "border", "raised", "muted-foreground", "font-display", "text-heading-3", "shadow-lg", "radius-3xl", "z-overlay", "z-modal"],
   motion: ["enter-overlay", "exit-overlay"],
   accessibility: {
     role: "alertdialog",

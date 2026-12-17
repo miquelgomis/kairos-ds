@@ -24,7 +24,7 @@ export default defineMeta({
     { name: "side / align / sideOffset", type: "string / string / number", default: '"bottom" / "center" / 6', description: "On HoverCardContent: placement." },
   ],
   states: ["data-state=open|closed", "data-side", "data-align"],
-  tokens: ["popover", "popover-foreground", "border", "shadow-md", "radius-xl"],
+  tokens: ["popover", "popover-foreground", "border", "shadow-md", "radius-xl", "z-popover"],
   motion: ["enter-popover", "exit-popover"],
   accessibility: {
     keyboard: [

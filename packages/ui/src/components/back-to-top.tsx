@@ -102,7 +102,7 @@ export function BackToTop({
         if (!event.defaultPrevented) goTop();
       }}
       className={cn(
-        "pressable focus-ring relative z-40 grid size-11 place-content-center rounded-full border border-border bg-popover text-foreground shadow-md",
+        "pressable focus-ring relative z-header grid size-11 place-content-center rounded-full border border-border bg-popover text-foreground shadow-md",
         "hover:bg-accent",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_[data-icon]]:shrink-0",
         "transition-[opacity,translate,scale,background-color] motion-enter-popover",

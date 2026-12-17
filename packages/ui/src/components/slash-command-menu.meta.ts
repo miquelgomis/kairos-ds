@@ -77,6 +77,7 @@ export default defineMeta({
     "radius-md",
     "radius-xl",
     "shadow-md",
+    "z-popover",
   ],
   motion: ["enter-popover", "hover"],
   accessibility: {

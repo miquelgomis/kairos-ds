@@ -34,7 +34,7 @@ export default defineMeta({
     { name: "locale", type: "string", description: "Locale of token counts (\"200K\"). Defaults to LocaleProvider. Prices stay in USD." },
   ],
   states: ["data-state=open|closed (trigger)", "data-selected=true (active row)", "data-selected-model (chosen row)", "data-disabled"],
-  tokens: ["popover", "popover-foreground", "border", "accent", "accent-foreground", "raised", "muted-foreground", "foreground", "primary", "ring", "font-mono", "text-label", "text-caption"],
+  tokens: ["popover", "popover-foreground", "border", "accent", "accent-foreground", "raised", "muted-foreground", "foreground", "primary", "ring", "font-mono", "text-label", "text-caption", "z-popover"],
   motion: ["enter-popover", "exit-popover", "press", "hover"],
   accessibility: {
     role: "combobox + listbox",

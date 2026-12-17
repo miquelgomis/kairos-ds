@@ -17,7 +17,7 @@ export default defineMeta({
   variants: [{ name: "side", values: ["top", "right", "bottom", "left"], default: "top" }],
   props: [{ name: "delayDuration", type: "number", default: "300", description: "On TooltipProvider: ms before opening." }],
   states: ["data-state=closed|delayed-open|instant-open", "data-side"],
-  tokens: ["foreground", "background", "radius-sm"],
+  tokens: ["foreground", "background", "radius-sm", "z-tooltip"],
   motion: ["enter-popover", "exit-popover"],
   accessibility: {
     role: "tooltip",

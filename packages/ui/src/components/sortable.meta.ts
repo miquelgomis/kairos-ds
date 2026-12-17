@@ -26,7 +26,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<SortableLabels>", description: "Every spoken string and the handle name, for translation: instructions, lift, move, drop, cancel and pointer-drag announcements; positions arrive formatted in the locale. Defaults in defaultSortableLabels." },
   ],
   states: ["data-state=idle|dragging|lifted (list)", "data-state=idle|lifted|placeholder|overlay (item)", "data-strategy", "aria-pressed (handle)"],
-  tokens: ["card", "card-foreground", "raised", "rule", "primary", "accent", "ring"],
+  tokens: ["card", "card-foreground", "raised", "rule", "primary", "accent", "ring", "z-popover"],
   motion: ["layout", "release", "press"],
   accessibility: {
     role: "list",

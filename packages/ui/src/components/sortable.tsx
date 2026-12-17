@@ -240,7 +240,7 @@ export function SortableOverlay({ activeId, children, modifiers }: { activeId: S
   const dropAnimation = drop.animation;
   if (!mounted) return null;
   return createPortal(
-    <DragOverlay dropAnimation={dropAnimation} modifiers={modifiers} zIndex={60}>
+    <DragOverlay dropAnimation={dropAnimation} modifiers={modifiers} style={{ zIndex: "var(--z-popover)" }}>
       {children}
     </DragOverlay>,
     document.body,

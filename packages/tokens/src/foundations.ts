@@ -120,11 +120,32 @@ export const shadows: Record<string, { layers: ShadowLayer[]; description: strin
 
 export const blur = { "glass-sm": 8, glass: 16, "glass-lg": 24 } as const;
 
-/** Stacking layers. Use `z-(--z-modal)` in Tailwind. */
+/**
+ * Stacking layers, lowest first. Use the utilities (`z-sticky`, `z-modal`, `z-popover`…) or `var(--z-modal)`.
+ * The numbers sit on Tailwind's z-0…z-50 steps, so an app's own `z-40` or `z-50` lands where it expects:
+ * sticky content under the header, the header under any overlay. Overlay and modal share a step: whatever
+ * opens later (a dialog from a sheet) is later in the DOM and wins. Floating surfaces sit above modals, so a
+ * select inside a dialog opens on top; toasts sit above everything but the skip link.
+ */
 export const zIndex = {
-  base: 0, raised: 10, sticky: 100, header: 200, sidebar: 300, overlay: 1000,
-  modal: 1100, popover: 1200, toast: 1300, tooltip: 1400,
+  base: 0, raised: 10, sticky: 30, header: 40, sidebar: 40, overlay: 50,
+  modal: 50, popover: 60, tooltip: 70, toast: 80, max: 100,
 } as const;
+
+/** What each stacking layer is for. */
+export const zIndexDescriptions: Record<keyof typeof zIndex, string> = {
+  base: "The page itself.",
+  raised: "Lifted above neighbours on the same plane: a selected tab, a pinned column.",
+  sticky: "Content that sticks while the page scrolls: Sticky, a sticky aside, a bulk-action bar.",
+  header: "Docked app chrome: AppShell and SiteHeader headers, floating action buttons, save bars.",
+  sidebar: "Docked side navigation. Same step as the header.",
+  overlay: "Scrims behind modal surfaces.",
+  modal: "Dialogs, alert dialogs, sheets, drawers, the lightbox, full-screen takeovers.",
+  popover: "Popovers, menus, selects, comboboxes, hover cards: above modals, so they open on top of a dialog.",
+  tooltip: "Tooltips, above the popover they explain.",
+  toast: "Toasts and global status (loading bar, offline notice): visible even over an open dialog.",
+  max: "The skip link and full-screen effects such as confetti.",
+};
 
 export const opacity = { disabled: 0.5, scrim: 0.6, "glass-min": 0.85 } as const;
 

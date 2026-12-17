@@ -155,7 +155,7 @@ export function Toaster({
       <ToastPrimitive.Viewport
         data-slot="toast-viewport"
         label={label ?? labels.region}
-        className="fixed right-0 bottom-0 z-[100] flex max-h-dvh w-full flex-col gap-2 p-4 outline-none sm:max-w-sm"
+        className="fixed right-0 bottom-0 z-toast flex max-h-dvh w-full flex-col gap-2 p-4 outline-none sm:max-w-sm"
         {...props}
       />
     </ToastPrimitive.Provider>

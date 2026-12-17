@@ -32,7 +32,7 @@ export default defineMeta({
     { name: "inset", type: "boolean", description: "On items and labels: indent to align with checkable rows." },
   ],
   states: ["data-state=open|closed", "data-highlighted", "data-disabled", "data-side", "data-variant"],
-  tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "destructive", "primary", "text-caption", "radius-xl", "shadow-md"],
+  tokens: ["popover", "popover-foreground", "accent", "accent-foreground", "border", "muted-foreground", "destructive", "primary", "text-caption", "radius-xl", "shadow-md", "z-popover"],
   motion: ["enter-popover", "exit-popover"],
   accessibility: {
     role: "menu",

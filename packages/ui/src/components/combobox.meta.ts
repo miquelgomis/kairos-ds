@@ -34,7 +34,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<ComboboxLabels>", description: "Every string, for translation: placeholders, empty text, chip list and remove buttons, announcements. placeholder, searchPlaceholder and emptyText win. Defaults in defaultComboboxLabels." },
   ],
   states: ["aria-expanded", "data-placeholder", "data-state (item: checked | unchecked)", "data-selected (cmdk highlight)", "data-disabled"],
-  tokens: ["input", "ring", "popover", "popover-foreground", "accent", "accent-foreground", "secondary", "secondary-foreground", "primary", "muted-foreground", "border", "destructive", "radius-lg", "radius-xl", "radius-full", "shadow-md"],
+  tokens: ["input", "ring", "popover", "popover-foreground", "accent", "accent-foreground", "secondary", "secondary-foreground", "primary", "muted-foreground", "border", "destructive", "radius-lg", "radius-xl", "radius-full", "shadow-md", "z-popover"],
   motion: ["enter-popover", "exit-popover", "hover", "press"],
   accessibility: {
     role: "combobox + listbox",

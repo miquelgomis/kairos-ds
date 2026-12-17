@@ -22,7 +22,7 @@ export default defineMeta({
     { name: "quote", type: "string", description: "Supporting passage." },
   ],
   states: ["data-state=open|closed (preview)"],
-  tokens: ["ai", "ai-muted", "ai-border", "ai-foreground", "popover", "muted-foreground", "font-display"],
+  tokens: ["ai", "ai-muted", "ai-border", "ai-foreground", "popover", "muted-foreground", "font-display", "z-popover"],
   motion: ["hover", "release", "enter-popover", "exit-popover"],
   accessibility: {
     role: "link",

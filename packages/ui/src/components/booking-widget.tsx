@@ -319,7 +319,7 @@ export function BookingWidgetBar({
       data-position={position}
       className={cn(
         "flex items-center justify-between gap-4 border-t border-border bg-card px-5 py-3",
-        position === "fixed" && "fixed inset-x-0 bottom-0 z-40 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden",
+        position === "fixed" && "fixed inset-x-0 bottom-0 z-header pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden",
         className,
       )}
       {...props}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkContrast, compileSpring, contrastRatio, ContrastError, createPalettes, createPrimitiveTokens,
-  createSemanticTokens, createThemeCss, semanticNames, springs, STEPS, defaultColorSeed, toHex, toSrgbGamut, paletteNames,
+  createSemanticTokens, createThemeCss, semanticNames, springs, STEPS, defaultColorSeed, toHex, toSrgbGamut, paletteNames, zIndex,
 } from "../src/index.ts";
 
 describe("colour maths", () => {
@@ -133,5 +133,29 @@ describe("theming", () => {
     for (const v of ["--kairos-edge", "--kairos-reveal", "--kairos-stagger", "--kairos-press-scale"]) expect(css).toContain(v);
     for (const u of ["@utility pressable", "@utility focus-ring", "@utility ruler", "@utility leader", "@utility stagger"]) expect(css).toContain(u);
     expect(css).toMatch(/\[data-intensity="calm"\] \{[^}]*--kairos-reveal: 0;/);
+  });
+});
+
+describe("stacking layers", () => {
+  it("orders the layers: sticky < header < overlay <= modal < popover < tooltip < toast < max", () => {
+    const z = zIndex;
+    expect(z.sticky).toBeLessThan(z.header);
+    expect(z.header).toBeLessThan(z.overlay);
+    expect(z.overlay).toBeLessThanOrEqual(z.modal);
+    expect(z.modal).toBeLessThan(z.popover);
+    expect(z.popover).toBeLessThan(z.tooltip);
+    expect(z.tooltip).toBeLessThan(z.toast);
+    expect(z.toast).toBeLessThan(z.max);
+  });
+  it("keeps sticky and the header under Tailwind's z-50, and modals on it", () => {
+    expect(zIndex.header).toBeLessThan(50);
+    expect(zIndex.modal).toBe(50);
+  });
+  it("exposes a variable and a z-* utility for every layer", () => {
+    const css = createThemeCss();
+    for (const [k, v] of Object.entries(zIndex)) {
+      expect(css).toContain(`--z-${k}: ${v};`);
+      expect(css).toContain(`--z-index-${k}: var(--z-${k});`);
+    }
   });
 });

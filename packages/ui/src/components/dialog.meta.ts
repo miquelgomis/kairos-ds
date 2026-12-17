@@ -31,7 +31,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<DialogLabels>", description: "On DialogContent, every string, for translation: the close button's name. Defaults in defaultDialogLabels." },
   ],
   states: ["data-state=open|closed"],
-  tokens: ["popover", "popover-foreground", "background", "border", "muted-foreground", "accent", "ink", "shadow-lg", "radius-3xl", "font-display"],
+  tokens: ["popover", "popover-foreground", "background", "border", "muted-foreground", "accent", "ink", "shadow-lg", "radius-3xl", "font-display", "z-overlay", "z-modal"],
   motion: ["enter-overlay", "exit-overlay", "hover", "release"],
   accessibility: {
     role: "dialog",

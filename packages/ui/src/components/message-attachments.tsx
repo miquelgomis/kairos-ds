@@ -424,7 +424,7 @@ export function AttachmentLightbox({ items, index, onIndexChange, labels }: Atta
   return (
     <DialogPrimitive.Root open={item !== undefined} onOpenChange={(o) => !o && onIndexChange(null)}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background/90 data-[state=open]:animate-scrim-in data-[state=closed]:animate-scrim-out" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-overlay bg-background/90 data-[state=open]:animate-scrim-in data-[state=closed]:animate-scrim-out" />
         <DialogPrimitive.Content
           data-slot="attachment-lightbox"
           aria-describedby={undefined}
@@ -444,7 +444,7 @@ export function AttachmentLightbox({ items, index, onIndexChange, labels }: Atta
             else return;
             event.preventDefault();
           }}
-          className="fixed inset-0 z-50 m-auto grid h-fit max-h-dvh w-[calc(100%-2rem)] max-w-5xl gap-3 outline-none data-[state=open]:animate-enter-overlay data-[state=closed]:animate-exit-overlay"
+          className="fixed inset-0 z-modal m-auto grid h-fit max-h-dvh w-[calc(100%-2rem)] max-w-5xl gap-3 outline-none data-[state=open]:animate-enter-overlay data-[state=closed]:animate-exit-overlay"
         >
           {item ? (
             <>

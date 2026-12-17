@@ -144,7 +144,7 @@ export function SiteHeader({
           setHidden(false);
         }}
         className={cn(
-          "@container/site-header z-40 w-full border-b text-foreground",
+          "@container/site-header z-header w-full border-b text-foreground",
           "transition-[translate,background-color,border-color] motion-layout",
           sticky && "sticky top-0",
           "data-[state=hidden]:-translate-y-full",

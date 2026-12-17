@@ -137,7 +137,7 @@ export const nav: NavSection[] = [
       { title: "Motion", href: "/docs/foundations/motion", summary: "Springs, semantic motion tokens, choreography and motion tiers." },
       { title: "Icons", href: "/docs/foundations/icons", summary: "Bring your own icons: lucide, heroicons, an icon font or an image, sized and labelled for you." },
       { title: "Layout", href: "/docs/foundations/layout", summary: "Breakpoints, the 12-column grid and the spacing scale." },
-      { title: "Elevation", href: "/docs/foundations/elevation", summary: "Tone, borders and printed shadows: four levels of depth." },
+      { title: "Elevation", href: "/docs/foundations/elevation", summary: "Tone, borders and printed shadows: four levels of depth, and the stacking layers." },
       { title: "Theming", href: "/docs/foundations/theming", summary: "Brand colour, radius, density and intensity: make Kairos yours." },
       { title: "Tokens", href: "/docs/foundations/tokens", summary: "DTCG JSON, CSS variables and Figma metadata." },
     ],

@@ -31,7 +31,7 @@ export default defineMeta({
     { name: "asChild (regions)", type: "boolean", default: "false", description: "Merge placement onto your own element." },
   ],
   states: ["data-header", "data-breakpoint", "data-show-from"],
-  tokens: ["background", "foreground", "sidebar", "sidebar-foreground", "sidebar-border", "border", "popover", "ring", "z-tooltip"],
+  tokens: ["background", "foreground", "sidebar", "sidebar-foreground", "sidebar-border", "border", "popover", "ring", "z-header", "z-max"],
   motion: [],
   accessibility: {
     keyboard: [{ keys: "Tab (first)", action: "Reveals the skip link; Enter moves focus to main" }],

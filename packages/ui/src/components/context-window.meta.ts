@@ -29,7 +29,7 @@ export default defineMeta({
     { name: "locale", type: "string", description: "Locale of the default token format. Defaults to LocaleProvider." },
   ],
   states: ["data-level=ok|warn|full", "data-segment (bar segments)", "data-variant=compact"],
-  tokens: ["foreground", "muted-foreground", "ai", "warning", "warning-foreground", "destructive", "destructive-foreground", "raised", "border", "accent", "popover", "ring", "font-mono", "text-label", "text-caption"],
+  tokens: ["foreground", "muted-foreground", "ai", "warning", "warning-foreground", "destructive", "destructive-foreground", "raised", "border", "accent", "popover", "ring", "font-mono", "text-label", "text-caption", "z-popover"],
   motion: ["layout", "snap-in", "enter-popover", "exit-popover", "press", "hover"],
   accessibility: {
     role: "meter",

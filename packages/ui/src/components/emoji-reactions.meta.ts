@@ -31,7 +31,7 @@ export default defineMeta({
     { name: "labels", type: "Partial<EmojiReactionsLabels>", description: "Every string, including the tooltip sentence (gets names, others and the locale)." },
   ],
   states: ["data-state (on | off)", "aria-pressed", "data-size"],
-  tokens: ["card", "border", "foreground", "accent", "highlight", "highlight-foreground", "input", "muted-foreground", "popover", "ring"],
+  tokens: ["card", "border", "foreground", "accent", "highlight", "highlight-foreground", "input", "muted-foreground", "popover", "ring", "z-popover"],
   motion: ["press", "hover", "popover enter/exit", "confetti pop (optional)"],
   accessibility: {
     role: "group of toggle buttons",

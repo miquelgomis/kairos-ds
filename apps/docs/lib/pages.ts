@@ -79,7 +79,7 @@ export const pages = {
   "/docs/foundations/elevation": {
     title: "Elevation",
     description:
-      "Depth in Kairos comes from tone, a 1px border and hard printed shadows tinted pine. Four levels, from the flat canvas to dialogs, with no glows and no blur.",
+      "Depth in Kairos comes from tone, a 1px border and hard printed shadows tinted pine. Four levels, from the flat canvas to dialogs, and one scale of stacking layers.",
     overline: "Foundations",
     shape: "core",
     sources: [page("docs/foundations/elevation")],

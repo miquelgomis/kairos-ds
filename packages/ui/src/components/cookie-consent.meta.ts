@@ -26,7 +26,7 @@ export default defineMeta({
     { name: "readCookieConsent(storageKey)", type: "function", description: "Read the stored decision before loading scripts." },
   ],
   states: ["data-state=asking|customising", "data-position"],
-  tokens: ["popover", "popover-foreground", "border", "muted-foreground", "secondary", "secondary-foreground", "input", "ring"],
+  tokens: ["popover", "popover-foreground", "border", "muted-foreground", "secondary", "secondary-foreground", "input", "ring", "z-overlay"],
   motion: ["enter-content", "press"],
   accessibility: {
     role: "region labelled by its title and described by its explanation",
