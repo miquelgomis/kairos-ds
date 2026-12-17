@@ -188,13 +188,15 @@ function EditorTableMenuInner({
   const t = { ...getEditorLabels(editor).table, ...labelsProp };
   const run = (
     fn: (c: ReturnType<Editor["chain"]>) => ReturnType<Editor["chain"]>
-  ) => fn(editor.chain().focus()).run();
+  ) => (editor.isEditable ? fn(editor.chain().focus()).run() : false);
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <ToolbarPrimitive.Button
           type="button"
           data-slot="editor-table-menu"
+          // A read-only editor's table can't change: the menu doesn't open.
+          disabled={!editor.isEditable}
           className={cn(toggleVariants({ size: "sm" }), "gap-1 px-2")}
           onMouseDown={(event) => event.preventDefault()}
         >

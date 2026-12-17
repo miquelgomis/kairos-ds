@@ -309,7 +309,7 @@ export function EditorImageBlock({
           >
             <TriangleAlert aria-hidden strokeWidth={1.75} className="size-4" />
             <span className="flex-1">{error}</span>
-            {onRetry ? (
+            {onRetry && editable ? (
               <Button
                 type="button"
                 size="sm"

@@ -184,7 +184,10 @@ export function TaxonomyPicker({
     () => new Map(terms.map((t) => [t.id, t])),
     [terms]
   );
-  const [open, setOpen] = React.useState(false);
+  const [openState, setOpen] = React.useState(false);
+  // Disabled while open closes it: nothing can be picked or created any more.
+  if (disabled && openState) setOpen(false);
+  const open = openState && !disabled;
   const [search, setSearch] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const full = max !== undefined && value.length >= max;
@@ -210,6 +213,7 @@ export function TaxonomyPicker({
     onValueChange?.(next);
   };
   const toggle = (id: string) => {
+    if (disabled) return;
     const term = byId.get(id);
     if (value.includes(id)) {
       set(value.filter((v) => v !== id));
@@ -236,7 +240,7 @@ export function TaxonomyPicker({
     : tree;
 
   const create = async () => {
-    if (!onCreate || !q || exact || full) return;
+    if (!onCreate || !q || exact || full || disabled) return;
     setBusy(true);
     try {
       const term = await onCreate(q);

@@ -445,6 +445,11 @@ export function MarkdownEditor({
               style={{ maxHeight: css(maxHeight) }}
               onChange={(event) => set(event.target.value)}
               onKeyDown={(event) => {
+                // Read-only or disabled: keys may move and select, never change the text.
+                if (readOnly || disabled) {
+                  textareaKeyDown?.(event);
+                  return;
+                }
                 const mod = event.metaKey || event.ctrlKey;
                 if (mod) {
                   const key = event.key.toLowerCase();
