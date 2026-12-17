@@ -163,3 +163,5 @@ export const RepeatOneIcon = (p: IconProps) => <Icon {...p}><path d="M11 1.75l1.
 export const ShuffleIcon = (p: IconProps) => <Icon {...p}><path d="M11.5 2.5l2 2-2 2M11.5 9.5l2 2-2 2M2.5 4.5h2.25c1.4 0 2.2.7 2.9 1.9l1.7 3.2c.7 1.2 1.5 1.9 2.9 1.9h1.25M2.5 11.5h2.25c.8 0 1.4-.25 1.9-.7M9.35 5.2c.5-.45 1.1-.7 1.9-.7h2.25" /></Icon>;
 export const ListMusicIcon = (p: IconProps) => <Icon {...p}><path d="M2.5 4h7M2.5 7.5h7M2.5 11h4" /><circle cx="11" cy="12" r="1.5" /><path d="M12.5 12V5.5l1.5-.5" /></Icon>;
 export const MusicIcon = (p: IconProps) => <Icon {...p}><circle cx="4.75" cy="11.75" r="1.75" /><circle cx="11.25" cy="10.25" r="1.75" /><path d="M6.5 11.75V4l6.5-1.5v7.75" /></Icon>;
+/** A speech bubble with lines of text and a note: lyrics. */
+export const LyricsIcon = (p: IconProps) => <Icon {...p}><path d="M3 2.75h10a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1H7.25L4.5 13.5v-2.25H3a1 1 0 0 1-1-1v-6.5a1 1 0 0 1 1-1z" /><path d="M4.75 5.5h4M4.75 8h2.5" /><circle cx="10.25" cy="8.25" r=".9" /><path d="M11.15 8.25V5l1.1.4" /></Icon>;

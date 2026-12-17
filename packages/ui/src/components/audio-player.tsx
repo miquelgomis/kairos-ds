@@ -5,6 +5,7 @@ import { cn } from "../lib/cn.ts";
 import { logicalKey } from "../lib/direction.ts";
 import {
   ListMusicIcon,
+  LyricsIcon,
   MusicIcon,
   PauseIcon,
   PlayIcon,
@@ -17,10 +18,20 @@ import {
   VolumeIcon,
   VolumeOffIcon,
 } from "../lib/icons.tsx";
+import { activeLyricIndex, isLyricsUrl, parseLyrics, type LyricLine, type Lyrics, type LyricsInput } from "../lib/lyrics.ts";
 import { setMediaSession, useMediaPlaylist, type MediaPlaylistItem, type RepeatMode } from "../lib/media-playlist.ts";
 import { describeDuration } from "../lib/time.ts";
 
-export type AudioTrack = MediaPlaylistItem;
+export { activeLyricIndex, parseLrc, parseLyrics, type LyricLine, type Lyrics, type LyricsInput } from "../lib/lyrics.ts";
+
+/** One track: the shared playlist item plus optional lyrics. */
+export interface AudioTrack extends MediaPlaylistItem {
+  /**
+   * LRC text ("[00:12.50] line"), parsed lines ({ time, text }[]), plain text (shown unsynced),
+   * or the URL of an .lrc or .txt file, fetched only when the lyrics are shown.
+   */
+  lyrics?: LyricsInput;
+}
 
 export interface AudioPlayerLabels {
   /** Name of the player group; title is the current track's title. */
@@ -49,6 +60,11 @@ export interface AudioPlayerLabels {
   live: string;
   empty: string;
   error: string;
+  /** The lyrics button and the name of the lyrics list. */
+  lyrics: string;
+  lyricsLoading: string;
+  /** Shown, quietly, when a lyrics file cannot be fetched or holds nothing. */
+  lyricsError: string;
 }
 
 export const defaultAudioPlayerLabels: AudioPlayerLabels = {
@@ -71,6 +87,9 @@ export const defaultAudioPlayerLabels: AudioPlayerLabels = {
   live: "Live",
   empty: "Nothing to play yet",
   error: "This track could not be played.",
+  lyrics: "Lyrics",
+  lyricsLoading: "Loading lyrics…",
+  lyricsError: "The lyrics could not be loaded.",
 };
 
 export interface AudioPlayerProps extends Omit<React.ComponentProps<"div">, "title" | "onPlay" | "onPause" | "onEnded" | "onError" | "children"> {
@@ -82,6 +101,8 @@ export interface AudioPlayerProps extends Omit<React.ComponentProps<"div">, "tit
   artist?: string;
   album?: string;
   cover?: string;
+  /** Lyrics of the single track (see AudioTrack.lyrics). */
+  lyrics?: LyricsInput;
   /** "full": big cover, title, controls. "compact": small cover beside one row. "minimal": play, scrubber and time. Default "full". */
   layout?: "full" | "compact" | "minimal";
   /** Previous and next buttons. Default: shown when the playlist has more than one track. */
@@ -94,6 +115,12 @@ export interface AudioPlayerProps extends Omit<React.ComponentProps<"div">, "tit
   showPlaylist?: boolean;
   /** Mute and volume. Default true except in minimal. */
   showVolume?: boolean;
+  /** Lyrics shown, controlled. They take the playlist's place while shown (below the controls in minimal). */
+  showLyrics?: boolean;
+  defaultShowLyrics?: boolean;
+  onShowLyricsChange?: (shown: boolean) => void;
+  /** The lyrics button, shown only when the current track has lyrics. Default true except in minimal. */
+  showLyricsButton?: boolean;
   /** Speeds the speed button cycles through, e.g. [1, 1.25, 1.5, 2]. No button when unset. */
   playbackRates?: readonly number[];
   /** Controlled current track. */
@@ -144,6 +171,7 @@ export function AudioPlayer({
   artist,
   album,
   cover,
+  lyrics,
   layout = "full",
   showSkip,
   showRepeat,
@@ -151,6 +179,10 @@ export function AudioPlayer({
   showPlaylist = false,
   showVolume,
   playbackRates,
+  showLyrics: showLyricsProp,
+  defaultShowLyrics = false,
+  onShowLyricsChange,
+  showLyricsButton,
   trackIndex,
   defaultTrackIndex,
   onTrackChange,
@@ -175,8 +207,8 @@ export function AudioPlayer({
   const t = { ...defaultAudioPlayerLabels, ...labelsProp };
   const tracks = React.useMemo<AudioTrack[]>(() => {
     if (Array.isArray(playlist)) return playlist.filter(validTrack);
-    return typeof src === "string" && src ? [{ src, title: title ?? "", artist, album, cover }] : [];
-  }, [playlist, src, title, artist, album, cover]);
+    return typeof src === "string" && src ? [{ src, title: title ?? "", artist, album, cover, lyrics }] : [];
+  }, [playlist, src, title, artist, album, cover, lyrics]);
 
   const queue = useMediaPlaylist({
     length: tracks.length,
@@ -317,6 +349,30 @@ export function AudioPlayer({
     setRate(rates[(i + 1) % rates.length] ?? 1);
   };
 
+  // Lyrics: shown or not (controlled or not), loaded lazily, the active line found by binary search.
+  const [lyricsInner, setLyricsInner] = React.useState(defaultShowLyrics);
+  const lyricsWanted = showLyricsProp ?? lyricsInner;
+  const setLyricsShown = (on: boolean) => {
+    if (showLyricsProp === undefined) setLyricsInner(on);
+    onShowLyricsChange?.(on);
+  };
+  const lyricsState = useLyrics(track?.lyrics, lyricsWanted);
+  const hasLyrics = lyricsState.available;
+  const lyricsShown = lyricsWanted && hasLyrics;
+  const lyricLines = lyricsState.lyrics?.synced ? lyricsState.lyrics.lines : null;
+  const activeLine = lyricLines ? activeLyricIndex(lyricLines, time) : -1;
+  const seekRef = React.useRef<(to: number) => void>(() => {});
+  React.useLayoutEffect(() => {
+    seekRef.current = (to: number) => {
+      const audio = audioRef.current;
+      if (!audio || !Number.isFinite(to)) return;
+      audio.currentTime = Math.max(0, knownDuration ? Math.min(to, knownDuration) : to);
+      setTime(audio.currentTime);
+      if (audio.paused) play();
+    };
+  });
+  const seekToLine = React.useCallback((to: number) => seekRef.current(to), []);
+
   // Lock screen, headphones and media keys follow the player while it plays.
   const handlers = React.useRef({ toggle, goNext, goPrevious });
   React.useLayoutEffect(() => {
@@ -429,6 +485,13 @@ export function AudioPlayer({
     </div>
   );
 
+  const lyricsButtonShown = hasLyrics && (showLyricsButton ?? layout !== "minimal");
+  const lyricsButton = lyricsButtonShown ? (
+    <AudioButton label={t.lyrics} pressed={lyricsShown} onClick={() => setLyricsShown(!lyricsWanted)} data-slot="audio-player-lyrics-button">
+      <LyricsIcon />
+    </AudioButton>
+  ) : null;
+
   const speedButton = rates.length ? (
           <button
             type="button"
@@ -465,9 +528,10 @@ export function AudioPlayer({
           </div>
   ) : null;
   const extras =
-    speedButton || volumeControl || (!flanked && (shuffleButton || repeatButton)) ? (
+    speedButton || volumeControl || lyricsButton || (!flanked && (shuffleButton || repeatButton)) ? (
       <div data-slot="audio-player-extras" dir="ltr" className="flex shrink-0 items-center gap-1">
         {speedButton}
+        {lyricsButton}
         {flanked ? null : shuffleButton}
         {flanked ? null : repeatButton}
         {volumeControl}
@@ -535,8 +599,22 @@ export function AudioPlayer({
     </div>
   );
 
+  const lyricsPanel = lyricsShown ? (
+    <LyricsPanel
+      key={`${track?.src}-${queue.index}`}
+      lyrics={lyricsState.lyrics}
+      status={lyricsState.status}
+      active={activeLine}
+      onSeek={seekToLine}
+      size={layout === "full" ? "lg" : "sm"}
+      label={t.lyrics}
+      loadingText={t.lyricsLoading}
+      errorText={t.lyricsError}
+    />
+  ) : null;
+
   const list =
-    showPlaylist && tracks.length ? (
+    showPlaylist && tracks.length && !lyricsShown ? (
       <div data-slot="audio-player-playlist" className="border-t border-border pt-3">
         <p className="mb-1.5 flex items-center gap-1.5 px-2 text-label text-muted-foreground">
           <ListMusicIcon className="size-4" />
@@ -657,9 +735,18 @@ export function AudioPlayer({
           </div>
           <div className="grid gap-1">
             {timeline}
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-              <div className="flex justify-start">{speedButton}</div>
-              {transport}
+            {/* With speed or lyrics beside the transport, narrow players move them to a second row. */}
+            <div
+              className={cn(
+                "grid items-center gap-2",
+                speedButton || lyricsButton ? "grid-cols-2 @sm/audio:grid-cols-[1fr_auto_1fr]" : "grid-cols-[1fr_auto_1fr]",
+              )}
+            >
+              <div className="flex items-center justify-start gap-1">
+                {speedButton}
+                {lyricsButton}
+              </div>
+              <div className={cn("flex justify-center", (speedButton || lyricsButton) && "order-first col-span-2 @sm/audio:order-none @sm/audio:col-span-1")}>{transport}</div>
               <div className="flex justify-end">{volumeControl}</div>
             </div>
           </div>
@@ -689,10 +776,191 @@ export function AudioPlayer({
           {empty ? <span className="sr-only">{t.empty}</span> : null}
         </>
       )}
+      {lyricsPanel}
       {list}
     </div>
   );
 }
+
+type LyricsStatus = "loading" | "ready" | "error";
+
+/**
+ * Lyrics of the current track. Text and lines are parsed at once; a URL is fetched only
+ * while `enabled` (the lyrics are shown), aborted when the track changes, and kept for
+ * the life of the player. A failed fetch gives status "error", never a thrown error.
+ */
+function useLyrics(input: LyricsInput | undefined, enabled: boolean): { available: boolean; lyrics: Lyrics | null; status: LyricsStatus } {
+  const url = typeof input === "string" && isLyricsUrl(input) ? input.trim() : null;
+  const inline = React.useMemo(() => (input === undefined || url ? null : parseLyrics(input)), [input, url]);
+  const cache = React.useRef(new Map<string, Lyrics | null>());
+  const [, bump] = React.useReducer((n: number) => n + 1, 0);
+  React.useEffect(() => {
+    if (!enabled || !url || cache.current.has(url)) return;
+    if (typeof fetch !== "function") {
+      cache.current.set(url, null);
+      bump();
+      return;
+    }
+    const controller = new AbortController();
+    fetch(url, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.text();
+      })
+      .then((text) => {
+        if (controller.signal.aborted) return;
+        cache.current.set(url, parseLyrics(text));
+        bump();
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        cache.current.set(url, null);
+        bump();
+      });
+    return () => controller.abort();
+  }, [enabled, url]);
+  if (!url) return { available: Boolean(inline), lyrics: inline, status: inline ? "ready" : "error" };
+  if (!cache.current.has(url)) return { available: true, lyrics: null, status: "loading" };
+  const fetched = cache.current.get(url) ?? null;
+  return { available: true, lyrics: fetched, status: fetched ? "ready" : "error" };
+}
+
+/** After the person scrolls the lyrics, auto-scroll waits this long. */
+const USER_SCROLL_PAUSE = 4000;
+
+interface LyricsPanelProps {
+  lyrics: Lyrics | null;
+  status: LyricsStatus;
+  active: number;
+  onSeek: (time: number) => void;
+  size: "lg" | "sm";
+  label: string;
+  loadingText: string;
+  errorText: string;
+}
+
+/**
+ * The lyrics list. Memoised: it re-renders when the active line changes, not on every
+ * timeupdate. The active line is centred (instantly under reduced motion) unless the
+ * person scrolled the list in the last few seconds; a line is a button that seeks there.
+ */
+const LyricsPanel = React.memo(function LyricsPanel({ lyrics, status, active, onSeek, size, label, loadingText, errorText }: LyricsPanelProps) {
+  const scroller = React.useRef<HTMLDivElement | null>(null);
+  const userUntil = React.useRef(0);
+  const headingId = React.useId();
+  const synced = lyrics?.synced ? lyrics.lines : null;
+
+  const holdAutoScroll = () => {
+    userUntil.current = Date.now() + USER_SCROLL_PAUSE;
+  };
+
+  React.useEffect(() => {
+    const box = scroller.current;
+    if (!box || !synced || Date.now() < userUntil.current || typeof box.scrollTo !== "function") return;
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const behavior: ScrollBehavior = reduce ? "auto" : "smooth";
+    const line = active >= 0 ? box.querySelector<HTMLElement>(`[data-index="${active}"]`) : null;
+    if (!line) {
+      box.scrollTo({ top: 0, behavior });
+      return;
+    }
+    const boxRect = box.getBoundingClientRect();
+    const lineRect = line.getBoundingClientRect();
+    const top = box.scrollTop + (lineRect.top - boxRect.top) - (boxRect.height - lineRect.height) / 2;
+    box.scrollTo({ top: Math.max(0, top), behavior });
+  }, [active, synced]);
+
+  const onListKey = (event: React.KeyboardEvent<HTMLOListElement>) => {
+    const target = event.target as HTMLElement;
+    const index = Number(target.closest<HTMLElement>("[data-index]")?.dataset.index);
+    if (!synced || !Number.isFinite(index)) return;
+    const step = (from: number, dir: 1 | -1) => {
+      for (let i = from + dir; i >= 0 && i < synced.length; i += dir) if (synced[i]?.text) return i;
+      return from;
+    };
+    const first = synced.findIndex((l) => l.text);
+    const last = synced.length - 1 - [...synced].reverse().findIndex((l) => l.text);
+    const to =
+      event.key === "ArrowDown" ? step(index, 1) : event.key === "ArrowUp" ? step(index, -1) : event.key === "Home" ? first : event.key === "End" ? last : null;
+    if (to === null) return;
+    // Handled here, so the player does not also change the volume.
+    event.preventDefault();
+    holdAutoScroll();
+    scroller.current?.querySelector<HTMLElement>(`[data-index="${to}"] button`)?.focus();
+  };
+
+  const focusable = synced ? (active >= 0 && synced[active]?.text ? active : synced.findIndex((l) => l.text)) : -1;
+  const textClass = size === "lg" ? "font-display text-heading-4" : "text-body";
+
+  return (
+    <div data-slot="audio-player-lyrics" data-synced={lyrics ? String(lyrics.synced) : undefined} data-status={status} className="border-t border-border pt-3">
+      <p id={headingId} className="mb-1.5 flex items-center gap-1.5 px-2 text-label text-muted-foreground">
+        <LyricsIcon className="size-4" />
+        {label}
+      </p>
+      <div
+        ref={scroller}
+        data-slot="audio-player-lyrics-scroller"
+        onWheel={holdAutoScroll}
+        onTouchMove={holdAutoScroll}
+        onPointerDown={(e) => {
+          // The scrollbar itself; a press on a line seeks instead.
+          if (e.target === e.currentTarget) holdAutoScroll();
+        }}
+        className={cn(
+          "relative overflow-y-auto overscroll-contain [scrollbar-width:thin]",
+          // Lines fade at the edges, so a cut line reads as "more to scroll".
+          "[mask-image:linear-gradient(to_bottom,transparent,black_0.75rem,black_calc(100%-1.5rem),transparent)]",
+          size === "lg" ? "h-56" : "h-40",
+        )}
+      >
+        {status === "loading" ? (
+          <p className="px-2 py-1 text-body-sm text-muted-foreground">{loadingText}</p>
+        ) : !lyrics ? (
+          <p data-slot="audio-player-lyrics-error" className="px-2 py-1 text-body-sm text-muted-foreground">
+            {errorText}
+          </p>
+        ) : synced ? (
+          <ol aria-labelledby={headingId} onKeyDown={onListKey} className="grid gap-0.5 py-1">
+            {synced.map((line: LyricLine, i) =>
+              line.text ? (
+                <li key={`${i}-${line.time}`} data-index={i}>
+                  <button
+                    type="button"
+                    data-slot="audio-player-lyric"
+                    data-state={i === active ? "active" : i < active ? "past" : "upcoming"}
+                    aria-current={i === active ? "true" : undefined}
+                    tabIndex={i === focusable ? 0 : -1}
+                    onClick={() => {
+                      userUntil.current = 0;
+                      onSeek(line.time);
+                    }}
+                    className={cn(
+                      "w-full rounded-lg px-2 py-1 text-start text-balance transition-colors duration-200 motion-reduce:transition-none hover:bg-accent hover:text-foreground focus-ring",
+                      textClass,
+                      // Other lines stay at muted-foreground (AA contrast); the active one is ink on an accent pill.
+                      i === active ? "bg-accent text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {line.text}
+                  </button>
+                </li>
+              ) : (
+                <li key={`${i}-${line.time}`} data-index={i} aria-hidden="true" className={cn("px-2 py-1 text-muted-foreground", textClass, i === active && "text-foreground")}>
+                  ♪
+                </li>
+              ),
+            )}
+          </ol>
+        ) : (
+          <div className={cn("grid gap-0.5 px-2 py-1 text-muted-foreground", textClass)}>
+            {(lyrics.lines as string[]).map((line, i) => (line ? <p key={i}>{line}</p> : <span key={i} aria-hidden="true" className="block h-3" />))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
 
 const rangeClass = cn(
   "h-6 cursor-pointer appearance-none bg-transparent focus-ring disabled:cursor-default",

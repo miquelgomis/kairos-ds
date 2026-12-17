@@ -1,0 +1,11 @@
+1
+00:00:00,200 --> 00:00:02,000
+El agente trabaja la cola de soporte.
+
+2
+00:00:02,000 --> 00:00:04,000
+Se detiene antes de devolver 84,00 €.
+
+3
+00:00:04,000 --> 00:00:06,000
+Una persona lo aprueba. El trabajo sigue.

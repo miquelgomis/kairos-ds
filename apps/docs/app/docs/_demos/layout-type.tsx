@@ -126,7 +126,7 @@ const ListFilter = lucide(<><path d="M3 6h18" /><path d="M7 12h10" /><path d="M1
 const Tag = lucide(<><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z" /><circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></>);
 const ListTree = lucide(<><path d="M21 12h-8" /><path d="M21 6H8" /><path d="M21 18h-8" /><path d="M3 6v4c0 1.1.9 2 2 2h3" /><path d="M3 10v6c0 1.1.9 2 2 2h3" /></>);
 const Truck = lucide(<><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /><path d="M15 18H9" /><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /><circle cx="17" cy="18" r="2" /><circle cx="7" cy="18" r="2" /></>);
-import { demoAudio, demoVideo, missingImage, photo } from "./media";
+import { demoAudio, demoSubtitles, demoVideo, missingImage, photo } from "./media";
 import { MasonryDemo } from "./masonry";
 
 
@@ -753,7 +753,7 @@ function GalleryDemo() {
 }
 
 function VideoDemo() {
-  const captions = [{ src: demoVideo.captions, srclang: "en", label: "English" }];
+  const captions = demoSubtitles;
   return (
     <Stack gap={12} className="w-full items-center">
       <Video
@@ -763,7 +763,8 @@ function VideoDemo() {
         crossOrigin="anonymous"
         title="Refund approval, start to finish"
         tracks={captions}
-        caption="Six seconds: the agent works, stops at a refund, a person approves. English captions; try Space, M, C and the arrow keys."
+        defaultSubtitle="en"
+        caption="Six seconds: the agent works, stops at a refund, a person approves. Subtitles in English (WebVTT) and Spanish (SRT, converted in the browser): pick one from the subtitles menu. Try Space, M, C and the arrow keys."
       />
       <Video
         frameClassName="w-full max-w-4xl"
@@ -775,7 +776,7 @@ function VideoDemo() {
           { src: demoVideo.src, title: "2. Approving from your phone", poster: photo("course-2", 1280, 720), tracks: captions, duration: 5 },
           { src: demoVideo.src, title: "3. Reading the audit log", poster: photo("course-3", 1280, 720), tracks: captions, duration: 5 },
         ]}
-        caption="A playlist: previous and next, repeat, and the list beside the player (under it on phones). The end of a video plays the next one."
+        caption="A playlist: previous and next, repeat, and the list beside the player (under it on phones). The end of a video plays the next one, in the subtitle language you chose."
       />
     </Stack>
   );
@@ -785,7 +786,7 @@ function AudioPlayerDemo() {
   return (
     <Stack gap={10} className="w-full items-center">
       <AudioPlayer className="w-full max-w-md" playlist={demoAudio} showShuffle showPlaylist />
-      <AudioPlayer className="w-full max-w-md" layout="compact" playlist={demoAudio} defaultTrackIndex={1} showRepeat />
+      <AudioPlayer className="w-full max-w-md" layout="compact" playlist={demoAudio} defaultTrackIndex={1} showRepeat defaultShowLyrics />
       <AudioPlayer
         className="w-full max-w-md"
         layout="minimal"

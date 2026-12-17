@@ -52,16 +52,47 @@ export function photo(seed: string, w = 800, h = 1000): string {
  */
 export const missingImage = "data:image/jpeg;base64,/9j/AA==";
 
-export const demoVideo = { src: "/demo/kairos-loop.webm", captions: "/demo/kairos-loop.vtt", poster: "/demo/kairos-loop-poster.webp" } as const;
+export const demoVideo = {
+  src: "/demo/kairos-loop.webm",
+  captions: "/demo/kairos-loop.vtt",
+  /** The Spanish subtitles are SubRip, to show the in-browser conversion. */
+  captionsEs: "/demo/kairos-loop.es.srt",
+  poster: "/demo/kairos-loop-poster.webp",
+} as const;
+
+/** English (WebVTT) and Spanish (SRT) subtitles of the demo clip. */
+export const demoSubtitles = [
+  { src: demoVideo.captions, srclang: "en", label: "English" },
+  { src: demoVideo.captionsEs, srclang: "es", label: "Español" },
+] as const;
+
+/** Original lines written for the demo tracks, timed to the clips. Pine morning and Pink hour inline LRC; Paper boats an .lrc file. */
+export const demoLyrics = {
+  pine: `[ti:Pine morning]
+[ar:Kairos ensemble]
+[00:00.50]Light comes slow through the pines
+[00:03.40]Frost lets go of the lines
+[00:06.60]Kettle hums, the window wakes
+[00:09.80]Every needle holds the day
+[00:13.20]Pine morning, stay
+[00:16.60]`,
+  pink: `[00:00.80]The sun goes soft along the street
+[00:04.20]Paint on the walls, warm at our feet
+[00:07.80]Nobody hurries, nobody calls
+[00:11.40]Pink hour falling on us all
+[00:15.00]Pink hour
+[00:17.40]`,
+  boats: "/demo/audio/paper-boats.lrc",
+} as const;
 
 /**
  * Three short original pieces synthesised for the docs (additive synth, no samples), AAC in .m4a.
  * Covers are drawn by photo() so nothing is fetched from elsewhere.
  */
 export const demoAudio = [
-  { src: "/demo/audio/pine-morning.m4a", title: "Pine morning", artist: "Kairos ensemble", album: "Parts and pieces", cover: photo("cover-pine", 600, 600), duration: 17.9 },
-  { src: "/demo/audio/pink-hour.m4a", title: "Pink hour", artist: "Kairos ensemble", album: "Parts and pieces", cover: photo("cover-pink-2", 600, 600), duration: 18.2 },
-  { src: "/demo/audio/paper-boats.m4a", title: "Paper boats", artist: "Kairos ensemble", album: "Parts and pieces", cover: photo("cover-boats-1", 600, 600), duration: 16 },
+  { src: "/demo/audio/pine-morning.m4a", title: "Pine morning", artist: "Kairos ensemble", album: "Parts and pieces", cover: photo("cover-pine", 600, 600), duration: 17.9, lyrics: demoLyrics.pine },
+  { src: "/demo/audio/pink-hour.m4a", title: "Pink hour", artist: "Kairos ensemble", album: "Parts and pieces", cover: photo("cover-pink-2", 600, 600), duration: 18.2, lyrics: demoLyrics.pink },
+  { src: "/demo/audio/paper-boats.m4a", title: "Paper boats", artist: "Kairos ensemble", album: "Parts and pieces", cover: photo("cover-boats-1", 600, 600), duration: 16, lyrics: demoLyrics.boats },
 ] as const;
 
 const svgUrl = (svg: string) => `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
