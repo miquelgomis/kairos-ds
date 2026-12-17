@@ -11,6 +11,7 @@ import {
   resolveCountryCodes,
   type CountryPreset,
   type CountryRegion,
+  hasCountryName,
 } from "../lib/countries.ts";
 import { drawFlag, FLAG_GRID, getFlagDrawing, type FlagDrawing, type FlagNode } from "../lib/flags.ts";
 import { formatList, formatNumber } from "../lib/format.ts";
@@ -452,7 +453,10 @@ export function getCountryOptions({
 }: CountryOptionsConfig = {}): ComboboxOption[] {
   const skip = new Set(exclude.map((c) => c.toUpperCase()));
   const base = allow ? resolveCountryCodes(allow) : [...COUNTRY_CODES];
-  const pool = [...new Set([...base, ...extra.map((c) => c.toUpperCase())])].filter((c) => !skip.has(c));
+  // A code with no name and no flag definition ("XX") isn't offered: it would read as "Unknown region".
+  // Codes the app asked for with extra are always kept.
+  const known = base.filter((c) => Boolean(flags?.[c]) || globalFlags.has(c) || hasCountryName(c));
+  const pool = [...new Set([...known, ...extra.map((c) => c.toUpperCase())])].filter((c) => !skip.has(c));
   const first = priority.map((c) => c.toUpperCase()).filter((c) => pool.includes(c));
   const nameOf = (code: string, l = locale) => getFlagName(code, l, flags);
   const collator = new Intl.Collator(locale, { sensitivity: "base" });

@@ -97,11 +97,35 @@ export function getCountryName(code: string, locale = "en"): string {
     const name = displayNames(locale)?.of("EU");
     return name && name !== "EU" ? name : "European Union";
   }
+  // A two-letter code no one names ("XX", a typo) reads as "Unknown region" in the locale, never as the
+  // raw code. Longer custom codes ("ES-CT") without a definition keep the code, which still says something.
+  if (!/^[A-Z]{2}$/.test(upper)) return upper;
+  return knownName(upper, locale) ?? unknownRegion(locale);
+}
+
+function knownName(upper: string, locale: string): string | null {
+  if (!/^[A-Z]{2}$/.test(upper)) return null;
   try {
-    return displayNames(locale)?.of(upper) ?? upper;
+    const name = displayNames(locale)?.of(upper);
+    return name && name !== upper ? name : null;
   } catch {
-    return upper;
+    return null;
   }
+}
+
+function unknownRegion(locale: string): string {
+  try {
+    const name = displayNames(locale)?.of("ZZ");
+    return name && name !== "ZZ" ? name : "Unknown region";
+  } catch {
+    return "Unknown region";
+  }
+}
+
+/** Whether Intl has a name for this region code (false for "XX" and other unknown codes). */
+export function hasCountryName(code: string, locale = "en"): boolean {
+  const upper = code.toUpperCase();
+  return upper === "EU" || knownName(upper, locale) !== null;
 }
 
 /** Sort codes by their localized name, using the locale's collation. */
