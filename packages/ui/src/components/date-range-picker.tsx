@@ -5,6 +5,7 @@ import type { DateRange, Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
 import { formatDate, formatDateRange, formatUnit, hiddenDateValue, toValidDate, toValidRange } from "../lib/format.ts";
+import { orderRange } from "../lib/date-helpers.ts";
 import { omit } from "../lib/omit.ts";
 import { Calendar } from "./calendar.tsx";
 import { DateField } from "./date-field.tsx";
@@ -35,32 +36,8 @@ function useMediaQuery(query: string, fallback: boolean) {
   return React.useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => fallback);
 }
 
-/** Ready-made presets. Functions, so "today" is evaluated when the picker opens. */
-export const dateRangePresets = {
-  today: (label = "Today"): DatePreset<DateRange> => ({ label, value: () => ({ from: startOfDay(new Date()), to: startOfDay(new Date()) }) }),
-  lastDays: (days: number, label = `Last ${days} days`): DatePreset<DateRange> => ({
-    label,
-    value: () => ({ from: new Date(startOfDay(new Date()).getTime() - (days - 1) * DAY), to: startOfDay(new Date()) }),
-  }),
-  thisMonth: (label = "This month"): DatePreset<DateRange> => ({
-    label,
-    value: () => {
-      const t = new Date();
-      return { from: new Date(t.getFullYear(), t.getMonth(), 1), to: startOfDay(t) };
-    },
-  }),
-  lastMonth: (label = "Last month"): DatePreset<DateRange> => ({
-    label,
-    value: () => {
-      const t = new Date();
-      return { from: new Date(t.getFullYear(), t.getMonth() - 1, 1), to: new Date(t.getFullYear(), t.getMonth(), 0) };
-    },
-  }),
-  yearToDate: (label = "Year to date"): DatePreset<DateRange> => ({
-    label,
-    value: () => ({ from: new Date(new Date().getFullYear(), 0, 1), to: startOfDay(new Date()) }),
-  }),
-};
+// dateRangePresets lives in lib/date-helpers.ts (server-safe: plain data a Server Component can pass) and is re-exported here.
+export { dateRangePresets } from "../lib/date-helpers.ts";
 
 export interface DateRangePickerProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
   /** Controlled when the prop is present, even as `undefined` (no range): pass back what onValueChange gives. */
@@ -175,6 +152,15 @@ function DateRangePickerImpl({
   const open = !disabled && (openProp ?? openState);
   const [draft, setDraft] = React.useState<DateRange | undefined>(range);
   const [picking, setPicking] = React.useState<"start" | "end">("start");
+  // Opening, from the trigger or a controlled `open`, starts from the current range: never a stale draft.
+  const [wasOpen, setWasOpen] = React.useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setDraft(range);
+      setPicking("start");
+    }
+  }
   const setOpen = (next: boolean) => {
     if (next) {
       setDraft(range);
@@ -183,7 +169,10 @@ function DateRangePickerImpl({
     setOpenState(next);
     onOpenChange?.(next);
   };
-  const commit = (next: DateRange) => {
+  const commit = (raw: DateRange) => {
+    if (disabled) return;
+    // A preset (or a function) may hand an inverted range: it is put in order, never confirmed backwards.
+    const next = orderRange(raw) ?? raw;
     setRange(next);
     setDraft(next);
     setOpen(false);
@@ -225,6 +214,7 @@ function DateRangePickerImpl({
           presets={presets}
           isActive={(v) => sameDay(v.from, range?.from) && sameDay(v.to, range?.to)}
           onPick={commit}
+          kind="range"
         />
       )}
       <Calendar
@@ -257,10 +247,11 @@ function DateRangePickerImpl({
     </PopoverContent>
   );
 
-  const hidden = name && (
+  // Always rendered: the first also anchors the form reset, with or without a name (unnamed, they send nothing).
+  const hidden = (
     <>
-      <input ref={resetRef} type="hidden" name={`${name}.from`} value={hydrated ? hiddenDateValue(range?.from) : ""} disabled={disabled} />
-      <input type="hidden" name={`${name}.to`} value={hydrated ? hiddenDateValue(range?.to) : ""} disabled={disabled} />
+      <input ref={resetRef} type="hidden" name={name ? `${name}.from` : undefined} value={hydrated ? hiddenDateValue(range?.from) : ""} disabled={disabled} />
+      <input type="hidden" name={name ? `${name}.to` : undefined} value={hydrated ? hiddenDateValue(range?.to) : ""} disabled={disabled} />
     </>
   );
 

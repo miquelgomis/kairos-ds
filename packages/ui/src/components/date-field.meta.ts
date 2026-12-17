@@ -46,7 +46,10 @@ export default defineMeta({
     notes: [
       "Each segment is named by Intl.DisplayNames (\"month\", \"Monat\", \"mes\") and reads its value as text: \"3 – March\", or \"Empty\".",
       "The group is labelled by the Field label through aria-labelledby; description and error wire automatically.",
-      "Segments are contentEditable so mobile keyboards open the numeric pad (inputmode numeric) and paste works.",
+      "Segments are contentEditable so mobile keyboards open the numeric pad (inputmode numeric). Paste works: a whole date or time (\"03/01/2026\" in the locale's order, \"2026-03-01\", \"2026-03-01T10:30\", \"9:05 pm\"; two-digit years read as 20xx) fills every segment; a bare number is typed into the focused one.",
+      "Clicking a FieldLabel (or any <label for>) focuses the first segment.",
+      "Years 1–9999 are values; a year still being typed (\"2\", \"20\", \"202\") is not, until it has four digits or the segment loses focus (\"99\" then Tab is year 99).",
+      "At minute granularity, a timeZone Intl can't read (\"Foo/Bar\") falls back to the provider's or the device's zone with a console warning, never a throw.",
       "Reads LocaleProvider: order, separators and digits follow the locale, and Arabic locales render Arabic-Indic digits in RTL.",
     ],
   },

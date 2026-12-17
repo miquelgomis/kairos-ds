@@ -22,7 +22,7 @@ export default defineMeta({
     { name: "icon", type: "ReactNode", default: "calendar glyph", description: "Replaces the calendar glyph on the trigger or field button. Any source: svg, icon font in a data-icon span, img." },
     { name: "value / defaultValue", type: "{ from?: Date; to?: Date }", description: "The range. An invalid end (Invalid Date, NaN) renders empty, never throws." },
     { name: "onValueChange", type: "(value: DateRange | undefined) => void", description: "In the calendar, called when both ends are picked." },
-    { name: "presets", type: "{ label; value: DateRange | (() => DateRange) }[]", description: "One-click ranges. dateRangePresets.today(), lastDays(n), thisMonth(), lastMonth() and yearToDate() build them; each takes an optional label for translation." },
+    { name: "presets", type: "{ label; value: DateRange | (() => DateRange) }[]", description: "One-click ranges. dateRangePresets.today(), lastDays(n), thisMonth(), lastMonth() and yearToDate() build them as named relative values read when the picker opens: plain data, so a Server Component can pass them (dateRangePresets is server-safe, from lib/date-helpers). lastDays below 1 (0, -3, NaN) is read as 1. Each takes an optional label for translation. A range picked from a preset is put in order (start ≤ end). Functions work from client components only." },
     { name: "numberOfMonths", type: "number", default: "2 from 640px, 1 below", description: "Months side by side." },
     { name: "minValue / maxValue / disabledDays", type: "Date / Matcher", description: "Bounds for typing and the calendar." },
     { name: "startLabel / endLabel", type: "string", default: "\"Start date\" / \"End date\"", description: "Accessible names of the typed fields." },
@@ -51,6 +51,8 @@ export default defineMeta({
     ],
     notes: [
       "The range only changes when both ends are picked, so a half-made range never leaks out.",
+      "Every opening starts from the current range, also when `open` is controlled.",
+      "Paste a date (\"03/01/2026\", \"2026-03-01\") into either typed field; clicking the Field's label focuses the start date.",
       "The footer is a live region: \"Nov 3, 2026 – … Pick an end date.\", then the range and its length in days.",
       "Reads LocaleProvider: Sunday-first weeks in en-US and ja-JP, Monday-first in es-ES, de-DE and fr-FR, Saturday-first in ar-EG.",
     ],

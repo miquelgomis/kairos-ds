@@ -11,9 +11,13 @@ import {
   fromZonedWallTime,
   hiddenDateValue,
   isValidDate,
+  localDate,
+  stripBidi,
+  toLatinDigits,
   toValidDate,
   toValidTime,
   toZonedWallTime,
+  usableTimeZone,
   type DateSegmentType,
   type HourCycle,
 } from "../lib/format.ts";
@@ -50,7 +54,56 @@ function placeholderFor(type: DateSegmentType, locale: string) {
 
 function daysInMonth(year: number | undefined, month: number | undefined) {
   if (!month) return 31;
-  return new Date(year ?? 2024, month, 0).getDate();
+  // localDate, not the constructor: years 0–99 are those years, not 1900–1999.
+  return localDate(year ?? 2024, month, 0).getDate();
+}
+
+/**
+ * Pasted text read as segments: ISO ("2026-03-01", "2026-03-01T10:30"), the
+ * locale's order with any separators ("03/01/2026" in en-US, "1.3.2026" in
+ * de-DE), a leading four-digit year ("2026/03/01"), and times ("10:30",
+ * "9:05 pm"). Two-digit years are read as 20xx. null when it doesn't fit.
+ */
+function parsePastedSegments(
+  raw: string,
+  types: readonly DateSegmentType[],
+  cycle: HourCycle,
+  periods: readonly [string, string],
+): Segments | null {
+  const text = toLatinDigits(stripBidi(raw)).trim();
+  if (!text) return null;
+  const groups = text.match(/\d+/g) ?? [];
+  const lower = text.toLowerCase();
+  const pm = /(?<![a-z])p\.?\s?m(?![a-z])/.test(lower) || (!!periods[1] && lower.includes(periods[1].toLowerCase()));
+  const am = /(?<![a-z])a\.?\s?m(?![a-z])/.test(lower) || (!!periods[0] && lower.includes(periods[0].toLowerCase()));
+  const dateTypes = types.filter((t) => t === "year" || t === "month" || t === "day");
+  const timeTypes: DateSegmentType[] = types.includes("hour") ? ["hour", "minute"] : [];
+  let dateOrder: DateSegmentType[] = dateTypes;
+  // A leading four-digit group is a year, then month and day, whatever the locale (ISO and its cousins).
+  if (dateTypes.length === 3 && groups[0]?.length === 4) dateOrder = ["year", "month", "day"];
+  // A date alone may be pasted into a date-and-time field: the time already there stays.
+  const wanted = groups.length >= dateOrder.length + timeTypes.length || dateOrder.length === 0 ? [...dateOrder, ...timeTypes] : dateOrder;
+  if (wanted.length === 0 || groups.length < wanted.length) return null;
+  const out: Segments = {};
+  wanted.forEach((type, i) => {
+    let n = Number(groups[i]);
+    if (type === "year" && groups[i]!.length <= 2) n += 2000;
+    out[type] = n;
+  });
+  if (out.month !== undefined && (out.month < 1 || out.month > 12)) return null;
+  if (out.year !== undefined && (out.year < 1 || out.year > 9999)) return null;
+  if (out.day !== undefined && (out.day < 1 || out.day > daysInMonth(out.year, out.month))) return null;
+  if (out.hour !== undefined) {
+    let hour = out.hour;
+    if (hour > 23 || (out.minute ?? 0) > 59) return null;
+    if (pm && hour < 12) hour += 12;
+    else if (am && hour === 12) hour = 0;
+    if (cycle === "h12") {
+      out.hour = hour % 12 || 12;
+      out.dayPeriod = hour < 12 ? 0 : 1;
+    } else out.hour = hour;
+  }
+  return out;
 }
 
 function bounds(type: DateSegmentType, segments: Segments, cycle: HourCycle): [number, number] {
@@ -77,7 +130,8 @@ function maxDigits(type: DateSegmentType) {
 interface SegmentedInputProps extends Omit<React.ComponentProps<"div">, "onChange" | "defaultValue"> {
   granularity: "day" | "minute" | "time";
   segments: Segments;
-  onSegmentsChange: (segments: Segments) => void;
+  /** `partial` is true while a year is still being typed (fewer than four digits so far). */
+  onSegmentsChange: (segments: Segments, partial?: boolean) => void;
   locale?: string;
   hourCycle?: HourCycle;
   disabled?: boolean;
@@ -139,12 +193,46 @@ function SegmentedInput({
     target?.focus();
   };
 
-  const set = (type: DateSegmentType, value: number | undefined) => {
+  const set = (type: DateSegmentType, value: number | undefined, partial = false) => {
     const next = { ...segments, [type]: value };
     if (value === undefined) delete next[type];
     // Keep the day valid when month or year change.
     if ((type === "month" || type === "year") && next.day !== undefined) next.day = Math.min(next.day, daysInMonth(next.year, next.month));
-    onSegmentsChange(next);
+    onSegmentsChange(next, partial);
+  };
+
+  // A <label for> pointing at the first segment (FieldLabel does) focuses it: a span isn't labelable, so the browser won't.
+  const firstId = field.id;
+  React.useEffect(() => {
+    if (!firstId) return;
+    const onClick = (event: MouseEvent) => {
+      const label = (event.target as Element | null)?.closest?.("label");
+      if (!label || label.htmlFor !== firstId) return;
+      const first = refs.current[0];
+      if (!first || disabled || first.id !== firstId) return;
+      first.focus();
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [firstId, disabled]);
+
+  const onPaste = (event: React.ClipboardEvent<HTMLSpanElement>, type: DateSegmentType, index: number) => {
+    event.preventDefault();
+    if (inert) return;
+    const text = event.clipboardData?.getData("text") ?? "";
+    const parsed = parsePastedSegments(text, types, cycle, periods);
+    if (parsed) {
+      buffer.current = "";
+      onSegmentsChange({ ...segments, ...parsed });
+      focusSegment(types.length - 1);
+      return;
+    }
+    // A bare number ("12") is typed into the focused segment, digit by digit.
+    const digits = toLatinDigits(stripBidi(text)).trim();
+    if (/^\d{1,4}$/.test(digits)) {
+      buffer.current = "";
+      for (const ch of digits) onKey({ key: ch, preventDefault() {}, metaKey: false, ctrlKey: false, altKey: false } as unknown as React.KeyboardEvent<HTMLSpanElement>, type, index);
+    }
   };
 
   const onKey = (event: React.KeyboardEvent<HTMLSpanElement>, type: DateSegmentType, index: number) => {
@@ -234,7 +322,8 @@ function SegmentedInput({
         set(type, type !== "year" && n < min ? min : n);
         focusSegment(index + 1);
       } else {
-        set(type, type === "year" ? n : n);
+        // A year typed so far ("2", "20", "202") isn't the year yet: it is committed on blur.
+        set(type, n, type === "year");
       }
       return;
     }
@@ -327,12 +416,15 @@ function SegmentedInput({
                 const data = (event.nativeEvent as InputEvent).data;
                 if (data) for (const ch of data) onKey({ key: ch, preventDefault() {}, metaKey: false, ctrlKey: false, altKey: false } as unknown as React.KeyboardEvent<HTMLSpanElement>, type, index);
               }}
-              onPaste={(event) => event.preventDefault()}
+              onPaste={(event) => onPaste(event, type, index)}
               onFocus={() => {
                 buffer.current = "";
               }}
               onBlur={() => {
+                // Leaving a year typed short ("99") commits it as that year (0099), as native date inputs do.
+                const typedYear = type === "year" && buffer.current !== "";
                 buffer.current = "";
+                if (typedYear && !inert) onSegmentsChange({ ...segments });
               }}
               className={cn(
                 "rounded-xs px-0.5 text-center whitespace-nowrap caret-transparent outline-none",
@@ -461,7 +553,8 @@ export function DateField({
   const minValue = toValidDate(minProp) ?? undefined;
   const maxValue = toValidDate(maxProp) ?? undefined;
   // A day is a local calendar date (local midnight), so only a time of day is read in a zone.
-  const zone = granularity === "minute" ? timeZone ?? ctx.timeZone : undefined;
+  // A zone Intl can't read ("Foo/Bar") falls back to the provider's or the device's, with a warning, instead of throwing.
+  const zone = granularity === "minute" ? usableTimeZone(timeZone) ?? ctx.timeZone : undefined;
   const [segments, setSegments, last, setLast, resetRef] = useSyncedSegments<Date>(
     value,
     defaultValue,
@@ -482,15 +575,17 @@ export function DateField({
         locale={ctx.locale}
         hourCycle={cycle}
         invalid={!!outOfRange}
-        onSegmentsChange={(next) => {
+        onSegmentsChange={(next, partial) => {
           setSegments(next);
           const { year, month, day } = next;
           let date: Date | null = null;
-          if (year !== undefined && month !== undefined && day !== undefined && year >= 1000 && month >= 1 && day >= 1) {
+          // A year still being typed ("2", "20", "202") is no date yet; any whole year 1–9999 is.
+          if (!partial && year !== undefined && month !== undefined && day !== undefined && year >= 1 && month >= 1 && day >= 1) {
+            // localDate, not the constructor: years 1–99 are those years, not 1901–1999.
             if (granularity === "minute") {
               const t = timeFromSegments(next, cycle);
-              if (t) date = fromZonedWallTime(new Date(year, month - 1, day, t.hour, t.minute), zone);
-            } else date = fromZonedWallTime(new Date(year, month - 1, day), zone);
+              if (t) date = fromZonedWallTime(localDate(year, month - 1, day, t.hour, t.minute), zone);
+            } else date = fromZonedWallTime(localDate(year, month - 1, day), zone);
           }
           if (!sameDate(date, last)) {
             setLast(date);
@@ -499,15 +594,14 @@ export function DateField({
         }}
         {...props}
       />
-      {name && (
-        <input
-          ref={resetRef}
-          type="hidden"
-          name={name}
-          value={settled ? hiddenDateValue(current, granularity) : ""}
-          disabled={props.disabled}
-        />
-      )}
+      {/* Always rendered: it also anchors the form reset, with or without a name (unnamed, it sends nothing). */}
+      <input
+        ref={resetRef}
+        type="hidden"
+        name={name || undefined}
+        value={settled ? hiddenDateValue(current, granularity) : ""}
+        disabled={props.disabled}
+      />
     </>
   );
 }
@@ -554,15 +648,14 @@ export function TimeField({ value: valueProp, defaultValue: defaultProp, onValue
         }}
         {...props}
       />
-      {name && (
-        <input
-          ref={resetRef}
-          type="hidden"
-          name={name}
-          disabled={props.disabled}
-          value={current ? `${String(current.hour).padStart(2, "0")}:${String(current.minute).padStart(2, "0")}` : ""}
-        />
-      )}
+      {/* Always rendered: it also anchors the form reset, with or without a name (unnamed, it sends nothing). */}
+      <input
+        ref={resetRef}
+        type="hidden"
+        name={name || undefined}
+        disabled={props.disabled}
+        value={current ? `${String(current.hour).padStart(2, "0")}:${String(current.minute).padStart(2, "0")}` : ""}
+      />
     </>
   );
 }

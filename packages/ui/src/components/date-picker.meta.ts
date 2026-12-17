@@ -23,7 +23,7 @@ export default defineMeta({
   props: [
     { name: "value / defaultValue", type: "Date | null", description: "The picked date. An invalid Date (or NaN) renders empty, never throws; so do invalid minValue/maxValue." },
     { name: "onValueChange", type: "(value: Date | null) => void", description: "Called when a day is picked, or when every typed segment is filled (null when cleared)." },
-    { name: "presets", type: "{ label: string; value: Date | (() => Date) }[]", description: "One-click choices; a function keeps \"Today\" current." },
+    { name: "presets", type: "{ label: string; value: Date | RelativeDate | (() => Date) }[]", description: "One-click choices. datePresets.today(), yesterday(), tomorrow() and inDays(n) build named relative values ({ relative: \"today\" }), read from the clock when the picker opens: plain data, so a Server Component can pass them. A function also works, but only from a client component (functions can't cross into one). datePresets and resolvePreset are server-safe (lib/date-helpers)." },
     { name: "minValue / maxValue", type: "Date", description: "Typed dates outside are invalid; calendar days outside are disabled." },
     { name: "disabledDays", type: "Matcher | Matcher[]", description: "Days that cannot be picked (react-day-picker matcher)." },
     { name: "granularity / hourCycle", type: "\"day\" | \"minute\" / HourCycle", default: "\"day\" / LocaleProvider", description: "minute adds time segments." },
@@ -57,5 +57,5 @@ export default defineMeta({
   },
   registryDependencies: ["utils", "icons", "calendar", "date-field", "field", "input", "popover", "locale-provider"],
   dependencies: ["react-day-picker", "radix-ui"],
-  example: `<Field>\n  <FieldLabel>Report date</FieldLabel>\n  <DatePicker presets={[{ label: "Today", value: () => new Date() }]} name="date" />\n</Field>`,
+  example: `<Field>\n  <FieldLabel>Report date</FieldLabel>\n  <DatePicker presets={[datePresets.today(), datePresets.tomorrow()]} name="date" />\n</Field>`,
 });

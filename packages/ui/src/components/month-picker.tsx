@@ -3,7 +3,8 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
-import { getMonthNames } from "../lib/format.ts";
+import { monthDate, monthValueString, toValidMonth, type MonthValue } from "../lib/date-helpers.ts";
+import { getMonthNames, localDate } from "../lib/format.ts";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "../lib/icons.tsx";
 import { buttonVariants } from "./button.tsx";
 import { useFieldControl } from "./field.tsx";
@@ -37,6 +38,8 @@ export interface PeriodGridProps extends Omit<React.ComponentProps<"div">, "onSe
   columns?: number;
   /** Focus the selected (or current) cell on mount. */
   autoFocus?: boolean;
+  /** Nothing can be picked and the pages don't turn (a disabled picker's inline grid). */
+  disabled?: boolean;
 }
 
 /**
@@ -73,6 +76,7 @@ export function PeriodGrid({
   canNext = true,
   columns = 3,
   autoFocus = false,
+  disabled = false,
   className,
   ...props
 }: PeriodGridProps) {
@@ -92,8 +96,15 @@ export function PeriodGrid({
     }
   });
 
-  const move = (index: number, event: React.KeyboardEvent) => {
+  const move = (target: number, event: React.KeyboardEvent, delta = 0) => {
     event.preventDefault();
+    // A disabled cell can't take focus: keep going the same way to the next one that can.
+    let index = target;
+    if (delta !== 0) while (index >= 0 && index < cells.length && cells[index]!.disabled) index += delta;
+    if (index < 0 || index >= cells.length) {
+      // Only skipped disabled cells to the edge of this page: stay put rather than turn the page.
+      if (target >= 0 && target < cells.length) return;
+    }
     if (index < 0) {
       if (!canPrevious) return;
       onPrevious();
@@ -119,13 +130,13 @@ export function PeriodGrid({
   return (
     <div data-slot="period-grid" className={cn("grid w-64 gap-2 p-3", className)} {...props}>
       <div className="flex items-center justify-between">
-        <button type="button" className={navButton} aria-label={previousLabel} aria-disabled={!canPrevious || undefined} onClick={() => canPrevious && onPrevious()}>
+        <button type="button" className={navButton} aria-label={previousLabel} aria-disabled={!canPrevious || undefined} disabled={disabled || undefined} onClick={() => canPrevious && !disabled && onPrevious()}>
           <ChevronLeftIcon aria-hidden className="size-4 rtl:-scale-x-100" />
         </button>
         <span id={titleId} role="status" aria-live="polite" className="font-display text-heading-4 tabular-nums">
           {title}
         </span>
-        <button type="button" className={navButton} aria-label={nextLabel} aria-disabled={!canNext || undefined} onClick={() => canNext && onNext()}>
+        <button type="button" className={navButton} aria-label={nextLabel} aria-disabled={!canNext || undefined} disabled={disabled || undefined} onClick={() => canNext && !disabled && onNext()}>
           <ChevronRightIcon aria-hidden className="size-4 rtl:-scale-x-100" />
         </button>
       </div>
@@ -142,20 +153,20 @@ export function PeriodGrid({
             aria-pressed={!!cell.selected}
             aria-label={cellName(cell.label, cell.fullLabel)}
             aria-current={cell.current ? "date" : undefined}
-            disabled={cell.disabled}
+            disabled={cell.disabled || disabled}
             tabIndex={i === tabStop ? 0 : -1}
             onFocus={() => setFocused(i)}
-            onClick={() => onSelect(i)}
+            onClick={() => !disabled && !cell.disabled && onSelect(i)}
             onKeyDown={(event) => {
               const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
               const forward = rtl ? "ArrowLeft" : "ArrowRight";
               const back = rtl ? "ArrowRight" : "ArrowLeft";
-              if (event.key === forward) move(i + 1, event);
-              else if (event.key === back) move(i - 1, event);
-              else if (event.key === "ArrowDown") move(i + columns, event);
-              else if (event.key === "ArrowUp") move(i - columns, event);
-              else if (event.key === "Home") move(0, event);
-              else if (event.key === "End") move(cells.length - 1, event);
+              if (event.key === forward) move(i + 1, event, 1);
+              else if (event.key === back) move(i - 1, event, -1);
+              else if (event.key === "ArrowDown") move(i + columns, event, columns);
+              else if (event.key === "ArrowUp") move(i - columns, event, -columns);
+              else if (event.key === "Home") move(0, event, 1);
+              else if (event.key === "End") move(cells.length - 1, event, -1);
               else if (event.key === "PageUp" && canPrevious) {
                 event.preventDefault();
                 onPrevious();
@@ -184,19 +195,11 @@ export function PeriodGrid({
   );
 }
 
-/** A calendar month. `month` is 1–12. */
-export interface MonthValue {
-  year: number;
-  month: number;
-}
+// MonthValue, formatMonthValue and the validator live in lib/date-helpers.ts (server-safe) and are re-exported here.
+export { formatMonthValue, type MonthValue } from "../lib/date-helpers.ts";
 
 const toIndex = (v: MonthValue) => v.year * 12 + (v.month - 1);
-
-/** A month with a NaN, fractional or out-of-range year or month is read as no month. */
-function validMonth(v: MonthValue | null | undefined): MonthValue | null | undefined {
-  if (v === undefined || v === null) return v;
-  return Number.isInteger(v.year) && Number.isInteger(v.month) && v.month >= 1 && v.month <= 12 ? v : null;
-}
+const validMonth = toValidMonth;
 
 export interface MonthPickerLabels {
   placeholder: string;
@@ -269,13 +272,18 @@ export function MonthPicker({
   const today = now === null ? null : new Date(now);
   const [pickedYear, setYear] = React.useState<number | null>(current?.year ?? null);
   const year = pickedYear ?? today?.getFullYear() ?? new Date(0).getUTCFullYear();
-  const [open, setOpen] = React.useState(false);
+  const [openState, setOpen] = React.useState(false);
+  // Disabled while open (a form that starts sending): close, so nothing can still be picked.
+  if (disabled && openState) setOpen(false);
+  const open = !disabled && openState;
   const short = getMonthNames(ctx.locale, "short");
   const longFmt = new Intl.DateTimeFormat(ctx.locale, { month: "long", year: "numeric" });
   const yearFmt = new Intl.DateTimeFormat(ctx.locale, { year: "numeric" });
-  const label = (v: MonthValue) => longFmt.format(new Date(v.year, v.month - 1, 1));
+  // monthDate, not the constructor: years 1–99 are those years, not 1901–1999.
+  const label = (v: MonthValue) => longFmt.format(monthDate(v));
 
   const select = (v: MonthValue) => {
+    if (disabled) return;
     if (value === undefined) setInternal(v);
     onValueChange?.(v);
     setOpen(false);
@@ -283,7 +291,7 @@ export function MonthPicker({
 
   const grid = (
     <PeriodGrid
-      title={yearFmt.format(new Date(year, 0, 1))}
+      title={yearFmt.format(localDate(year, 0, 1))}
       previousLabel={labels.previous}
       nextLabel={labels.next}
       canPrevious={!minValue || year > minValue.year}
@@ -291,6 +299,7 @@ export function MonthPicker({
       onPrevious={() => setYear(year - 1)}
       onNext={() => setYear(year + 1)}
       autoFocus={variant === "popover"}
+      disabled={!!disabled}
       onSelect={(i) => select({ year, month: i + 1 })}
       cells={short.map((name, i) => {
         const v = { year, month: i + 1 };
@@ -305,7 +314,8 @@ export function MonthPicker({
       })}
     />
   );
-  const hidden = name && <input ref={resetRef} type="hidden" name={name} value={current ? `${current.year}-${String(current.month).padStart(2, "0")}` : ""} disabled={disabled} />;
+  // Always rendered: it also anchors the form reset, with or without a name (unnamed, it sends nothing). "YYYY-MM", year padded ("0999-03").
+  const hidden = <input ref={resetRef} type="hidden" name={name || undefined} value={monthValueString(current)} disabled={disabled} />;
 
   if (variant === "inline") {
     return (
@@ -346,9 +356,4 @@ export function MonthPicker({
   );
 }
 
-/** Formats a MonthValue: "November 2026", "noviembre de 2026". */
-export function formatMonthValue(value: MonthValue, locale = "en"): string {
-  if (!validMonth(value)) return "";
-  return new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(new Date(value.year, value.month - 1, 1));
-}
 

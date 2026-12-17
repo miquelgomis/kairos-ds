@@ -159,17 +159,53 @@ export function parseNumberInput(text: string, locale = "en", percent = false): 
   const { group, decimal } = getSeparators(locale);
   let cleaned = toLatinDigits(stripBidi(text)).trim();
   const negative = /^[\s(]*[-−‐]|[-−]\s*$|\(.*\)/.test(cleaned) || cleaned.includes("−");
-  if (group.trim()) cleaned = cleaned.split(group).join("");
-  else cleaned = cleaned.replace(/[   ](?=\d{3})/g, "");
-  cleaned = cleaned.split(decimal).join(".");
-  // One run of digits with at most one decimal point; signs, symbols and units may surround it.
-  // "12abc34" or "1.2.3" is unreadable, not 1234 or 1.23.
-  const runs = cleaned.match(/\d[\d.]*|\.\d+/g);
-  if (!runs || runs.length !== 1 || /\..*\./.test(runs[0]!)) return null;
-  const n = Number(runs[0]);
+  // The locale's own marks, when they are neither "." nor "," (Arabic ٫ ٬), become "." and ",".
+  const ownDecimal = decimal === "," ? "," : ".";
+  if (decimal !== ownDecimal) cleaned = cleaned.split(decimal).join(ownDecimal);
+  const ownGroup = group === "." || group === "," ? group : /^[\s'’]$/u.test(group) ? "" : ownDecimal === "." ? "," : ".";
+  if (ownGroup && group !== ownGroup) cleaned = cleaned.split(group).join(ownGroup);
+  // Spaces and apostrophes group thousands in any locale ("1 234", "1'234"): drop them before three digits.
+  cleaned = cleaned.replace(/(\d)[\s'’](?=\d{3}(?!\d))/gu, "$1");
+  // One run of digits with its marks; signs, symbols and units may surround it. "12abc34" is unreadable, not 1234.
+  const runs = cleaned.match(/\d[\d.,]*|[.,]\d[\d.,]*/g);
+  if (!runs || runs.length !== 1) return null;
+  const plain = resolveSeparators(runs[0]!.replace(/[.,]+$/, ""), ownGroup);
+  if (plain === null) return null;
+  const n = Number(plain);
   if (Number.isNaN(n)) return null;
   const signed = negative ? -n : n;
   return percent ? signed / 100 : signed;
+}
+
+/**
+ * Which of "." and "," is the decimal point in a run of digits, whatever the
+ * locale, so a numpad dot in es-ES or a value pasted from another locale
+ * keeps its size:
+ * - both marks: the last one is the decimal point, the other groups ("1.234,56", "1,234.56");
+ * - one mark repeated: grouping when the last group has three digits ("1.234.567", "1,00,000"), else unreadable ("1.2.3");
+ * - one mark once: grouping only when it is the locale's own group separator followed by exactly
+ *   three digits after a non-zero integer part ("1.234" in es-ES is 1234, "1,234" in en-US is 1234);
+ *   anything else is the decimal point ("12.5" in es-ES, "12,5" in en-US, "1,5" in de-CH, "0,125" anywhere).
+ * Returns the run with "." as its only mark, or null when it cannot be read.
+ */
+function resolveSeparators(run: string, localeGroup: string): string | null {
+  const marks = run.match(/[.,]/g) ?? [];
+  if (marks.length === 0) return run;
+  const groupsOk = (parts: string[]) => parts.slice(1).every((p) => p.length === 2 || p.length === 3) && parts[parts.length - 1]!.length === 3;
+  if (new Set(marks).size === 2) {
+    const dec = run[Math.max(run.lastIndexOf("."), run.lastIndexOf(","))]!;
+    const [whole = "", frac = "", ...more] = run.split(dec);
+    if (more.length) return null;
+    const parts = whole.split(dec === "." ? "," : ".");
+    if (!parts[0] || !groupsOk(parts)) return null;
+    return `${parts.join("")}.${frac}`;
+  }
+  const mark = marks[0]!;
+  const parts = run.split(mark);
+  if (parts.length > 2) return parts[0] && groupsOk(parts) ? parts.join("") : null;
+  const [whole = "", frac = ""] = parts;
+  if (mark === localeGroup && frac.length === 3 && /[1-9]/.test(whole)) return whole + frac;
+  return `${whole || "0"}.${frac}`;
 }
 
 // ── Numbers ──────────────────────────────────────────────────────────────
@@ -351,13 +387,53 @@ export function toIsoDate(date: Date | number, timeZone?: string): string {
 }
 
 const wallFormats = new Map<string, Intl.DateTimeFormat>();
+const warnedZones = new Set<string>();
+const validZones = new Set<string>();
+
+/**
+ * An IANA zone Intl can use, or undefined (the device's zone) for one it
+ * can't ("Foo/Bar"), with a console warning once per zone, instead of a
+ * RangeError in the first component that formats. undefined stays undefined.
+ */
+export function usableTimeZone(timeZone: string | undefined | null): string | undefined {
+  if (!timeZone || typeof timeZone !== "string") return undefined;
+  if (validZones.has(timeZone)) return timeZone;
+  if (warnedZones.has(timeZone)) return undefined;
+  try {
+    // Only constructed to see whether Intl accepts the zone; never formats.
+    new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23" });
+    validZones.add(timeZone);
+    return timeZone;
+  } catch {
+    warnedZones.add(timeZone);
+    console.warn(`Kairos: "${timeZone}" isn't an IANA time zone; using the device's zone.`);
+    return undefined;
+  }
+}
+
+/** Epoch ms of UTC fields; unlike Date.UTC, years 0–99 stay those years (not 1900–1999). */
+function utcFields(year: number, month: number, day: number, hours: number, minutes: number, seconds: number, ms: number): number {
+  const d = new Date(0);
+  d.setUTCFullYear(year, month, day);
+  d.setUTCHours(hours, minutes, seconds, ms);
+  return d.getTime();
+}
+
+/** A local Date from its fields; unlike the Date constructor, years 0–99 stay those years (not 1900–1999). */
+export function localDate(year: number, monthIndex: number, day = 1, hours = 0, minutes = 0): Date {
+  const d = new Date(2000, 0, 1);
+  d.setFullYear(year, monthIndex, day);
+  d.setHours(hours, minutes, 0, 0);
+  return d;
+}
 
 /**
  * The wall-clock time of an instant in a time zone, as a local Date: its
  * getHours(), getDate()… read what a clock in `timeZone` shows. Lets a control
  * that edits local fields edit another zone's time. Without a zone, the date as is.
  */
-export function toZonedWallTime(date: Date, timeZone: string | undefined): Date {
+export function toZonedWallTime(date: Date, timeZoneProp: string | undefined): Date {
+  const timeZone = usableTimeZone(timeZoneProp);
   if (!timeZone || !isValidDate(date)) return date;
   let format = wallFormats.get(timeZone);
   if (!format) {
@@ -387,9 +463,10 @@ export function toZonedWallTime(date: Date, timeZone: string | undefined): Date 
  * lands just after the gap; one in a repeated hour, on one of its two
  * instants. Without a zone, `wall` as is.
  */
-export function fromZonedWallTime(wall: Date, timeZone: string | undefined): Date {
+export function fromZonedWallTime(wall: Date, timeZoneProp: string | undefined): Date {
+  const timeZone = usableTimeZone(timeZoneProp);
   if (!timeZone || !isValidDate(wall)) return wall;
-  const fields = Date.UTC(
+  const fields = utcFields(
     wall.getFullYear(),
     wall.getMonth(),
     wall.getDate(),
@@ -401,7 +478,7 @@ export function fromZonedWallTime(wall: Date, timeZone: string | undefined): Dat
   const offsetAt = (instant: number) => {
     const shown = toZonedWallTime(new Date(instant), timeZone);
     return (
-      Date.UTC(
+      utcFields(
         shown.getFullYear(),
         shown.getMonth(),
         shown.getDate(),

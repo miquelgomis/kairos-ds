@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
+import { formatTimeValue } from "../lib/date-helpers.ts";
 import { toValidTime, type HourCycle } from "../lib/format.ts";
 import { CheckIcon, ClockIcon } from "../lib/icons.tsx";
 import { TimeField, type TimeValue } from "./date-field.tsx";
@@ -12,14 +13,12 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "./popove
 const toMinutes = (t: TimeValue) => t.hour * 60 + t.minute;
 const fromMinutes = (m: number): TimeValue => ({ hour: Math.floor(m / 60) % 24, minute: m % 60 });
 
-/** Formats a TimeValue in the locale: "1:30 PM" (en-US), "13:30" (es-ES). */
-export function formatTimeValue(time: TimeValue, locale = "en", hourCycle?: HourCycle): string {
-  if (!toValidTime(time)) return "";
-  return new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    ...(hourCycle ? { hourCycle } : {}),
-  }).format(new Date(2026, 0, 1, time.hour, time.minute));
+// formatTimeValue lives in lib/date-helpers.ts (server-safe) and is re-exported here.
+export { formatTimeValue } from "../lib/date-helpers.ts";
+
+/** Minutes between suggestions: a whole number from 1 up; 0, negative, NaN or Infinity read as 30. */
+function listStep(step: number): number {
+  return Number.isFinite(step) && step > 0 ? Math.max(1, Math.round(step)) : 30;
 }
 
 export interface TimePickerLabels {
@@ -51,11 +50,13 @@ export interface TimeListProps extends Omit<React.ComponentProps<"div">, "onSele
 }
 
 /** A listbox of times at a fixed step, for picking with the pointer or arrows. */
-export function TimeList({ value, onSelect, step = 30, minTime, maxTime, locale, hourCycle, labels, className, ...props }: TimeListProps) {
+export function TimeList({ value, onSelect, step: stepProp = 30, minTime, maxTime, locale, hourCycle, labels, className, ...props }: TimeListProps) {
   const ctx = useLocale(locale);
   const cycle = hourCycle ?? ctx.hourCycle;
-  const lo = minTime ? toMinutes(minTime) : 0;
-  const hi = maxTime ? toMinutes(maxTime) : 24 * 60 - 1;
+  // A step that would never end the loop (negative, 0, NaN) or flood it (0.001) is read as a usable one.
+  const step = listStep(stepProp);
+  const lo = toValidTime(minTime) ? toMinutes(minTime!) : 0;
+  const hi = toValidTime(maxTime) ? toMinutes(maxTime!) : 24 * 60 - 1;
   const options: number[] = [];
   for (let m = Math.ceil(lo / step) * step; m <= hi; m += step) options.push(m);
   const selected = value ? toMinutes(value) : null;
@@ -82,7 +83,9 @@ export function TimeList({ value, onSelect, step = 30, minTime, maxTime, locale,
       aria-label={labels?.times ?? defaultTimePickerLabels.times}
       className={cn("grid max-h-64 gap-0.5 overflow-y-auto overscroll-contain p-1.5", className)}
       onKeyDown={(event) => {
-        const keys: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: 4, PageUp: -4 };
+        // Page Up / Down jump by an hour's worth of options (at least one).
+        const hour = Math.max(1, Math.round(60 / step));
+        const keys: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: hour, PageUp: -hour };
         if (event.key in keys) {
           event.preventDefault();
           move(focused + keys[event.key]!);
@@ -192,7 +195,10 @@ export function TimePicker({
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
   };
-  const [open, setOpen] = React.useState(false);
+  const [openState, setOpen] = React.useState(false);
+  // Disabled while open (a form that starts sending): close, so nothing can still be picked.
+  if (disabled && openState) setOpen(false);
+  const open = !disabled && openState;
   const outOfRange = !!time && ((minTime && toMinutes(time) < toMinutes(minTime)) || (maxTime && toMinutes(time) > toMinutes(maxTime)));
 
   return (
@@ -244,6 +250,7 @@ export function TimePicker({
           hourCycle={hourCycle}
           labels={l}
           onSelect={(t) => {
+            if (disabled) return;
             set(t);
             setOpen(false);
           }}

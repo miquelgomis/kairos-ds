@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
+import { localDate } from "../lib/format.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
 import { useFieldControl } from "./field.tsx";
 import { controlClasses } from "./input.tsx";
@@ -87,10 +88,15 @@ export function YearPicker({
   const pageStart = (y: number) => Math.floor(y / PAGE) * PAGE;
   const [pickedStart, setStart] = React.useState<number | null>(current != null ? pageStart(current) : null);
   const start = pickedStart ?? pageStart(thisYear ?? new Date(0).getUTCFullYear());
-  const [open, setOpen] = React.useState(false);
+  const [openState, setOpen] = React.useState(false);
+  // Disabled while open (a form that starts sending): close, so nothing can still be picked.
+  if (disabled && openState) setOpen(false);
+  const open = !disabled && openState;
   const fmt = new Intl.DateTimeFormat(ctx.locale, { year: "numeric" });
-  const label = (y: number) => fmt.format(new Date(y, 6, 1));
+  // localDate, not the constructor: years 0–99 are those years, not 1900–1999.
+  const label = (y: number) => fmt.format(localDate(y, 6, 1));
   const select = (y: number) => {
+    if (disabled) return;
     if (value === undefined) setInternal(y);
     onValueChange?.(y);
     setOpen(false);
@@ -105,6 +111,7 @@ export function YearPicker({
       onPrevious={() => setStart(start - PAGE)}
       onNext={() => setStart(start + PAGE)}
       autoFocus={variant === "popover"}
+      disabled={!!disabled}
       onSelect={(i) => select(start + i)}
       cells={Array.from({ length: PAGE }, (_, i) => {
         const y = start + i;
@@ -119,7 +126,8 @@ export function YearPicker({
       })}
     />
   );
-  const hidden = name && <input ref={resetRef} type="hidden" name={name} value={current ?? ""} disabled={disabled} />;
+  // Always rendered: it also anchors the form reset, with or without a name (unnamed, it sends nothing).
+  const hidden = <input ref={resetRef} type="hidden" name={name || undefined} value={current ?? ""} disabled={disabled} />;
   if (variant === "inline") {
     return (
       <div data-slot="year-picker" className={cn("w-fit rounded-2xl border border-border bg-card", className)}>

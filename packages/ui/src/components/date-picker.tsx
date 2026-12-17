@@ -5,6 +5,7 @@ import type { Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
 import { formatDate, formatRelativeTime, fromZonedWallTime, hiddenDateValue, toValidDate, toZonedWallTime, type HourCycle } from "../lib/format.ts";
+import { resolvePreset, type DatePreset } from "../lib/date-helpers.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
 import { Calendar } from "./calendar.tsx";
 import { DateField } from "./date-field.tsx";
@@ -21,11 +22,8 @@ const deviceTimeZone = (locale: string) => new Intl.DateTimeFormat(locale).resol
 const iconHost =
   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_[data-icon]]:pointer-events-none [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4";
 
-/** A one-click choice next to the calendar. `value` may be a function so "Today" stays today. */
-export interface DatePreset<T> {
-  label: string;
-  value: T | (() => T);
-}
+// Presets and resolvePreset live in lib/date-helpers.ts (server-safe) and are re-exported here.
+export { datePresets, resolvePreset, type DatePreset, type RelativeDate, type RelativeDateRange } from "../lib/date-helpers.ts";
 
 export interface DatePickerLabels {
   /** Button variant: text while empty; the `placeholder` prop wins. */
@@ -60,10 +58,6 @@ function isSameDay(a: Date | null | undefined, b: Date | null | undefined) {
 
 function daysBetween(from: Date, to: Date) {
   return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY);
-}
-
-export function resolvePreset<T>(value: T | (() => T)): T {
-  return typeof value === "function" ? (value as () => T)() : value;
 }
 
 /** The calendar button that sits at the end of a DateField. */
@@ -124,11 +118,14 @@ export function DatePickerPresets<T>({
   isActive,
   onPick,
   labels,
+  kind = "date",
 }: {
   presets: readonly DatePreset<T>[];
   isActive: (value: T) => boolean;
   onPick: (value: T) => void;
   labels?: Partial<DatePickerLabels>;
+  /** What a named relative preset ({ relative: "today" }) resolves to. Default "date". */
+  kind?: "date" | "range";
 }) {
   return (
     <div
@@ -138,7 +135,7 @@ export function DatePickerPresets<T>({
       className="flex gap-1 overflow-x-auto border-b border-border p-2 sm:w-40 sm:flex-col sm:border-e sm:border-b-0"
     >
       {presets.map((preset) => {
-        const value = resolvePreset(preset.value);
+        const value = resolvePreset<T>(preset.value, kind);
         const active = isActive(value);
         return (
           <button
@@ -324,7 +321,8 @@ export function DatePicker({
             {...(props as React.ComponentProps<"button">)}
           />
         </PopoverTrigger>
-        {name && <input ref={resetRef} type="hidden" name={name} value={hydrated ? hiddenDateValue(date, granularity) : ""} disabled={disabled} />}
+        {/* Always rendered: it also anchors the form reset, with or without a name (unnamed, it sends nothing). */}
+        <input ref={resetRef} type="hidden" name={name || undefined} value={hydrated ? hiddenDateValue(date, granularity) : ""} disabled={disabled} />
         {content}
       </Popover>
     );

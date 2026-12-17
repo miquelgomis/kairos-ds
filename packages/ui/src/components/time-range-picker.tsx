@@ -3,7 +3,8 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
-import { formatList, formatUnit, type HourCycle } from "../lib/format.ts";
+import { formatTimeSpan } from "../lib/date-helpers.ts";
+import { toValidTime, type HourCycle } from "../lib/format.ts";
 import { omit } from "../lib/omit.ts";
 import { TimeField, type TimeValue } from "./date-field.tsx";
 import { FieldBoundary, useFieldControl, useLabelledBy } from "./field.tsx";
@@ -14,14 +15,17 @@ export interface TimeRange {
   end: TimeValue | null;
 }
 
-/** "8 h 30 min" in the locale, via Intl.DurationFormat where available. */
-export function formatTimeSpan(minutes: number, locale = "en"): string {
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  const DurationFormat = (Intl as unknown as { DurationFormat?: new (l: string, o: object) => { format(d: object): string } }).DurationFormat;
-  if (DurationFormat) return new DurationFormat(locale, { style: "narrow" }).format({ hours, minutes: mins });
-  const parts = [hours ? formatUnit(hours, "hour", locale, { display: "narrow" }) : "", mins || !hours ? formatUnit(mins, "minute", locale, { display: "narrow" }) : ""];
-  return formatList(parts.filter(Boolean), locale, { type: "unit", style: "narrow" });
+// formatTimeSpan lives in lib/date-helpers.ts (server-safe) and is re-exported here.
+export { formatTimeSpan } from "../lib/date-helpers.ts";
+
+const EMPTY: TimeRange = { start: null, end: null };
+
+/** Both ends as usable times: NaN, fractional or out-of-range parts become null (empty), as TimePicker reads them. */
+function toValidRange(range: TimeRange | null | undefined): TimeRange | undefined {
+  if (range === undefined || range === null) return undefined;
+  const start = toValidTime(range.start) ?? null;
+  const end = toValidTime(range.end) ?? null;
+  return start === range.start && end === range.end ? range : { start, end };
 }
 
 export interface TimeRangePickerProps extends Omit<React.ComponentProps<"div">, "defaultValue" | "onChange"> {
@@ -63,8 +67,8 @@ export const defaultTimeRangePickerLabels: TimeRangePickerLabels = {
  * span's length beside it. An end before the start is read as overnight.
  */
 export function TimeRangePicker({
-  value,
-  defaultValue = { start: null, end: null },
+  value: valueProp,
+  defaultValue: defaultProp,
   onValueChange,
   allowOvernight = true,
   locale,
@@ -83,6 +87,9 @@ export function TimeRangePicker({
   const startLabel = startLabelProp ?? t.start;
   const endLabel = endLabelProp ?? t.end;
   const ctx = useLocale(locale);
+  // An invalid end (hour NaN, 25:99, 9.5) is read as empty: never shown as a time nor sent in the hidden input.
+  const value = toValidRange(valueProp);
+  const defaultValue = toValidRange(defaultProp) ?? EMPTY;
   const [internal, setInternal] = React.useState<TimeRange>(defaultValue);
   const range = value ?? internal;
   // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
@@ -101,7 +108,8 @@ export function TimeRangePicker({
 
   const startMin = range.start ? range.start.hour * 60 + range.start.minute : null;
   const endMin = range.end ? range.end.hour * 60 + range.end.minute : null;
-  const overnight = startMin !== null && endMin !== null && endMin <= startMin;
+  // Only an end before the start is the next day; the same time is a zero-length span.
+  const overnight = startMin !== null && endMin !== null && endMin < startMin;
   const invalid = overnight && !allowOvernight;
   const span = startMin !== null && endMin !== null ? (endMin - startMin + (overnight ? 24 * 60 : 0)) : null;
   const inner = "h-auto w-auto flex-none border-0 bg-transparent px-0 shadow-none hover:border-transparent has-focus-visible:outline-0";
@@ -162,12 +170,9 @@ export function TimeRangePicker({
           <span className="sr-only">{overnight && allowOvernight ? t.nextDay : ""}</span>
         </span>
       )}
-      {name && (
-        <>
-          <input ref={resetRef} type="hidden" name={`${name}.start`} value={hhmm(range.start)} disabled={disabled} />
-          <input type="hidden" name={`${name}.end`} value={hhmm(range.end)} disabled={disabled} />
-        </>
-      )}
+      {/* Always rendered: the first also anchors the form reset, with or without a name (unnamed, they send nothing). */}
+      <input ref={resetRef} type="hidden" name={name ? `${name}.start` : undefined} value={hhmm(range.start)} disabled={disabled} />
+      <input type="hidden" name={name ? `${name}.end` : undefined} value={hhmm(range.end)} disabled={disabled} />
     </div>
   );
 }

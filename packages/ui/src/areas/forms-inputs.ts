@@ -30,3 +30,49 @@ export * from "../components/relative-time.tsx";
 export * from "../components/currency-input.tsx";
 export * from "../components/percent-input.tsx";
 export * from "../components/unit-input.tsx";
+// The pickers' pure helpers, straight from their server-safe module: a Server Component that imports
+// them from "@kairos-ds/ui" gets the functions, not client references (the components re-export them too).
+export {
+  datePresets,
+  dateRangePresets,
+  formatMonthValue,
+  formatTimeSpan,
+  formatTimeValue,
+  getWeekOf,
+  resolvePreset,
+  type DatePreset,
+  type MonthValue,
+  type RelativeDate,
+  type RelativeDateRange,
+  type WeekValue,
+} from "../lib/date-helpers.ts";
+// The locale-aware format helpers, straight from lib/format (no "use client"): LocaleProvider's module re-exports
+// them too, but as a client module it would hand a Server Component client references, and calling one
+// (formatNumber(1234.5, "es-ES") in a page) fails the build. These explicit exports win over its `export *`.
+export {
+  formatCompact,
+  formatCurrency,
+  formatDate,
+  formatDateRange,
+  formatDateTime,
+  toIsoDate,
+  formatList,
+  formatNumber,
+  formatPercent,
+  formatRelativeTime,
+  formatTime,
+  formatTimeZone,
+  formatUnit,
+  getCurrencyDigits,
+  getDateFieldOrder,
+  getDefaultCurrency,
+  getHourCycle,
+  getMonthNames,
+  getWeekInfo,
+  getWeekNumber,
+  getWeekdayNames,
+  parseNumberInput,
+  type DayOfWeek,
+  type HourCycle,
+  type WeekInfo,
+} from "../lib/format.ts";

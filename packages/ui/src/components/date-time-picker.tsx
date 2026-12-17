@@ -4,7 +4,7 @@ import * as React from "react";
 import type { Matcher } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
-import { formatDateTime, formatTimeZone, fromZonedWallTime, toValidDate, toZonedWallTime, type HourCycle } from "../lib/format.ts";
+import { formatDateTime, formatTimeZone, fromZonedWallTime, toValidDate, toZonedWallTime, usableTimeZone, type HourCycle } from "../lib/format.ts";
 import { Calendar } from "./calendar.tsx";
 import { DateField, TimeField } from "./date-field.tsx";
 import { DatePickerButton } from "./date-picker.tsx";
@@ -81,7 +81,8 @@ export function DateTimePicker({
 }: DateTimePickerProps) {
   const t: DateTimePickerLabels = { ...defaultDateTimePickerLabels, ...labels };
   const ctx = useLocale(locale);
-  const zone = timeZone ?? ctx.timeZone;
+  // A zone Intl can't read ("Foo/Bar") falls back to the device's (with a warning) instead of throwing.
+  const zone = usableTimeZone(timeZone) ?? ctx.timeZone;
   // An invalid Date (or NaN) is read as no date: the picker renders empty instead of throwing.
   const value = toValidDate(valueProp);
   const defaultValue = toValidDate(defaultProp);
@@ -101,7 +102,10 @@ export function DateTimePicker({
   // The calendar and time field edit local fields: hand them the wall clock in `zone`, and read their answer back in it.
   const wall = date ? toZonedWallTime(date, zone) : null;
   const setWall = (next: Date) => set(fromZonedWallTime(next, zone));
-  const [open, setOpen] = React.useState(false);
+  const [openState, setOpen] = React.useState(false);
+  // Disabled while open (a form that starts sending): close, so nothing can still be picked.
+  if (disabled && openState) setOpen(false);
+  const open = !disabled && openState;
   const uid = React.useId();
   // The zone name depends on the browser, so it is read after hydration.
   const now = useHydratedNow();
@@ -162,7 +166,7 @@ export function DateTimePicker({
           disabled={bounds}
           autoFocus
           onSelect={(day) => {
-            if (!day) return;
+            if (!day || disabled) return;
             const base = wall ?? new Date(toZonedWallTime(new Date(), zone).setMinutes(0, 0, 0));
             setWall(new Date(day.getFullYear(), day.getMonth(), day.getDate(), base.getHours(), base.getMinutes()));
           }}
@@ -179,7 +183,7 @@ export function DateTimePicker({
             hourCycle={hourCycle}
             value={wall ? { hour: wall.getHours(), minute: wall.getMinutes() } : null}
             onValueChange={(t) => {
-              if (!t) return;
+              if (!t || disabled) return;
               const base = wall ?? toZonedWallTime(new Date(), zone);
               setWall(new Date(base.getFullYear(), base.getMonth(), base.getDate(), t.hour, t.minute));
             }}

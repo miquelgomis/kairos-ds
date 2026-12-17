@@ -3,7 +3,8 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { useFormReset } from "../lib/form-reset.ts";
-import { formatDateRange, formatNumber, getWeekNumber, isValidDate, type DayOfWeek } from "../lib/format.ts";
+import { getWeekOf, toValidWeek, type WeekValue } from "../lib/date-helpers.ts";
+import { formatDateRange, formatNumber } from "../lib/format.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
 import { Calendar, type CalendarProps } from "./calendar.tsx";
 import { useFieldControl } from "./field.tsx";
@@ -14,31 +15,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 /** The runtime's own zone, the one local-midnight Dates are drawn in. */
 const deviceTimeZone = (locale: string) => new Intl.DateTimeFormat(locale).resolvedOptions().timeZone;
 
-/** A week under the locale's rules: ISO weeks (Monday, week 1 holds Jan 4) in most of Europe, US weeks (Sunday, week 1 holds Jan 1) in the US. */
-export interface WeekValue {
-  /** Week-numbering year: may differ from the calendar year at the edges. */
-  year: number;
-  week: number;
-  /** First and last day of the week. */
-  from: Date;
-  to: Date;
-}
-
-/** A week with an invalid start or end (Invalid Date, NaN) or a NaN number is read as no week. */
-function validWeek(w: WeekValue | null | undefined): WeekValue | null | undefined {
-  if (w === undefined || w === null) return w;
-  return isValidDate(w.from) && isValidDate(w.to) && Number.isFinite(w.week) && Number.isFinite(w.year) ? w : null;
-}
-
-/** The week containing `date`, under the given (or locale) rules. */
-export function getWeekOf(date: Date, weekStartsOn: DayOfWeek = 1, firstWeekContainsDate: 1 | 4 = 4): WeekValue {
-  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const offset = (day.getDay() - weekStartsOn + 7) % 7;
-  const from = new Date(day.getFullYear(), day.getMonth(), day.getDate() - offset);
-  const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 6);
-  const { week, year } = getWeekNumber(day, weekStartsOn, firstWeekContainsDate);
-  return { year, week, from, to };
-}
+// WeekValue, getWeekOf and the validator live in lib/date-helpers.ts (server-safe) and are re-exported here.
+export { getWeekOf, type WeekValue } from "../lib/date-helpers.ts";
 
 export interface WeekPickerLabels {
   placeholder: string;
@@ -96,16 +74,19 @@ export function WeekPicker({
   const labels = { ...defaultWeekPickerLabels, ...labelsProp };
   const placeholder = placeholderProp ?? labels.placeholder;
   const field = useFieldControl(props);
-  // An invalid week is read as empty: the picker renders, never throws.
-  const value = validWeek(valueProp);
-  const defaultValue = validWeek(defaultProp);
+  // An invalid week (week 0 or 99, week 53 in a 52-week year, a fraction, from after to) is read as empty: the picker renders, never throws.
+  const value = toValidWeek(valueProp, ctx.weekStartsOn, ctx.firstWeekContainsDate);
+  const defaultValue = toValidWeek(defaultProp, ctx.weekStartsOn, ctx.firstWeekContainsDate);
   const [internal, setInternal] = React.useState<WeekValue | null>(defaultValue ?? null);
   const current = value !== undefined ? value : internal;
   // A form reset brings an uncontrolled picker back to defaultValue, as native inputs do.
   const resetRef = useFormReset(() => {
     if (value === undefined) setInternal(defaultValue ?? null);
   });
-  const [open, setOpen] = React.useState(false);
+  const [openState, setOpen] = React.useState(false);
+  // Disabled while open (a form that starts sending): close, so nothing can still be picked.
+  if (disabled && openState) setOpen(false);
+  const open = !disabled && openState;
   const label = (w: WeekValue) =>
     `${new Intl.DisplayNames(ctx.locale, { type: "dateTimeField" }).of("weekOfYear") ?? "Week"} ${formatNumber(w.week, ctx.locale)} · ${formatDateRange(w.from, w.to, ctx.locale, { month: "short", day: "numeric" })}`;
 
@@ -120,7 +101,10 @@ export function WeekPicker({
       selected={current ? { from: current.from, to: current.to } : undefined}
       defaultMonth={current?.from}
       autoFocus={variant === "popover"}
+      // Disabled (inline too): every day is unavailable, nothing can be picked.
+      disabled={disabled ? true : undefined}
       onSelect={(_range, day) => {
+        if (disabled) return;
         const w = getWeekOf(day, ctx.weekStartsOn, ctx.firstWeekContainsDate);
         if (value === undefined) setInternal(w);
         onValueChange?.(w);
@@ -129,7 +113,16 @@ export function WeekPicker({
       footer={current ? label(current) : labels.empty}
     />
   );
-  const hidden = name && <input ref={resetRef} type="hidden" name={name} value={current ? `${current.year}-W${String(current.week).padStart(2, "0")}` : ""} disabled={disabled} />;
+  // Always rendered: it also anchors the form reset, with or without a name (unnamed, it sends nothing).
+  const hidden = (
+    <input
+      ref={resetRef}
+      type="hidden"
+      name={name || undefined}
+      value={current ? `${String(current.year).padStart(4, "0")}-W${String(current.week).padStart(2, "0")}` : ""}
+      disabled={disabled}
+    />
+  );
 
   if (variant === "inline") {
     return (

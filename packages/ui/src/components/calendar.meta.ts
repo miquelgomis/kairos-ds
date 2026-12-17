@@ -45,6 +45,7 @@ export default defineMeta({
       { keys: "Enter / Space", action: "Select the focused day" },
     ],
     notes: [
+      "An invalid month, defaultMonth or today (Invalid Date) is read as not passed, and a timeZone Intl can't read (\"Foo/Bar\") as the provider's or the device's zone (with a console warning): the calendar renders, never throws.",
       "Today is marked by a short rule under the number (underlined number when the day carries content), not colour alone.",
       "Blocked days are struck through and named \"unavailable\"; check-in-only and check-out-only days get a half-tick and say so in their name.",
       "The selected range is a pink band (a selection); its ends are filled pills.",

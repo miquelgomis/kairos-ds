@@ -3,6 +3,7 @@
 import * as React from "react";
 import { DayPicker, type ChevronProps, type DayButtonProps, type DayPickerProps, type Modifiers } from "react-day-picker";
 import { cn } from "../lib/cn.ts";
+import { toValidDate, usableTimeZone } from "../lib/format.ts";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from "../lib/icons.tsx";
 import { omit } from "../lib/omit.ts";
 import { buttonVariants } from "./button.tsx";
@@ -228,11 +229,21 @@ export function Calendar({
   dayContent,
   size = "md",
   messages,
-  ...props
+  ...rawProps
 }: CalendarProps) {
   const ctx = useLocale(localeProp);
   const m: CalendarMessages = { ...defaultCalendarMessages, ...messages };
-  const intl = useIntlCalendar(ctx.locale, props.timeZone ?? ctx.timeZone);
+  // Hostile dates and zones never reach react-day-picker, which throws on them: an invalid month,
+  // defaultMonth or today is read as not passed, a zone Intl can't read as the provider's or the device's.
+  const timeZone = usableTimeZone(rawProps.timeZone) ?? ctx.timeZone;
+  const props = {
+    ...rawProps,
+    timeZone,
+    ...("month" in rawProps ? { month: toValidDate(rawProps.month) ?? undefined } : {}),
+    ...("defaultMonth" in rawProps ? { defaultMonth: toValidDate(rawProps.defaultMonth) ?? undefined } : {}),
+    ...("today" in rawProps ? { today: toValidDate(rawProps.today) ?? undefined } : {}),
+  } as typeof rawProps;
+  const intl = useIntlCalendar(ctx.locale, timeZone);
   const hydrated = useHydrated();
   const sizeClass = size === "lg" ? "[--cell-size:--spacing(12)]" : "[--cell-size:--spacing(9)]";
   // Without a `today`, react-day-picker reads the clock while rendering. On the server that is the

@@ -18,7 +18,7 @@ export default defineMeta({
     { name: "icon", type: "ReactNode", default: "calendar glyph", description: "Replaces the calendar glyph on the field button. Any source: svg, icon font in a data-icon span, img." },
     { name: "value / defaultValue", type: "Date | null", description: "The moment picked. An invalid Date (or NaN) renders empty, never throws." },
     { name: "onValueChange", type: "(value: Date | null) => void", description: "Called when date and time are complete, or cleared." },
-    { name: "timeZone", type: "string", default: "LocaleProvider, else the device", description: "Zone shown next to the field." },
+    { name: "timeZone", type: "string", default: "LocaleProvider, else the device", description: "Zone shown next to the field. One Intl can't read (\"Foo/Bar\") falls back to the provider's or the device's zone with a console warning, never a throw." },
     { name: "showTimeZone", type: "boolean", default: "true", description: "Hide the zone label only when the zone is obvious." },
     { name: "minValue / maxValue / disabledDays", type: "Date / Matcher", description: "Bounds for typing and the calendar." },
     { name: "hourCycle / locale", type: "string", default: "LocaleProvider", description: "Segment order, 12/24-hour, week start of the calendar." },

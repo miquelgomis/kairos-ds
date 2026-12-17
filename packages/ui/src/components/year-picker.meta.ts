@@ -21,7 +21,7 @@ export default defineMeta({
     { name: "minValue / maxValue", type: "number", description: "Years outside are disabled." },
     { name: "locale", type: "string", default: "LocaleProvider", description: "Digits (Arabic-Indic in ar-EG)." },
     { name: "placeholder", type: "string", default: "\"Pick a year\"", description: "Trigger text while empty." },
-    { name: "name", type: "string", description: "Hidden input with the year." },
+    { name: "name", type: "string", description: "Hidden input with the year. Years below 100 are those years, not 19xx." },
     { name: "labels", type: "Partial<YearPickerLabels>", description: "placeholder, panel, previous and next (\"Previous years\"), for translation." },
   ],
   states: ["aria-pressed (cell)", "data-current (cell)", "aria-expanded", "data-placeholder", "disabled"],
