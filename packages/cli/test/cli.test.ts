@@ -209,7 +209,7 @@ describe("init and add", () => {
   it("reads a local registry in kairos.json relative to the project, not where the command runs", async () => {
     const { cwd, options } = await project();
     const { cp } = await import("node:fs/promises");
-    await cp(registry, join(cwd, "localreg"), { recursive: true, filter: (src) => !/\.json$/.test(src) || /(index|utils|button|slot|icon)\.json$/.test(src) });
+    await cp(registry, join(cwd, "localreg"), { recursive: true, filter: (src) => !/\.json$/.test(src) || /(index|utils|button|slot|icon|activation-guard)\.json$/.test(src) });
     await init({ ...options, registry: join(cwd, "localreg") });
     // Saved relative to kairos.json.
     expect(JSON.parse(await readFile(join(cwd, "kairos.json"), "utf8")).registry).toBe("localreg");
