@@ -136,13 +136,24 @@ function ordered(
     kids.set(key, [...(kids.get(key) ?? []), t]);
   }
   const out: { term: TaxonomyTerm; depth: number }[] = [];
+  const seen = new Set<string>();
+  // Every level is listed (indentation stops growing at 8); a parent cycle can't loop forever.
   const walk = (parent: string | null, depth: number) => {
     for (const t of kids.get(parent) ?? []) {
-      out.push({ term: t, depth });
-      if (depth < 8) walk(t.id, depth + 1);
+      if (seen.has(t.id)) continue;
+      seen.add(t.id);
+      out.push({ term: t, depth: Math.min(depth, 8) });
+      walk(t.id, depth + 1);
     }
   };
   walk(null, 0);
+  // Terms only reachable through a cycle of parents still show, at the top level.
+  for (const t of terms) {
+    if (seen.has(t.id)) continue;
+    seen.add(t.id);
+    out.push({ term: t, depth: 0 });
+    walk(t.id, 1);
+  }
   return out;
 }
 
@@ -171,7 +182,7 @@ export function TaxonomyPicker({
   const t = { ...taxonomyPickerLabels(kind, kindPlural), ...labelsProp };
   const { locale } = useLocale();
   const [internal, setInternal] = React.useState<string[]>([...defaultValue]);
-  const value = valueProp ? [...valueProp] : internal;
+  const rawValue = valueProp ? [...valueProp] : internal;
   const [created, setCreated] = React.useState<TaxonomyTerm[]>([]);
   const terms = React.useMemo(
     () => [
@@ -184,6 +195,8 @@ export function TaxonomyPicker({
     () => new Map(terms.map((t) => [t.id, t])),
     [terms]
   );
+  // Ids with no term (deleted, mistyped) aren't picks: no chip, not counted against max, not submitted.
+  const value = rawValue.filter((id) => byId.has(id));
   const [openState, setOpen] = React.useState(false);
   // Disabled while open closes it: nothing can be picked or created any more.
   if (disabled && openState) setOpen(false);
