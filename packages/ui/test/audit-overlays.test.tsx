@@ -27,7 +27,7 @@ describe("Overlays audit", () => {
       throw new Error("SecurityError");
     });
     expect(() =>
-      render(<Tour defaultOpen storageKey="x" steps={[{ title: "Welcome", description: "Hi" }]} />),
+      render(<Tour defaultOpen storageKey="x" steps={[{ title: "Welcome", content: "Hi" }]} />),
     ).not.toThrow();
   });
 

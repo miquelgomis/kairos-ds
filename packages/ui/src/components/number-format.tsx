@@ -30,6 +30,13 @@ export interface NumberFormatProps extends Omit<React.ComponentProps<"data">, "v
   locale?: string;
 }
 
+const warned = new Set<string>();
+function warnOnce(what: string) {
+  if (warned.has(what)) return;
+  warned.add(what);
+  console.warn(`NumberFormat: ${what} isn't valid for Intl.NumberFormat; printing without it.`);
+}
+
 /**
  * A number printed for the locale: currency with its own minor units,
  * percent, units, compact. Renders <data value> so the raw number stays
@@ -53,16 +60,29 @@ export function NumberFormat({
 }: NumberFormatProps) {
   const ctx = useLocale(localeProp);
   const extra = { ...(signDisplay ? { signDisplay } : {}), ...options };
-  const text =
+  const print = (cur: string, u: string) =>
     format === "currency"
-      ? formatCurrency(value, currency ?? ctx.currency, ctx.locale, { accounting, compact, ...extra })
+      ? formatCurrency(value, cur, ctx.locale, { accounting, compact, ...extra })
       : format === "percent"
         ? formatPercent(value, ctx.locale, extra)
         : format === "unit"
-          ? formatUnit(value, unit ?? "unit", ctx.locale, { display: unitDisplay, ...extra })
+          ? formatUnit(value, u, ctx.locale, { display: unitDisplay, ...extra })
           : format === "compact"
             ? formatCompact(value, ctx.locale, extra)
             : formatNumber(value, ctx.locale, extra);
+  // A currency or unit Intl doesn't know ("EURO", "banana") must not take the page down: the
+  // provider's currency, or the plain number, is printed instead, with a warning, as LocaleProvider does.
+  let text: string;
+  try {
+    text = print(currency ?? ctx.currency, unit ?? "unit");
+  } catch {
+    warnOnce(format === "currency" ? `currency "${String(currency)}"` : `unit "${String(unit)}"`);
+    try {
+      text = format === "currency" ? print(ctx.currency, "") : formatNumber(value, ctx.locale);
+    } catch {
+      text = String(value);
+    }
+  }
   return (
     <data
       data-slot="number-format"

@@ -77,10 +77,12 @@ export function DataTablePagination({
   const table = useOptionalDataTable();
   const t = useDataTableLabels(defaultDataTablePaginationLabels, labels);
   const { locale } = useLocale();
-  const pageIndex = pageIndexProp ?? table?.state.pageIndex ?? 0;
   const pageSize = pageSizeProp ?? table?.state.pageSize ?? 20;
   const rowCount = rowCountProp ?? table?.rowCount ?? 0;
   const pageCount = pageSize > 0 ? Math.max(1, Math.ceil(rowCount / pageSize)) : 1;
+  // A page past the end (rows deleted, a stale index) is shown as the last page, never "1,981–30 of 30".
+  const rawIndex = pageIndexProp ?? table?.state.pageIndex ?? 0;
+  const pageIndex = Number.isFinite(rawIndex) ? Math.max(0, Math.min(Math.trunc(rawIndex), pageCount - 1)) : 0;
   const setPage = (i: number) => {
     const next = Math.max(0, Math.min(i, pageCount - 1));
     if (onPageChange) onPageChange(next);

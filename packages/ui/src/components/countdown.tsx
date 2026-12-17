@@ -19,7 +19,8 @@ export interface CountdownParts {
 
 /** Split milliseconds into days, hours, minutes and seconds (never negative, seconds rounded up). */
 export function countdownParts(ms: number): CountdownParts {
-  const total = Math.max(0, ms);
+  // An unreadable time (an invalid target date) counts as nothing left, never NaN.
+  const total = Number.isFinite(ms) ? Math.max(0, ms) : 0;
   // Whole seconds rounded up: "00:00:01" lasts until the very end, then it ends.
   let rest = Math.ceil(total / 1000);
   const days = Math.floor(rest / 86400);
@@ -118,7 +119,7 @@ export function Countdown({
   const parts = countdownParts(now === null ? 0 : target - now);
   // Round up to the shown precision, so "00:00" only appears at the end.
   const shown = precision === "minute" && parts.seconds > 0 ? countdownParts(parts.total + 60_000 - parts.seconds * 1000) : parts;
-  const spoken = now === null ? "" : done ? (typeof completedLabel === "string" ? completedLabel : "Ended") : `${label}: ${describeCountdown(shown, locale, "minute")}`;
+  const spoken = now === null || !Number.isFinite(target) ? "" : done ? (typeof completedLabel === "string" ? completedLabel : "Ended") : `${label}: ${describeCountdown(shown, locale, "minute")}`;
   const pad = (n: number) => String(n).padStart(2, "0");
 
   const units: { unit: Unit; value: number }[] = [
