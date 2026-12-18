@@ -713,6 +713,8 @@ export function OgPreview({
       {...props}
     >
       <Tabs
+        // A grid item sizes to its content unless told otherwise: min-w-0 lets the tab list scroll on a phone.
+        className="min-w-0"
         value={current}
         onValueChange={(v) => {
           // Tabs report the same value again (pointer down, then focus): tell the app once per change.

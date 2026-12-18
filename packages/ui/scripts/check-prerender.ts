@@ -17,7 +17,7 @@
  * --keep leaves the generated app in packages/ui/.prerender to inspect.
  */
 import { spawnSync } from "node:child_process";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,6 +66,10 @@ for (const file of await readdir(demosDir)) {
 }
 // index.tsx wraps demos in the docs Preview (tabs, client-only gate); only its `demos` record is used here.
 await writeFile(join(out, "demos/_components/preview.tsx"), `"use client";\nexport function Preview(): null {\n  return null;\n}\n`);
+
+// The demos load media from the docs site (/demo/…: video, captions, audio). Served here too, so a page
+// doesn't wait on 404s and a browser check sees the component as the docs show it.
+await cp(join(repo, "apps/docs/public/demo"), join(out, "public/demo"), { recursive: true });
 
 await mkdir(join(out, "app"), { recursive: true });
 await writeFile(
