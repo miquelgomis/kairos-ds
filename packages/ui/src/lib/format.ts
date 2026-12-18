@@ -100,7 +100,14 @@ export function getCurrencyDigits(currency: string): number {
 
 /** Where the currency sign sits and what it looks like: "$" before for en-US, "€" after for es-ES. */
 export function getCurrencyAffix(currency: string, locale: string, display: "symbol" | "narrowSymbol" | "code" | "name" = "symbol") {
-  const parts = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: display }).formatToParts(1);
+  let parts: Intl.NumberFormatPart[];
+  try {
+    parts = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: display }).formatToParts(1);
+  } catch {
+    // A code Intl can't read ("EURO") or a malformed locale: show the code as given, never throw in render.
+    warnOnce(`"${String(currency)}" isn't a currency code Intl can format in "${String(locale)}"; showing the code as given.`);
+    return { symbol: String(currency ?? ""), position: "prefix" as const };
+  }
   const index = parts.findIndex((p) => p.type === "currency");
   const integer = parts.findIndex((p) => p.type === "integer");
   return { symbol: parts[index]?.value ?? currency, position: index < integer ? ("prefix" as const) : ("suffix" as const) };
@@ -210,6 +217,26 @@ function resolveSeparators(run: string, localeGroup: string): string | null {
 
 // ── Numbers ──────────────────────────────────────────────────────────────
 
+const warned = new Set<string>();
+/** One console warning per message, so a bad setting doesn't flood the console on every render. */
+function warnOnce(message: string) {
+  if (warned.has(message)) return;
+  warned.add(message);
+  console.warn(message);
+}
+
+/** A number in the locale, or in the runtime's default locale when the tag is malformed; never throws. */
+function plainNumber(value: number, locale: string, options: Intl.NumberFormatOptions = {}): string {
+  for (const tag of [locale, undefined]) {
+    try {
+      return new Intl.NumberFormat(tag, options).format(value);
+    } catch {
+      // try the next
+    }
+  }
+  return String(value);
+}
+
 export function formatNumber(value: number, locale = "en", options?: Intl.NumberFormatOptions): string {
   return new Intl.NumberFormat(locale, options).format(value);
 }
@@ -235,14 +262,22 @@ export interface CurrencyFormatOptions extends Omit<Intl.NumberFormatOptions, "s
 /** Money with the currency's own minor units (JPY 0, EUR 2, KWD 3) unless you override digits. */
 export function formatCurrency(value: number, currency: string, locale = "en", options: CurrencyFormatOptions = {}): string {
   const { accounting, compact, display = "symbol", ...rest } = options;
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    currencyDisplay: display,
-    currencySign: accounting ? "accounting" : "standard",
-    ...(compact ? { notation: "compact", maximumFractionDigits: 1 } : {}),
-    ...rest,
-  }).format(value);
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      currencyDisplay: display,
+      currencySign: accounting ? "accounting" : "standard",
+      ...(compact ? { notation: "compact", maximumFractionDigits: 1 } : {}),
+      ...rest,
+    }).format(value);
+  } catch {
+    // Invalid currency or locale: the plain number and the code as given, instead of a RangeError.
+    warnOnce(`formatCurrency: "${String(currency)}" in "${String(locale)}" can't be formatted by Intl; showing the plain number and the code.`);
+    const max = rest.maximumFractionDigits ?? getCurrencyDigits(currency);
+    const min = rest.minimumFractionDigits ?? Math.min(max, getCurrencyDigits(currency));
+    return `${plainNumber(value, locale, { ...rest, minimumFractionDigits: min, maximumFractionDigits: max })} ${String(currency ?? "")}`.trim();
+  }
 }
 
 /** A ratio as a percentage, one decimal at most: 0.256 → "25.6%" (en), "25,6 %" (es, de, fr). */
@@ -263,13 +298,24 @@ export function formatUnit(
   options: Omit<Intl.NumberFormatOptions, "style" | "unit"> & { display?: "short" | "long" | "narrow" } = {},
 ): string {
   const { display = "short", ...rest } = options;
-  return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: display, maximumFractionDigits: 1, ...rest }).format(value);
+  try {
+    return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: display, maximumFractionDigits: 1, ...rest }).format(value);
+  } catch {
+    // A unit Intl doesn't know ("furlong") or a malformed locale: the plain number and the unit as given.
+    warnOnce(`formatUnit: "${String(unit)}" in "${String(locale)}" can't be formatted by Intl; showing the plain number and the unit.`);
+    return `${plainNumber(value, locale, { maximumFractionDigits: 1, ...rest })} ${String(unit ?? "")}`.trim();
+  }
 }
 
-/** The unit's label alone in the locale: "km", "kg", "MB", "キロメートル". */
+/** The unit's label alone in the locale: "km", "kg", "MB", "キロメートル". A unit Intl doesn't know is returned as given. */
 export function getUnitLabel(unit: string, locale = "en", display: "short" | "long" | "narrow" = "short"): string {
-  const parts = new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: display }).formatToParts(2);
-  return parts.filter((p) => p.type === "unit").map((p) => p.value).join(" ") || unit;
+  try {
+    const parts = new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: display }).formatToParts(2);
+    return parts.filter((p) => p.type === "unit").map((p) => p.value).join(" ") || unit;
+  } catch {
+    warnOnce(`getUnitLabel: "${String(unit)}" isn't a unit Intl can format in "${String(locale)}"; showing it as given.`);
+    return String(unit ?? "");
+  }
 }
 
 const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte", "petabyte"] as const;

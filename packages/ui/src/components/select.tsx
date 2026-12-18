@@ -9,7 +9,44 @@ import { useFieldControl } from "./field.tsx";
 import { iconHost } from "./icon.tsx";
 import { controlClasses } from "./input.tsx";
 
-export const Select = SelectPrimitive.Root;
+/** Registers an item's value with its Select, so the Select knows which values it can show. */
+const SelectItemsContext = React.createContext<((value: string) => () => void) | null>(null);
+
+/**
+ * Radix's Select root, keeping what is shown and what is submitted the same: a value that matches no
+ * item (a deleted option, a stale id) shows the placeholder and submits nothing, instead of an empty
+ * trigger over a native select that silently posts its first option.
+ */
+export function Select({ value: valueProp, defaultValue, onValueChange, ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  const [internal, setInternal] = React.useState(defaultValue);
+  const current = valueProp !== undefined ? valueProp : internal;
+  // Values of the mounted items, counted (two items may share one); null until any registers (and on the server).
+  const [known, setKnown] = React.useState<ReadonlyMap<string, number> | null>(null);
+  const register = React.useCallback((value: string) => {
+    setKnown((prev) => new Map(prev ?? []).set(value, (prev?.get(value) ?? 0) + 1));
+    return () =>
+      setKnown((prev) => {
+        const next = new Map(prev ?? []);
+        const count = (next.get(value) ?? 1) - 1;
+        if (count > 0) next.set(value, count);
+        else next.delete(value);
+        return next;
+      });
+  }, []);
+  const unknown = current !== undefined && current !== "" && known !== null && known.size > 0 && !known.has(current);
+  return (
+    <SelectItemsContext value={register}>
+      <SelectPrimitive.Root
+        {...props}
+        value={unknown ? "" : (current ?? "")}
+        onValueChange={(next) => {
+          if (valueProp === undefined) setInternal(next);
+          onValueChange?.(next);
+        }}
+      />
+    </SelectItemsContext>
+  );
+}
 export const SelectGroup = SelectPrimitive.Group;
 export const SelectValue = SelectPrimitive.Value;
 
@@ -96,6 +133,9 @@ export interface SelectItemProps extends Omit<React.ComponentProps<typeof Select
 }
 
 export function SelectItem({ className, children, startIcon, endIcon, ...props }: SelectItemProps) {
+  const register = React.useContext(SelectItemsContext);
+  const { value } = props;
+  React.useEffect(() => register?.(value), [register, value]);
   return (
     <SelectPrimitive.Item data-slot="select-item" className={cn(menuItem, iconHost, "pe-8 data-[state=checked]:font-semibold", className)} {...props}>
       <SelectPrimitive.ItemText>

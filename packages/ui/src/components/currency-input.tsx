@@ -55,7 +55,7 @@ export function formatNumberAsTyped(raw: string, caret: number, locale: string, 
 }
 
 function formatFull(value: number | null, locale: string, digits: number) {
-  if (value === null) return "";
+  if (value === null || !Number.isFinite(value)) return "";
   return stripMarks(new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value)).replace(/−/g, "-");
 }
 
@@ -131,7 +131,9 @@ export function CurrencyInput({
   const allowNegative = min === undefined || min < 0;
 
   const [internal, setInternal] = React.useState<number | null>(defaultValue);
-  const value = valueProp !== undefined ? valueProp : internal;
+  // NaN or Infinity is no amount to show or submit: the field reads as empty.
+  const rawValue = valueProp !== undefined ? valueProp : internal;
+  const value = typeof rawValue === "number" && Number.isFinite(rawValue) ? rawValue : null;
   const [text, setText] = React.useState(() => formatFull(value, locale, digits));
   const focused = React.useRef(false);
   const inputRef = React.useRef<HTMLInputElement>(null);

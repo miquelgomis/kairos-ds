@@ -205,7 +205,10 @@ export function Rating({
   const field = useFieldControl(props);
   const { locale } = useLocale();
   const [internal, setInternal] = React.useState(defaultValue ?? (numeric ? -1 : 0));
-  const value = valueProp ?? internal;
+  // A value past the scale ("99 out of 5", Infinity) is held to max; NaN is no rating at all, never "NaN out of 5".
+  const rawValue = valueProp ?? internal;
+  const unknown = typeof rawValue !== "number" || Number.isNaN(rawValue) || rawValue === -Infinity;
+  const value = unknown ? (numeric ? -1 : 0) : Math.min(max, rawValue);
   const hasValue = numeric ? value >= floor : value > 0;
   const labelId = useLabelledBy(field.id, !props["aria-label"] && !props["aria-labelledby"]);
   const requiredId = React.useId();
@@ -247,7 +250,7 @@ export function Rating({
     : numeric || isEmoji
       ? m.scoreText(spoken(shownValue), spoken(max))
       : m.valueText(spoken(shownValue), spoken(max), max);
-  const label = !hasValue && interactive ? (numeric ? m.noScore : isEmoji ? m.noRating : m.noStars(spoken(max), max)) : word && !getValueText ? m.withWord(baseText, word) : baseText;
+  const label = !hasValue && (interactive || unknown) ? (numeric ? m.noScore : isEmoji ? m.noRating : m.noStars(spoken(max), max)) : word && !getValueText ? m.withWord(baseText, word) : baseText;
   const shownWord = labelFor(labels, shown, numeric ? floor : 1);
 
   const onKey = (event: React.KeyboardEvent<HTMLDivElement>) => {

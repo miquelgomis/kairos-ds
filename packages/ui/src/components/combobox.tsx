@@ -245,7 +245,7 @@ export function Combobox(props: ComboboxProps) {
     if (props.multiple) setInternal(props.defaultValue ?? []);
     else setInternal(props.defaultValue != null ? [props.defaultValue] : []);
   });
-  const selected: string[] = props.multiple
+  const requested: string[] = props.multiple
     ? (props.value ?? internal)
     : props.value !== undefined
       ? props.value === null
@@ -281,6 +281,9 @@ export function Combobox(props: ComboboxProps) {
   const tabTarget = React.useRef<"trigger" | "next" | null>(null);
 
   const byValue = new Map(options.map((o) => [o.value, o]));
+  // Only ids that are among the options count: a deleted (or not yet loaded) one is neither shown, nor
+  // submitted, nor counted towards maxSelected. It shows up once its option arrives.
+  const selected = requested.filter((v) => byValue.has(v));
   const selectedOptions = selected.map((v) => byValue.get(v)).filter((o): o is ComboboxOption => !!o);
   const groups = new Map<string, ComboboxOption[]>();
   for (const option of options) {

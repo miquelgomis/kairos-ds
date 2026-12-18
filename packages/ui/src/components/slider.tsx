@@ -91,8 +91,8 @@ function logTicks(min: number, max: number, majorOnly: boolean): number[] {
  */
 export function Slider({
   className,
-  value,
-  defaultValue,
+  value: valueProp,
+  defaultValue: defaultValueProp,
   onValueChange,
   onValueCommit,
   min = 0,
@@ -113,6 +113,11 @@ export function Slider({
   ...props
 }: SliderProps) {
   const { locale, dir } = useLocale(localeProp);
+  // NaN or ±Infinity is no position to draw, announce or submit: it sits at the nearest end (NaN at min).
+  const finite = (list: number[] | undefined) =>
+    list && list.some((v) => !Number.isFinite(v)) ? list.map((v) => (Number.isFinite(v) ? v : v === Infinity ? max : min)) : list;
+  const value = finite(valueProp);
+  const defaultValue = finite(defaultValueProp);
   const formatValue = formatProp ?? ((n: number) => formatNumber(n, locale, formatOptions));
   const field = useFieldControl(props);
   // id, description and invalid state are placed from `field`, so they never reach the wrapper raw.

@@ -103,6 +103,22 @@ function toggleIn(list: readonly Reaction[], key: string, currentUser: string, e
   return next;
 }
 
+/**
+ * Counts as people: a count that isn't a finite whole number of reactions (NaN, Infinity, -3 from a
+ * corrupt API) is never shown or announced: it is floored to a whole count, at least 1 when you
+ * reacted, and the pill is left out when that leaves 0.
+ */
+function usableReactions(list: readonly Reaction[]): readonly Reaction[] {
+  const valid = (r: Reaction) => typeof r.count === "number" && Number.isInteger(r.count) && r.count >= 0;
+  if (list.every(valid)) return list;
+  return list.flatMap((r) => {
+    if (valid(r)) return [r];
+    const raw = Number.isFinite(r.count) ? Math.max(0, Math.floor(r.count)) : 0;
+    const count = r.reacted ? Math.max(1, raw) : raw;
+    return count === 0 ? [] : [{ ...r, count }];
+  });
+}
+
 const sizes = {
   sm: { pill: "h-7 gap-1 px-2 text-caption", glyph: "text-body", img: "size-4", add: "size-7 [&_svg:not([class*='size-'])]:size-3.5" },
   md: { pill: "h-8 gap-1.5 px-2.5 text-body-sm", glyph: "text-body-lg", img: "size-[1.125rem]", add: "size-8 [&_svg:not([class*='size-'])]:size-4" },
@@ -138,7 +154,10 @@ export function EmojiReactions({
   // Optimistic overlay for controlled use: shown until the parent passes new reactions.
   const [optimistic, setOptimistic] = React.useState<{ base: readonly Reaction[] | undefined; list: readonly Reaction[] } | null>(null);
   const controlledList = reactionsProp ?? uncontrolled;
-  const list = optimistic && optimistic.base === reactionsProp ? optimistic.list : controlledList;
+  const list = React.useMemo(
+    () => usableReactions(optimistic && optimistic.base === reactionsProp ? optimistic.list : controlledList),
+    [optimistic, reactionsProp, controlledList],
+  );
   const [overflowOpen, setOverflowOpen] = React.useState(false);
   const s = sizes[size];
   const addRef = React.useRef<HTMLButtonElement>(null);

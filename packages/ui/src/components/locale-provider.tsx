@@ -115,6 +115,24 @@ function usableCurrency(code: string | undefined, locale: string): string {
   }
 }
 
+const warnedSettings = new Set<string>();
+
+/**
+ * A week or hour setting as given when it is one of its allowed values, else the locale's own (with a
+ * console warning, once per value): a cast or stored "h99" or 7 never reaches Intl or the calendars.
+ */
+function usableSetting<T>(name: string, value: unknown, check: (value: unknown) => T | undefined, fallback: T): T {
+  if (value === undefined || value === null) return fallback;
+  const usable = check(value);
+  if (usable !== undefined) return usable;
+  const key = `${name}:${String(value)}`;
+  if (!warnedSettings.has(key)) {
+    warnedSettings.add(key);
+    console.warn(`LocaleProvider: ${name} "${String(value)}" isn't valid; using the locale's ${String(fallback)}.`);
+  }
+  return fallback;
+}
+
 export function resolveLocale(options: Omit<LocaleProviderProps, "children"> = {}): LocaleContextValue {
   const locale = usableLocale(options.locale);
   const week = getWeekInfo(locale);
@@ -123,10 +141,16 @@ export function resolveLocale(options: Omit<LocaleProviderProps, "children"> = {
     currency: usableCurrency(options.currency, locale),
     // A zone Intl can't read ("Foo/Bar") falls back to the device's, with a warning, instead of throwing.
     timeZone: usableTimeZone(options.timeZone),
-    weekStartsOn: options.weekStartsOn ?? week.firstDay,
+    weekStartsOn: usableSetting("weekStartsOn", options.weekStartsOn, (v) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 6 ? (v as DayOfWeek) : undefined), week.firstDay),
     weekend: week.weekend,
-    firstWeekContainsDate: options.firstWeekContainsDate ?? week.minimalDays,
-    hourCycle: options.hourCycle ?? getHourCycle(locale),
+    firstWeekContainsDate: usableSetting("firstWeekContainsDate", options.firstWeekContainsDate, (v) => (v === 1 || v === 4 ? v : undefined), week.minimalDays),
+    // "h11"/"h24" are the same 12/24-hour choice as "h12"/"h23"; anything else would throw in the first time format.
+    hourCycle: usableSetting(
+      "hourCycle",
+      options.hourCycle,
+      (v) => (v === "h12" || v === "h11" ? "h12" : v === "h23" || v === "h24" ? "h23" : undefined),
+      getHourCycle(locale),
+    ),
     dir: getDirection(locale),
   };
 }

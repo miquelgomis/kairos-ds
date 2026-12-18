@@ -97,7 +97,9 @@ export function NumberField({
   const field = useFieldControl(props);
   const locale = useLocale(localeProp).locale;
   const [internal, setInternal] = React.useState<number | null>(defaultValue);
-  const value = valueProp !== undefined ? valueProp : internal;
+  // NaN or Infinity is no number to show, announce or submit: the field reads as empty.
+  const rawValue = valueProp !== undefined ? valueProp : internal;
+  const value = typeof rawValue === "number" && Number.isFinite(rawValue) ? rawValue : null;
   const [draft, setDraft] = React.useState<string | null>(null);
   const percent = formatOptions?.style === "percent";
   const big = largeStep ?? step * 10;

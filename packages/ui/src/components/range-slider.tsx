@@ -51,7 +51,12 @@ export function RangeSlider({
 }: RangeSliderProps) {
   const { locale } = useLocale(localeProp);
   const [internal, setInternal] = React.useState<[number, number]>(defaultValue ?? [min, max]);
-  const range = value ?? internal;
+  // NaN or ±Infinity is no bound to show, announce or submit: it sits at the nearest end (NaN at its own end).
+  const raw = value ?? internal;
+  const range: [number, number] =
+    Number.isFinite(raw[0]) && Number.isFinite(raw[1])
+      ? raw
+      : [Number.isFinite(raw[0]) ? raw[0] : raw[0] === Infinity ? max : min, Number.isFinite(raw[1]) ? raw[1] : raw[1] === -Infinity ? min : max];
   const set = (next: [number, number], commit = false) => {
     if (value === undefined) setInternal(next);
     onValueChange?.(next);
