@@ -975,13 +975,18 @@ export interface EmailItemsProps {
 export function EmailItems({ items, currency, locale: localeProp, quantityLabel = "Qty" }: EmailItemsProps) {
   const { theme, dir, locale } = emailSettings();
   const p = theme.light;
-  const money = (n: number) => formatCurrency(n, currency, localeProp ?? locale);
+  // An amount that isn't a number (NaN, ±Infinity) is never printed as money ("€NaN", "€∞"): it shows "—".
+  // formatCurrency itself falls back for a currency or locale Intl can't read.
+  const money = (n: number) => (Number.isFinite(n) ? formatCurrency(n, currency, localeProp ?? locale) : "—");
   return (
     <table {...presentation} width="100%" style={{ margin: "0 0 8px" }}>
       <tbody>
         {items.map((item, i) => {
-          const qty = item.quantity ?? 1;
-          const amount = item.amount ?? qty * item.unitPrice;
+          const rawQty = item.quantity ?? 1;
+          // A quantity that can't be (NaN, Infinity, negative) shows "—", and so does the amount worked out from it.
+          const qtyValid = Number.isFinite(rawQty) && rawQty >= 0;
+          const qty = qtyValid ? String(rawQty) : "—";
+          const amount = item.amount ?? (qtyValid ? rawQty * item.unitPrice : Number.NaN);
           const border = i > 0 ? `1px solid ${p.border}` : "none";
           return (
             <tr key={i}>
@@ -1027,7 +1032,8 @@ export function EmailTotals({ currency, locale: localeProp, subtotal, discount, 
   const { theme, dir, locale } = emailSettings();
   const p = theme.light;
   const labels = { subtotal: "Subtotal", discount: "Discount", shipping: "Shipping", tax: "Tax", total: "Total", free: "Free", ...labelsProp };
-  const money = (n: number) => formatCurrency(n, currency, localeProp ?? locale);
+  // An amount that isn't a number (NaN, ±Infinity) is never printed as money: it shows "—".
+  const money = (n: number) => (Number.isFinite(n) ? formatCurrency(n, currency, localeProp ?? locale) : "—");
   const rows: { label: React.ReactNode; value: string }[] = [];
   if (subtotal !== undefined) rows.push({ label: labels.subtotal, value: money(subtotal) });
   if (discount) rows.push({ label: labels.discount, value: money(-Math.abs(discount)) });

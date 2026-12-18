@@ -122,6 +122,14 @@ export const defaultCsvImportValidationLabels: CsvImportValidationLabels = {
   problems: "Problems",
 };
 
+/** Whether "YYYY-MM-DD…" names a day the calendar has: Date.parse rolls 2026-02-30 over to March 2, so it can't tell. */
+function isCalendarDay(value: string): boolean {
+  const [y, m, d] = value.slice(0, 10).split("-").map(Number);
+  const date = new Date(0);
+  date.setUTCFullYear(y ?? 0, (m ?? 1) - 1, d ?? 1);
+  return date.getUTCFullYear() === y && date.getUTCMonth() === (m ?? 0) - 1 && date.getUTCDate() === d;
+}
+
 /** The message for one value, or undefined when it passes. */
 export function validateCsvValue(
   field: CsvImportField,
@@ -145,7 +153,7 @@ export function validateCsvValue(
       break;
     }
     case "date":
-      if (!/^\d{4}-\d{2}-\d{2}/.test(value) || Number.isNaN(Date.parse(value))) return t.notDate(quoted);
+      if (!/^\d{4}-\d{2}-\d{2}/.test(value) || Number.isNaN(Date.parse(value)) || !isCalendarDay(value)) return t.notDate(quoted);
       break;
     case "url":
       try {
