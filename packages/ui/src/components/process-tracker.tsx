@@ -3,7 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatDate, formatDateRange, formatNumber, formatTime } from "../lib/format.ts";
+import { formatDate, formatDateRange, formatNumber, formatTime, isValidDate } from "../lib/format.ts";
 import { CheckIcon, ChevronDownIcon, ClockIcon, InfoIcon, OctagonAlertIcon, TriangleAlertIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -329,7 +329,7 @@ export function ProcessTracker({
   current,
   complete = false,
   exception,
-  eta,
+  eta: etaProp,
   events = [],
   live = false,
   variant = "card",
@@ -344,6 +344,14 @@ export function ProcessTracker({
 }: ProcessTrackerProps) {
   const ctx = useLocale(localeProp);
   const timeZone = useHydrationSafeTimeZone();
+  // An ETA whose start isn't a real date (Invalid Date) is no ETA: nothing is printed, never a RangeError.
+  // An invalid or earlier end drops the window, an invalid updatedAt drops "Updated…".
+  const eta = React.useMemo<TrackerEta | undefined>(() => {
+    if (!etaProp || !isValidDate(etaProp.from)) return undefined;
+    const to = etaProp.to && isValidDate(etaProp.to) && etaProp.to.valueOf() >= etaProp.from.valueOf() ? etaProp.to : undefined;
+    const updatedAt = etaProp.updatedAt && isValidDate(etaProp.updatedAt) ? etaProp.updatedAt : undefined;
+    return to === etaProp.to && updatedAt === etaProp.updatedAt ? etaProp : { ...etaProp, to, updatedAt };
+  }, [etaProp]);
   const labels = React.useMemo(
     () => ({ ...defaultTrackerLabels, ...labelsProp, exception: { ...defaultTrackerLabels.exception, ...labelsProp?.exception } }),
     [labelsProp],

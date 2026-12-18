@@ -46,6 +46,8 @@ export interface BookingWidgetLabels {
   reviews: (n: number) => string;
   unavailable: string;
   minStay: (n: number) => string;
+  /** Shown instead of Reserve when the price or the total isn't a real amount (NaN, negative). */
+  priceUnavailable: string;
   perNightTimes: (price: string, nights: number) => string;
   priceFor: (n: number) => string;
 }
@@ -68,6 +70,7 @@ export const defaultBookingWidgetLabels: BookingWidgetLabels = {
   reviews: (n) => `${n} ${n === 1 ? "review" : "reviews"}`,
   unavailable: "Those dates aren't available. Try other dates.",
   minStay: (n) => `This place has a ${n}-night minimum.`,
+  priceUnavailable: "The price for these dates isn't available. Try again later.",
   perNightTimes: (price, n) => `${price} × ${n} ${n === 1 ? "night" : "nights"}`,
   priceFor: (n) => `for ${n} ${n === 1 ? "night" : "nights"}`,
 };
@@ -147,13 +150,14 @@ export function BookingWidget({
   const dates = validDates?.from && validDates.to && validDates.to.valueOf() <= validDates.from.valueOf() ? undefined : validDates;
   const currency = currencyProp ?? ctx.currency;
   const money = (n: number) => formatStayMoney(n, currency, ctx.locale);
-  // A price that isn't a finite number (NaN, Infinity) is never printed: no "$NaN".
-  const priceOk = Number.isFinite(nightlyPrice);
+  // A price that isn't a finite, non-negative number (NaN, Infinity, -100) is never printed: no "$NaN", no "-$100".
+  const priceOk = Number.isFinite(nightlyPrice) && nightlyPrice >= 0;
   const [openPanel, setOpenPanel] = React.useState<"dates" | "guests" | null>(null);
   const nights = dates?.from && dates.to ? Math.max(0, nightsBetween(dates.from, dates.to)) : 0;
   const subtotal = staySubtotal ?? nightlyPrice * nights;
   const { total } = computeBookingTotal({ nightly: subtotal / Math.max(nights, 1), nights: Math.max(nights, 1), fees });
-  const breakdownOk = Number.isFinite(subtotal) && Number.isFinite(total) && fees.every((f) => Number.isFinite(f.amount));
+  const breakdownOk =
+    Number.isFinite(subtotal) && subtotal >= 0 && Number.isFinite(total) && total >= 0 && fees.every((f) => Number.isFinite(f.amount) && f.amount >= 0);
   const blockedInside = React.useMemo(() => {
     if (!dates?.from || !dates.to || !getDay) return false;
     for (let i = 0; i < nights; i++) {
@@ -163,7 +167,10 @@ export function BookingWidget({
     }
     return false;
   }, [dates?.from, dates?.to, getDay, nights]);
-  const error = errorProp ?? (blockedInside ? labels.unavailable : nights > 0 && nights < minNights ? labels.minStay(minNights) : null);
+  // With dates picked but no real total to charge, Reserve is never offered: the widget says the price is unavailable.
+  const error =
+    errorProp ??
+    (blockedInside ? labels.unavailable : nights > 0 && nights < minNights ? labels.minStay(minNights) : nights > 0 && !breakdownOk ? labels.priceUnavailable : null);
   // Check-in and checkout are civil dates (local midnight of the day): printed as that day, not in the provider zone.
   const short = (d?: Date) => (d ? formatDate(d, ctx.locale, { day: "numeric", month: "numeric", year: "numeric" }) : labels.addDate);
   const errorId = React.useId();

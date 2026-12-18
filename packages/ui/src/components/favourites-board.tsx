@@ -148,6 +148,11 @@ function NameDialog({
   );
 }
 
+/** A real number of saved items: NaN, Infinity or a negative count prints nothing rather than "NaN saved". */
+function isCount(n: number): boolean {
+  return Number.isFinite(n) && n >= 0;
+}
+
 export interface FavouritesBoardProps extends React.ComponentProps<"div"> {
   lists: readonly Wishlist[];
   onCreate?: (name: string) => void;
@@ -184,7 +189,7 @@ export function FavouritesBoard({ lists, onCreate, onRename, onDelete, onShare, 
                     list.name
                   )}
                 </h3>
-                <p className="truncate text-caption text-muted-foreground">{list.meta ?? labels.saved(list.count)}</p>
+                <p className="truncate text-caption text-muted-foreground">{list.meta ?? (isCount(list.count) ? labels.saved(list.count) : null)}</p>
               </div>
               {onRename || onDelete || onShare ? (
                 <DropdownMenu>
@@ -303,7 +308,7 @@ export function SaveToListDialog({ open, onOpenChange, lists, savedIn = [], onTo
                       ) : null}
                     </span>
                     <span className="truncate text-label">{l.name}</span>
-                    <span className="text-caption text-muted-foreground">{labels.saved(l.count)}</span>
+                    {isCount(l.count) ? <span className="text-caption text-muted-foreground">{labels.saved(l.count)}</span> : null}
                   </button>
                 </li>
               );

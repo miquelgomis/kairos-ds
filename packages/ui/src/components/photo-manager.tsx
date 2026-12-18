@@ -4,6 +4,7 @@ import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { MoreHorizontalIcon, PlusIcon, TriangleAlertIcon } from "../lib/icons.tsx";
+import { sanitizeImgElementSrc } from "../lib/url.ts";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -142,6 +143,8 @@ export function PhotoManager({
               const low = photo.width !== undefined && photo.width < minWidth;
               const uploading = photo.progress !== undefined && photo.progress < 1;
               const isCover = photo.id === coverId;
+              // A javascript: or other unsafe src from data never reaches the <img>: the tile stays empty.
+              const src = sanitizeImgElementSrc(photo.src);
               return (
                 <SortableGridItem
                   key={photo.id}
@@ -154,12 +157,16 @@ export function PhotoManager({
                 >
                   <div className="relative aspect-[4/3] overflow-hidden bg-raised">
                     <SortableGridHandle label={labels.reorder(name, i + 1, group.photos.length)}>
-                      <img
-                        src={photo.src}
-                        alt=""
-                        className={cn("pointer-events-none size-full object-cover transition-transform motion-layout", uploading && "opacity-60")}
-                        style={photo.rotation ? { rotate: `${photo.rotation}deg` } : undefined}
-                      />
+                      {src ? (
+                        <img
+                          src={src}
+                          alt=""
+                          className={cn("pointer-events-none size-full object-cover transition-transform motion-layout", uploading && "opacity-60")}
+                          style={photo.rotation ? { rotate: `${photo.rotation}deg` } : undefined}
+                        />
+                      ) : (
+                        <span aria-hidden="true" data-slot="photo-manager-missing" className="block size-full" />
+                      )}
                     </SortableGridHandle>
                     {isCover ? (
                       <span className="pointer-events-none absolute start-2 bottom-2 z-[1] inline-flex h-6 items-center rounded-full bg-card px-2.5 text-caption font-semibold shadow-sm">

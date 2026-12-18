@@ -443,6 +443,8 @@ export function MapPricePins({
       };
     }
     const it = g[0]!;
+    // A price that isn't a finite number is no price: the pin shows "—" and its name says none, never "$NaN".
+    const price = Number.isFinite(it.price) ? money(it.price) : null;
     const selected = it.id === selectedId;
     const active = it.id === activeId;
     return {
@@ -456,7 +458,7 @@ export function MapPricePins({
           data-state={selected ? "selected" : active ? "active" : it.visited ? "visited" : "idle"}
           data-favourite={it.favourite || undefined}
           aria-pressed={selected}
-          aria-label={`${it.name}, ${money(it.price)}${it.favourite ? `, ${labels.favourite}` : ""}`}
+          aria-label={`${it.name}${price ? `, ${price}` : ""}${it.favourite ? `, ${labels.favourite}` : ""}`}
           onClick={() => onSelectedChange?.(selected ? null : it.id)}
           onPointerEnter={() => onActiveChange?.(it.id)}
           onPointerLeave={() => onActiveChange?.(null)}
@@ -473,7 +475,7 @@ export function MapPricePins({
           )}
         >
           {it.favourite ? (favouriteIcon ?? <Heart />) : null}
-          {money(it.price)}
+          {price ?? "—"}
         </button>
       ),
     };

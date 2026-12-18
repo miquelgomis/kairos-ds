@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { ExternalLinkIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { SchematicMap, boundsAround, type LatLng, type MapAdapter, type MapMarker } from "./map-price-pins.tsx";
 
 export interface NearbyPlace {
@@ -57,7 +58,7 @@ const House = () => (
 export function LocationMap({
   position,
   approximate = false,
-  radiusMeters = 400,
+  radiusMeters: radiusProp = 400,
   title,
   description,
   nearby,
@@ -71,6 +72,9 @@ export function LocationMap({
   ...props
 }: LocationMapProps) {
   const labels = { map: "Map of the location", nearby: "Nearby", approximate: "Exact location shared after booking", ...labelsProp };
+  // A position that isn't a real coordinate (NaN, Infinity) has nowhere to draw: no map rather than a blank one of NaN shapes.
+  const located = Number.isFinite(position?.lat) && Number.isFinite(position?.lng);
+  const radiusMeters = Number.isFinite(radiusProp) && radiusProp > 0 ? radiusProp : 400;
   const circle = approximate ? { center: position, radiusMeters } : undefined;
   const bounds = React.useMemo(() => boundsAround([position], 0.2, { center: position, radiusMeters: radiusMeters * 3 }), [position, radiusMeters]);
   const markers: MapMarker[] = approximate
@@ -88,9 +92,11 @@ export function LocationMap({
       ];
   return (
     <div data-slot="location-map" data-approximate={approximate || undefined} className={cn("@container flex flex-col gap-4", className)} {...props}>
-      <div className="relative w-full" style={{ aspectRatio: String(ratio) }}>
-        <Adapter label={labels.map} markers={markers} circle={circle} bounds={bounds} interactive={interactive} className="absolute inset-0" />
-      </div>
+      {located ? (
+        <div className="relative w-full" style={{ aspectRatio: String(ratio) }}>
+          <Adapter label={labels.map} markers={markers} circle={circle} bounds={bounds} interactive={interactive} className="absolute inset-0" />
+        </div>
+      ) : null}
       {title || description || approximate ? (
         <div className="flex flex-col gap-1">
           {title ? <p className="text-label">{title}</p> : null}
@@ -120,12 +126,21 @@ export function LocationMap({
       ) : null}
       {links?.length ? (
         <div className="flex flex-wrap gap-x-4 gap-y-2">
-          {links.map((l, i) => (
-            <a key={i} href={l.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-xs text-body-sm font-semibold underline decoration-primary decoration-2 underline-offset-4 focus-ring">
-              {l.label}
-              <ExternalLinkIcon className="size-3.5" />
-            </a>
-          ))}
+          {links.map((l, i) => {
+            // javascript:, data: and other unsafe schemes from data never become a link: the label stays as text.
+            // Map-app schemes (geo:, maps:) carry no script, so they stay links.
+            const href = /^\s*(geo|maps):/i.test(l.href ?? "") ? l.href.trim() : sanitizeUrl(l.href);
+            return href ? (
+              <a key={i} href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-xs text-body-sm font-semibold underline decoration-primary decoration-2 underline-offset-4 focus-ring">
+                {l.label}
+                <ExternalLinkIcon className="size-3.5" />
+              </a>
+            ) : (
+              <span key={i} data-slot="location-map-link-text" className="text-body-sm text-muted-foreground">
+                {l.label}
+              </span>
+            );
+          })}
         </div>
       ) : null}
     </div>

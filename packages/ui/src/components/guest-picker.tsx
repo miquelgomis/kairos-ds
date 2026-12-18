@@ -51,13 +51,25 @@ export const defaultGuestPickerLabels: GuestPickerLabels = {
 
 export const emptyGuests: GuestCounts = { adults: 0, children: 0, infants: 0, pets: 0 };
 
+/** A head count that is a real number of people: NaN, Infinity or a negative count reads as 0, fractions round down. */
+function headCount(n: number): number {
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+/** Counts with every category a real number of people, so nothing prints "NaN", "-1" or "∞". */
+function toGuestCounts(counts: GuestCounts): GuestCounts {
+  const next = { adults: headCount(counts.adults), children: headCount(counts.children), infants: headCount(counts.infants), pets: headCount(counts.pets) };
+  return next.adults === counts.adults && next.children === counts.children && next.infants === counts.infants && next.pets === counts.pets ? counts : next;
+}
+
 /**
  * "2 guests · 1 infant · 1 pet", or "Add guests" when empty. Adults and
  * children count as guests; infants and pets are listed apart, as hosts
  * count them apart.
  */
-export function formatGuestSummary(counts: GuestCounts, locale = "en-US", labels: Partial<GuestPickerLabels> = {}): string {
+export function formatGuestSummary(countsProp: GuestCounts, locale = "en-US", labels: Partial<GuestPickerLabels> = {}): string {
   const l = { ...defaultGuestPickerLabels, ...labels };
+  const counts = toGuestCounts(countsProp);
   const guests = counts.adults + counts.children;
   const parts: string[] = [];
   if (guests) parts.push(l.count.guests(guests, formatNumber(guests, locale)));
@@ -94,7 +106,7 @@ const stepButton = cn(
 
 /** Round − and + buttons around a count. Both buttons are tab stops; the count is announced as it changes. */
 export function GuestStepper({
-  value,
+  value: valueProp,
   onValueChange,
   min = 0,
   max,
@@ -109,6 +121,8 @@ export function GuestStepper({
   ...props
 }: GuestStepperProps) {
   const loc = useLocale(locale).locale;
+  // NaN, Infinity or a count under min is never shown or stepped from: it reads as min.
+  const value = Number.isFinite(valueProp) ? Math.max(min, valueProp) : min;
   const atMin = value <= min;
   const atMax = max !== undefined && value >= max;
   return (
@@ -200,7 +214,8 @@ export function GuestPicker({
     description: { ...defaultGuestPickerLabels.description, ...labelsProp?.description },
   };
   const [internal, setInternal] = React.useState<GuestCounts>(defaultValue ?? { ...emptyGuests, adults: 1 });
-  const value = valueProp ?? internal;
+  // Corrupt counts from data (NaN, -1, Infinity) read as 0: never printed, never used for the limits.
+  const value = toGuestCounts(valueProp ?? internal);
   const guests = value.adults + value.children;
   const others = value.children + value.infants + value.pets;
 
