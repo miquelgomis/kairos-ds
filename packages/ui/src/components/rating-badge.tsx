@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { Rating } from "./rating.tsx";
 
@@ -42,6 +43,8 @@ export interface RatingBadgeLabels {
   on: string;
   /** After the sentence when the link opens a new tab. */
   opensInNewTab: string;
+  /** The sentence when the rating is not a number (NaN, missing): "No rating yet". */
+  noRating: string;
 }
 
 export const defaultRatingBadgeLabels: RatingBadgeLabels = {
@@ -50,6 +53,7 @@ export const defaultRatingBadgeLabels: RatingBadgeLabels = {
     [`Rated ${score} out of ${scale}`, label ? ` (${label})` : "", reviews ? ` from ${reviews}` : "", source ? ` on ${source}` : ""].join(""),
   on: " on ",
   opensInNewTab: " (opens in a new tab)",
+  noRating: "No rating yet",
 };
 
 /**
@@ -64,7 +68,7 @@ export function RatingBadge({
   source,
   sourceIcon,
   label,
-  href,
+  href: hrefProp,
   external,
   size = "pill",
   asChild = false,
@@ -76,16 +80,26 @@ export function RatingBadge({
 }: RatingBadgeProps) {
   const { locale } = useLocale(localeProp);
   const l = { ...defaultRatingBadgeLabels, ...labelsProp };
-  const score = formatNumber(rating, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const countText = count !== undefined ? l.reviews(formatNumber(count, locale), count) : null;
-  const sentence = l.sentence({ score, scale: formatNumber(scale, locale), label, reviews: countText ?? undefined, source });
+  // A rating outside the scale is capped to it; one that is not a number shows "—" and is never stated.
+  const rated = Number.isFinite(rating);
+  const value = rated ? Math.min(scale, Math.max(0, rating)) : 0;
+  const score = rated ? formatNumber(value, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—";
+  const reviewCount = count !== undefined && Number.isFinite(count) ? Math.max(0, Math.round(count)) : undefined;
+  const countText = reviewCount !== undefined ? l.reviews(formatNumber(reviewCount, locale), reviewCount) : null;
+  const sentence = rated
+    ? l.sentence({ score, scale: formatNumber(scale, locale), label, reviews: countText ?? undefined, source })
+    : [l.noRating, countText ? ` · ${countText}` : "", source ? `${l.on}${source}` : ""].join("");
+  // Review URLs come from platform data: javascript:, data: and other schemes drop the link.
+  const href = sanitizeUrl(hrefProp) ?? undefined;
   const isExternal = external ?? (href ? /^https?:\/\//.test(href) : false);
 
   const stars =
-    scale === 10 ? (
-      <Rating variant="numeric" readOnly value={rating} max={10} size={size === "card" ? "lg" : "xs"} aria-hidden="true" />
+    scale === 10 && !rated ? (
+      <span className="font-display font-bold text-foreground tabular-nums">{score}</span>
+    ) : scale === 10 ? (
+      <Rating variant="numeric" readOnly value={value} max={10} size={size === "card" ? "lg" : "xs"} aria-hidden="true" />
     ) : (
-      <Rating readOnly value={rating} step={0.5} size={size === "card" ? "md" : "xs"} aria-hidden="true" />
+      <Rating readOnly value={value} step={0.5} size={size === "card" ? "md" : "xs"} aria-hidden="true" />
     );
   const sourceMark = sourceIcon ? (
     <span

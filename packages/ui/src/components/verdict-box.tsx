@@ -18,6 +18,8 @@ export interface VerdictBoxLabels {
   scoresByCriterion: string;
   pros: string;
   cons: string;
+  /** Read aloud when the score is not a number (NaN, missing): "No score yet." */
+  noScore: string;
 }
 
 export const defaultVerdictBoxLabels: VerdictBoxLabels = {
@@ -28,6 +30,7 @@ export const defaultVerdictBoxLabels: VerdictBoxLabels = {
   scoresByCriterion: "Scores by criterion",
   pros: "What we like",
   cons: "What we don't",
+  noScore: "No score yet.",
 };
 
 export interface VerdictBoxProps extends Omit<React.ComponentProps<"section">, "title"> {
@@ -67,7 +70,7 @@ export interface VerdictBoxProps extends Omit<React.ComponentProps<"section">, "
  * award, who it is best for, sub-scores, pros and cons, price and where to buy.
  */
 export function VerdictBox({
-  score,
+  score: scoreProp,
   scale = 10,
   product,
   verdict,
@@ -93,7 +96,10 @@ export function VerdictBox({
   const scaleText = formatNumber(scale, locale);
   const Heading = `h${headingLevel}` as "h2";
   const headingId = React.useId();
-  const figure = formatNumber(score, locale, { minimumFractionDigits: scale === 100 ? 0 : 1, maximumFractionDigits: 1 });
+  // A score outside the scale is capped to it; one that is not a number shows "—" and is never stated.
+  const scored = Number.isFinite(scoreProp);
+  const score = scored ? Math.min(scale, Math.max(0, scoreProp)) : 0;
+  const figure = !scored ? "—" : formatNumber(score, locale, { minimumFractionDigits: scale === 100 ? 0 : 1, maximumFractionDigits: 1 });
   const sub = headingLevel === 4 ? 4 : ((headingLevel + 1) as 3 | 4);
 
   return (
@@ -108,7 +114,7 @@ export function VerdictBox({
           {scale === 5 ? (
             <div className="grid gap-1">
               <span className="font-display text-figure tabular-nums">{figure}</span>
-              <Rating readOnly value={score} step={0.5} size="md" />
+              {scored ? <Rating readOnly value={score} step={0.5} size="md" /> : null}
             </div>
           ) : (
             <div className="grid size-24 shrink-0 place-content-center rounded-2xl bg-foreground text-center text-background">
@@ -116,7 +122,7 @@ export function VerdictBox({
               <span className="text-caption opacity-80">{t.outOf(scaleText)}</span>
             </div>
           )}
-          <span className="sr-only">{t.score(figure, scaleText, scoreLabel)}</span>
+          <span className="sr-only">{scored ? t.score(figure, scaleText, scoreLabel) : t.noScore}</span>
           {scoreLabel ? <span aria-hidden="true" className="text-label text-foreground">{scoreLabel}</span> : null}
         </div>
         <div className="grid min-w-0 gap-3">

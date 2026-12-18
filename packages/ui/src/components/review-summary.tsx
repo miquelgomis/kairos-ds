@@ -52,6 +52,8 @@ export interface ReviewSummaryLabels {
   stars: (star: string, n: number) => string;
   /** Name of the bars. */
   distribution: string;
+  /** Read aloud when the average is not a number (NaN, missing): "No rating yet". */
+  noRating: string;
 }
 
 export const defaultReviewSummaryLabels: ReviewSummaryLabels = {
@@ -59,6 +61,7 @@ export const defaultReviewSummaryLabels: ReviewSummaryLabels = {
   score: (score, scale) => `${score} out of ${scale}`,
   stars: (star, n) => `${star} ${n === 1 ? "star" : "stars"}`,
   distribution: "Rating distribution",
+  noRating: "No rating yet",
 };
 
 /**
@@ -66,8 +69,8 @@ export const defaultReviewSummaryLabels: ReviewSummaryLabels = {
  * With `onSelect` each bar becomes a toggle that filters the list below.
  */
 export function ReviewSummary<V extends number | string = number>({
-  average,
-  count,
+  average: averageProp,
+  count: countProp,
   scale = 5,
   distribution,
   buckets: bucketsProp,
@@ -84,9 +87,13 @@ export function ReviewSummary<V extends number | string = number>({
 }: ReviewSummaryProps<V>) {
   const { locale } = useLocale(localeProp);
   const l = { ...defaultReviewSummaryLabels, ...labelsProp };
+  // An average outside the scale is capped to it; one that is not a number shows "—" and is never stated.
+  const rated = Number.isFinite(averageProp);
+  const average = rated ? Math.min(scale, Math.max(0, averageProp)) : 0;
+  const count = Number.isFinite(countProp) ? Math.max(0, Math.round(countProp)) : 0;
   const noun = nounProp ?? l.noun;
   const plural = new Intl.PluralRules(locale).select(count) === "one" ? noun.one : noun.other;
-  const figure = formatNumber(average, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const figure = rated ? formatNumber(average, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—";
   const rows: readonly ReviewSummaryBucket<V>[] =
     // without buckets the values are star numbers, so V is number
     bucketsProp ??
@@ -100,19 +107,19 @@ export function ReviewSummary<V extends number | string = number>({
   const score = (
     <div data-slot="review-summary-score" className={cn("grid content-start gap-1.5", layout === "compact" && "flex flex-wrap items-center gap-x-3 gap-y-1")}>
       <div className="flex items-center gap-3">
-        {scale === 10 ? (
+        {scale === 10 && rated ? (
           <Rating variant="numeric" readOnly value={average} max={10} size={layout === "compact" ? "md" : "xl"} getValueText={(v) => l.score(formatNumber(v, locale, { maximumFractionDigits: 1 }), formatNumber(10, locale))} />
         ) : (
           <p className={cn("font-display font-bold tabular-nums", layout === "compact" ? "text-heading-3" : "text-figure")}>
             <span aria-hidden="true">{figure}</span>
-            <span className="sr-only">{l.score(figure, formatNumber(5, locale))}</span>
+            <span className="sr-only">{rated ? l.score(figure, formatNumber(scale, locale)) : l.noRating}</span>
           </p>
         )}
         {badge}
       </div>
       {label ? <p data-slot="review-summary-label" className="font-display text-heading-4 text-balance">{label}</p> : null}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {scale === 5 ? <Rating readOnly value={average} step={0.5} size="sm" /> : null}
+        {scale === 5 && rated ? <Rating readOnly value={average} step={0.5} size="sm" /> : null}
         <p className="text-caption text-muted-foreground">{`${formatNumber(count, locale)} ${plural}`}</p>
       </div>
     </div>

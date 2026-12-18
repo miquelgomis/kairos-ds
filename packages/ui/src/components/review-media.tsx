@@ -3,8 +3,12 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
+import { sanitizeImgElementSrc } from "../lib/url.ts";
 import { LightboxCarousel, LightboxCarouselTrigger, type LightboxCarouselLabels, type LightboxImage } from "./lightbox-carousel.tsx";
 import { useLocale } from "./locale-provider.tsx";
+
+/** A transparent 1×1 GIF: what a photo with an unsafe src shows instead. */
+const BLANK_IMAGE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
 export interface ReviewMediaItem extends LightboxImage {
   /** Who took it, shown in the viewer caption when no caption is set: "From Ines R., 5 stars". */
@@ -47,7 +51,7 @@ export const defaultReviewMediaLabels: ReviewMediaLabels = {
  * reviews. Each opens the full-screen viewer; the last tile says how many more.
  */
 export function ReviewMedia({
-  photos,
+  photos: photosProp,
   title: titleProp,
   headingLevel = 3,
   max = 6,
@@ -63,6 +67,12 @@ export function ReviewMedia({
   const title = titleProp ?? l.title;
   const Heading = `h${headingLevel}` as "h3";
   const headingId = React.useId();
+  // Photos come from platform data: a src that is not a safe image URL (javascript:, data:text/html)
+  // becomes an empty image, so the tile, its number and the "+n" count stay where they were.
+  const photos = React.useMemo(
+    () => photosProp.map((p) => ({ ...p, src: sanitizeImgElementSrc(p.src) ?? BLANK_IMAGE })),
+    [photosProp],
+  );
   const images = React.useMemo(
     () => photos.map((p) => ({ ...p, caption: p.caption ?? p.credit })),
     [photos],

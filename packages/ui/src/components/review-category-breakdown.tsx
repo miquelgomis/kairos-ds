@@ -35,11 +35,14 @@ export interface ReviewCategoryBreakdownLabels {
   label: string;
   /** Spoken after each score: the top of the scale formatted in the locale. */
   outOf: (scale: string) => string;
+  /** Read aloud instead of a score that is not a number (NaN, missing): "No score". */
+  noScore: string;
 }
 
 export const defaultReviewCategoryBreakdownLabels: ReviewCategoryBreakdownLabels = {
   label: "Ratings by category",
   outOf: (scale) => ` out of ${scale}`,
+  noScore: "No score",
 };
 
 /**
@@ -60,8 +63,25 @@ export function ReviewCategoryBreakdown({
   const { locale } = useLocale(localeProp);
   const l = { ...defaultReviewCategoryBreakdownLabels, ...labelsProp };
   const label = labelProp ?? l.label;
-  const outOf = l.outOf(formatNumber(scale, locale));
+  const outOf = l.outOf(formatNumber(Number.isFinite(scale) && scale > 0 ? scale : 5, locale));
   const fmt = (n: number) => formatNumber(n, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  // A value outside [0, scale] is capped to it; one that is not a number shows "—" and is never stated.
+  const top = Number.isFinite(scale) && scale > 0 ? scale : 5;
+  const valueOf = (n: number) => (Number.isFinite(n) ? Math.min(top, Math.max(0, n)) : null);
+  const scoreOf = (n: number) => {
+    const v = valueOf(n);
+    return v === null ? (
+      <>
+        <span aria-hidden="true">—</span>
+        <span className="sr-only">{l.noScore}</span>
+      </>
+    ) : (
+      <>
+        {fmt(v)}
+        <span className="sr-only">{outOf}</span>
+      </>
+    );
+  };
   const cols = columns ?? (layout === "tiles" ? 3 : 2);
 
   if (layout === "tiles") {
@@ -81,8 +101,7 @@ export function ReviewCategoryBreakdown({
               <div className="grid gap-0.5">
                 <span className="text-label text-foreground">{c.label}</span>
                 <span className="font-display text-heading-4 tabular-nums">
-                  {fmt(c.value)}
-                  <span className="sr-only">{outOf}</span>
+                  {scoreOf(c.value)}
                 </span>
               </div>
               {c.icon ? (
@@ -104,7 +123,7 @@ export function ReviewCategoryBreakdown({
     <div data-slot="review-category-breakdown" data-layout="bars" className={cn("min-w-0", className)} {...props}>
       <ul aria-label={label} className={cn("grid gap-x-12 gap-y-3", cols === 2 && "sm:grid-cols-2", cols === 3 && "sm:grid-cols-2 lg:grid-cols-3")}>
         {categories.map((c) => {
-          const pct = Math.max(0, Math.min(100, (c.value / scale) * 100));
+          const pct = ((valueOf(c.value) ?? 0) / top) * 100;
           return (
             <li key={c.label} data-slot="review-category" className="grid gap-1.5">
               <div className="flex items-baseline justify-between gap-3">
@@ -113,8 +132,7 @@ export function ReviewCategoryBreakdown({
                   <span className="truncate">{c.label}</span>
                 </span>
                 <span className="font-mono text-label text-foreground tabular-nums">
-                  {fmt(c.value)}
-                  <span className="sr-only">{outOf}</span>
+                  {scoreOf(c.value)}
                 </span>
               </div>
               <span aria-hidden="true" data-slot="review-category-track" className="relative h-1.5 overflow-hidden rounded-full bg-foreground/15">

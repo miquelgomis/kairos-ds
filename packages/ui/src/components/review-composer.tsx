@@ -4,6 +4,7 @@ import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import { CircleCheckIcon, ExternalLinkIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { Field, FieldDescription, FieldError, FieldLabel, Label } from "./field.tsx";
@@ -199,6 +200,8 @@ export function ReviewComposer({
 }: ReviewComposerProps) {
   const { locale } = useLocale();
   const l = { ...defaultReviewComposerLabels, ...labelsProp, errors: { ...defaultReviewComposerLabels.errors, ...labelsProp?.errors } };
+  // An unsafe scheme (javascript:, data:) drops the guidelines link.
+  const guidelinesHref = guidelines ? sanitizeUrl(guidelines.href) : null;
   const ratingLabels = ratingLabelsProp ?? l.ratingWords;
   const bodyPlaceholder = bodyPlaceholderProp ?? l.bodyPlaceholder;
   const moderationNote = moderationNoteProp ?? l.moderationNote;
@@ -383,14 +386,14 @@ export function ReviewComposer({
           <span aria-live="polite" className={cn("font-mono tabular-nums", values.body.length > maxLength ? "font-semibold text-destructive" : "text-muted-foreground")}>
             {counter}
           </span>
-          {guidelines ? (
+          {guidelinesHref ? (
             <a
-              href={guidelines.href}
+              href={guidelinesHref}
               target="_blank"
               rel="noreferrer"
               className="focus-ring inline-flex items-center gap-1 rounded-xs text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground [&_svg]:size-3.5"
             >
-              {guidelines.label ?? l.guidelines}
+              {guidelines?.label ?? l.guidelines}
               <ExternalLinkIcon aria-hidden="true" />
               <span className="sr-only">{l.opensInNewTab}</span>
             </a>

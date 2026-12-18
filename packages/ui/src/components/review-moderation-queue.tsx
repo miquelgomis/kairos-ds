@@ -63,6 +63,8 @@ export interface ReviewModerationQueueLabels {
   /** Announced after a decision: count formatted in the locale, the word from `decided`, the reason if any. */
   decidedAnnouncement: (count: string, n: number, decided: string, reason?: string) => string;
   undone: string;
+  /** Shown when onDecision rejects: nothing was applied. */
+  failed: string;
   rejectBecause: string;
   /** Shortcut hints next to the keys. */
   shortcutMove: string;
@@ -99,6 +101,7 @@ export const defaultReviewModerationQueueLabels: ReviewModerationQueueLabels = {
   decidedAnnouncement: (count, n, decided, reason) =>
     `${count} ${n === 1 ? "review" : "reviews"} ${decided.toLowerCase()}${reason ? `: ${reason}` : ""}.`,
   undone: "Decision undone.",
+  failed: "The decision was not saved. Try again.",
   rejectBecause: "Reject because",
   shortcutMove: "move",
   shortcutApprove: "approve",
@@ -167,6 +170,7 @@ export function ReviewModerationQueue({
   const [decided, setDecided] = React.useState<Record<string, { decision: ModerationDecision; reason?: string }>>({});
   const [busy, setBusy] = React.useState<string[]>([]);
   const [rejectFor, setRejectFor] = React.useState<string | null>(null);
+  const [failed, setFailed] = React.useState(false);
   const listRef = React.useRef<HTMLUListElement>(null);
 
   const counts = {
@@ -189,11 +193,15 @@ export function ReviewModerationQueue({
   const decide = async (ids: string[], decision: ModerationDecision, reason?: string) => {
     if (ids.length === 0) return;
     setBusy((b) => [...b, ...ids]);
+    setFailed(false);
     try {
       await onDecision(ids, decision, reason);
       setDecided((d) => ({ ...d, ...Object.fromEntries(ids.map((id) => [id, { decision, reason }])) }));
       setSelected((s) => s.filter((id) => !ids.includes(id)));
       announce(l.decidedAnnouncement(formatNumber(ids.length, locale), ids.length, l.decided[decision], reason));
+    } catch {
+      // Nothing was applied: the items stay open and the queue says so.
+      setFailed(true);
     } finally {
       setBusy((b) => b.filter((id) => !ids.includes(id)));
     }
@@ -273,6 +281,10 @@ export function ReviewModerationQueue({
             </button>
           ))}
         </div>
+      </div>
+
+      <div role="alert" data-slot="moderation-error" className={failed ? "rounded-xl border border-destructive px-3 py-2 text-body-sm text-destructive" : "sr-only"}>
+        {failed ? l.failed : null}
       </div>
 
       {open.length > 0 ? (

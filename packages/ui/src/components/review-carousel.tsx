@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { ArrowRightIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { CardCarousel, CardCarouselContent, CardCarouselHeader, CardCarouselItem, CardCarouselNav, CardCarouselProgress, CardCarouselTitle, type CardsPerView } from "./card-carousel.tsx";
 import type { CarouselLabels } from "./carousel.tsx";
 import { RatingBadge } from "./rating-badge.tsx";
@@ -66,6 +67,8 @@ export function ReviewCarousel({
   ...props
 }: ReviewCarouselProps) {
   const l = { ...defaultReviewCarouselLabels, ...labelsProp };
+  // An unsafe scheme (javascript:, data:) drops the "See all" link.
+  const seeAllHref = seeAll ? sanitizeUrl(seeAll.href) : null;
   const title = titleProp ?? l.title;
   const name = label ?? (typeof title === "string" ? title : l.label);
   return (
@@ -87,12 +90,12 @@ export function ReviewCarousel({
             ) : null}
           </div>
           <div className="flex items-center gap-3">
-            {seeAll ? (
+            {seeAllHref ? (
               <a
-                href={seeAll.href}
+                href={seeAllHref}
                 className="focus-ring inline-flex items-center gap-1.5 rounded-xs text-label text-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-[3px] [&_svg]:size-4"
               >
-                {seeAll.label ?? l.seeAll}
+                {seeAll?.label ?? l.seeAll}
                 <ArrowRightIcon aria-hidden="true" className="rtl:-scale-x-100" />
               </a>
             ) : null}
