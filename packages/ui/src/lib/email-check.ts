@@ -1,3 +1,5 @@
+import { sanitizeImgElementSrc } from "./url.ts";
+
 /**
  * A small linter for HTML email. It checks the things that break mail in
  * real clients, not taste: CSS the clients drop, images that jump or say
@@ -15,6 +17,7 @@ export interface EmailIssue {
     | "script"
     | "img-alt"
     | "img-width"
+    | "img-src"
     | "size"
     | "preheader"
     | "lang"
@@ -37,6 +40,17 @@ export interface EmailCheckResult {
 /** Gmail clips messages larger than about 102 KB and hides the rest behind "View entire message". */
 export const GMAIL_CLIP_BYTES = 102 * 1024;
 
+const decodeAttr = (s: string) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi, (m, e: string) => {
+    if (e[0] === "#") {
+      const code = e[1]?.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+    }
+    return ({ amp: "&", quot: '"', apos: "'", lt: "<", gt: ">" } as Record<string, string>)[e.toLowerCase()] ?? m;
+  });
+
+const isSafeImgSrc = (src: string) => sanitizeImgElementSrc(src) !== null;
+
 const excerpt = (s: string) => (s.length > 120 ? `${s.slice(0, 117)}…` : s);
 
 export function checkEmail(html: string, { maxBytes = GMAIL_CLIP_BYTES }: { maxBytes?: number } = {}): EmailCheckResult {
@@ -58,6 +72,10 @@ export function checkEmail(html: string, { maxBytes = GMAIL_CLIP_BYTES }: { maxB
 
   for (const img of html.match(/<img\b[^>]*>/gi) ?? []) {
     if (!/\balt=/i.test(img)) add({ rule: "img-alt", severity: "error", message: "Images need alt text (alt=\"\" for decoration). Many clients block images by default.", excerpt: excerpt(img) });
+    const src = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(img);
+    const srcValue = src ? decodeAttr(src[1] ?? src[2] ?? src[3] ?? "").trim() : "";
+    if (!srcValue) add({ rule: "img-src", severity: "error", message: "An image has no src (an unsafe one is dropped by the kit): it shows as a broken image.", excerpt: excerpt(img) });
+    else if (!isSafeImgSrc(srcValue)) add({ rule: "img-src", severity: "error", message: "An image src uses an unsafe scheme. Use an https URL or a data: image.", excerpt: excerpt(img) });
     if (!/\bwidth=/i.test(img)) add({ rule: "img-width", severity: "error", message: "Images need a width attribute, or Outlook shows them at their full pixel size.", excerpt: excerpt(img) });
   }
 

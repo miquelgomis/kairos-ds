@@ -1,5 +1,5 @@
 import * as React from "react";
-import { sanitizeUrl } from "../lib/url.ts";
+import { sanitizeImgElementSrc, sanitizeUrl } from "../lib/url.ts";
 import { formatCurrency } from "../lib/format.ts";
 import {
   defaultEmailTheme,
@@ -31,18 +31,51 @@ export interface EmailSettings {
 
 const defaultSettings: EmailSettings = { theme: defaultEmailTheme, locale: "en", dir: "ltr" };
 
+/*
+ * Settings reach the blocks in two ways. Inside renderEmail, a render scope:
+ * renderToStaticMarkup is synchronous, so a module variable set for the
+ * length of that call (and filled in by EmailLayout, which renders before its
+ * children) carries them without any hook. That is what makes renderEmail
+ * work in a Next route handler, where the components get React's
+ * server-component build (no createContext, no useContext) while the renderer
+ * runs on the regular build. Outside renderEmail (a client preview, a test
+ * render) a React context carries them, when this React has one.
+ */
+let renderScope: Partial<EmailSettings> | null = null;
+const reactApi = React as { createContext?: typeof React.createContext; useContext?: typeof React.useContext };
+const readContext = reactApi.useContext;
+const contextAvailable = typeof reactApi.createContext === "function" && typeof readContext === "function";
+
 let SettingsContext: React.Context<Partial<EmailSettings>> | null = null;
-// Created on first render, not at import: React's server-component build has no createContext.
+// Created on first use, not at import: React's server-component build has no createContext.
 function settingsContext() {
-  SettingsContext ??= React.createContext<Partial<EmailSettings>>({});
+  SettingsContext ??= reactApi.createContext!<Partial<EmailSettings>>({});
   return SettingsContext;
+}
+/** EmailLayout's settings for its children while renderEmail is rendering. */
+function enterRenderScope(settings: Partial<EmailSettings>) {
+  if (renderScope) Object.assign(renderScope, settings);
 }
 /** The same context object every render (a module singleton), so it is not a component made during render. */
 function SettingsProvider({ value, children }: { value: Partial<EmailSettings>; children: React.ReactNode }) {
-  return React.createElement(settingsContext(), { value }, children);
+  if (renderScope || !contextAvailable) return <>{children}</>;
+  return React.createElement(settingsContext().Provider, { value }, children);
 }
-function useEmail(): EmailSettings {
-  return { ...defaultSettings, ...React.useContext(settingsContext()) };
+function outerSettings(): Partial<EmailSettings> {
+  if (renderScope) return renderScope;
+  return contextAvailable ? readContext!(settingsContext()) : {};
+}
+function emailSettings(): EmailSettings {
+  return { ...defaultSettings, ...outerSettings() };
+}
+
+/**
+ * An image src the HTML may carry: http(s), relative, or a data: image.
+ * javascript:, data:text/html and the like are dropped, leaving an <img>
+ * without src (its alt still shows) that checkEmail reports.
+ */
+function imgSrc(src: string | null | undefined): string | undefined {
+  return sanitizeImgElementSrc(src) ?? undefined;
 }
 
 /** Class names the dark stylesheet targets. */
@@ -189,17 +222,18 @@ function mergeTheme(base: EmailTheme, override?: EmailThemeOverride): EmailTheme
  * brand line, the card and the footer.
  */
 export function EmailLayout({ preheader, subject, brand, footer, lang = "en", dir: dirProp, locale: localeProp, theme: themeProp, card = true, children }: EmailLayoutProps) {
-  const outer = React.useContext(settingsContext());
+  const outer = outerSettings();
   const dir = dirProp ?? outer.dir ?? "ltr";
   const theme = mergeTheme(outer.theme ?? defaultEmailTheme, themeProp);
   const settings: EmailSettings = { theme, dir, locale: localeProp ?? outer.locale ?? lang };
+  enterRenderScope(settings);
   const p = theme.light;
   const align = start(dir);
   const brandNode = isBrand(brand) ? (
     <a href={sanitizeUrl(brand.href) ?? undefined} className={k.fg} style={{ color: p.foreground, textDecoration: "none", fontFamily: theme.fonts.display, fontSize: 18, lineHeight: "24px", fontWeight: 700 }}>
       {brand.logoSrc ? (
         <img
-          src={brand.logoSrc}
+          src={imgSrc(brand.logoSrc)}
           alt={brand.name}
           width={brand.logoWidth ?? 120}
           height={brand.logoHeight}
@@ -323,7 +357,7 @@ export function EmailFooter({
   social = [],
   children,
 }: EmailFooterProps) {
-  const { theme, dir } = useEmail();
+  const { theme, dir } = emailSettings();
   const p = theme.light;
   const link = { color: p.muted, textDecoration: "underline" } as const;
   const actions = [
@@ -343,7 +377,7 @@ export function EmailFooter({
                   <React.Fragment key={s.href}>
                     {i > 0 ? " · " : null}
                     <a href={sanitizeUrl(s.href) ?? undefined} className={k.muted} style={link}>
-                      {s.iconSrc ? <img src={s.iconSrc} alt={s.label} width={20} height={20} style={{ display: "inline-block", width: 20, height: 20, verticalAlign: "middle", border: 0 }} /> : s.label}
+                      {s.iconSrc ? <img src={imgSrc(s.iconSrc)} alt={s.label} width={20} height={20} style={{ display: "inline-block", width: 20, height: 20, verticalAlign: "middle", border: 0 }} /> : s.label}
                     </a>
                   </React.Fragment>
                 ))}
@@ -390,7 +424,7 @@ export interface EmailSectionProps {
 
 /** A full-width block of content, plain or as a recessed panel. */
 export function EmailSection({ tone = "default", padding, spacing = 24, align, children }: EmailSectionProps) {
-  const { theme, dir } = useEmail();
+  const { theme, dir } = emailSettings();
   const p = theme.light;
   const raised = tone === "raised";
   return (
@@ -442,7 +476,7 @@ export function EmailColumn({ children }: EmailColumnProps) {
  * query (fluid-hybrid inline blocks; Outlook gets a ghost table row).
  */
 export function EmailColumns({ gap = 16, width = emailMetrics.width - 68, spacing = 24, children }: EmailColumnsProps) {
-  const { dir } = useEmail();
+  const { dir } = emailSettings();
   const cols = React.Children.toArray(children).filter(React.isValidElement) as React.ReactElement<EmailColumnProps>[];
   const total = cols.reduce((n, c) => n + (c.props.span ?? 1), 0) || 1;
   return (
@@ -485,7 +519,7 @@ const headingSizes = { 1: [26, 32], 2: [20, 26], 3: [17, 24] } as const;
 
 /** A title in the display face. One level 1 per email. */
 export function EmailHeading({ level = 1, align, children, style }: EmailHeadingProps) {
-  const { theme } = useEmail();
+  const { theme } = emailSettings();
   const [size, line] = headingSizes[level];
   const Tag = `h${level}` as "h1";
   return (
@@ -534,7 +568,7 @@ export interface EmailTextProps {
 
 /** A paragraph. */
 export function EmailText({ children, tone = "default", size = "md", align, style }: EmailTextProps) {
-  const { theme } = useEmail();
+  const { theme } = emailSettings();
   const p = theme.light;
   const content = React.Children.toArray(children).flatMap((child) => (typeof child === "string" ? emailRichText(child, p) : [child]));
   return (
@@ -556,7 +590,7 @@ export function EmailText({ children, tone = "default", size = "md", align, styl
 
 /** An inline link in the link colour. */
 export function EmailLink({ href, children, style }: { href: string; children?: React.ReactNode; style?: React.CSSProperties }) {
-  const { theme } = useEmail();
+  const { theme } = emailSettings();
   return (
     <a href={sanitizeUrl(href) ?? undefined} className={k.link} style={{ color: theme.light.link, textDecoration: "underline", ...style }}>
       {children}
@@ -585,7 +619,7 @@ export interface EmailButtonProps {
  * Outlook for Windows. 44px tall, a pill like every Kairos button.
  */
 export function EmailButton({ href: hrefProp, children, variant = "primary", width, fullWidth = false, align, fallback }: EmailButtonProps) {
-  const { theme, dir } = useEmail();
+  const { theme, dir } = emailSettings();
   // The Outlook (VML) copy is a raw string React can't guard: only http(s), mailto:, tel: and relative links.
   const href = sanitizeUrl(hrefProp) ?? "#";
   const p = theme.light;
@@ -667,10 +701,10 @@ export interface EmailImageProps {
 
 /** An image with fixed intrinsic size that scales down on phones. */
 export function EmailImage({ src, alt, width, height, href, align, radius = emailMetrics.radiusWell, spacing = 20 }: EmailImageProps) {
-  const { theme, dir } = useEmail();
+  const { theme, dir } = emailSettings();
   const img = (
     <img
-      src={src}
+      src={imgSrc(src)}
       alt={alt}
       width={width}
       height={height}
@@ -715,7 +749,7 @@ export function EmailSpacer({ size = 24 }: { size?: number }) {
 
 /** Space and a 1px rule between sections. */
 export function EmailDivider({ spacing = 24 }: { spacing?: number }) {
-  const { theme } = useEmail();
+  const { theme } = emailSettings();
   return (
     <table {...presentation} width="100%" style={{ margin: `${spacing}px 0` }}>
       <tbody>
@@ -738,7 +772,7 @@ export interface EmailListProps {
 
 /** Bulleted or numbered rows as a table, so markers line up in every client. Strings get **bold** and links. */
 export function EmailList({ items, ordered = false }: EmailListProps) {
-  const { theme } = useEmail();
+  const { theme } = emailSettings();
   const p = theme.light;
   return (
     <table {...presentation} width="100%" style={{ margin: "0 0 18px" }}>
@@ -778,7 +812,7 @@ export interface EmailCalloutProps {
 
 /** A boxed note with a coloured edge and a text label: a warning, a confirmation, a tip. */
 export function EmailCallout({ tone = "info", label, title, children }: EmailCalloutProps) {
-  const { theme, dir } = useEmail();
+  const { theme, dir } = emailSettings();
   const p = theme.light;
   const colour = { info: p.info, success: p.success, warning: p.warning, danger: p.destructive }[tone];
   const toneClass = { info: k.info, success: k.success, warning: k.warning, danger: k.danger }[tone];
@@ -808,7 +842,7 @@ export function EmailCallout({ tone = "info", label, title, children }: EmailCal
 
 /** A one-time code, big and in mono, selectable, with an expiry note. */
 export function EmailCode({ children, note }: { children: React.ReactNode; note?: React.ReactNode }) {
-  const { theme } = useEmail();
+  const { theme } = emailSettings();
   const p = theme.light;
   return (
     <table {...presentation} width="100%" style={{ margin: "0 0 22px", borderCollapse: "separate" }}>
@@ -866,7 +900,7 @@ export interface EmailFactsProps {
 
 /** Key and value rows in a recessed panel: a booking, a device, an invoice. Stacks on phones. */
 export function EmailFacts({ rows, valueAlign = "start", style }: EmailFactsProps) {
-  const { theme, dir } = useEmail();
+  const { theme, dir } = emailSettings();
   const p = theme.light;
   return (
     <table
@@ -939,7 +973,7 @@ export interface EmailItemsProps {
 
 /** Line items: thumbnail, name, details, quantity × unit price, and the line amount. */
 export function EmailItems({ items, currency, locale: localeProp, quantityLabel = "Qty" }: EmailItemsProps) {
-  const { theme, dir, locale } = useEmail();
+  const { theme, dir, locale } = emailSettings();
   const p = theme.light;
   const money = (n: number) => formatCurrency(n, currency, localeProp ?? locale);
   return (
@@ -953,7 +987,7 @@ export function EmailItems({ items, currency, locale: localeProp, quantityLabel 
             <tr key={i}>
               {item.imageSrc ? (
                 <td width={64} className={k.border} style={{ width: 64, padding: "12px 0", borderTop: border, verticalAlign: "top" }}>
-                  <img src={item.imageSrc} alt={item.imageAlt ?? ""} width={52} height={52} style={{ display: "block", width: 52, height: 52, borderRadius: 8, border: 0 }} />
+                  <img src={imgSrc(item.imageSrc)} alt={item.imageAlt ?? ""} width={52} height={52} style={{ display: "block", width: 52, height: 52, borderRadius: 8, border: 0 }} />
                 </td>
               ) : null}
               <td data-k="item-name" className={k.border} style={{ padding: "12px 0", borderTop: border, verticalAlign: "top", textAlign: start(dir) }}>
@@ -990,7 +1024,7 @@ export interface EmailTotalsProps {
 
 /** The money summary under EmailItems: subtotal, discount, shipping, tax and a bold total. */
 export function EmailTotals({ currency, locale: localeProp, subtotal, discount, shipping, tax, total, extra = [], labels: labelsProp }: EmailTotalsProps) {
-  const { theme, dir, locale } = useEmail();
+  const { theme, dir, locale } = emailSettings();
   const p = theme.light;
   const labels = { subtotal: "Subtotal", discount: "Discount", shipping: "Shipping", tax: "Tax", total: "Total", free: "Free", ...labelsProp };
   const money = (n: number) => formatCurrency(n, currency, localeProp ?? locale);
@@ -1036,7 +1070,7 @@ export interface EmailAddressProps {
 
 /** A postal address block, one line per row. */
 export function EmailAddress({ label, name, lines }: EmailAddressProps) {
-  const { theme } = useEmail();
+  const { theme } = emailSettings();
   const p = theme.light;
   return (
     <div style={{ margin: "0 0 18px" }}>
@@ -1074,7 +1108,7 @@ export interface EmailProgressProps {
  * state in words, so it reads without colour or images.
  */
 export function EmailProgress({ steps, current, stateLabels }: EmailProgressProps) {
-  const { theme } = useEmail();
+  const { theme } = emailSettings();
   const p = theme.light;
   const words = { done: "Done", current: "Now", upcoming: "Next", ...stateLabels };
   const width = `${Math.floor(100 / Math.max(steps.length, 1))}%`;
@@ -1210,7 +1244,15 @@ export async function renderEmail(element: React.ReactElement, options: RenderEm
   if (options.locale) settings.locale = options.locale;
   if (options.dir) settings.dir = options.dir;
   if (options.theme) settings.theme = mergeTheme(defaultEmailTheme, options.theme);
-  const markup = render(<SettingsProvider value={settings}>{element}</SettingsProvider>).replace(/<kairos-raw>([\s\S]*?)<\/kairos-raw>/g, "$1");
+  const previousScope = renderScope;
+  renderScope = { ...settings };
+  let rendered: string;
+  try {
+    rendered = render(element);
+  } finally {
+    renderScope = previousScope;
+  }
+  const markup = rendered.replace(/<kairos-raw>([\s\S]*?)<\/kairos-raw>/g, "$1");
   const text = emailToText(markup);
   const title = /<title data-k="subject">([\s\S]*?)<\/title>/.exec(markup)?.[1];
   const pre = /<div[^>]*data-k="preheader"[^>]*>([\s\S]*?)<\/div>/.exec(markup)?.[1];
