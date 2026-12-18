@@ -38,6 +38,7 @@ export default defineMeta({
       "Durations are spoken in words (\"12 seconds\"); timecodes carry a spoken label.",
       "Discarded steps say so in text, not only with a strike-through.",
       "The trigger is aria-busy while active.",
+      "A NaN or infinite duration shows \"Reasoning\" instead of a duration; such a step time is not shown.",
     ],
   },
   registryDependencies: ["utils", "icons", "time", "elapsed"],

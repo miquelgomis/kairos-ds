@@ -200,12 +200,12 @@ const baseComponents: Components = {
     );
   },
   ul: ({ className, ...p }: El<"ul">) => (
-    <ul className={cn("grid gap-1.5 pl-5 marker:text-muted-foreground list-disc [&.contains-task-list]:list-none [&.contains-task-list]:pl-0", className)} {...dom(p)} />
+    <ul className={cn("grid gap-1.5 ps-5 marker:text-muted-foreground list-disc [&.contains-task-list]:list-none [&.contains-task-list]:ps-0", className)} {...dom(p)} />
   ),
   ol: ({ className, ...p }: El<"ol">) => (
-    <ol className={cn("grid list-decimal gap-1.5 pl-6 marker:font-mono marker:text-code marker:text-muted-foreground", className)} {...dom(p)} />
+    <ol className={cn("grid list-decimal gap-1.5 ps-6 marker:font-mono marker:text-code marker:text-muted-foreground", className)} {...dom(p)} />
   ),
-  li: ({ className, ...p }: El<"li">) => <li className={cn("pl-1 [&>ul]:mt-1.5 [&>ol]:mt-1.5", className?.includes("task-list-item") && "flex items-start gap-2 pl-0", className)} {...dom(p)} />,
+  li: ({ className, ...p }: El<"li">) => <li className={cn("ps-1 [&>ul]:mt-1.5 [&>ol]:mt-1.5", className?.includes("task-list-item") && "flex items-start gap-2 ps-0", className)} {...dom(p)} />,
   input: function MarkdownTask({ type, checked }: El<"input">) {
     const labels = React.useContext(MarkdownLabelsContext);
     if (type !== "checkbox") return null;
@@ -229,7 +229,7 @@ const baseComponents: Components = {
     );
   },
   blockquote: ({ className, ...p }: El<"blockquote">) => (
-    <blockquote className={cn("border-l-4 border-foreground/15 pl-4 text-muted-foreground", className)} {...dom(p)} />
+    <blockquote className={cn("border-s-4 border-foreground/15 ps-4 text-muted-foreground", className)} {...dom(p)} />
   ),
   hr: ({ className, ...p }: El<"hr">) => <hr className={cn("mx-auto my-4 h-1.5 w-12 rounded-full border-0 bg-foreground/15", className)} {...dom(p)} />,
   code: ({ className, ...p }: El<"code">) => (
@@ -254,7 +254,7 @@ const baseComponents: Components = {
   },
   thead: ({ className, ...p }: El<"thead">) => <thead className={cn("bg-raised", className)} {...dom(p)} />,
   th: ({ className, ...p }: El<"th">) => (
-    <th className={cn("border-b border-border px-3 py-2 text-left text-caption font-semibold text-muted-foreground [&[align=center]]:text-center [&[align=right]]:text-right", className)} {...dom(p)} />
+    <th className={cn("border-b border-border px-3 py-2 text-start text-caption font-semibold text-muted-foreground [&[align=center]]:text-center [&[align=right]]:text-right", className)} {...dom(p)} />
   ),
   td: ({ className, ...p }: El<"td">) => (
     <td className={cn("border-b border-border px-3 py-2 align-top tabular-nums [tr:last-child>&]:border-b-0 [&[align=center]]:text-center [&[align=right]]:text-right", className)} {...dom(p)} />
@@ -270,6 +270,25 @@ const baseComponents: Components = {
 };
 
 const remarkPlugins = [remarkGfm];
+
+interface HastNode {
+  type: string;
+  properties?: Record<string, unknown>;
+  children?: HastNode[];
+}
+
+/** Renames the footnote heading's fixed "footnote-label" id, and the references to it, to this instance's own id. */
+function footnoteLabelId(options: { id: string }) {
+  const walk = (node: HastNode) => {
+    const p = node.properties;
+    if (p) {
+      if (p.id === "footnote-label") p.id = options.id;
+      if (Array.isArray(p.ariaDescribedBy)) p.ariaDescribedBy = p.ariaDescribedBy.map((v) => (v === "footnote-label" ? options.id : v));
+    }
+    node.children?.forEach(walk);
+  };
+  return (tree: HastNode) => walk(tree);
+}
 
 export interface MarkdownProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** The Markdown source. */
@@ -292,6 +311,15 @@ export function Markdown({ children, streaming = false, components, labels: labe
   const labels = React.useMemo(() => ({ ...defaultMarkdownLabels, ...labelsProp }), [labelsProp]);
   const source = streaming ? completeMarkdown(children) : children;
   const merged = React.useMemo(() => (components ? { ...baseComponents, ...components } : baseComponents), [components]);
+  // Footnote ids are per instance: two answers with [^1] must not share "fn-1" or jump to each other's notes.
+  const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const { remarkRehypeOptions, rehypePlugins } = React.useMemo(() => {
+    const clobberPrefix = `user-content-${uid}-`;
+    return {
+      remarkRehypeOptions: { clobberPrefix },
+      rehypePlugins: [[footnoteLabelId, { id: `${clobberPrefix}footnote-label` }]] as React.ComponentProps<typeof ReactMarkdown>["rehypePlugins"],
+    };
+  }, [uid]);
   return (
     <div
       data-slot="markdown"
@@ -300,7 +328,7 @@ export function Markdown({ children, streaming = false, components, labels: labe
       {...props}
     >
       <MarkdownLabelsContext value={labels}>
-        <ReactMarkdown remarkPlugins={remarkPlugins} components={merged} urlTransform={(url) => safeUrl(url)} skipHtml>
+        <ReactMarkdown remarkPlugins={remarkPlugins} remarkRehypeOptions={remarkRehypeOptions} rehypePlugins={rehypePlugins} components={merged} urlTransform={(url) => safeUrl(url)} skipHtml>
           {source}
         </ReactMarkdown>
       </MarkdownLabelsContext>

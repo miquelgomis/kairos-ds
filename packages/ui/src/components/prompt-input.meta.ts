@@ -24,8 +24,8 @@ export default defineMeta({
   variants: [{ name: "status", values: ["idle", "streaming"], default: "idle" }],
   props: [
     { name: "labels", type: "Partial<PromptInputLabels>", description: "Every string of the composer and its parts, for translation: placeholder, prompt name, attach/send/stop, the drop sheet, rejection and blocked messages (counts with fmt for locale digits), describeAccept(accept), the alt-text popover and screenshotName(time, ext). Defaults in defaultPromptInputLabels." },
-    { name: "onSend", type: "(message: { text, attachments }) => void | false", description: "Every send as a message object; return false to keep text and files." },
-    { name: "onSubmit", type: "(prompt: string, message?: { text, attachments }) => void | false", description: "The trimmed prompt; the message object follows when files are attached. Kept for compatibility." },
+    { name: "onSend", type: "(message: { text, attachments }) => unknown", description: "Every send as a message object; return false to keep text and files. A returned promise is awaited: text and files clear once it resolves, and stay if it rejects or resolves to false." },
+    { name: "onSubmit", type: "(prompt: string, message?: { text, attachments }) => unknown", description: "The trimmed prompt; the message object follows when files are attached. Kept for compatibility. Promises and false work as in onSend." },
     { name: "onStop", type: "() => void", description: "Interrupts the agent." },
     { name: "status", type: "\"idle\" | \"streaming\"", default: "\"idle\"", description: "Streaming swaps Send for Stop." },
     { name: "value / defaultValue / onValueChange", type: "string", description: "Controlled or uncontrolled text." },
@@ -59,6 +59,7 @@ export default defineMeta({
       "When Send is unavailable, the reason is written beside it and linked with aria-describedby.",
       "Image previews are object URLs: revoked on remove and unmount; after a send they belong to the message.",
       "Drag and drop is a pointer shortcut; the Attach button and paste cover keyboard users.",
+      "A send that rejects keeps the text and files, announces labels.sendFailed and writes it beside Send; Send is aria-busy while an async send is pending.",
     ],
   },
   registryDependencies: ["utils", "button", "icons", "announce", "attachment", "popover", "icon"],

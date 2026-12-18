@@ -5,6 +5,7 @@ import { Collapsible as CollapsiblePrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
 import { ChevronRightIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface SourcesLabels {
@@ -135,6 +136,8 @@ export function Source({ index, href, title, source, snippet, icon, labels: labe
   const { locale } = useLocale();
   const number = formatNumber(index, locale);
   const host = source ?? sourceHost(href);
+  // Sources come from a model or a search: a javascript: or data: URL is shown, never linked.
+  const safeHref = sanitizeUrl(href);
   return (
     <li
       data-slot="source"
@@ -146,10 +149,10 @@ export function Source({ index, href, title, source, snippet, icon, labels: labe
       </span>
       <div className="grid min-w-0 gap-0.5">
         <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t.link(number, typeof title === "string" ? title : "", host)}
+          href={safeHref ?? undefined}
+          target={safeHref ? "_blank" : undefined}
+          rel={safeHref ? "noopener noreferrer" : undefined}
+          aria-label={safeHref ? t.link(number, typeof title === "string" ? title : "", host) : undefined}
           className={cn(
             "flex min-w-0 items-center gap-2 rounded-xs text-body-sm font-medium text-foreground underline decoration-transparent decoration-2 underline-offset-4",
             "transition-[text-decoration-color] motion-hover hover:decoration-primary focus-ring",

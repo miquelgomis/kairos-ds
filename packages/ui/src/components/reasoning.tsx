@@ -61,6 +61,8 @@ export function Reasoning({ duration, active = false, startedAt, conclusion, lab
   const labels = React.useMemo(() => ({ ...defaultReasoningLabels, ...labelsProp }), [labelsProp]);
   const ctx = React.useMemo(() => ({ active, labels }), [active, labels]);
   const { locale } = useLocale();
+  // A NaN or infinite duration has nothing true to say: show "Reasoning" instead.
+  const shownDuration = duration !== undefined && Number.isFinite(duration) ? duration : undefined;
   return (
     <ReasoningContext value={ctx}>
       <CollapsiblePrimitive.Root
@@ -89,12 +91,12 @@ export function Reasoning({ duration, active = false, startedAt, conclusion, lab
                   </>
                 ) : null}
               </>
-            ) : duration !== undefined ? (
+            ) : shownDuration !== undefined ? (
               <>
                 {labels.reasonedFor(
                   <>
-                    <span aria-hidden="true">{labels.duration(duration)}</span>
-                    <span className="sr-only">{labels.spokenDuration(duration)}</span>
+                    <span aria-hidden="true">{labels.duration(shownDuration)}</span>
+                    <span className="sr-only">{labels.spokenDuration(shownDuration)}</span>
                   </>,
                 )}
               </>
@@ -138,7 +140,7 @@ export function ReasoningStep({ title, at, discarded = false, className, childre
       className={cn(
         "group/step relative grid grid-cols-[1.75rem_1fr_auto] gap-x-2 pb-3 last:pb-0",
         // a visible rail joins the step numbers
-        "before:absolute before:top-8 before:bottom-1 before:left-[calc(0.875rem-1px)] before:w-0.5 before:rounded-full before:bg-foreground/15 last:before:hidden",
+        "before:absolute before:top-8 before:bottom-1 before:start-[calc(0.875rem-1px)] before:w-0.5 before:rounded-full before:bg-foreground/15 last:before:hidden",
         active && "last:[&>[data-slot=reasoning-step-index]]:border-ai-border last:[&>[data-slot=reasoning-step-index]]:bg-ai-muted last:[&>[data-slot=reasoning-step-index]]:text-ai",
         className,
       )}
@@ -156,7 +158,7 @@ export function ReasoningStep({ title, at, discarded = false, className, childre
         </div>
         {children ? <div data-slot="reasoning-step-body" className="text-body-sm text-muted-foreground [&>*+*]:mt-2">{children}</div> : null}
       </div>
-      {at !== undefined ? (
+      {at !== undefined && Number.isFinite(at) ? (
         <time
           dateTime={`PT${(at / 1000).toFixed(1)}S`}
           aria-label={labels.at(labels.spokenDuration(at))}

@@ -19,7 +19,7 @@ export default defineMeta({
   variants: [],
   props: [
     { name: "value / defaultValue / onValueChange", type: "\"up\" | \"down\" | null", description: "The rating. Pressing the active thumb clears it." },
-    { name: "onSubmit", type: "(detail: { value, reasons, comment }) => void", description: "Called when the form is sent." },
+    { name: "onSubmit", type: "(detail: { value, reasons, comment }) => unknown", description: "Called when the form is sent. Return a promise to wait for it: the thanks show once it resolves; a rejection or false keeps the form with an error." },
     { name: "reasons", type: "string[]", default: "five common reasons", description: "Offered after thumbs-down; [] skips the form." },
     { name: "positiveReasons", type: "string[]", default: "[]", description: "Offered after thumbs-up." },
     { name: "subject", type: "string", default: "\"response\"", description: "Used in labels: \"Good response\"." },
@@ -39,6 +39,7 @@ export default defineMeta({
     notes: [
       "Focus is never moved: the form appears right after the buttons and is announced.",
       "Every step (rated, form available, sent, skipped) is announced once.",
+      "A send that rejects (or resolves to false) keeps the form and shows labels.failed as role=alert; thanks only follow a successful send.",
     ],
   },
   registryDependencies: ["utils", "icons", "announce", "button"],

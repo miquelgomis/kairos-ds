@@ -35,6 +35,8 @@ export default defineMeta({
       "Task-list items speak \"Done:\" or \"To do:\" instead of exposing disabled checkboxes.",
       "Fenced code renders through CodeBlock, which takes filename=\"…\", {3-5} and showLineNumbers from the fence's info string.",
       "Raw HTML is skipped and javascript: or data: URLs are removed.",
+      "Footnote ids are unique per instance, so several answers on a page never jump to each other's notes.",
+      "Lists, task lists and quotes use logical padding and borders, so they mirror under dir=\"rtl\".",
     ],
   },
   registryDependencies: ["utils", "code-block"],

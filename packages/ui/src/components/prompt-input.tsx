@@ -121,6 +121,8 @@ export interface PromptInputLabels {
   done: string;
   stop: string;
   send: string;
+  /** Shown and spoken when onSend or onSubmit rejects or resolves to false; the text and files stay. */
+  sendFailed: string;
 }
 
 const plural = (n: number, word: string, f: Fmt) => `${f(n)} ${word}${n === 1 ? "" : "s"}`;
@@ -155,6 +157,7 @@ export const defaultPromptInputLabels: PromptInputLabels = {
   done: "Done",
   stop: "Stop",
   send: "Send",
+  sendFailed: "The message could not be sent. It is still here: try again.",
 };
 
 /** A file, optionally with the name to show for it. */
@@ -296,6 +299,10 @@ interface PromptInputContextValue {
   value: string;
   setValue: (value: string) => void;
   submit: () => void;
+  /** Why the last send failed; null once a send succeeds or a new one starts. */
+  sendError: string | null;
+  /** True while an async onSend or onSubmit is pending. */
+  sending: boolean;
   stop?: () => void;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   attachments: PromptAttachment[];
@@ -332,7 +339,8 @@ export interface PromptInputProps extends Omit<React.ComponentProps<"form">, "on
   /**
    * Receives the trimmed prompt; when files are attached, the whole
    * message comes as the second argument. Text and attachments clear
-   * unless you return false.
+   * unless you return false. Return a promise to clear only once it
+   * resolves: a rejection (or false) keeps the message and says so.
    */
   onSubmit?: (prompt: string, message?: PromptMessage) => unknown;
   /** Receives every send as `{ text, attachments }`. Takes precedence over onSubmit. */
@@ -543,23 +551,51 @@ export function PromptInput({
     [onValueChange],
   );
 
+  const [sendError, setSendError] = React.useState<string | null>(null);
+  const [sending, setSending] = React.useState(false);
+  const sendingRef = React.useRef(false);
+
   const submit = React.useCallback(() => {
     const prompt = value.trim();
-    if (status === "streaming") return;
+    if (status === "streaming" || sendingRef.current) return;
     if (!prompt && !latest.current.length) return;
     if (blocked) {
       announce(blocked);
       return;
     }
     const message: PromptMessage = { text: prompt, attachments: latest.current };
-    const result = onSend ? onSend(message) : message.attachments.length ? onSubmit?.(prompt, message) : onSubmit?.(prompt);
-    if (result !== false) {
+    const clear = () => {
       setValue("");
       // Previews now belong to the sent message: do not revoke them.
       latest.current = [];
       setAttachments(() => []);
       setRejections([]);
+    };
+    const fail = () => {
+      const text = wording.current.labels.sendFailed;
+      setSendError(text);
+      announce(text, "assertive");
+    };
+    setSendError(null);
+    const result = onSend ? onSend(message) : message.attachments.length ? onSubmit?.(prompt, message) : onSubmit?.(prompt);
+    if (typeof result === "object" && result !== null && typeof (result as PromiseLike<unknown>).then === "function") {
+      // Keep the message until the send is known to have worked.
+      sendingRef.current = true;
+      setSending(true);
+      Promise.resolve(result as PromiseLike<unknown>)
+        .then(
+          (resolved) => {
+            if (resolved !== false) clear();
+          },
+          fail,
+        )
+        .finally(() => {
+          sendingRef.current = false;
+          setSending(false);
+        });
+      return;
     }
+    if (result !== false) clear();
   }, [value, status, blocked, onSubmit, onSend, setValue, setAttachments]);
 
   const openPicker = React.useCallback(() => inputRef.current?.click(), []);
@@ -582,6 +618,8 @@ export function PromptInput({
       value,
       setValue,
       submit,
+      sendError,
+      sending,
       stop: onStop,
       textareaRef,
       attachments,
@@ -597,7 +635,7 @@ export function PromptInput({
       disabled: attachmentsDisabled,
       labels,
     }),
-    [status, value, setValue, submit, onStop, attachments, rejections, addFiles, removeAttachment, retryAttachment, setAttachmentAlt, dismissRejections, openPicker, blocked, canSend, attachmentsDisabled, labels],
+    [status, value, setValue, submit, sendError, sending, onStop, attachments, rejections, addFiles, removeAttachment, retryAttachment, setAttachmentAlt, dismissRejections, openPicker, blocked, canSend, attachmentsDisabled, labels],
   );
 
   return (
@@ -818,7 +856,9 @@ function AltTextEditor({ name, alt, onChange, labels }: { name: string; alt: str
 
 /** Send while idle; Stop while streaming. Stop is never disabled. */
 export function PromptInputSubmit({ className, children, ...props }: ButtonProps) {
-  const { status, canSend, blocked, stop, labels } = usePromptInput("PromptInputSubmit");
+  const { status, canSend, blocked, sendError, sending, stop, labels } = usePromptInput("PromptInputSubmit");
+  // A failed send is spoken when it happens; this keeps it on screen beside the button.
+  const hint = blocked ?? sendError;
   const hintId = React.useId();
   if (status === "streaming") {
     return (
@@ -838,9 +878,13 @@ export function PromptInputSubmit({ className, children, ...props }: ButtonProps
   }
   return (
     <>
-      {blocked ? (
-        <span id={hintId} data-slot="prompt-input-blocked" className="ml-auto truncate text-caption text-muted-foreground">
-          {blocked}
+      {hint ? (
+        <span
+          id={hintId}
+          data-slot={blocked ? "prompt-input-blocked" : "prompt-input-send-error"}
+          className={cn("ml-auto truncate text-caption", blocked ? "text-muted-foreground" : "text-destructive")}
+        >
+          {hint}
         </span>
       ) : null}
       <Button
@@ -850,8 +894,9 @@ export function PromptInputSubmit({ className, children, ...props }: ButtonProps
         // grey until there is something to send, then the human's pink
         variant={canSend ? "primary" : "secondary"}
         disabled={!canSend}
-        aria-describedby={blocked ? hintId : undefined}
-        className={cn(!blocked && "ml-auto", className)}
+        aria-describedby={hint ? hintId : undefined}
+        aria-busy={sending || undefined}
+        className={cn(!hint && "ml-auto", className)}
         {...props}
       >
         {children ?? labels.send}

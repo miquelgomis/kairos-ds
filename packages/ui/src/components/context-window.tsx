@@ -87,10 +87,20 @@ export interface ContextWindowProps extends Omit<React.ComponentProps<"div">, "c
  * files, conversation. Near the limit it says what will happen and offers
  * to compact, before the model starts forgetting silently.
  */
-export function ContextWindow({ variant = "full", className, ...props }: ContextWindowProps) {
+export function ContextWindow({ variant = "full", className, ...rest }: ContextWindowProps) {
+  // NaN, Infinity or negative counts would print "NaN" or a negative share: count them as 0.
+  const props = {
+    ...rest,
+    segments: (rest.segments ?? []).map((s) => ({ ...s, value: tokenCount(s.value) })),
+    max: tokenCount(rest.max),
+    reserved: rest.reserved === undefined ? undefined : tokenCount(rest.reserved),
+    compactAt: rest.compactAt !== undefined && Number.isFinite(rest.compactAt) ? rest.compactAt : undefined,
+  };
   if (variant === "compact") return <ContextWindowCompact className={className} {...props} />;
   return <ContextWindowDetail className={className} {...props} />;
 }
+
+const tokenCount = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
 
 function useLevels({ segments, max, reserved = 0, compactAt = 0.8 }: Pick<ContextWindowProps, "segments" | "max" | "reserved" | "compactAt">) {
   const used = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);

@@ -48,6 +48,7 @@ export default defineMeta({
       "The lightbox title is the description; download is always offered.",
       "Sending files show a labelled progressbar; failures say why and offer Retry.",
       "The seek slider speaks time in words (\"12 seconds of 48 seconds\").",
+      "Open and download only accept http(s), relative and blob: URLs; javascript: or data: URLs get no link. Images go through sanitizeImageSrc.",
     ],
   },
   registryDependencies: ["utils", "icons", "attachment"],

@@ -82,7 +82,7 @@ export function VoiceInput({
   onStart,
   onStop,
   onCancel,
-  bars = 16,
+  bars: barsProp = 16,
   disabled,
   micIcon,
   stopIcon,
@@ -92,6 +92,8 @@ export function VoiceInput({
   ...props
 }: VoiceInputProps) {
   const t = { ...defaultVoiceInputLabels, ...labelsProp };
+  // A negative, fractional or non-finite count would throw a RangeError in Array(); keep 1–256 bars.
+  const bars = Number.isFinite(barsProp) ? Math.min(256, Math.max(1, Math.floor(barsProp))) : 16;
   const wording = React.useRef(t);
   // Read by effects and callbacks; updated after render, never during it.
   React.useLayoutEffect(() => {
@@ -124,7 +126,7 @@ export function VoiceInput({
     const now = performance.now();
     if (now - lastSample.current < 80) return;
     lastSample.current = now;
-    setHistory((h) => [...h.slice(-(bars - 1)), Math.min(1, Math.max(0, level))]);
+    setHistory((h) => [...h.slice(-(bars - 1)), Math.min(1, Math.max(0, Number.isFinite(level) ? level : 0))]);
   }, [level, status, bars]);
 
   // Before hydration the start is unknown, and Elapsed reads 0 until then whatever it is given.
@@ -186,7 +188,8 @@ export function VoiceInput({
         label={t.dictate}
         aria-pressed={recording}
         aria-disabled={transcribing || undefined}
-        disabled={disabled}
+        // disabled only stops a new recording from starting: one in progress can always be stopped.
+        disabled={disabled && !recording}
         variant={recording ? "solid" : "ghost"}
         onClick={() => {
           if (transcribing) return;

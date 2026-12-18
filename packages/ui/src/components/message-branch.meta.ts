@@ -33,6 +33,7 @@ export default defineMeta({
     notes: [
       "Buttons at either end are aria-disabled, not disabled, so focus is not lost.",
       "Changing branch announces \"Response 2 of 3\".",
+      "The index is clamped to the branches in the same render, so server HTML already shows the chosen branch; negative or NaN indexes show the first.",
     ],
   },
   registryDependencies: ["utils", "icons", "announce"],

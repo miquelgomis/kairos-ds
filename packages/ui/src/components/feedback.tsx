@@ -20,8 +20,12 @@ export interface FeedbackProps extends Omit<React.ComponentProps<"div">, "onSubm
   defaultValue?: FeedbackValue;
   /** Called on every rating change, including clearing it. */
   onValueChange?: (value: FeedbackValue) => void;
-  /** Called when the person sends the optional reason form. */
-  onSubmit?: (detail: FeedbackDetail) => void;
+  /**
+   * Called when the person sends the optional reason form. Return a promise
+   * to wait for it: the thanks show once it resolves; a rejection (or
+   * resolving to false) keeps the form and says it was not sent.
+   */
+  onSubmit?: (detail: FeedbackDetail) => unknown;
   /** Reasons offered after a thumbs-down. Pass [] to skip the form. */
   reasons?: readonly string[];
   /** Reasons offered after a thumbs-up. Default none: praise needs no form. */
@@ -56,6 +60,8 @@ export interface FeedbackLabels {
   sent: string;
   skip: string;
   skipped: string;
+  /** Shown and spoken when onSubmit rejects or resolves to false. */
+  failed: string;
 }
 
 export const defaultFeedbackLabels: FeedbackLabels = {
@@ -75,6 +81,7 @@ export const defaultFeedbackLabels: FeedbackLabels = {
   sent: "Feedback sent. Thank you.",
   skip: "Skip",
   skipped: "Rating kept without a reason",
+  failed: "Feedback could not be sent. Try again.",
 };
 
 /**
@@ -104,6 +111,9 @@ export function Feedback({
   const [stage, setStage] = React.useState<"rating" | "form" | "sent">("rating");
   const [chosen, setChosen] = React.useState<string[]>([]);
   const [comment, setComment] = React.useState("");
+  const [pending, setPending] = React.useState(false);
+  // Failures so far on this form: the error remounts on each one, so it is spoken again.
+  const [failures, setFailures] = React.useState(0);
   const formId = React.useId();
   const offered = value === "down" ? reasons : value === "up" ? positiveReasons : [];
 
@@ -113,6 +123,7 @@ export function Feedback({
     onValueChange?.(result);
     setChosen([]);
     setComment("");
+    setFailures(0);
     const hasForm = result !== null && (result === "down" ? reasons : positiveReasons).length > 0;
     setStage(hasForm ? "form" : "rating");
     announce(
@@ -149,9 +160,29 @@ export function Feedback({
           className="grid w-full max-w-md gap-4 rounded-2xl border border-border bg-card p-4 animate-enter-content"
           onSubmit={(event) => {
             event.preventDefault();
-            onSubmit?.({ value, reasons: chosen, comment: comment.trim() });
-            setStage("sent");
-            announce(l.sent);
+            if (pending) return;
+            const done = (ok: boolean) => {
+              setPending(false);
+              if (ok) {
+                setFailures(0);
+                setStage("sent");
+                announce(l.sent);
+              } else setFailures((n) => n + 1);
+            };
+            let result: unknown;
+            try {
+              result = onSubmit?.({ value, reasons: chosen, comment: comment.trim() });
+            } catch {
+              done(false);
+              return;
+            }
+            if (isThenable(result)) {
+              setPending(true);
+              Promise.resolve(result).then(
+                (resolved) => done(resolved !== false),
+                () => done(false),
+              );
+            } else done(result !== false);
           }}
         >
           <fieldset className="grid gap-2">
@@ -190,8 +221,13 @@ export function Feedback({
               className={cn(controlClasses, "field-sizing-content max-h-40 min-h-16 resize-none px-3 py-2")}
             />
           </label>
+          {failures > 0 ? (
+            <p key={failures} role="alert" data-slot="feedback-error" className="text-body-sm text-destructive">
+              {l.failed}
+            </p>
+          ) : null}
           <div className="flex items-center gap-2">
-            <Button type="submit" size="sm" variant="secondary" disabled={!chosen.length && !comment.trim()}>
+            <Button type="submit" size="sm" variant="secondary" aria-disabled={pending || undefined} disabled={!chosen.length && !comment.trim()}>
               {l.send}
             </Button>
             <Button
@@ -211,6 +247,9 @@ export function Feedback({
     </div>
   );
 }
+
+const isThenable = (value: unknown): value is PromiseLike<unknown> =>
+  typeof value === "object" && value !== null && typeof (value as PromiseLike<unknown>).then === "function";
 
 interface FeedbackButtonProps extends React.ComponentProps<"button"> {
   pressed: boolean;

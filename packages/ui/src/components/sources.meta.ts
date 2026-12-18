@@ -36,6 +36,7 @@ export default defineMeta({
     notes: [
       "Each link reads \"2. Title, domain (opens in a new tab)\".",
       "Initial marks are decorative; the domain is always written out.",
+      "Each href goes through sanitizeUrl: a javascript:, data: or vbscript: URL shows the title without a link.",
     ],
   },
   registryDependencies: ["utils", "icons"],

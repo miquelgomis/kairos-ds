@@ -185,8 +185,12 @@ export function Conversation({
           if (event.target === viewportRef.current) onScroll();
         }}
         onWheelCapture={(event) => {
-          // A wheel or trackpad move up releases at once, even mid-animation.
-          if (event.deltaY < 0 && viewportRef.current?.contains(event.target as Node)) setFollowing(false);
+          // A wheel or trackpad move up releases at once, even mid-animation,
+          // unless a nested scroller (a code block) takes the gesture itself.
+          const viewport = viewportRef.current;
+          if (event.deltaY < 0 && viewport?.contains(event.target as Node) && !nestedScrollerTakesWheelUp(event.target as Element, viewport)) {
+            setFollowing(false);
+          }
         }}
         {...props}
       >
@@ -195,6 +199,16 @@ export function Conversation({
       </ConversationLabelsContext>
     </ConversationContext>
   );
+}
+
+/** Whether an element between the wheel's target and the viewport can still scroll up and so consumes the gesture. */
+function nestedScrollerTakesWheelUp(target: Element, viewport: HTMLElement): boolean {
+  for (let el: Element | null = target; el && el !== viewport; el = el.parentElement) {
+    if (!(el instanceof HTMLElement) || el.scrollTop <= 0 || el.scrollHeight <= el.clientHeight) continue;
+    const overflow = getComputedStyle(el).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return true;
+  }
+  return false;
 }
 
 export interface ConversationContentProps extends React.ComponentProps<"div"> {

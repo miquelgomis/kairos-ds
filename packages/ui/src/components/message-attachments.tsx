@@ -20,6 +20,7 @@ import { cn } from "../lib/cn.ts";
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PauseIcon, PlayIcon } from "../lib/icons.tsx";
 import { formatBytes } from "./attachment.tsx";
 import { formatNumber } from "../lib/format.ts";
+import { sanitizeImageSrc, sanitizeUrl } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 
 /* -------------------------------------------------------------------------- */
@@ -175,6 +176,9 @@ function useAttachmentLabels(own?: Partial<MessageAttachmentsLabels>) {
 
 const labelOf = (item: MessageAttachmentItem) => item.alt || item.name;
 
+/** A file URL safe to open or download: http(s), relative, or the composer's blob: object URL; null for javascript:, data: and the like. */
+const safeFileUrl = (url: string | undefined) => (url && /^blob:/i.test(url.trim()) ? url.trim() : sanitizeUrl(url));
+
 function metaLine(item: MessageAttachmentItem) {
   const ext = extensionOf(item.name).toUpperCase() || (item.type?.split("/")[1] ?? "").toUpperCase();
   return [ext || null, item.size !== undefined ? formatBytes(item.size) : null].filter(Boolean).join(" · ");
@@ -297,7 +301,8 @@ interface MediaTileProps {
 function MediaTile({ item, layout, label, overlay, className, onOpen, onRetry }: MediaTileProps) {
   const video = fileKind(item.name, item.type) === "video";
   const status = item.status ?? "sent";
-  const src = item.thumbnailUrl ?? item.url;
+  const src = sanitizeImageSrc(item.thumbnailUrl ?? item.url) ?? undefined;
+  const videoSrc = safeFileUrl(item.url);
   return (
     <div
       data-slot="message-media"
@@ -313,7 +318,7 @@ function MediaTile({ item, layout, label, overlay, className, onOpen, onRetry }:
         className={cn("group/tile block focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring", layout !== "single" && "size-full")}
       >
         {video && !item.thumbnailUrl ? (
-          <video src={`${item.url}#t=0.1`} preload="metadata" muted playsInline aria-hidden="true" className={cn("object-cover", layout === "single" ? "max-h-80 w-full" : "size-full")} />
+          <video src={videoSrc ? `${videoSrc}#t=0.1` : undefined} preload="metadata" muted playsInline aria-hidden="true" className={cn("object-cover", layout === "single" ? "max-h-80 w-full" : "size-full")} />
         ) : (
           <img
             src={src}
@@ -413,6 +418,7 @@ export interface AttachmentLightboxProps {
 export function AttachmentLightbox({ items, index, onIndexChange, labels }: AttachmentLightboxProps) {
   const { t, fmt } = useAttachmentLabels(labels);
   const item = index === null ? undefined : items[index];
+  const downloadHref = item ? safeFileUrl(item.url) : null;
   const count = items.length;
   // Opened programmatically, so remember where focus was to return it on close.
   const returnTo = React.useRef<HTMLElement | null>(null);
@@ -459,9 +465,11 @@ export function AttachmentLightbox({ items, index, onIndexChange, labels }: Atta
                   </span>
                 ) : null}
                 <span className="ml-auto flex items-center gap-1">
-                  <a href={item.url} download={item.name} aria-label={t.download(item.name)} className={iconButton}>
-                    <LucideDownload aria-hidden="true" />
-                  </a>
+                  {downloadHref ? (
+                    <a href={downloadHref} download={item.name} aria-label={t.download(item.name)} className={iconButton}>
+                      <LucideDownload aria-hidden="true" />
+                    </a>
+                  ) : null}
                   <DialogPrimitive.Close aria-label={t.close} className={iconButton}>
                     <CloseIcon aria-hidden="true" />
                   </DialogPrimitive.Close>
@@ -469,11 +477,11 @@ export function AttachmentLightbox({ items, index, onIndexChange, labels }: Atta
               </div>
               <div className="relative grid place-items-center">
                 {fileKind(item.name, item.type) === "video" ? (
-                  <video key={item.url} src={item.url} poster={item.thumbnailUrl} controls playsInline className="max-h-[78dvh] w-full rounded-2xl bg-ink">
+                  <video key={item.url} src={safeFileUrl(item.url) ?? undefined} poster={sanitizeImageSrc(item.thumbnailUrl) ?? undefined} controls playsInline className="max-h-[78dvh] w-full rounded-2xl bg-ink">
                     <track kind="captions" />
                   </video>
                 ) : (
-                  <img src={item.url} alt={item.alt ?? ""} className="max-h-[78dvh] max-w-full rounded-2xl object-contain" />
+                  <img src={sanitizeImageSrc(item.url) ?? undefined} alt={item.alt ?? ""} className="max-h-[78dvh] max-w-full rounded-2xl object-contain" />
                 )}
                 {count > 1 ? (
                   <>
@@ -515,6 +523,8 @@ export function MessageFile({ item, onRetry, labels, className, ...props }: Mess
   const kind = fileKind(item.name, item.type);
   const Icon = kindIcon[kind];
   const status = item.status ?? "sent";
+  // A javascript: or data: URL is never offered to open or download.
+  const href = safeFileUrl(item.url);
   return (
     <div
       data-slot="message-file"
@@ -546,12 +556,12 @@ export function MessageFile({ item, onRetry, labels, className, ...props }: Mess
           </span>
         )}
       </span>
-      {status === "sent" ? (
+      {status === "sent" && href ? (
         <span className="flex shrink-0 items-center">
-          <a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={t.openInNewTab(item.name)} className={iconButton}>
+          <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t.openInNewTab(item.name)} className={iconButton}>
             <LucideExternal aria-hidden="true" />
           </a>
-          <a href={item.url} download={item.name} aria-label={t.download(item.name)} className={iconButton}>
+          <a href={href} download={item.name} aria-label={t.download(item.name)} className={iconButton}>
             <LucideDownload aria-hidden="true" />
           </a>
         </span>

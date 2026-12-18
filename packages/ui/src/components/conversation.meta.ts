@@ -49,6 +49,7 @@ export default defineMeta({
       "aria-busy is set while `streaming`, so the turn is read once complete rather than token by token.",
       "The view never moves focus on its own; sending a user message re-engages following.",
       "The jump control names the unread count: \"Jump to latest, 3 new messages\".",
+      "Wheeling up inside a nested scroller (a code block) that can still scroll up keeps following.",
     ],
   },
   registryDependencies: ["utils", "icons"],

@@ -5,6 +5,7 @@ import { HoverCard as HoverCardPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
 import { anchoredMotion, popoverSurface } from "../lib/surface.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface CitationLabels {
@@ -37,6 +38,8 @@ export function Citation({ index, href, title, source, quote, labels: labelsProp
   const t = { ...defaultCitationLabels, ...labelsProp };
   const { locale } = useLocale();
   const number = formatNumber(index, locale);
+  // Citations come from a model or a search: a javascript: or data: URL is never followed.
+  const safeHref = sanitizeUrl(href);
   let host = source;
   if (!host) {
     try {
@@ -50,10 +53,10 @@ export function Citation({ index, href, title, source, quote, labels: labelsProp
       <HoverCardPrimitive.Trigger asChild>
         <a
           data-slot="citation"
-          href={href}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t.link(number, title, host)}
+          href={safeHref ?? undefined}
+          target={safeHref ? "_blank" : undefined}
+          rel={safeHref ? "noreferrer" : undefined}
+          aria-label={safeHref ? t.link(number, title, host) : undefined}
           className={cn(
             "mx-0.5 inline-grid h-4 min-w-4 -translate-y-px place-content-center rounded-full border border-ai-border bg-ai-muted px-1.5 align-baseline font-mono text-[0.625rem] leading-none text-ai no-underline",
             "pressable hover:border-ai hover:bg-ai hover:text-ai-foreground",

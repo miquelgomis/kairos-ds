@@ -47,6 +47,7 @@ export default defineMeta({
       "Progress is a labelled progressbar with a percentage, never a spinner.",
       "Finished uploads, failures and removals are announced once through the shared live region.",
       "Remove buttons are named per file: \"Remove report.pdf\".",
+      "previewUrl goes through sanitizeImageSrc: an unsafe URL shows the file tile instead. A NaN progress reads as unknown, never \"NaN%\".",
     ],
   },
   registryDependencies: ["utils", "icons", "announce"],

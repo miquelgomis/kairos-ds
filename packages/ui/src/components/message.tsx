@@ -7,7 +7,7 @@ const messageVariants = cva("group/message grid gap-1.5 animate-enter-content", 
   variants: {
     from: {
       // The person speaks in the serif voice; the agent in the interface voice.
-      user: "ml-auto max-w-[80%] justify-items-end",
+      user: "ms-auto max-w-[80%] justify-items-end",
       agent: "max-w-full",
       system: "max-w-full justify-items-center text-center",
     },
@@ -49,7 +49,7 @@ export function MessageContent({ className, ...props }: React.ComponentProps<"di
       data-slot="message-content"
       className={cn(
         "text-body [&>*+*]:mt-3",
-        "group-data-[from=user]/message:rounded-2xl group-data-[from=user]/message:rounded-br-md group-data-[from=user]/message:bg-muted group-data-[from=user]/message:px-4 group-data-[from=user]/message:py-2.5",
+        "group-data-[from=user]/message:rounded-2xl group-data-[from=user]/message:rounded-ee-md group-data-[from=user]/message:bg-muted group-data-[from=user]/message:px-4 group-data-[from=user]/message:py-2.5",
         "group-data-[from=system]/message:text-caption group-data-[from=system]/message:text-muted-foreground",
         className,
       )}

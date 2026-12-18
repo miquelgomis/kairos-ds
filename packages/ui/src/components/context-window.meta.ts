@@ -42,6 +42,7 @@ export default defineMeta({
       "The meter's value text states tokens, percentage and level (\"nearly full\").",
       "Categories are a definition list with numbers, so colour is never the only key.",
       "Segment tones differ in lightness and never use the accent.",
+      "NaN, infinite or negative token counts (segments, max, reserved) count as 0, so nothing prints NaN or a negative share.",
     ],
   },
   registryDependencies: ["utils", "surface"],

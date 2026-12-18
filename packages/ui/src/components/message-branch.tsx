@@ -32,6 +32,8 @@ export const defaultMessageBranchLabels: MessageBranchLabels = {
 
 interface MessageBranchContextValue {
   index: number;
+  /** The requested index before clamping, so Content can clamp it to its own branches in the first render. */
+  requested: number;
   count: number;
   setIndex: (index: number) => void;
   setCount: (count: number) => void;
@@ -68,7 +70,9 @@ export function MessageBranch({ index: indexProp, defaultIndex = 0, onIndexChang
   const label = labelProp ?? labels.label;
   const [uncontrolled, setUncontrolled] = React.useState(defaultIndex);
   const [count, setCount] = React.useState(0);
-  const index = Math.min(indexProp ?? uncontrolled, Math.max(0, count - 1));
+  const requested = indexProp ?? uncontrolled;
+  // Before Content reports the count (server render, first client render) only the lower bound is known.
+  const index = clampIndex(requested, count || Infinity);
   const setIndex = React.useCallback(
     (next: number) => {
       setUncontrolled(next);
@@ -76,7 +80,7 @@ export function MessageBranch({ index: indexProp, defaultIndex = 0, onIndexChang
     },
     [onIndexChange],
   );
-  const ctx = React.useMemo(() => ({ index, count, setIndex, setCount, label, labels }), [index, count, setIndex, label, labels]);
+  const ctx = React.useMemo(() => ({ index, requested, count, setIndex, setCount, label, labels }), [index, requested, count, setIndex, label, labels]);
   return (
     <MessageBranchContext value={ctx}>
       <div data-slot="message-branch" data-index={index} data-count={count} className={cn("group/branch grid gap-2", className)} {...props} />
@@ -84,10 +88,18 @@ export function MessageBranch({ index: indexProp, defaultIndex = 0, onIndexChang
   );
 }
 
+/** A whole index within 0…count-1; NaN and negatives read as 0. */
+function clampIndex(index: number, count: number): number {
+  const whole = Number.isFinite(index) ? Math.trunc(index) : 0;
+  return Math.max(0, Math.min(whole, count - 1));
+}
+
 /** Holds every branch as a child; renders the current one. */
 export function MessageBranchContent({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { index, setCount } = useBranch("MessageBranchContent");
+  const { requested, setCount } = useBranch("MessageBranchContent");
   const branches = React.Children.toArray(children).filter(React.isValidElement);
+  // Clamped against the branches here, not the count state, so the server HTML shows the right one.
+  const index = clampIndex(requested, branches.length);
   React.useLayoutEffect(() => setCount(branches.length), [branches.length, setCount]);
   return (
     <div data-slot="message-branch-content" className={cn("grid", className)} {...props}>

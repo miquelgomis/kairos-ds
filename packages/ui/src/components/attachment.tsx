@@ -6,6 +6,7 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { CloseIcon } from "../lib/icons.tsx";
 import { formatPercent } from "../lib/format.ts";
+import { sanitizeImageSrc } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 
 /** "820 B", "14 KB", "2.4 MB". */
@@ -152,8 +153,11 @@ export function Attachment({
     wording.current = t;
   });
   const ref = React.useRef<HTMLLIElement>(null);
-  const isImage = !!previewUrl && (!type || type.startsWith("image/"));
-  const pct = progress === undefined ? undefined : Math.round(Math.min(1, Math.max(0, progress)) * 100);
+  // A javascript: or data:text/html preview is never put in an img: the file tile shows instead.
+  const safePreview = sanitizeImageSrc(previewUrl);
+  const isImage = !!safePreview && (!type || type.startsWith("image/"));
+  // NaN or Infinity is an unknown progress, not "NaN%".
+  const pct = progress === undefined || !Number.isFinite(progress) ? undefined : Math.round(Math.min(1, Math.max(0, progress)) * 100);
   const previous = React.useRef(status);
   React.useEffect(() => {
     if (previous.current === "uploading" && status === "ready") announce(wording.current.uploaded(name));
@@ -189,7 +193,7 @@ export function Attachment({
   const preview = isImage ? (
     <img
       data-slot="attachment-preview"
-      src={previewUrl}
+      src={safePreview ?? undefined}
       alt=""
       className={cn(
         "object-cover",

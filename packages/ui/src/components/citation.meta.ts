@@ -27,7 +27,10 @@ export default defineMeta({
   accessibility: {
     role: "link",
     keyboard: [{ keys: "Enter", action: "Opens the source" }, { keys: "Focus", action: "Shows the preview" }],
-    notes: ["The preview is supplementary: the link's accessible name already includes the title and host."],
+    notes: [
+      "The preview is supplementary: the link's accessible name already includes the title and host.",
+      "href goes through sanitizeUrl: a javascript:, data: or vbscript: URL renders the marker without a link.",
+    ],
   },
   registryDependencies: ["utils", "surface"],
   dependencies: ["radix-ui"],
