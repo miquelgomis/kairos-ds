@@ -145,11 +145,16 @@ export type PaginationRangeItem = number | "start-ellipsis" | "end-ellipsis";
  * side of the current page, and ellipses for the gaps. The length is stable
  * (2 × siblings + 5 once total is large enough), so the control never jumps.
  */
-export function getPaginationRange(page: number, total: number, siblings = 1): PaginationRangeItem[] {
+export function getPaginationRange(page: number, totalPages: number, siblingCount = 1): PaginationRangeItem[] {
+  // A total that is not a finite page count (NaN from a missing count, Infinity) has no pages to
+  // show, rather than inventing "NaN" or "Infinity" links; bad siblings fall back to the default.
+  if (!Number.isFinite(totalPages) || totalPages < 1) return [];
+  const total = Math.floor(totalPages);
+  const siblings = Number.isFinite(siblingCount) && siblingCount >= 0 ? Math.floor(siblingCount) : 1;
   const slots = siblings * 2 + 5;
   const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
   if (total <= slots) return range(1, total);
-  const current = Math.min(Math.max(page, 1), total);
+  const current = Math.min(Math.max(Number.isFinite(page) ? page : 1, 1), total);
   const left = Math.max(current - siblings, 1);
   const right = Math.min(current + siblings, total);
   const showLeft = left > 3;

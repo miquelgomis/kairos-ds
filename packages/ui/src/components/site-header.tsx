@@ -177,7 +177,7 @@ export function SiteHeaderBrand({ asChild = false, className, ...props }: SiteHe
     <Comp
       data-slot="site-header-brand"
       className={cn(
-        "focus-ring mr-auto inline-flex shrink-0 items-center gap-2 rounded-md font-display text-heading-4 font-bold tracking-tight text-foreground",
+        "focus-ring me-auto inline-flex shrink-0 items-center gap-2 rounded-md font-display text-heading-4 font-bold tracking-tight text-foreground",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-7 [&_[data-icon]]:shrink-0 [&_img]:h-7 [&_img]:w-auto",
         className,
       )}

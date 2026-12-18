@@ -321,7 +321,7 @@ function NotificationRow({
     </>
   );
   const classes = cn(
-    "flex w-full items-start gap-3 rounded-md px-2.5 py-2.5 text-left transition-colors motion-hover hover:bg-accent hover:text-accent-foreground",
+    "flex w-full items-start gap-3 rounded-md px-2.5 py-2.5 text-start transition-colors motion-hover hover:bg-accent hover:text-accent-foreground",
     "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
     n.tone === "moment" && !n.read && "bg-moment-muted",
   );

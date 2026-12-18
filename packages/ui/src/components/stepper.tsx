@@ -140,8 +140,8 @@ export function StepperTrigger({ className, children, onClick, ...props }: React
   const { onValueChange, orientation } = React.useContext(StepperContext);
   const { step, clickable, disabled } = React.useContext(StepperItemContext);
   const classes = cn(
-    "flex items-start gap-3 rounded-xl text-left outline-none",
-    orientation === "horizontal" ? "flex-col items-center text-center sm:flex-row sm:items-start sm:text-left" : "col-span-2 grid grid-cols-[2rem_1fr] gap-x-3 gap-y-0",
+    "flex items-start gap-3 rounded-xl text-start outline-none",
+    orientation === "horizontal" ? "flex-col items-center text-center sm:flex-row sm:items-start sm:text-start" : "col-span-2 grid grid-cols-[2rem_1fr] gap-x-3 gap-y-0",
     className,
   );
   if (!clickable) {
