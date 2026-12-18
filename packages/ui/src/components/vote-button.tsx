@@ -105,7 +105,10 @@ export function VoteButton({
   // The state `count` describes: the controlled value, or the initial one.
   const anchor = controlled ? pressedProp : defaultPressed;
   const pressed = optimistic ?? base;
-  const total = Math.max(0, count + Number(pressed) - Number(anchor));
+  // A count that is not a finite number (NaN from an API) counts as 0: NaN
+  // never equals itself, so the change check below would re-render forever.
+  const safeCount = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
+  const total = Math.max(0, safeCount + Number(pressed) - Number(anchor));
 
   const formatted = compactFrom !== false && total >= compactFrom ? formatCompact(total, locale) : formatNumber(total, locale);
   const visible = total >= minVisible;

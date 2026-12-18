@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatDate } from "../lib/format.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import { CheckIcon, ExternalLinkIcon, MinusIcon, ShieldCheckIcon } from "../lib/icons.tsx";
 import { CountryLabel, FlagGroup } from "./country-flag.tsx";
 import { DescriptionDetails, DescriptionItem, DescriptionList, DescriptionTerm } from "./description-list.tsx";
@@ -237,11 +238,14 @@ export function ComplianceFacts({
             <DescriptionTerm>{labels.documents}</DescriptionTerm>
             <DescriptionDetails>
               <ul className="grid gap-1.5">
-                {documents.map((doc) => (
-                  <li key={doc.id ?? doc.label} data-slot="compliance-facts-document" data-state={typeof doc.value === "string" ? "available" : doc.value === false ? "none" : "unknown"}>
-                    {typeof doc.value === "string" ? (
+                {documents.map((doc) => {
+                  // A URL with an unsafe scheme (javascript:, data:) is not a published document: shown as unknown.
+                  const href = typeof doc.value === "string" ? sanitizeUrl(doc.value) : null;
+                  return (
+                  <li key={doc.id ?? doc.label} data-slot="compliance-facts-document" data-state={href ? "available" : doc.value === false ? "none" : "unknown"}>
+                    {href ? (
                       <a
-                        href={doc.value}
+                        href={href}
                         className="inline-flex items-center gap-1.5 rounded-xs underline decoration-primary decoration-2 underline-offset-4 focus-ring hover:decoration-[3px] [&_svg]:size-3.5 [&_svg]:shrink-0"
                       >
                         {doc.label}
@@ -254,7 +258,8 @@ export function ComplianceFacts({
                       </span>
                     )}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </DescriptionDetails>
           </DescriptionItem>
@@ -269,16 +274,19 @@ export function ComplianceFacts({
                 <FactValue value={false} no={labels.noneDeclared} />
               ) : (
                 <ul className="grid gap-1.5">
-                  {certifications.map((c) => (
+                  {certifications.map((c) => {
+                    const href = sanitizeUrl(c.href);
+                    return (
                     <li key={c.name} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      {c.href ? (
-                        <a href={c.href} className="rounded-xs font-medium underline decoration-primary decoration-2 underline-offset-4 focus-ring hover:decoration-[3px]">{c.name}</a>
+                      {href ? (
+                        <a href={href} className="rounded-xs font-medium underline decoration-primary decoration-2 underline-offset-4 focus-ring hover:decoration-[3px]">{c.name}</a>
                       ) : (
                         <span className="font-medium">{c.name}</span>
                       )}
                       <FactSource source={c.source} verifiedAt={c.verifiedAt} labels={labels} />
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               )}
             </DescriptionDetails>

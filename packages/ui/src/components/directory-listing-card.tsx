@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { CheckIcon } from "../lib/icons.tsx";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { iconHostSm, iconHostXs } from "./icon.tsx";
 import { Avatar, AvatarFallback, AvatarImage, monogramOf, type AvatarProps } from "./avatar.tsx";
 
@@ -109,7 +110,7 @@ export const defaultDirectoryListingCardLabels: DirectoryListingCardLabels = {
  */
 export function DirectoryListingCard({
   layout: layoutProp,
-  href,
+  href: hrefProp,
   linkAs = "a",
   rank,
   sponsored = false,
@@ -122,6 +123,8 @@ export function DirectoryListingCard({
   ...props
 }: DirectoryListingCardProps) {
   const list = React.useContext(ListContext);
+  // Listing URLs come from vendor data: an unsafe scheme (javascript:, data:) leaves the card without a link.
+  const href = sanitizeUrl(hrefProp) ?? undefined;
   const labels = { ...defaultDirectoryListingCardLabels, ...labelsProp };
   const sponsoredLabel = sponsoredLabelProp ?? labels.sponsored;
   const layout = layoutProp ?? list.layout ?? "row";
@@ -270,7 +273,7 @@ export interface DirectoryListingTitleProps extends React.ComponentProps<"h3"> {
  */
 export function DirectoryListingTitle({ as: Comp = "h3", href: hrefProp, mark, className, children, ...props }: DirectoryListingTitleProps) {
   const { layout, href: ctxHref, linkAs: LinkComp, sponsored, rel } = useDirectoryListing();
-  const href = hrefProp ?? ctxHref;
+  const href = hrefProp !== undefined ? (sanitizeUrl(hrefProp) ?? undefined) : ctxHref;
   const relValue = [sponsored ? "sponsored" : "", rel ?? ""].join(" ").trim() || undefined;
   return (
     <div data-slot="directory-listing-title-row" className="flex min-w-0 max-w-full items-center gap-1.5">

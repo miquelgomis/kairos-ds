@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import { formatDate, formatNumber } from "../lib/format.ts";
 import { BuildingIcon, CircleCheckIcon, ClockIcon, ExternalLinkIcon, IdCardIcon, MailIcon, MinusIcon, PhoneIcon, ShieldCheckIcon } from "../lib/icons.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -157,7 +158,7 @@ export function VerificationBadge({
   of,
   levelName,
   expiresAt,
-  methodologyHref,
+  methodologyHref: methodologyHrefProp,
   methodologyLabel: methodologyLabelProp,
   missing,
   basis,
@@ -177,6 +178,8 @@ export function VerificationBadge({
     expired: { ...d.expired, ...labelsProp?.expired },
   };
   const methodologyLabel = methodologyLabelProp ?? l.methodology;
+  // An unsafe scheme (javascript:, data:) drops the methodology link.
+  const methodologyHref = sanitizeUrl(methodologyHrefProp) ?? undefined;
   const timeZone = useHydrationSafeTimeZone();
   // Expiry is checked against the clock after hydration (the server render reads none, which
   // Next.js needs to prerender it); until then a verified badge shows as verified.
