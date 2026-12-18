@@ -87,7 +87,10 @@ export function Image({
 
   // The status belongs to a source: a new source starts over at "loading".
   const [entry, setEntry] = React.useState<{ key: string; status: ImageStatus }>({ key: sourceKey, status: "loading" });
-  const status = entry.key === sourceKey ? entry.status : "loading";
+  // No source at all (an empty CMS field) never loads or fails on its own: it is the error state
+  // from the start, and no <img src=""> is rendered (that would request the page itself).
+  const missing = !asChild && (src == null || (typeof src === "string" && src.trim() === ""));
+  const status = missing ? "error" : entry.key === sourceKey ? entry.status : "loading";
   // The latest status set, so repeated events (onLoad after the ref saw a complete image) report once.
   const statusRef = React.useRef(entry);
   const update = React.useCallback(
@@ -100,6 +103,10 @@ export function Image({
     },
     [onStatusChange, sourceKey],
   );
+
+  React.useEffect(() => {
+    if (missing) update("error");
+  }, [missing, update]);
 
   // Images that finished (or failed) before hydration never fire onLoad or onError: read their state from the element.
   const imgRef = React.useCallback(
@@ -165,7 +172,7 @@ export function Image({
           style={{ backgroundImage: `url("${blurDataURL}")` }}
         />
       ) : null}
-      {asChild ? <Slot {...(imgProps as React.ComponentProps<typeof Slot>)}>{children}</Slot> : <img {...imgProps} src={src} alt={alt ?? ""} />}
+      {asChild ? <Slot {...(imgProps as React.ComponentProps<typeof Slot>)}>{children}</Slot> : <img {...imgProps} src={missing ? undefined : src} alt={alt ?? ""} />}
       {showFallback ? (
         <div
           data-slot="image-fallback"

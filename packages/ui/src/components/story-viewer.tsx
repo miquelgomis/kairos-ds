@@ -48,6 +48,34 @@ function isOwnControl(target: Element): boolean {
 
 const StoryViewerContext = React.createContext<StoryViewerContextValue | null>(null);
 const StoryIndexContext = React.createContext(0);
+/** The number of stories as StoryViewerContent counts them in render, so the server HTML agrees. */
+const StoryCountContext = React.createContext<number | null>(null);
+
+/** A whole index within 0…count-1; NaN and negatives read as 0. With count unknown (0), only the lower bound. */
+function clampStory(requested: number, count: number): number {
+  const whole = Number.isFinite(requested) ? Math.trunc(requested) : 0;
+  return count > 0 ? Math.max(0, Math.min(count - 1, whole)) : Math.max(0, whole);
+}
+
+/**
+ * Counts the stories in render by finding StoryViewerContent among the children (through
+ * fragments and plain wrappers), so the first HTML already has the segments and "2 of 5".
+ * Null when it can't be found (inside a custom component); the effect count fills in then.
+ */
+function countStories(children: React.ReactNode, depth = 0): number | null {
+  if (depth > 6) return null;
+  let found: number | null = null;
+  React.Children.forEach(children, (child) => {
+    if (found !== null || !React.isValidElement(child)) return;
+    const childProps = child.props as { children?: React.ReactNode };
+    if (child.type === StoryViewerContent) {
+      found = React.Children.toArray(childProps.children).filter(React.isValidElement).length;
+    } else if (childProps.children != null && typeof childProps.children !== "function") {
+      found = countStories(childProps.children, depth + 1);
+    }
+  });
+  return found;
+}
 
 function useStoryViewer() {
   const ctx = React.use(StoryViewerContext);
@@ -100,10 +128,12 @@ export function StoryViewer({
   const labels = { ...defaultStoryViewerLabels, ...labelsProp };
   const ref = React.useRef<HTMLElement>(null);
   const [internal, setInternal] = React.useState(defaultIndex);
-  const [count, setCount] = React.useState(0);
+  const [reportedCount, setCount] = React.useState<number | null>(null);
+  // Counted in render where possible (server HTML included); Content's report wins once it arrives.
+  const count = reportedCount ?? countStories(children) ?? 0;
   // A stale or out-of-range index (the list shrank, a NaN) shows the nearest story, never none.
   const requested = indexProp ?? internal;
-  const index = count > 0 ? Math.max(0, Math.min(count - 1, Number.isFinite(requested) ? Math.trunc(requested) : 0)) : 0;
+  const index = clampStory(requested, count);
   const [done, setDone] = React.useState(false);
   // onComplete fires once per arrival at the end; moving to another story arms it again.
   const completed = React.useRef(false);
@@ -302,9 +332,10 @@ function usePressAndHold(setHeld: (held: boolean) => void) {
  * same moves a thumb does. Press and hold either zone to pause.
  */
 export function StoryViewerContent({ className, children, ...props }: React.ComponentProps<"div">) {
-  const { index, setCount, prev, next, autoplay, labels } = useStoryViewer();
+  const { index: rootIndex, setCount, prev, next, autoplay, labels } = useStoryViewer();
   const items = React.Children.toArray(children).filter(React.isValidElement);
   React.useLayoutEffect(() => setCount(items.length), [items.length, setCount]);
+  const index = clampStory(rootIndex, items.length);
 
   const pressHandlers = usePressAndHold(autoplay.setHeld);
 
@@ -318,11 +349,13 @@ export function StoryViewerContent({ className, children, ...props }: React.Comp
       className={cn("relative grid flex-1", className)}
       {...props}
     >
-      {items.map((item, i) => (
-        <StoryIndexContext key={item.key ?? i} value={i}>
-          {item}
-        </StoryIndexContext>
-      ))}
+      <StoryCountContext value={items.length}>
+        {items.map((item, i) => (
+          <StoryIndexContext key={item.key ?? i} value={i}>
+            {item}
+          </StoryIndexContext>
+        ))}
+      </StoryCountContext>
       <button
         type="button"
         data-slot="story-viewer-previous"
@@ -344,7 +377,11 @@ export function StoryViewerContent({ className, children, ...props }: React.Comp
 
 /** One story. Only the current one is rendered visible; the others are inert. */
 export function StoryViewerItem({ className, ...props }: React.ComponentProps<"div">) {
-  const { index, count, labels } = useStoryViewer();
+  const ctx = useStoryViewer();
+  const { labels } = ctx;
+  // The count Content derived in render, so "2 of 5" and the visible story are right before any effect.
+  const count = React.use(StoryCountContext) ?? ctx.count;
+  const index = clampStory(ctx.index, count);
   const { locale } = useLocale();
   const i = React.use(StoryIndexContext);
   const current = i === index;

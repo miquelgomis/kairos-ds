@@ -3,7 +3,9 @@
 import * as React from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import { cn } from "../lib/cn.ts";
+import { formatNumber } from "../lib/format.ts";
 import { useCarousel } from "./carousel.tsx";
+import { useLocale } from "./locale-provider.tsx";
 
 interface ThumbnailsContextValue {
   register: (index: number, node: HTMLButtonElement | null) => void;
@@ -108,6 +110,15 @@ function useDirection(): "ltr" | "rtl" {
   );
 }
 
+export interface CarouselThumbnailLabels {
+  /** Name of a thumbnail whose alt is empty, by position: "Image 2 of 5" (numbers already in the locale). */
+  position: (current: string, total: string) => string;
+}
+
+export const defaultCarouselThumbnailLabels: CarouselThumbnailLabels = {
+  position: (current, total) => `Image ${current} of ${total}`,
+};
+
 export interface CarouselThumbnailProps extends Omit<React.ComponentProps<"button">, "children"> {
   /** Zero-based slide this thumbnail selects. */
   index: number;
@@ -117,12 +128,21 @@ export interface CarouselThumbnailProps extends Omit<React.ComponentProps<"butto
   alt: string;
   /** Custom content instead of an image (a colour swatch, a video frame). */
   children?: React.ReactNode;
+  /** Words for translation; defaults in defaultCarouselThumbnailLabels. */
+  labels?: Partial<CarouselThumbnailLabels>;
 }
 
-export function CarouselThumbnail({ index, src, alt, className, children, onClick, onKeyDown, ...props }: CarouselThumbnailProps) {
+export function CarouselThumbnail({ index, src, alt, className, children, onClick, onKeyDown, labels: labelsProp, ...props }: CarouselThumbnailProps) {
   const { api, selected, orientation: mainOrientation } = useCarousel();
+  const { locale } = useLocale();
   const ctx = React.use(ThumbnailsContext);
   if (!ctx) throw new Error("CarouselThumbnail must be used within <CarouselThumbnails>");
+  const labels = { ...defaultCarouselThumbnailLabels, ...labelsProp };
+  // An empty alt (decorative in the data) would leave a nameless button: name it by position instead.
+  const name =
+    typeof alt === "string" && alt.trim()
+      ? alt
+      : labels.position(formatNumber(index + 1, locale), formatNumber(ctx.count, locale));
   const current = index === selected;
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -152,7 +172,7 @@ export function CarouselThumbnail({ index, src, alt, className, children, onClic
       }}
       type="button"
       aria-current={current ? "true" : undefined}
-      aria-label={alt}
+      aria-label={name}
       tabIndex={current ? 0 : -1}
       data-slot="carousel-thumbnail"
       data-state={current ? "active" : "inactive"}
