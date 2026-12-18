@@ -31,7 +31,15 @@ export interface GaugeProps extends Omit<React.ComponentProps<"div">, "children"
   /** Print the minimum and maximum at the ends. Default true. */
   showRange?: boolean;
   size?: "sm" | "md" | "lg";
+  /** Words for translation. `noData` is shown when `value` is NaN or Infinity. */
+  labels?: Partial<GaugeLabels>;
 }
+
+export interface GaugeLabels {
+  noData: string;
+}
+
+export const defaultGaugeLabels: GaugeLabels = { noData: "No data" };
 
 const statusTone: Record<GaugeStatus, string> = { good: chartTones.success, warning: chartTones.warning, critical: chartTones.danger };
 const statusWords: Record<GaugeStatus, string> = { good: "Normal", warning: "Warning", critical: "Critical" };
@@ -53,17 +61,20 @@ export function Gauge({
   format,
   showRange = true,
   size = "md",
+  labels,
   className,
   ...props
 }: GaugeProps) {
   const fmt = useChartFormatter(valueFormatter, format);
   // NaN or Infinity would break the arc: read as the minimum. aria-valuenow stays inside the range.
   const value = Number.isFinite(valueProp) ? valueProp : min;
+  // …but the figure and the spoken value say there's no reading, rather than presenting the minimum as one.
+  const missing = !Number.isFinite(valueProp);
   const now = Math.min(Math.max(value, Math.min(min, max)), Math.max(min, max));
   const span = max - min || 1;
   const ratio = Math.max(0, Math.min(1, (value - min) / span));
   const bands = [...thresholds].sort((a, b) => a.from - b.from);
-  const current = [...bands].reverse().find((b) => value >= b.from);
+  const current = missing ? undefined : [...bands].reverse().find((b) => value >= b.from);
   const status = current?.status;
   const color = status ? statusTone[status] : chartTones.pine;
   const Icon = status ? statusIcon[status] : null;
@@ -93,7 +104,7 @@ export function Gauge({
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={now}
-      aria-valuetext={`${fmt(value)}${statusText ? `, ${statusText}` : ""}`}
+      aria-valuetext={missing ? (labels?.noData ?? defaultGaugeLabels.noData) : `${fmt(value)}${statusText ? `, ${statusText}` : ""}`}
       className={cn("relative mx-auto grid w-full justify-items-center", sizes[size], className)}
       {...props}
     >
@@ -134,7 +145,7 @@ export function Gauge({
         ) : null}
       </svg>
       <div className="-mt-[38%] grid justify-items-center text-center" aria-hidden="true">
-        <span data-slot="gauge-figure" className="font-display text-heading-2 tabular-nums text-foreground">{fmt(value)}</span>
+        <span data-slot="gauge-figure" className="font-display text-heading-2 tabular-nums text-foreground">{missing ? "—" : fmt(value)}</span>
         <span data-slot="gauge-label" className="text-body-sm text-muted-foreground">{label}</span>
       </div>
       {statusText ? (

@@ -62,9 +62,11 @@ export interface StatDeltaLabels {
   up: string;
   down: string;
   flat: string;
+  /** Read when the value is NaN or Infinity. */
+  noData: string;
 }
 
-export const defaultStatDeltaLabels: StatDeltaLabels = { up: "Up", down: "Down", flat: "No change" };
+export const defaultStatDeltaLabels: StatDeltaLabels = { up: "Up", down: "Down", flat: "No change", noData: "No data" };
 
 const percentIn = (locale: string) => (n: number) => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(n * 100)}%`;
 
@@ -74,6 +76,15 @@ const percentIn = (locale: string) => (n: number) => `${new Intl.NumberFormat(lo
  */
 export function StatDelta({ value, locale = "en", format = percentIn(locale), upIsGood = true, period, labels: labelsProp, className, ...props }: StatDeltaProps) {
   const labels = { ...defaultStatDeltaLabels, ...labelsProp };
+  // NaN or Infinity is no figure at all: say "No data", never "No change ±0" or "Up ∞%".
+  if (!Number.isFinite(value)) {
+    return (
+      <span data-slot="stat-delta" data-direction="none" data-trend="neutral" className={cn("inline-flex items-center gap-1 text-caption font-semibold text-muted-foreground", className)} {...props}>
+        <span className="sr-only">{labels.noData}</span>
+        <span aria-hidden="true">—</span>
+      </span>
+    );
+  }
   const direction = value > 0 ? "up" : value < 0 ? "down" : "flat";
   const good = direction === "flat" ? undefined : (direction === "up") === upIsGood;
   const Icon = direction === "up" ? ArrowUpIcon : direction === "down" ? ArrowDownIcon : null;

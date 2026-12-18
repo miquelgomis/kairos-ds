@@ -63,9 +63,9 @@ export interface ChartCardDeltaProps extends Omit<React.ComponentProps<"span">, 
   labels?: Partial<ChartCardDeltaLabels>;
 }
 
-export type ChartCardDeltaLabels = Record<"up" | "down" | "flat", string>;
+export type ChartCardDeltaLabels = Record<"up" | "down" | "flat" | "noData", string>;
 
-export const defaultChartCardDeltaLabels: ChartCardDeltaLabels = { up: "Up", down: "Down", flat: "No change" };
+export const defaultChartCardDeltaLabels: ChartCardDeltaLabels = { up: "Up", down: "Down", flat: "No change", noData: "No data" };
 
 /**
  * The change against a named period. The arrow and the words say the
@@ -73,6 +73,15 @@ export const defaultChartCardDeltaLabels: ChartCardDeltaLabels = { up: "Up", dow
  */
 export function ChartCardDelta({ value, format, upIsGood = true, period, labels, className, ...props }: ChartCardDeltaProps) {
   const { locale } = useLocale();
+  // NaN or Infinity is no figure at all: say "No data", never "No change 0%" or "Up ∞%".
+  if (!Number.isFinite(value)) {
+    return (
+      <span data-slot="chart-card-delta" data-direction="none" data-trend="neutral" className={cn("inline-flex items-center gap-1 whitespace-nowrap font-sans text-body-sm font-semibold text-muted-foreground", className)} {...props}>
+        <span className="sr-only">{labels?.noData ?? defaultChartCardDeltaLabels.noData}</span>
+        <span aria-hidden="true">—</span>
+      </span>
+    );
+  }
   const direction = value > 0 ? "up" : value < 0 ? "down" : "flat";
   const good = direction === "flat" ? undefined : (direction === "up") === upIsGood;
   const Icon = direction === "up" ? ArrowUpIcon : direction === "down" ? ArrowDownIcon : null;
