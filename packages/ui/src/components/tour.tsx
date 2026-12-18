@@ -57,7 +57,14 @@ const noopSubscribe = () => () => {};
 
 function resolve(target: TourStep["target"]): Element | null {
   if (!target || typeof document === "undefined") return null;
-  if (typeof target === "string") return document.querySelector(target);
+  if (typeof target === "string") {
+    // A malformed selector (an unescaped id from a CMS, say) throws: treat it like a missing target.
+    try {
+      return document.querySelector(target);
+    } catch {
+      return null;
+    }
+  }
   if (typeof target === "function") return target();
   return target;
 }
@@ -129,7 +136,9 @@ export function Tour({
   );
 
   const open = (openProp ?? openState) && !(openProp === undefined && dismissed) && steps.length > 0;
-  const index = Math.min(stepProp ?? stepState, steps.length - 1);
+  // A step that is not a finite number (NaN from a parse, say) starts at the first step.
+  const rawStep = stepProp ?? stepState;
+  const index = Math.max(0, Math.min(Number.isFinite(rawStep) ? Math.trunc(rawStep) : 0, steps.length - 1));
   const current = steps[index];
   const returnFocus = React.useRef<HTMLElement | null>(null);
   const titleId = React.useId();

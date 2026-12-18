@@ -65,7 +65,14 @@ export function Popconfirm({
   };
   const [failed, setFailed] = React.useState(false);
   const confirm = async () => {
-    const result = onConfirm();
+    let result: void | Promise<unknown>;
+    try {
+      result = onConfirm();
+    } catch {
+      // A synchronous throw is a failure too: say so in the popover, like a rejection.
+      setFailed(true);
+      return;
+    }
     if (result && typeof (result as Promise<unknown>).then === "function") {
       setPending(true);
       setFailed(false);

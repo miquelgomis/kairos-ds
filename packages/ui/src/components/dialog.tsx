@@ -60,7 +60,7 @@ export function DialogContent({ className, children, showClose = true, labels, .
           <DialogPrimitive.Close
             data-slot="dialog-close"
             className={cn(
-              "absolute top-4 right-4 grid size-8 place-content-center rounded-full text-muted-foreground",
+              "absolute top-4 end-4 grid size-8 place-content-center rounded-full text-muted-foreground",
               "pressable hover:bg-accent hover:text-accent-foreground",
               "focus-ring",
             )}
@@ -75,7 +75,7 @@ export function DialogContent({ className, children, showClose = true, labels, .
 }
 
 export function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-header" className={cn("grid gap-1.5 pr-8", className)} {...props} />;
+  return <div data-slot="dialog-header" className={cn("grid gap-1.5 pe-8", className)} {...props} />;
 }
 
 export function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
