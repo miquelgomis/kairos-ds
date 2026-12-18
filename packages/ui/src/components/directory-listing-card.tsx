@@ -27,6 +27,15 @@ export function useDirectoryListing() {
   return React.useContext(ListingContext);
 }
 
+/** A sentence segmenter for the locale, or for the runtime's default locale when Intl can't read the tag (no RangeError). */
+function sentenceSegmenter(Segmenter: typeof Intl.Segmenter, locale: string): Intl.Segmenter {
+  try {
+    return new Segmenter(locale, { granularity: "sentence" });
+  } catch {
+    return new Segmenter(undefined, { granularity: "sentence" });
+  }
+}
+
 /**
  * Cuts text at a sentence boundary that fits `max` characters, so an excerpt
  * never stops mid-sentence. If even the first sentence is longer, it cuts at
@@ -38,7 +47,7 @@ export function sentenceExcerpt(text: string, max = 160, locale = "en"): string 
   let out = "";
   const Segmenter = (Intl as unknown as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
   const sentences = Segmenter
-    ? Array.from(new Segmenter(locale, { granularity: "sentence" }).segment(clean), (s) => s.segment)
+    ? Array.from(sentenceSegmenter(Segmenter, locale).segment(clean), (s) => s.segment)
     : clean.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) ?? [clean];
   for (const s of sentences) {
     if ((out + s).trim().length > max) break;
@@ -129,7 +138,8 @@ export function DirectoryListingCard({
   const sponsoredLabel = sponsoredLabelProp ?? labels.sponsored;
   const layout = layoutProp ?? list.layout ?? "row";
   const Comp = asChild ? Slot : "article";
-  const showRank = rank !== undefined && !sponsored;
+  // Only a real position (a whole number from 1) is shown; -3, 0, 1.5 or NaN would state a rank that doesn't exist.
+  const showRank = typeof rank === "number" && Number.isInteger(rank) && rank >= 1 && !sponsored;
   const value = React.useMemo(() => ({ layout, href, linkAs, sponsored, sponsoredLabel, rel }), [layout, href, linkAs, sponsored, sponsoredLabel, rel]);
   return (
     <ListingContext.Provider value={value}>

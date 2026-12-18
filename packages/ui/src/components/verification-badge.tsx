@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { sanitizeUrl } from "../lib/url.ts";
-import { formatDate, formatNumber } from "../lib/format.ts";
+import { formatDate, formatNumber, isValidDate } from "../lib/format.ts";
 import { BuildingIcon, CircleCheckIcon, ClockIcon, ExternalLinkIcon, IdCardIcon, MailIcon, MinusIcon, PhoneIcon, ShieldCheckIcon } from "../lib/icons.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
@@ -394,7 +394,8 @@ export function VerificationCriteria({ criteria, caption, showCaption = false, l
                   </span>
                 </td>
                 <td className={cn("py-3 whitespace-nowrap text-muted-foreground tabular-nums", "@max-[34rem]/vc:col-span-2 @max-[34rem]/vc:row-start-3 @max-[34rem]/vc:p-0 @max-[34rem]/vc:text-caption")}>
-                  {c.checkedAt ? (
+                  {/* An Invalid Date has no day to show: treated as not checked instead of throwing. */}
+                  {c.checkedAt && isValidDate(c.checkedAt) ? (
                     <time dateTime={c.checkedAt.toISOString()}>{formatDate(c.checkedAt, locale, { dateStyle: "medium", timeZone })}</time>
                   ) : (
                     <><span aria-hidden="true">—</span><span className="sr-only">{l.status.unchecked}</span></>
