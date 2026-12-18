@@ -135,12 +135,15 @@ export function DonutChart<T extends object>({
 
   const parts: Part[] = React.useMemo(() => {
     const nameOf = (v: unknown) => (indexFormatter ? indexFormatter(v) : String(v));
-    const raw = rows.map((r) => ({ key: String(r[index]), value: Math.max(0, Number(r[value]) || 0) }));
+    const all = rows.map((r) => ({ key: String(r[index]), value: r[value] == null || r[value] === "" ? NaN : Number(r[value]) }));
     // Colour by entity, in data order, before folding: a filter never repaints a survivor.
     const resolved = resolveSeries(
-      Object.fromEntries(raw.map((r) => [r.key, { label: series?.[r.key]?.label ?? nameOf(r.key), tone: series?.[r.key]?.tone }])),
+      Object.fromEntries(all.map((r) => [r.key, { label: series?.[r.key]?.label ?? nameOf(r.key), tone: series?.[r.key]?.tone }])),
       texture,
     );
+    // A missing or impossible amount (null, NaN, Infinity) isn't a part of the whole: left out of the
+    // total, the shares, the legend and the summary instead of printed as ∞ or NaN%. Negatives clamp to 0.
+    const raw = all.filter((r) => Number.isFinite(r.value)).map((r) => ({ key: r.key, value: Math.max(0, r.value) }));
     const byKey = new Map(resolved.map((s) => [s.key, s]));
     let kept = raw;
     let other = 0;

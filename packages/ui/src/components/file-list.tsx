@@ -20,6 +20,7 @@ import {
   ReloadIcon,
 } from "../lib/icons.tsx";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeFrameUrl } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 
 export type FileCategory = "image" | "video" | "audio" | "pdf" | "doc" | "sheet" | "archive" | "code" | "other";
@@ -199,7 +200,7 @@ export function FileListItem({
   meta,
   thumbnail,
   icon,
-  href,
+  href: hrefProp,
   onRemove,
   onRetry,
   actions,
@@ -208,6 +209,8 @@ export function FileListItem({
   ...props
 }: FileListItemProps) {
   const { locale } = useLocale();
+  // A file link from data is followed only when it is http(s), blob: or relative: no data:/vbscript: in href.
+  const href = sanitizeFrameUrl(hrefProp) ?? undefined;
   const t = { ...defaultFileListItemLabels, ...labels };
   const category = categoryProp ?? getFileCategory({ name, type });
   const fmt = (n: number) => formatBytes(n, locale);

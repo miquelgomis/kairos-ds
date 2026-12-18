@@ -515,6 +515,7 @@ const cache = new Map<string, FlagDrawing | null>();
 
 /** The drawing for a code, or null when there is none. Parsed once per code. */
 export function getFlagDrawing(code: string): FlagDrawing | null {
+  if (typeof code !== "string") return null;
   const key = code.toUpperCase();
   if (cache.has(key)) return cache.get(key)!;
   const source = FLAGS[key];

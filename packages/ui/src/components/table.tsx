@@ -192,8 +192,8 @@ export function TableCell({ className, label, ...props }: TableCellProps) {
         iconHost,
         // stacked: label on the left, value on the right
         "group-data-[responsive=stack]/table:@max-[40rem]/table:flex group-data-[responsive=stack]/table:@max-[40rem]/table:items-baseline group-data-[responsive=stack]/table:@max-[40rem]/table:justify-between group-data-[responsive=stack]/table:@max-[40rem]/table:gap-4 group-data-[responsive=stack]/table:@max-[40rem]/table:p-0 group-data-[responsive=stack]/table:@max-[40rem]/table:text-right",
-        "group-data-[responsive=stack]/table:@max-[40rem]/table:data-label:before:content-[attr(data-label)] group-data-[responsive=stack]/table:@max-[40rem]/table:before:text-left group-data-[responsive=stack]/table:@max-[40rem]/table:before:font-sans group-data-[responsive=stack]/table:@max-[40rem]/table:before:text-caption group-data-[responsive=stack]/table:@max-[40rem]/table:before:text-muted-foreground",
-        "group-data-[responsive=stack]/table:@max-[40rem]/table:first:pb-1 group-data-[responsive=stack]/table:@max-[40rem]/table:first:text-left group-data-[responsive=stack]/table:@max-[40rem]/table:first:font-display group-data-[responsive=stack]/table:@max-[40rem]/table:first:text-heading-4 group-data-[responsive=stack]/table:@max-[40rem]/table:first:before:hidden",
+        "group-data-[responsive=stack]/table:@max-[40rem]/table:data-label:before:content-[attr(data-label)] group-data-[responsive=stack]/table:@max-[40rem]/table:before:text-start group-data-[responsive=stack]/table:@max-[40rem]/table:before:font-sans group-data-[responsive=stack]/table:@max-[40rem]/table:before:text-caption group-data-[responsive=stack]/table:@max-[40rem]/table:before:text-muted-foreground",
+        "group-data-[responsive=stack]/table:@max-[40rem]/table:first:pb-1 group-data-[responsive=stack]/table:@max-[40rem]/table:first:text-start group-data-[responsive=stack]/table:@max-[40rem]/table:first:font-display group-data-[responsive=stack]/table:@max-[40rem]/table:first:text-heading-4 group-data-[responsive=stack]/table:@max-[40rem]/table:first:before:hidden",
         className,
       )}
       {...props}
@@ -202,5 +202,5 @@ export function TableCell({ className, label, ...props }: TableCellProps) {
 }
 
 export function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {
-  return <caption data-slot="table-caption" className={cn("mt-3 px-3 pb-3 text-left text-body-sm text-pretty text-muted-foreground", className)} {...props} />;
+  return <caption data-slot="table-caption" className={cn("mt-3 px-3 pb-3 text-start text-body-sm text-pretty text-muted-foreground", className)} {...props} />;
 }

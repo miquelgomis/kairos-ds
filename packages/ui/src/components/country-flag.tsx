@@ -5,6 +5,7 @@ import { cn } from "../lib/cn.ts";
 import {
   COUNTRY_CODES,
   COUNTRY_REGIONS,
+  countryCollator,
   foldSearchText,
   getCountryName,
   getCountryRegion,
@@ -12,6 +13,7 @@ import {
   type CountryPreset,
   type CountryRegion,
   hasCountryName,
+  toCountryCode,
 } from "../lib/countries.ts";
 import { drawFlag, FLAG_GRID, getFlagDrawing, type FlagDrawing, type FlagNode } from "../lib/flags.ts";
 import { formatList, formatNumber } from "../lib/format.ts";
@@ -92,13 +94,13 @@ export function useFlagDefinitions(): FlagDefinitions {
 function pickLabel(label: FlagDefinition["label"], locale: string): string | undefined {
   if (!label) return undefined;
   if (typeof label === "string") return label;
-  const language = locale.split("-")[0]!;
+  const language = String(locale).split("-")[0]!;
   return label[locale] ?? label[language] ?? label.en ?? Object.values(label)[0];
 }
 
 /** The display name of a code: a custom flag's label in the locale, else the country name from Intl. */
 export function getFlagName(code: string, locale = "en", definitions?: FlagDefinitions): string {
-  const upper = code.toUpperCase();
+  const upper = toCountryCode(code);
   const def = definitions?.[upper] ?? globalFlags.get(upper);
   return pickLabel(def?.label, locale) ?? getCountryName(upper, locale);
 }
@@ -212,9 +214,10 @@ export function CountryFlag({
 }: CountryFlagProps) {
   const { locale } = useLocale(localeProp);
   const definitions = useFlagDefinitions();
-  const upper = code.toUpperCase();
-  const custom = definitions[upper];
-  const builtIn = custom ? null : getFlagDrawing(upper);
+  // null/undefined/non-string codes (a missing field in API data) draw the unknown-region placeholder.
+  const upper = toCountryCode(code);
+  const custom = upper ? definitions[upper] : undefined;
+  const builtIn = custom || !upper ? null : getFlagDrawing(upper);
   const frame = RATIO[ratio] ?? RATIO["4:3"];
   const name = label ?? getFlagName(upper, locale, definitions);
 
@@ -308,7 +311,7 @@ export interface CountryLabelProps extends React.ComponentProps<"span"> {
 export function CountryLabel({ code, locale: localeProp, showCode = false, codeOnly = false, flagSize = "sm", flagRatio, className, children, ...props }: CountryLabelProps) {
   const { locale } = useLocale(localeProp);
   const definitions = useFlagDefinitions();
-  const upper = code.toUpperCase();
+  const upper = toCountryCode(code);
   const name = getFlagName(upper, locale, definitions);
   return (
     <span data-slot="country-label" data-code={upper} className={cn("inline-flex min-w-0 items-center gap-1.5", className)} {...props}>
@@ -362,7 +365,7 @@ export function FlagGroup({ codes, max = 3, label, display = "code", locale: loc
   const labels = { ...defaultFlagGroupLabels, ...labelsProp };
   const { locale } = useLocale(localeProp);
   const definitions = useFlagDefinitions();
-  const list = [...new Set(codes.map((c) => c.toUpperCase()))];
+  const list = [...new Set((codes ?? []).map(toCountryCode).filter(Boolean))];
   const visible = list.length > max + 1 ? list.slice(0, max) : list;
   const hidden = list.slice(visible.length);
   const names = list.map((c) => getFlagName(c, locale, definitions));
@@ -451,15 +454,15 @@ export function getCountryOptions({
   extra = [],
   flags,
 }: CountryOptionsConfig = {}): ComboboxOption[] {
-  const skip = new Set(exclude.map((c) => c.toUpperCase()));
+  const skip = new Set(exclude.map(toCountryCode));
   const base = allow ? resolveCountryCodes(allow) : [...COUNTRY_CODES];
   // A code with no name and no flag definition ("XX") isn't offered: it would read as "Unknown region".
   // Codes the app asked for with extra are always kept.
   const known = base.filter((c) => Boolean(flags?.[c]) || globalFlags.has(c) || hasCountryName(c));
-  const pool = [...new Set([...known, ...extra.map((c) => c.toUpperCase())])].filter((c) => !skip.has(c));
-  const first = priority.map((c) => c.toUpperCase()).filter((c) => pool.includes(c));
+  const pool = [...new Set([...known, ...extra.map(toCountryCode).filter(Boolean)])].filter((c) => !skip.has(c));
+  const first = priority.map(toCountryCode).filter((c) => pool.includes(c));
   const nameOf = (code: string, l = locale) => getFlagName(code, l, flags);
-  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const collator = countryCollator(locale);
   const rest = pool.filter((c) => !first.includes(c)).sort((a, b) => collator.compare(nameOf(a), nameOf(b)));
   const regionOf = (code: string) => getCountryRegion(code) ?? flags?.[code]?.region ?? globalFlags.get(code)?.region;
   const regionOrder = new Map(COUNTRY_REGIONS.map((r, i) => [r.id, i]));

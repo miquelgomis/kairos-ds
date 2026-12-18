@@ -172,7 +172,9 @@ export function Heatmap<T extends object>({
     for (const r of rows) {
       const d = toDate(r[index]);
       if (Number.isNaN(d.valueOf())) continue;
-      byDay.set(dayKey(d), (byDay.get(dayKey(d)) ?? 0) + (Number(r[value]) || 0));
+      // NaN/Infinity is no reading: the day keeps what other rows gave it, never ∞ in the total.
+      const n = Number(r[value]);
+      byDay.set(dayKey(d), (byDay.get(dayKey(d)) ?? 0) + (Number.isFinite(n) ? n : 0));
     }
     const dates = [...byDay.keys()].map((k) => toDate(k).valueOf());
     if (!dates.length && !from) return { cells: [], weeks: 0, start: new Date(), end: new Date(), byDay };
@@ -234,7 +236,8 @@ export function Heatmap<T extends object>({
     const inRange = calendar.cells.filter((c) => c.inRange);
     const total = inRange.reduce((a, c) => a + (c.value ?? 0), 0);
     const top = inRange.reduce<(typeof inRange)[number] | undefined>((a, c) => (!a || (c.value ?? 0) > (a.value ?? 0) ? c : a), undefined);
-    const activeDays = inRange.filter((c) => (c.value ?? 0) > 0).length;
+    // Any non-zero day counts, like the table: a negative day is in the total, so it's a day with activity too.
+    const activeDays = inRange.filter((c) => (c.value ?? 0) !== 0).length;
     summary =
       ariaLabel ??
       l.calendarSummary(

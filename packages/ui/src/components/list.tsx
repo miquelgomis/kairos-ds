@@ -32,7 +32,7 @@ export function List({ variant = "plain", asChild = false, className, ...props }
 
 export const listItemVariants = cva(
   [
-    "group/list-item relative flex w-full min-w-0 items-center gap-3 text-left text-body-sm",
+    "group/list-item relative flex w-full min-w-0 items-center gap-3 text-start text-body-sm",
     "transition-colors motion-hover",
     // rows that are links or buttons get hover and focus; static rows do not pretend to be clickable
     // plain rows are rounded so their hover and selected fills read as pills of the list

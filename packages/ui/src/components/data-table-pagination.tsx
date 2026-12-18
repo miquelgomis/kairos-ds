@@ -77,8 +77,13 @@ export function DataTablePagination({
   const table = useOptionalDataTable();
   const t = useDataTableLabels(defaultDataTablePaginationLabels, labels);
   const { locale } = useLocale();
-  const pageSize = pageSizeProp ?? table?.state.pageSize ?? 20;
-  const rowCount = rowCountProp ?? table?.rowCount ?? 0;
+  // Impossible counts (NaN, Infinity, negatives) never reach the live range text: a page size falls back
+  // to the table's or 20, a row count to 0, as a stale pageIndex already does.
+  const tableSize = table?.state.pageSize;
+  const rawSize = pageSizeProp ?? tableSize ?? 20;
+  const pageSize = Number.isFinite(rawSize) && rawSize > 0 ? Math.trunc(rawSize) || 1 : tableSize && Number.isFinite(tableSize) && tableSize > 0 ? tableSize : 20;
+  const rawCount = rowCountProp ?? table?.rowCount ?? 0;
+  const rowCount = Number.isFinite(rawCount) && rawCount > 0 ? Math.trunc(rawCount) : 0;
   const pageCount = pageSize > 0 ? Math.max(1, Math.ceil(rowCount / pageSize)) : 1;
   // A page past the end (rows deleted, a stale index) is shown as the last page, never "1,981–30 of 30".
   const rawIndex = pageIndexProp ?? table?.state.pageIndex ?? 0;

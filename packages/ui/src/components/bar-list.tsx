@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber, formatPercent } from "../lib/format.ts";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { chartTones, useChartFormatter, type ChartFormat, type ChartTone, type ChartValueFormatter } from "../lib/chart-core.tsx";
 
@@ -122,13 +123,15 @@ export function BarList({
           const rowClass =
             "relative flex h-8 w-full items-center justify-between gap-4 rounded-md text-body-sm text-foreground";
           const interactive = "focus-ring transition-colors motion-hover hover:bg-accent/60";
+          // An href from data that isn't a safe link (data:, vbscript:…) leaves the row unlinked.
+          const href = sanitizeUrl(item.href);
           return (
             <li key={item.key ?? item.name} data-slot="bar-list-item">
-              {item.href ? (
+              {href ? (
                 renderLink ? (
-                  <Slot className={cn(rowClass, interactive)}>{renderLink(item, body) as React.ReactElement}</Slot>
+                  <Slot className={cn(rowClass, interactive)}>{renderLink({ ...item, href }, body) as React.ReactElement}</Slot>
                 ) : (
-                  <a href={item.href} className={cn(rowClass, interactive)}>
+                  <a href={href} className={cn(rowClass, interactive)}>
                     {body}
                   </a>
                 )

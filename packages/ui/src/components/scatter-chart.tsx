@@ -146,9 +146,15 @@ export function ScatterChart<T extends object>({
   const yName = yLabel ?? y;
   const zName = sizeLabel ?? size ?? "";
 
+  // A row without a readable x and y (null, NaN, Infinity) draws no dot, so it names no group either.
+  const plotted = React.useMemo(() => {
+    const read = (v: unknown) => (v === null || v === undefined || v === "" ? Number.NaN : Number(v));
+    return rows.filter((r) => Number.isFinite(read(r[x])) && Number.isFinite(read(r[y])));
+  }, [rows, x, y]);
+
   // Any two dots can sit side by side, so groups use the all-pairs order and stop at three; the rest fold into "Other".
   const groups = React.useMemo(() => {
-    const values = category ? [...new Set(rows.map((r) => String(r[category])))] : ["all"];
+    const values = category ? [...new Set(plotted.map((r) => String(r[category])))] : ["all"];
     const ordered = series ? [...Object.keys(series).filter((k) => values.includes(k)), ...values.filter((v) => !(v in series))] : values;
     const kept = ordered.length > 3 ? ordered.slice(0, 2) : ordered;
     let untoned = 0;
@@ -160,7 +166,7 @@ export function ScatterChart<T extends object>({
     });
     if (kept.length < ordered.length) list.push({ key: "__other", label: l.other, color: chartTones.muted, shape: shaped ? shapeOrder[2]! : "circle" });
     return list;
-  }, [rows, category, series, texture, yName, l]);
+  }, [plotted, category, series, texture, yName, l]);
   const groupOf = React.useCallback((row: Record<string, unknown>) => {
     if (!category) return "all";
     const g = String(row[category]);
@@ -169,7 +175,7 @@ export function ScatterChart<T extends object>({
 
   const points: Point[] = React.useMemo(
     () =>
-      rows
+      plotted
         .map((row, i) => ({
           i,
           group: groupOf(row),
@@ -179,9 +185,8 @@ export function ScatterChart<T extends object>({
           z: size ? Number(row[size]) : undefined,
           row,
         }))
-        .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
         .sort((a, b) => a.x - b.x || a.y - b.y),
-    [rows, groupOf, name, x, y, size, fx, fy],
+    [plotted, groupOf, name, x, y, size, fx, fy],
   );
 
   const [active, setActive] = React.useState<number | null>(null);

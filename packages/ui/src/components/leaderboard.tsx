@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import { ArrowDownIcon, ArrowUpIcon } from "../lib/icons.tsx";
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -31,10 +32,13 @@ export interface RankedEntry extends LeaderboardEntry {
 /**
  * Sort by score (highest first) and number the places. "standard" ranking
  * leaves gaps after ties (1, 2, 2, 4), as sports tables do; "dense" does
- * not (1, 2, 2, 3). Equal scores keep their input order.
+ * not (1, 2, 2, 3). Equal scores keep their input order. An entry whose
+ * score isn't a finite number (NaN, Infinity, missing) has no place and is
+ * left out; Leaderboard lists it after the ranked rows, without a rank.
  */
 export function rankEntries(entries: readonly LeaderboardEntry[], ranking: "standard" | "dense" = "standard", order: "descending" | "ascending" = "descending"): RankedEntry[] {
   const sorted = entries
+    .filter((entry) => hasScore(entry))
     .map((entry, index) => ({ entry, index }))
     .sort((a, b) => (order === "descending" ? b.entry.score - a.entry.score : a.entry.score - b.entry.score) || a.index - b.index)
     .map((x) => x.entry);
@@ -50,6 +54,13 @@ export function rankEntries(entries: readonly LeaderboardEntry[], ranking: "stan
   });
   return out;
 }
+
+function hasScore(entry: LeaderboardEntry): boolean {
+  return typeof entry.score === "number" && Number.isFinite(entry.score);
+}
+
+/** A row as Leaderboard draws it: ranked, or (score not a finite number) listed last without a rank. */
+type LeaderboardRowEntry = RankedEntry | (LeaderboardEntry & { rank: null; tied: false });
 
 export interface LeaderboardProps extends Omit<React.ComponentProps<"section">, "title"> {
   entries: readonly LeaderboardEntry[];
@@ -101,6 +112,10 @@ export interface LeaderboardLabels {
   up: (n: string) => string;
   down: (n: string) => string;
   noChange: string;
+  /** Spoken in place of a rank when the score isn't a number. */
+  unranked: string;
+  /** Spoken in place of a score that isn't a number (NaN, Infinity, missing); "—" is shown. */
+  noScore: string;
 }
 
 export const defaultLeaderboardLabels: LeaderboardLabels = {
@@ -114,6 +129,8 @@ export const defaultLeaderboardLabels: LeaderboardLabels = {
   up: (n) => `Up ${n}`,
   down: (n) => `Down ${n}`,
   noChange: "No change",
+  unranked: "Not ranked",
+  noScore: "No data",
 };
 
 /**
@@ -151,21 +168,24 @@ export function Leaderboard({
   const youLabel = youLabelProp ?? labels.you;
   const empty = emptyProp ?? labels.empty;
   const titleId = `${React.useId()}-title`;
-  const ranked = React.useMemo(() => rankEntries(entries, ranking, order), [entries, ranking, order]);
+  const ranked = React.useMemo<LeaderboardRowEntry[]>(
+    () => [...rankEntries(entries, ranking, order), ...entries.filter((e) => !hasScore(e)).map((e) => ({ ...e, rank: null, tied: false as const }))],
+    [entries, ranking, order],
+  );
   const top = ranked.slice(0, limit);
   const me = currentId !== undefined ? ranked.find((e) => e.id === currentId) : undefined;
   const pinned = me && !top.some((e) => e.id === me.id) ? me : undefined;
   const format = (score: number) => (formatScore ? formatScore(score, locale) : formatNumber(score, locale));
 
-  const row = (entry: RankedEntry, isPinned = false) => (
+  const row = (entry: LeaderboardRowEntry, isPinned = false) => (
     <LeaderboardRow
       key={entry.id}
       entry={entry}
       isMe={entry.id === currentId}
       pinned={isPinned}
-      medal={medals && entry.rank <= 3}
+      medal={medals && entry.rank !== null && entry.rank <= 3}
       showChange={showChange}
-      score={format(entry.score)}
+      score={entry.rank === null ? null : format(entry.score)}
       scoreLabel={scoreLabel}
       youLabel={youLabel}
       labels={labels}
@@ -255,36 +275,41 @@ function LeaderboardRow({
   locale,
   renderLink,
 }: {
-  entry: RankedEntry;
+  entry: LeaderboardRowEntry;
   isMe: boolean;
   pinned: boolean;
   medal: boolean;
   showChange: boolean;
-  score: string;
+  /** null: the score isn't a number, shown as "—". */
+  score: string | null;
   scoreLabel: string;
   youLabel: string;
   labels: LeaderboardLabels;
   locale: string;
   renderLink?: (entry: LeaderboardEntry, children: React.ReactNode) => React.ReactNode;
 }) {
-  const rankText = formatNumber(entry.rank, locale);
+  const rankText = entry.rank === null ? null : formatNumber(entry.rank, locale);
   const name = <span className="truncate">{entry.name}</span>;
-  const linked = entry.href
+  // An href from data that isn't a safe link (data:, vbscript:…) leaves the name unlinked.
+  const href = sanitizeUrl(entry.href);
+  const linked = href
     ? renderLink
-      ? renderLink(entry, name)
+      ? renderLink({ ...entry, href }, name)
       : (
-          <a href={entry.href} className="flex min-w-0 rounded-xs underline-offset-4 hover:underline focus-ring">
+          <a href={href} className="flex min-w-0 rounded-xs underline-offset-4 hover:underline focus-ring">
             {name}
           </a>
         )
     : name;
-  const movement = entry.previousRank === undefined ? undefined : entry.previousRank === null ? "new" : entry.previousRank - entry.rank;
+  const movement =
+    entry.previousRank === undefined || entry.rank === null ? undefined : entry.previousRank === null ? "new" : entry.previousRank - entry.rank;
 
   return (
     <li
-      value={entry.rank}
+      value={entry.rank ?? undefined}
       data-slot="leaderboard-row"
-      data-rank={entry.rank}
+      data-rank={entry.rank ?? undefined}
+      data-unranked={entry.rank === null || undefined}
       data-current={isMe || undefined}
       data-pinned={pinned || undefined}
       aria-current={isMe ? "true" : undefined}
@@ -303,8 +328,8 @@ function LeaderboardRow({
           medal ? "bg-sun font-display text-sun-foreground" : "text-muted-foreground",
         )}
       >
-        <span className="sr-only">{labels.rankOf(rankText, !!entry.tied)}</span>
-        <span aria-hidden="true">{rankText}</span>
+        <span className="sr-only">{rankText === null ? labels.unranked : labels.rankOf(rankText, !!entry.tied)}</span>
+        <span aria-hidden="true">{rankText ?? "—"}</span>
       </span>
       <Avatar size="md" className="shrink-0">
         {typeof entry.avatar === "string" ? (
@@ -331,8 +356,17 @@ function LeaderboardRow({
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5 sm:flex-row-reverse sm:items-center sm:gap-4">
         <span data-slot="leaderboard-score" className={cn("text-body-sm font-semibold tabular-nums", medal && "font-display text-body")}>
-          {score}
-          <span className="sr-only"> {scoreLabel}</span>
+          {score === null ? (
+            <>
+              <span aria-hidden="true">—</span>
+              <span className="sr-only">{labels.noScore}</span>
+            </>
+          ) : (
+            <>
+              {score}
+              <span className="sr-only"> {scoreLabel}</span>
+            </>
+          )}
         </span>
         {showChange && movement !== undefined && <Movement value={movement} locale={locale} labels={labels} />}
       </span>

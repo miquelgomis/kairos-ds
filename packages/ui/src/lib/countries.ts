@@ -38,9 +38,39 @@ for (const [region, codes] of Object.entries(REGION_CODES) as [CountryRegion, st
 /** Every ISO 3166-1 alpha-2 code (249) plus XK (Kosovo, user-assigned but widely used), sorted. */
 export const COUNTRY_CODES: readonly string[] = [...regionOf.keys()].sort();
 
+/**
+ * A code as Kairos reads it: upper-cased and trimmed. Anything that isn't a
+ * string (null from an API, undefined, a number) becomes "", which every
+ * country helper treats as an unknown region instead of throwing.
+ */
+export function toCountryCode(code: unknown): string {
+  return typeof code === "string" ? code.trim().toUpperCase() : "";
+}
+
+/** The helpers' default locale, also what a tag Intl can't read falls back to. */
+const DEFAULT_LOCALE = "en";
+const warnedLocales = new Set<string>();
+
+function warnLocale(tag: string) {
+  if (warnedLocales.has(tag)) return;
+  warnedLocales.add(tag);
+  console.warn(`Kairos countries: "${tag}" isn't a BCP 47 locale; using ${DEFAULT_LOCALE}.`);
+}
+
+/** A collator for the locale, or for the default locale when Intl can't read the tag (no RangeError). */
+export function countryCollator(locale: unknown): Intl.Collator {
+  const tag = typeof locale === "string" && locale ? locale.replace(/_/g, "-") : DEFAULT_LOCALE;
+  try {
+    return new Intl.Collator(tag, { sensitivity: "base" });
+  } catch {
+    warnLocale(String(locale));
+    return new Intl.Collator(DEFAULT_LOCALE, { sensitivity: "base" });
+  }
+}
+
 /** The continent a country is grouped under. */
 export function getCountryRegion(code: string): CountryRegion | undefined {
-  return regionOf.get(code.toUpperCase());
+  return regionOf.get(toCountryCode(code));
 }
 
 const EU = "AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IT LT LU LV MT NL PL PT RO SE SI SK".split(" ");
@@ -70,20 +100,27 @@ export function resolveCountryCodes(list: readonly (CountryPreset | CountryRegio
     const region = REGION_CODES[item as CountryRegion];
     if (preset) for (const code of preset) out.add(code);
     else if (region) for (const code of region.split(" ")) out.add(code);
-    else out.add(item.toUpperCase());
+    else if (toCountryCode(item)) out.add(toCountryCode(item));
   }
   return [...out].sort();
 }
 
 const namesCache = new Map<string, Intl.DisplayNames | null>();
 
-function displayNames(locale: string): Intl.DisplayNames | null {
+function displayNames(localeArg: string): Intl.DisplayNames | null {
+  const locale = typeof localeArg === "string" && localeArg ? localeArg.replace(/_/g, "-") : DEFAULT_LOCALE;
   if (namesCache.has(locale)) return namesCache.get(locale)!;
   let value: Intl.DisplayNames | null = null;
   try {
     value = new Intl.DisplayNames([locale, "en"], { type: "region", fallback: "code" });
   } catch {
-    value = null;
+    // A tag Intl can't read ("not_a_locale!!") names countries in the default locale instead of throwing.
+    warnLocale(localeArg);
+    try {
+      value = new Intl.DisplayNames([DEFAULT_LOCALE], { type: "region", fallback: "code" });
+    } catch {
+      value = null;
+    }
   }
   namesCache.set(locale, value);
   return value;
@@ -91,7 +128,9 @@ function displayNames(locale: string): Intl.DisplayNames | null {
 
 /** The country's name in a locale: getCountryName("DE", "es-ES") → "Alemania". "EU" → "European Union". Falls back to the code. */
 export function getCountryName(code: string, locale = "en"): string {
-  const upper = code.toUpperCase();
+  const upper = toCountryCode(code);
+  // No code at all (null from an API, ""): the same placeholder as an unknown one.
+  if (!upper) return unknownRegion(locale);
   if (upper === "EU") {
     // Intl knows EU as a region in most engines; keep a fallback for the rest.
     const name = displayNames(locale)?.of("EU");
@@ -124,13 +163,13 @@ function unknownRegion(locale: string): string {
 
 /** Whether Intl has a name for this region code (false for "XX" and other unknown codes). */
 export function hasCountryName(code: string, locale = "en"): boolean {
-  const upper = code.toUpperCase();
+  const upper = toCountryCode(code);
   return upper === "EU" || knownName(upper, locale) !== null;
 }
 
 /** Sort codes by their localized name, using the locale's collation. */
 export function sortCountriesByName(codes: readonly string[], locale = "en"): string[] {
-  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const collator = countryCollator(locale);
   return [...codes].sort((a, b) => collator.compare(getCountryName(a, locale), getCountryName(b, locale)));
 }
 

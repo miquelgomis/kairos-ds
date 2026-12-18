@@ -195,7 +195,7 @@ export function RadialBarChart<T extends object>({
         </svg>
         {lead ? (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-content-center justify-items-center text-center">
-            <span className="font-display text-heading-3 tabular-nums text-foreground">{pct(lead.ratio)}</span>
+            <span className="font-display text-heading-3 tabular-nums text-foreground">{lead.known ? pct(lead.ratio) : "—"}</span>
             <span className="max-w-24 truncate text-caption text-muted-foreground">{lead.label}</span>
           </div>
         ) : null}
