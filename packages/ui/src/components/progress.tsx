@@ -17,7 +17,7 @@ export interface ProgressProps extends Omit<React.ComponentProps<typeof Progress
   max?: number;
   /** What is progressing: "Indexing repository". Also the accessible name. */
   label?: React.ReactNode;
-  /** Estimated time remaining in ms. Shown as "About 2 min left". */
+  /** Estimated time remaining in ms. Shown as "About 2 min left". NaN, Infinity or negative shows no ETA. */
   eta?: number;
   /** Show the percentage next to the label. Default true when determinate. */
   showValue?: boolean;
@@ -42,7 +42,7 @@ export function Progress({
   value: valueProp,
   max: maxProp = 100,
   label,
-  eta,
+  eta: etaProp,
   showValue,
   valueText,
   size = "md",
@@ -55,6 +55,8 @@ export function Progress({
   const max = Number.isFinite(maxProp) && maxProp > 0 ? maxProp : 100;
   const value = valueProp === null ? null : Number.isFinite(valueProp) ? Math.min(max, Math.max(0, valueProp)) : 0;
   const indeterminate = value === null;
+  // NaN, Infinity or a negative estimate is no estimate: no ETA, rather than "About NaN h left".
+  const eta = typeof etaProp === "number" && Number.isFinite(etaProp) && etaProp >= 0 ? etaProp : undefined;
   const pct = value === null ? 0 : percent(value, max);
   const { locale } = useLocale();
   const printed = valueText ?? (indeterminate ? undefined : formatPercent(pct / 100, locale, { maximumFractionDigits: 0 }));

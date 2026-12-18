@@ -9,7 +9,7 @@ export interface LoadingOverlayProps extends React.ComponentProps<"div"> {
   loading: boolean;
   /** What is happening, shown and spoken once: "Refreshing orders". Default "Loading". */
   label?: string;
-  /** Known progress 0–1; otherwise a moving bar. */
+  /** Known progress 0–1; otherwise (or NaN) a moving bar. */
   progress?: number;
   /** ms before the overlay appears, so quick work doesn't flash. Default 150. */
   delay?: number;
@@ -32,10 +32,25 @@ export function LoadingOverlay({ loading, label = "Loading", progress, delay = 1
     return () => clearTimeout(timer);
   }, [loading, delay, label]);
 
-  const determinate = progress !== undefined;
+  // NaN or Infinity is no known progress: the moving bar, without a false aria-valuenow.
+  // inert sends the focused element's focus to <body>: remember it while loading and give it back after.
+  const content = React.useRef<HTMLDivElement>(null);
+  const focused = React.useRef<HTMLElement | null>(null);
+  React.useLayoutEffect(() => {
+    const active = typeof document === "undefined" ? null : document.activeElement;
+    if (loading) {
+      if (active instanceof HTMLElement && content.current?.contains(active)) focused.current = active;
+      return;
+    }
+    const back = focused.current;
+    focused.current = null;
+    if (back?.isConnected && (active === null || active === document.body) && content.current?.contains(back)) back.focus({ preventScroll: true });
+  }, [loading]);
+
+  const determinate = typeof progress === "number" && Number.isFinite(progress);
   return (
     <div data-slot="loading-overlay" data-state={loading ? "loading" : "idle"} aria-busy={loading || undefined} className={cn("relative", className)} {...props}>
-      <div data-slot="loading-overlay-content" inert={loading || undefined} className="contents">
+      <div ref={content} data-slot="loading-overlay-content" inert={loading || undefined} className="contents">
         {children}
       </div>
       {loading && visible ? (

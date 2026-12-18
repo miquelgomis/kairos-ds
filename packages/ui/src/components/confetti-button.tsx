@@ -1,10 +1,20 @@
 "use client";
 
 import * as React from "react";
+import { announce } from "../lib/announce.ts";
 import { Button, type ButtonProps } from "./button.tsx";
 import { confetti, type ConfettiOptions } from "./confetti.tsx";
 
-export interface ConfettiButtonProps extends Omit<ButtonProps, "onClick" | "asChild"> {
+export interface ConfettiButtonLabels {
+  /** Spoken (assertively) when the promise returned by onClick rejects. */
+  failed: string;
+}
+
+export const defaultConfettiButtonLabels: ConfettiButtonLabels = {
+  failed: "That didn't work. Try again.",
+};
+
+export interface ConfettiButtonProps extends Omit<ButtonProps, "onClick" | "asChild" | "onError"> {
   /**
    * Runs on click. Return a promise and the button shows pending until it
    * settles, and celebrates only if it resolves: a failed payment gets no
@@ -17,6 +27,10 @@ export interface ConfettiButtonProps extends Omit<ButtonProps, "onClick" | "asCh
   shouldFire?: () => boolean;
   /** Called when the last piece has faded. */
   onConfettiComplete?: () => void;
+  /** Called with the reason when the promise returned by onClick rejects (no confetti, labels.failed is spoken). */
+  onError?: (error: unknown) => void;
+  /** Every string, for translation. Defaults in defaultConfettiButtonLabels. */
+  labels?: Partial<ConfettiButtonLabels>;
 }
 
 function isThenable(value: unknown): value is PromiseLike<unknown> {
@@ -28,7 +42,8 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
  * completes something worth marking: placing an order, publishing, finishing
  * onboarding. Focus stays on the button.
  */
-export function ConfettiButton({ onClick, confetti: options, shouldFire, onConfettiComplete, pending, ref, ...props }: ConfettiButtonProps) {
+export function ConfettiButton({ onClick, confetti: options, shouldFire, onConfettiComplete, onError, labels: labelsProp, pending, ref, ...props }: ConfettiButtonProps) {
+  const labels = { ...defaultConfettiButtonLabels, ...labelsProp };
   const own = React.useRef<HTMLButtonElement>(null);
   const [working, setWorking] = React.useState(false);
   const [state, setState] = React.useState<"idle" | "pending" | "celebrating">("idle");
@@ -70,11 +85,14 @@ export function ConfettiButton({ onClick, confetti: options, shouldFire, onConfe
           if (mounted.current) setWorking(false);
           celebrate();
         },
-        () => {
+        (error: unknown) => {
           if (mounted.current) {
             setWorking(false);
             setState("idle");
           }
+          // A failure is never silent: it is spoken, and handed to onError.
+          announce(labels.failed, "assertive");
+          onError?.(error);
         },
       );
       return;

@@ -24,7 +24,7 @@ export default defineMeta({
     { name: "value", type: "number | null", description: "0–max. null means indeterminate: use only when the amount is truly unknown." },
     { name: "max", type: "number", default: "100", description: "Total." },
     { name: "label", type: "ReactNode", description: "Visible label and accessible name." },
-    { name: "eta", type: "number", description: "ms remaining; shown rounded (\"About 2 min left\")." },
+    { name: "eta", type: "number", description: "ms remaining; shown rounded (\"About 2 min left\"). NaN, Infinity or negative shows no ETA." },
     { name: "valueText", type: "string", description: "Replaces the percentage, e.g. \"1,204 of 3,800 files\"." },
     { name: "showValue", type: "boolean", default: "true when determinate", description: "Show the printed value." },
   ],

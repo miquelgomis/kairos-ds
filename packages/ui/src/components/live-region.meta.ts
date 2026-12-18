@@ -16,7 +16,7 @@ export default defineMeta({
     { name: "politeness", values: ["polite", "assertive"], default: "polite" },
   ],
   props: [
-    { name: "message (Announcer)", type: "string | null", description: "Spoken when it changes." },
+    { name: "message (Announcer)", type: "string | null", description: "Spoken when it changes; the same text after an empty one (null, \"\") is spoken again." },
     { name: "debounce (Announcer)", type: "number", default: "0", description: "Wait for typing to settle." },
     { name: "atomic (LiveRegion)", type: "boolean", default: "true", description: "" },
     { name: "visuallyHidden (LiveRegion)", type: "boolean", default: "false", description: "" },

@@ -12,7 +12,7 @@ export function useAnnounce(): (message: string, politeness?: Politeness) => voi
 }
 
 export interface AnnouncerProps {
-  /** Spoken whenever it changes (and is not empty). */
+  /** Spoken whenever it changes (and is not empty). The same text after an empty one (null, "") is spoken again. */
   message: string | null | undefined;
   /** "assertive" interrupts; keep it for errors the person must hear now. Default "polite". */
   politeness?: Politeness;
@@ -28,7 +28,12 @@ export interface AnnouncerProps {
 export function Announcer({ message, politeness = "polite", debounce = 0 }: AnnouncerProps) {
   const last = React.useRef<string | null | undefined>(undefined);
   React.useEffect(() => {
-    if (!message || message === last.current) return;
+    // Cleared by an empty message, so "Saved" → null → "Saved" (a second save) is spoken again.
+    if (!message) {
+      last.current = undefined;
+      return;
+    }
+    if (message === last.current) return;
     const timer = setTimeout(() => {
       last.current = message;
       announce(message, politeness);

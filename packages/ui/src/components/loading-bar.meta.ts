@@ -18,7 +18,7 @@ export default defineMeta({
   ],
   props: [
     { name: "loading", type: "boolean", description: "" },
-    { name: "progress", type: "number", description: "0–1 when known." },
+    { name: "progress", type: "number", description: "0–1 when known; NaN or Infinity trickles, as if unknown." },
     { name: "delay", type: "number", default: "120", description: "ms before it shows." },
     { name: "label", type: "string", default: "\"Loading page\"", description: "" },
   ],

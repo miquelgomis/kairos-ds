@@ -4,7 +4,8 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { announce } from "../lib/announce.ts";
 import { BellIcon } from "../lib/icons.tsx";
-import { formatDate } from "../lib/format.ts";
+import { formatDate, isValidDate, usableTimeZone } from "../lib/format.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
@@ -14,7 +15,7 @@ export interface NotificationEntry {
   id: string;
   title: React.ReactNode;
   description?: React.ReactNode;
-  /** When it happened. Shown as relative time ("4 min ago"). */
+  /** When it happened. Shown as relative time ("4 min ago"); an invalid date shows no time. */
   time: Date | number;
   read?: boolean;
   /**
@@ -24,7 +25,10 @@ export interface NotificationEntry {
   tone?: "default" | "moment";
   /** Leading media: an Avatar, an icon tile. */
   media?: React.ReactNode;
-  /** Makes the row a link. Without it the row is a button that calls onOpen. */
+  /**
+   * Makes the row a link. Without it, or when it is not a safe URL
+   * (javascript:, data:, vbscript:…), the row is a button that calls onOpen.
+   */
   href?: string;
 }
 
@@ -87,21 +91,36 @@ export interface NotificationCenterProps extends Omit<React.ComponentProps<typeo
   trigger?: React.ReactElement;
 }
 
+/** Relative-time words in the locale, or in en-US for a tag Intl can't read ("not_a_locale!!"), like LocaleProvider. */
+function relativeFormat(locale: string): Intl.RelativeTimeFormat {
+  let tag = "en-US";
+  try {
+    tag = Intl.getCanonicalLocales(String(locale).replace(/_/g, "-"))[0] ?? tag;
+  } catch {
+    // Not a BCP 47 tag: keep en-US.
+  }
+  return new Intl.RelativeTimeFormat(tag, { numeric: "auto", style: "short" });
+}
+
 /**
  * "now", "4 min. ago", "yesterday", "3 days ago"; older than 30 days, a short
  * date ("Nov 3"). Words come from Intl in the given locale ("hace 4 min").
+ * An invalid time (Invalid Date, NaN) gives ""; an invalid locale falls back
+ * to en-US and an invalid time zone to the device's, instead of throwing.
  */
 export function relativeTime(time: Date | number, now: number = Date.now(), locale = "en-US", timeZone?: string): string {
+  if (!isValidDate(time)) return "";
   const t = typeof time === "number" ? time : time.getTime();
-  const s = Math.round((t - now) / 1000);
+  const reference = Number.isFinite(now) ? now : t;
+  const s = Math.round((t - reference) / 1000);
   const abs = Math.abs(s);
   if (typeof Intl === "undefined") return new Date(t).toISOString();
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
+  const rtf = relativeFormat(locale);
   if (abs < 45) return rtf.format(0, "second");
   if (abs < 3600) return rtf.format(Math.round(s / 60), "minute");
   if (abs < 86_400) return rtf.format(Math.round(s / 3600), "hour");
   if (abs < 86_400 * 30) return rtf.format(Math.round(s / 86_400), "day");
-  return formatDate(t, locale, { month: "short", day: "numeric", timeZone });
+  return formatDate(t, rtf.resolvedOptions().locale, { month: "short", day: "numeric", timeZone: usableTimeZone(timeZone) });
 }
 
 /**
@@ -134,19 +153,25 @@ export function NotificationCenter({
   const shown = filter === "unread" ? unread : notifications;
   const headingId = React.useId();
 
-  // Speak arrivals once; never on first render.
+  // Speak arrivals: unread notifications whose id was never listed before. The first list with
+  // data is the starting point (an inbox that loads after mount is not "new"), and a read one
+  // marked unread again is not an arrival.
   const arrivedRef = React.useRef(labels.arrived);
   React.useEffect(() => {
     arrivedRef.current = labels.arrived;
   });
-  const previous = React.useRef<number | null>(null);
+  const seen = React.useRef<Set<string> | null>(null);
   React.useEffect(() => {
-    if (previous.current !== null && unread.length > previous.current) {
-      const added = unread.length - previous.current;
-      announce(arrivedRef.current(added));
+    if (seen.current === null) {
+      if (notifications.length === 0) return;
+      seen.current = new Set(notifications.map((n) => n.id));
+      return;
     }
-    previous.current = unread.length;
-  }, [unread.length]);
+    const known = seen.current;
+    const added = notifications.filter((n) => !n.read && !known.has(n.id)).length;
+    for (const n of notifications) known.add(n.id);
+    if (added > 0) announce(arrivedRef.current(added));
+  }, [notifications]);
 
   const triggerLabel = labels.trigger(label, unread.length);
 
@@ -261,7 +286,8 @@ function NotificationRow({
   timeZone?: string;
 }) {
   // Rows only render in the open popover, after hydration: the clock is read there, never on the server.
-  const now = useHydratedNow() ?? new Date(n.time).getTime();
+  const valid = isValidDate(n.time);
+  const now = useHydratedNow() ?? (valid ? new Date(n.time).getTime() : 0);
   const state = n.read ? "read" : "unread";
   const body = (
     <>
@@ -269,13 +295,15 @@ function NotificationRow({
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className={cn("text-body-sm", n.read ? "text-muted-foreground" : "font-medium text-foreground")}>{n.title}</span>
         {n.description ? <span className="line-clamp-2 text-body-sm text-muted-foreground">{n.description}</span> : null}
-        <time
-          dateTime={new Date(n.time).toISOString()}
-          suppressHydrationWarning
-          className="text-caption tabular-nums text-muted-foreground"
-        >
-          {relativeTime(n.time, now, locale, timeZone)}
-        </time>
+        {valid ? (
+          <time
+            dateTime={new Date(n.time).toISOString()}
+            suppressHydrationWarning
+            className="text-caption tabular-nums text-muted-foreground"
+          >
+            {relativeTime(n.time, now, locale, timeZone)}
+          </time>
+        ) : null}
       </span>
       <span className="mt-1.5 flex w-2 shrink-0 justify-center" aria-hidden={n.read ? true : undefined}>
         {!n.read ? (
@@ -297,9 +325,10 @@ function NotificationRow({
     "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",
     n.tone === "moment" && !n.read && "bg-moment-muted",
   );
-  if (n.href) {
+  const href = sanitizeUrl(n.href);
+  if (href) {
     return (
-      <a data-slot="notification" data-state={state} data-tone={n.tone ?? "default"} href={n.href} onClick={() => onOpen?.(n.id)} className={classes}>
+      <a data-slot="notification" data-state={state} data-tone={n.tone ?? "default"} href={href} onClick={() => onOpen?.(n.id)} className={classes}>
         {body}
       </a>
     );

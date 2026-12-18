@@ -19,7 +19,7 @@ export default defineMeta({
   props: [
     { name: "loading", type: "boolean", description: "" },
     { name: "label", type: "string", default: "\"Loading\"", description: "Shown and spoken once." },
-    { name: "progress", type: "number", description: "0–1 when known." },
+    { name: "progress", type: "number", description: "0–1 when known; NaN shows the moving bar." },
     { name: "delay", type: "number", default: "150", description: "ms before it appears." },
   ],
   states: ["data-state=loading|idle", "aria-busy"],
@@ -28,7 +28,7 @@ export default defineMeta({
   accessibility: {
     role: "progressbar",
     keyboard: [],
-    notes: ["The covered content is inert: no focus, no clicks.", "The label is announced once when the veil appears."],
+    notes: ["The covered content is inert: no focus, no clicks. Focus that was inside goes back to the same element when loading ends.", "The label is announced once when the veil appears."],
   },
   registryDependencies: ["announce"],
   dependencies: [],

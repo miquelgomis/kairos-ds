@@ -6,7 +6,7 @@ import { cn } from "../lib/cn.ts";
 export interface LoadingBarProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** True while the page or route is loading. */
   loading: boolean;
-  /** Known progress 0–1. Leave out and the bar trickles towards 90% until loading ends. */
+  /** Known progress 0–1. Leave out (or pass NaN) and the bar trickles towards 90% until loading ends. */
   progress?: number;
   /** "fixed" pins it to the top of the viewport; "absolute" to the top of its positioned parent. Default "fixed". */
   position?: "fixed" | "absolute";
@@ -22,7 +22,9 @@ export interface LoadingBarProps extends Omit<React.ComponentProps<"div">, "chil
  * A thin progress bar at the top of the page for route changes and slow
  * fetches. It trickles while it waits, finishes to the end, then fades.
  */
-export function LoadingBar({ loading, progress, position = "fixed", tone = "default", delay = 120, label = "Loading page", className, ...props }: LoadingBarProps) {
+export function LoadingBar({ loading, progress: progressProp, position = "fixed", tone = "default", delay = 120, label = "Loading page", className, ...props }: LoadingBarProps) {
+  // NaN or Infinity (done / total with a total of 0) is no known progress: the bar trickles, without a false aria-valuenow.
+  const progress = typeof progressProp === "number" && Number.isFinite(progressProp) ? progressProp : undefined;
   const [value, setValue] = React.useState(0);
   const [phase, setPhase] = React.useState<"idle" | "running" | "done">("idle");
 

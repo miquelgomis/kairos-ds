@@ -162,6 +162,7 @@ export function useKeySequence(
   });
   const keysRef = React.useRef<SequenceMatcher<string> | null>(null);
   const handleRef = React.useRef<((r: { progress: number; matched: boolean }, total: number, source: KeySequenceSource) => void) | null>(null);
+  const resetRef = React.useRef<(() => void) | null>(null);
   const doneRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -205,6 +206,14 @@ export function useKeySequence(
       }
     };
     handleRef.current = handle;
+    // reset() forgets the steps in every matcher and in the progress shown, so the next key counts from 1.
+    const resetAll = () => {
+      clearTimeout(idle);
+      keys.reset();
+      taps?.reset();
+      show(0, steps.length);
+    };
+    resetRef.current = resetAll;
 
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat || isModifierKey(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -271,6 +280,7 @@ export function useKeySequence(
       detach();
       if (keysRef.current === keys) keysRef.current = null;
       if (handleRef.current === handle) handleRef.current = null;
+      if (resetRef.current === resetAll) resetRef.current = null;
     };
   }, [steps, swipes, enabled, timeout, allowInInputs, once, target]);
 
@@ -284,8 +294,8 @@ export function useKeySequence(
     [steps],
   );
   const reset = React.useCallback(() => {
-    keysRef.current?.reset();
-    setProgress(0);
+    if (resetRef.current) resetRef.current();
+    else setProgress(0);
   }, []);
 
   return { progress, total: steps.length, count, feed, reset };
@@ -653,6 +663,8 @@ export function SecretCode({
     resetDetection();
     run.current?.abort();
     setUnlocked(false);
+    // The takeover belongs to the unlock: reset closes it (focus goes back where it was).
+    setOpen(false);
   }, [resetDetection]);
   const state: SecretCodeState = { ...detection, unlocked, trigger, reset };
 

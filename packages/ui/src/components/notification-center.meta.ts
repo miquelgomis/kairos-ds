@@ -20,7 +20,7 @@ export default defineMeta({
   ],
   variants: [{ name: "tone", values: ["default", "moment"], default: "default", description: "Per notification. moment: needs a person." }],
   props: [
-    { name: "notifications", type: "NotificationEntry[]", description: "{ id, title, description?, time, read?, tone?, media?, href? }." },
+    { name: "notifications", type: "NotificationEntry[]", description: "{ id, title, description?, time, read?, tone?, media?, href? }. An invalid time shows no time; an unsafe href (javascript:, data:…) makes the row a button." },
     { name: "onOpen", type: "(id: string) => void", description: "A row was opened; mark it read here." },
     { name: "onMarkAllRead", type: "() => void", description: "Shows the Mark all read button." },
     { name: "label", type: "string", default: "\"Notifications\"", description: "Heading and accessible name." },
@@ -42,7 +42,7 @@ export default defineMeta({
     ],
     notes: [
       "The bell's name includes the unread count (\"Notifications, 3 unread\").",
-      "New arrivals are announced once through the shared live region; focus never moves on its own.",
+      "New arrivals (ids not listed before) are announced once through the shared live region; the first list with data and a read notification marked unread again are not. Focus never moves on its own.",
       "Unread rows say \"Unread\" (or \"Unread, needs you\") to screen readers; the dot is not the only signal.",
     ],
   },

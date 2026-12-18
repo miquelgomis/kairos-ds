@@ -50,7 +50,7 @@ export default defineMeta({
     { name: "touch", type: "boolean | SwipeStep[]", default: "false", description: "Also listen for swipes and taps. true derives them from the keys (arrows become swipes, other keys taps): the Konami code becomes swipe ↑ ↑ ↓ ↓ ← → ← → then tap tap." },
     { name: "enabled", type: "boolean", default: "true", description: "" },
     { name: "motion", type: "\"full\" | \"reduced\" | \"off\"", description: "Override the tier read from data-motion and prefers-reduced-motion." },
-    { name: "children", type: "ReactNode | (state) => ReactNode", description: "state: { unlocked, count, progress, total, feed(key), trigger(), reset() }. feed lets on-screen buttons enter the code." },
+    { name: "children", type: "ReactNode | (state) => ReactNode", description: "state: { unlocked, count, progress, total, feed(key), trigger(), reset() }. feed lets on-screen buttons enter the code. reset() forgets the steps typed and the progress shown, and closes the takeover." },
     { name: "useKeySequence(sequence, onMatch, options)", type: "hook", description: "Detection only. Options: enabled, timeout, allowInInputs, once, target (element or ref), touch, onProgress. Returns { progress, total, count, feed, reset }." },
     { name: "partyMode({ target, duration, colors, pops, motion, signal })", type: "function", description: "The party effect on its own. Resolves when the page is restored; abort the signal to stop early." },
     { name: "KONAMI / KONAMI_TOUCH / parseSequence / swipesFor", type: "constants and helpers", description: "" },

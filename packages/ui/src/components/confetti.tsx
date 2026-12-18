@@ -50,7 +50,7 @@ export interface ConfettiOptions {
   preset?: ConfettiPreset;
   /** Where the confetti comes from. An element (or ref) bursts from its centre. Ignored by cannons and shower. */
   origin?: ConfettiOrigin;
-  /** Particles in total, across every volley of the preset. Capped per target. */
+  /** Particles in total, across every volley of the preset. Capped per target. 0 draws nothing. */
   particleCount?: number;
   /** Cone width in degrees. */
   spread?: number;
@@ -62,7 +62,7 @@ export interface ConfettiOptions {
   gravity?: number;
   /** Velocity kept per frame (air drag), 0–1. Lower stops sooner. */
   decay?: number;
-  /** How long a particle lives in ms before it fades out. */
+  /** How long a particle lives in ms before it fades out. NaN, 0 or negative uses the preset's default. */
   duration?: number;
   /** Size multiplier. Default 1. */
   scalar?: number;
@@ -641,8 +641,44 @@ interface Context {
   paints: Paint[];
 }
 
+/** Splits total across the parts; the shares add up to it (no piece is forced onto an empty volley). */
 function shareOut(total: number, parts: readonly number[]) {
-  return parts.map((f) => Math.max(1, Math.round(total * f)));
+  let given = 0;
+  let sum = 0;
+  return parts.map((f) => {
+    sum += f;
+    const upTo = Math.round(total * sum);
+    const n = Math.max(0, upTo - given);
+    given += n;
+    return n;
+  });
+}
+
+/**
+ * The numeric options with every value a burst can use: NaN, Infinity and
+ * out-of-range values fall back to the preset's default (a NaN duration
+ * with no velocity and no gravity never finished), and particleCount is a
+ * whole number from 0.
+ */
+function usableOptions(options: ConfettiOptions): ConfettiOptions {
+  const finite = (n: number | undefined) => (typeof n === "number" && Number.isFinite(n) ? n : undefined);
+  const positive = (n: number | undefined) => {
+    const v = finite(n);
+    return v !== undefined && v > 0 ? v : undefined;
+  };
+  const count = finite(options.particleCount);
+  const decay = finite(options.decay);
+  return {
+    ...options,
+    particleCount: count === undefined ? undefined : Math.max(0, Math.floor(count)),
+    spread: finite(options.spread),
+    angle: finite(options.angle),
+    velocity: finite(options.velocity),
+    gravity: finite(options.gravity),
+    decay: decay !== undefined && decay > 0 && decay <= 1 ? decay : undefined,
+    duration: positive(options.duration),
+    scalar: positive(options.scalar),
+  };
 }
 
 function volleys(preset: ConfettiPreset, c: Context): Volley[] {
@@ -655,7 +691,7 @@ function volleys(preset: ConfettiPreset, c: Context): Volley[] {
   const scalar = opts.scalar ?? 1;
   const center = c.origin ?? { x: W / 2, y: H * 0.6 };
   const phone = Math.min(W, H) < 520 ? 0.7 : 1;
-  const count = (base: number) => Math.round((opts.particleCount ?? base) * (opts.particleCount ? 1 : phone));
+  const count = (base: number) => Math.round((opts.particleCount ?? base) * (opts.particleCount !== undefined ? 1 : phone));
 
   switch (preset) {
     case "cannons": {
@@ -680,7 +716,8 @@ function volleys(preset: ConfettiPreset, c: Context): Volley[] {
       const batches = 18;
       return Array.from({ length: batches }, (_, i) => ({
         at: i * 85,
-        count: Math.max(1, Math.round(total / batches)),
+        // The total spread evenly across the batches, adding up to it.
+        count: Math.round(((i + 1) * total) / batches) - Math.round((i * total) / batches),
         x: 0,
         y: -24,
         angle: opts.angle ?? 270,
@@ -705,7 +742,7 @@ function volleys(preset: ConfettiPreset, c: Context): Volley[] {
         const accent = pick(c.paints);
         out.push({
           at: i * 380 + rand(-40, 40) * (i ? 1 : 0),
-          count: Math.round(total / shells),
+          count: Math.round(((i + 1) * total) / shells) - Math.round((i * total) / shells),
           x,
           y,
           angle: opts.angle ?? 90,
@@ -863,14 +900,15 @@ function originPoint(origin: ConfettiOrigin | undefined, scene: Scene): { point:
  * confetti({ preset: "pop", origin: event });
  * ```
  */
-export function confetti(options: ConfettiOptions = {}): Promise<void> {
+export function confetti(rawOptions: ConfettiOptions = {}): Promise<void> {
   if (!isBrowser()) return Promise.resolve();
+  const options = usableOptions(rawOptions);
   const container = resolveElement(options.container ?? null);
   const originEl = isElementOrigin(options.origin) ? resolveElement(options.origin) : null;
   const scope = originEl ?? container ?? document.body ?? document.documentElement;
   if (options.announce) speak(options.announce);
   const motion = options.motion ?? confettiMotion(scope);
-  if (motion === "off" || options.signal?.aborted) return Promise.resolve();
+  if (motion === "off" || options.signal?.aborted || options.particleCount === 0) return Promise.resolve();
 
   const scene = sceneFor(container, options.zIndex);
   if (!scene) return Promise.resolve();
@@ -978,8 +1016,19 @@ export function Confetti({
     latest.current = { preset, origin, particleCount, spread, angle, velocity, gravity, decay, duration, scalar, shapes, colors, zIndex, container, announce, motion, signal, onComplete };
   });
 
+  // Each burst has a number: only the latest one settles the state, and nothing settles after unmount.
+  const runs = React.useRef(0);
+  const mounted = React.useRef(true);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   React.useEffect(() => {
     if (!fire) return;
+    const run = ++runs.current;
     const { onComplete: done, ...opts } = latest.current;
     const controller = new AbortController();
     if (opts.signal) opts.signal.addEventListener("abort", () => controller.abort(), { once: true });
@@ -987,16 +1036,19 @@ export function Confetti({
     const scopeEl = marker.current?.parentElement ?? undefined;
     const resolved: ConfettiOptions = { ...opts, signal: controller.signal };
     if (!opts.motion && scopeEl) resolved.motion = confettiMotion(scopeEl);
-    let cancelled = false;
+    let stopped = false;
     confettiFrom(scopeEl ?? null, resolved).then(() => {
-      if (cancelled) return;
+      if (!mounted.current || runs.current !== run) return;
       setPlaying(false);
-      done?.();
+      // A contained burst stopped by `fire` going falsy is cut short: idle, but not complete.
+      if (!stopped) done?.();
     });
     return () => {
-      cancelled = true;
-      // Only a contained burst stops with the component; full-screen confetti plays out.
-      if (opts.container) controller.abort();
+      // Only a contained burst stops with `fire`; full-screen confetti plays out, then completes.
+      if (opts.container) {
+        stopped = true;
+        controller.abort();
+      }
     };
   }, [fire]);
 

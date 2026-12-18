@@ -120,5 +120,5 @@ export function BannerDescription({ className, ...props }: React.ComponentProps<
 
 /** A link or small button that acts on the announcement. */
 export function BannerAction({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="banner-action" className={cn("flex items-center gap-2 sm:ml-auto", className)} {...props} />;
+  return <div data-slot="banner-action" className={cn("flex items-center gap-2 sm:ms-auto", className)} {...props} />;
 }

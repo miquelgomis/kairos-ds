@@ -30,20 +30,58 @@ export interface SkeletonProps extends React.ComponentProps<"div"> {
   loading?: boolean;
 }
 
+/** A whole number from min for a count prop; NaN, Infinity or a missing value gives the fallback. */
+function toCount(value: number | undefined, fallback: number, min = 0): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(min, Math.floor(value)) : fallback;
+}
+
+const FOCUSABLE = "a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]";
+
+function focusables(node: HTMLElement): HTMLElement[] {
+  return [...(node.matches(FOCUSABLE) ? [node] : []), ...node.querySelectorAll<HTMLElement>(FOCUSABLE)];
+}
+
+/**
+ * The mask replaces the children's elements while loading, so a focused
+ * control inside them is removed and focus falls to <body>. This ref
+ * remembers which control had focus when the ready content leaves, and
+ * focuses the same one when the content comes back.
+ */
+function useFocusKeeper(): React.RefCallback<HTMLElement> {
+  const index = React.useRef<number | null>(null);
+  return React.useCallback((node: HTMLElement | null) => {
+    if (!node) return;
+    const remembered = index.current;
+    index.current = null;
+    if (remembered !== null && (document.activeElement === null || document.activeElement === document.body)) {
+      focusables(node)[remembered]?.focus({ preventScroll: true });
+    }
+    return () => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && node.contains(active)) {
+        const i = focusables(node).indexOf(active);
+        index.current = i === -1 ? null : i;
+      }
+    };
+  }, []);
+}
+
 /** A placeholder block, or (with children and `loading`) a mask that keeps the real layout. */
 export function Skeleton({ className, loading, children, ...props }: SkeletonProps) {
-  const wrapping = children !== undefined && children !== null && loading !== undefined;
+  const keepFocus = useFocusKeeper();
+  const hasChildren = children !== undefined && children !== null;
+  const wrapping = hasChildren && loading !== undefined;
   if (wrapping && !loading) {
     // Content arrives: the single child gets the enter animation, no extra wrapper.
     if (React.isValidElement(children)) {
       return (
-        <Slot data-state="ready" className="animate-enter-content">
+        <Slot ref={keepFocus} data-state="ready" className="animate-enter-content">
           {children}
         </Slot>
       );
     }
     return (
-      <span data-slot="skeleton" data-state="ready" className={cn("animate-enter-content", className)}>
+      <span ref={keepFocus} data-slot="skeleton" data-state="ready" className={cn("animate-enter-content", className)}>
         {children}
       </span>
     );
@@ -63,8 +101,9 @@ export function Skeleton({ className, loading, children, ...props }: SkeletonPro
       </div>
     );
   }
+  // Children without `loading` are not masked: they show, so they stay readable by assistive tech too.
   return (
-    <div data-slot="skeleton" data-state="loading" aria-hidden="true" className={cn(skeletonBase, "rounded-lg", className)} {...props}>
+    <div data-slot="skeleton" data-state="loading" aria-hidden={hasChildren ? undefined : "true"} className={cn(skeletonBase, "rounded-lg", className)} {...props}>
       {children}
     </div>
   );
@@ -103,7 +142,7 @@ export interface SkeletonTextProps extends React.ComponentProps<"div"> {
 /** Lines of text at the real line height of a type token; the last line is shorter. */
 export function SkeletonText({ lines, size = "body", lastLineWidth, width, className, style, ...props }: SkeletonTextProps) {
   const heading = size === "display" || size.startsWith("h");
-  const count = Math.max(1, lines ?? (heading ? 1 : 3));
+  const count = toCount(lines, heading ? 1 : 3, 1);
   return (
     <div
       data-slot="skeleton-text"
@@ -273,7 +312,8 @@ export function SkeletonListItem({ avatar = true, trailing = true, className, ..
 }
 
 /** A list of rows separated like a real list. */
-export function SkeletonList({ rows = 5, avatar = true, className, ...props }: DivProps & { rows?: number; avatar?: boolean }) {
+export function SkeletonList({ rows: rowsProp, avatar = true, className, ...props }: DivProps & { rows?: number; avatar?: boolean }) {
+  const rows = toCount(rowsProp, 5);
   return (
     <div data-slot="skeleton-list" aria-hidden="true" className={cn("divide-y divide-border", className)} {...props}>
       {Array.from({ length: rows }, (_, i) => (
@@ -284,8 +324,9 @@ export function SkeletonList({ rows = 5, avatar = true, className, ...props }: D
 }
 
 /** A table: header and rows × columns. Under `sm` it becomes stacked cards, like DataTable's mobile form. */
-export function SkeletonTable({ rows = 5, columns = 4, className, ...props }: DivProps & { rows?: number; columns?: number }) {
-  const cols = Math.max(1, columns);
+export function SkeletonTable({ rows: rowsProp, columns, className, ...props }: DivProps & { rows?: number; columns?: number }) {
+  const rows = toCount(rowsProp, 5);
+  const cols = toCount(columns, 4, 1);
   const template = { gridTemplateColumns: `2fr repeat(${cols - 1}, minmax(0, 1fr))` };
   return (
     <div data-slot="skeleton-table" aria-hidden="true" className={cn("w-full", className)} {...props}>
@@ -374,7 +415,8 @@ export function SkeletonStat({ className, ...props }: DivProps) {
 }
 
 /** A form: labelled fields and the submit row. */
-export function SkeletonForm({ fields = 4, className, ...props }: DivProps & { fields?: number }) {
+export function SkeletonForm({ fields: fieldsProp, className, ...props }: DivProps & { fields?: number }) {
+  const fields = toCount(fieldsProp, 4);
   return (
     <div data-slot="skeleton-form" aria-hidden="true" className={cn("grid gap-5", className)} {...props}>
       {Array.from({ length: fields }, (_, i) => (
@@ -389,7 +431,8 @@ export function SkeletonForm({ fields = 4, className, ...props }: DivProps & { f
 }
 
 /** An article: title, byline, hero image and paragraphs. */
-export function SkeletonArticle({ paragraphs = 3, image = true, className, ...props }: DivProps & { paragraphs?: number; image?: boolean }) {
+export function SkeletonArticle({ paragraphs: paragraphsProp, image = true, className, ...props }: DivProps & { paragraphs?: number; image?: boolean }) {
+  const paragraphs = toCount(paragraphsProp, 3);
   return (
     <div data-slot="skeleton-article" aria-hidden="true" className={cn("grid w-full max-w-prose gap-5", className)} {...props}>
       <div className="grid gap-1">
@@ -411,7 +454,8 @@ export function SkeletonArticle({ paragraphs = 3, image = true, className, ...pr
 }
 
 /** A comment thread: avatar, name and time, body. */
-export function SkeletonComments({ count = 3, className, ...props }: DivProps & { count?: number }) {
+export function SkeletonComments({ count: countProp, className, ...props }: DivProps & { count?: number }) {
+  const count = toCount(countProp, 3);
   return (
     <div data-slot="skeleton-comments" aria-hidden="true" className={cn("grid gap-5", className)} {...props}>
       {Array.from({ length: count }, (_, i) => (

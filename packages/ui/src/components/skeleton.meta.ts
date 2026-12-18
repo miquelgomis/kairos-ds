@@ -55,7 +55,8 @@ export default defineMeta({
   accessibility: {
     keyboard: [],
     notes: [
-      "Every skeleton part is aria-hidden; the masked children are inert so they cannot take focus.",
+      "Every skeleton part is aria-hidden; the masked children are inert so they cannot take focus. A control that had focus when the mask came on gets it back when the content returns.",
+      "Children without loading are not a mask: they show and stay readable by assistive tech.",
       "Wrap the loading area in SkeletonRegion (or set aria-busy yourself): it names the region and speaks one polite message for slow loads, not one per skeleton.",
       "Bars use foreground/15 so they stay visible on the canvas and on cards in dark and light.",
       "The sweep is a loading loop: it stops under reduced motion and data-motion=\"off\".",

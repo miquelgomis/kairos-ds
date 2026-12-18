@@ -24,7 +24,7 @@ export default defineMeta({
   variants: [{ name: "tone", values: ["neutral", "success", "danger", "ai"], default: "neutral" }],
   props: [
     { name: "icon", type: "React.ReactNode", description: "Icon before the title, from any source; replaces the tone dot and takes the tone colour. Decorative." },
-    { name: "duration", type: "number", default: "5000", description: "ms before closing; pauses on hover and focus." },
+    { name: "duration", type: "number", default: "5000", description: "ms before closing; pauses on hover and focus. Infinity keeps it open; NaN, 0 or negative uses 5000." },
     { name: "action", type: "{ label, altText, onClick }", description: "One action; altText describes the alternative path." },
     { name: "priority", type: "\"foreground\" | \"background\"", default: "\"background\"", description: "Assertive or polite announcement." },
     { name: "labels", type: "Partial<ToasterLabels>", description: "On Toaster, every string, for translation: the region name and the close button (label wins). Defaults in defaultToasterLabels." },
@@ -38,7 +38,7 @@ export default defineMeta({
       { keys: "F8", action: "Moves focus to the toast stack" },
       { keys: "Escape", action: "Dismisses the focused toast" },
     ],
-    notes: ["Timers pause while hovered or focused.", "Never put the only path to an action inside a toast."],
+    notes: ["Timers pause while hovered or focused.", "Never put the only path to an action inside a toast.", "At most five toasts show: a sixth drops the oldest one without an action; toasts with an action stay until they close.", "The stack sits at the bottom end corner and swipes away towards it, mirrored in right-to-left (direction from LocaleProvider)."],
   },
   registryDependencies: ["utils", "icons", "icon"],
   dependencies: ["radix-ui"],
