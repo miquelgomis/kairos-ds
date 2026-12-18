@@ -29,8 +29,11 @@ const gridTables = {
 /** 1–12 equal columns, "none", or any grid-template-columns value ("16rem minmax(0,1fr)"). */
 export type GridColumns = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | "none" | (string & {});
 
+/** A track count from data: NaN, Infinity, 0 and negatives fall back to 1, fractions round down. */
+const trackCount = (v: number) => (Number.isFinite(v) && v >= 1 ? Math.floor(v) : 1);
+
 const toTemplate = (v: GridColumns | number) =>
-  typeof v === "number" ? `repeat(${v}, minmax(0, 1fr))` : v;
+  typeof v === "number" ? `repeat(${trackCount(v)}, minmax(0, 1fr))` : v;
 
 export interface GridProps extends React.ComponentProps<"div">, SpacingProps {
   /** The element to render. Default "div". Use "ul" for a list of cards. */
@@ -103,7 +106,7 @@ export function Grid({
   }
   const r = collectLayout([
     responsiveLayout(template, "cols", gridTables.cols, (v) => v),
-    responsiveLayout(rows, "rows", gridTables.rows, (v) => (typeof v === "number" ? `repeat(${v}, minmax(0, 1fr))` : v)),
+    responsiveLayout(rows, "rows", gridTables.rows, (v) => (typeof v === "number" ? `repeat(${trackCount(v)}, minmax(0, 1fr))` : v)),
     responsiveLayout(gap, "gap", layoutTables.gap, spaceValue),
     responsiveLayout(gapX, "gap-x", layoutTables.gapX, spaceValue),
     responsiveLayout(gapY, "gap-y", layoutTables.gapY, spaceValue),
@@ -167,7 +170,9 @@ function placement<S, L>(
 
 function line(span: GridSpan | number | "full" | undefined, start: GridLine | number | "auto" | undefined): string {
   if (span === "full") return "1 / -1";
-  const from = start === undefined || start === "auto" ? undefined : start;
+  // Lines and spans from data: a non-integer or out-of-range number is dropped (auto) instead of writing invalid CSS.
+  const from = typeof start === "number" && Number.isFinite(start) && start !== 0 ? Math.trunc(start) : undefined;
+  if (typeof span === "number") span = Number.isFinite(span) && span >= 1 ? Math.floor(span) : undefined;
   if (span === undefined || span === "auto") return from === undefined ? "auto" : `${from}`;
   return from === undefined ? `span ${span} / span ${span}` : `${from} / span ${span}`;
 }

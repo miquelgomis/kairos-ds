@@ -99,8 +99,10 @@ const alignSelfClass = {
 export function FlexItem({ as: Tag = "div", asChild = false, grow, shrink, basis, alignSelf, minZero = true, className, style, ...props }: FlexItemProps) {
   const Comp = asChild ? Slot : Tag;
   const itemStyle: React.CSSProperties = {};
-  if (grow !== undefined) itemStyle.flexGrow = grow === true ? 1 : grow === false ? 0 : grow;
-  if (shrink !== undefined) itemStyle.flexShrink = shrink === true ? 1 : shrink === false ? 0 : shrink;
+  // A factor from data that is NaN, Infinity or negative is invalid CSS: leave the browser default instead.
+  const factor = (v: boolean | number) => (v === true ? 1 : v === false ? 0 : Number.isFinite(v) && v >= 0 ? v : undefined);
+  if (grow !== undefined) itemStyle.flexGrow = factor(grow);
+  if (shrink !== undefined) itemStyle.flexShrink = factor(shrink);
   if (basis !== undefined) itemStyle.flexBasis = basis === "auto" ? "auto" : spaceValue(basis);
   return (
     <Comp

@@ -122,8 +122,10 @@ export function StickySidebarLayout({
   ...props
 }: StickySidebarLayoutProps) {
   const asideId = React.useId();
-  const aside = asideWidth ?? `minmax(0, ${asideSpan}fr)`;
-  const main = asideWidth ? "minmax(0, 1fr)" : `minmax(0, ${12 - asideSpan}fr)`;
+  // A span from data (NaN, 20, -3) would write invalid tracks: keep it a whole number of twelfths in 2–6.
+  const span = Number.isFinite(asideSpan) ? Math.min(6, Math.max(2, Math.round(asideSpan))) : 4;
+  const aside = asideWidth ?? `minmax(0, ${span}fr)`;
+  const main = asideWidth ? "minmax(0, 1fr)" : `minmax(0, ${12 - span}fr)`;
   const context = React.useMemo(
     () => ({ side, collapse, breakpoint, label, asideId }),
     [side, collapse, breakpoint, label, asideId],

@@ -56,7 +56,9 @@ export interface HeadingProps extends React.ComponentProps<"h2"> {
  * A heading with its semantic level and its visual size set separately, so
  * the outline stays correct while the design picks the size.
  */
-export function Heading({ level = 2, size, as, asChild = false, tone, wrap, truncate = false, className, ...props }: HeadingProps) {
+export function Heading({ level: rawLevel = 2, size, as, asChild = false, tone, wrap, truncate = false, className, ...props }: HeadingProps) {
+  // A level computed from data (0, 7, NaN, 2.5) would render an unknown element outside the outline: keep it h1–h6.
+  const level = (Number.isFinite(rawLevel) ? Math.min(6, Math.max(1, Math.round(rawLevel))) : 2) as HeadingLevel;
   const Comp = asChild ? Slot : (as ?? (`h${level}` as const));
   const resolvedSize = size ?? (`h${level}` as HeadingSize);
   return (

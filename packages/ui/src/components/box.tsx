@@ -24,7 +24,10 @@ export type Space =
 
 /** `4` → `calc(var(--spacing) * 4)`; strings pass through (`"2rem"`, `"var(--gutter)"`). */
 export function spaceValue(value: Space): string {
-  return typeof value === "number" ? (value === 0 ? "0px" : `calc(var(--spacing) * ${value})`) : value;
+  if (typeof value !== "number") return value;
+  // NaN, Infinity and negatives would write invalid CSS and lose the spacing: treat them as 0
+  if (!Number.isFinite(value) || value <= 0) return "0px";
+  return `calc(var(--spacing) * ${value})`;
 }
 
 function isBreakpointRecord<T>(value: Responsive<T>): value is Partial<Record<Breakpoint, T>> {
