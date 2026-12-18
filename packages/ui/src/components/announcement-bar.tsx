@@ -5,6 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
 import { ArrowRightIcon, CloseIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 
 const noopSubscribe = () => () => {};
 
@@ -126,8 +127,10 @@ export interface AnnouncementBarLinkProps extends React.ComponentProps<"a"> {
   asChild?: boolean;
 }
 
-export function AnnouncementBarLink({ asChild = false, className, children, ...props }: AnnouncementBarLinkProps) {
+export function AnnouncementBarLink({ asChild = false, href, className, children, ...props }: AnnouncementBarLinkProps) {
   const Comp = asChild ? Slot : "a";
+  // javascript:, data:, vbscript: and other schemes are dropped; a child link (asChild) keeps its own.
+  const safeHref = asChild ? href : (sanitizeUrl(href) ?? undefined);
   return (
     <Comp
       data-slot="announcement-bar-link"
@@ -137,6 +140,7 @@ export function AnnouncementBarLink({ asChild = false, className, children, ...p
         className,
       )}
       {...props}
+      {...(safeHref !== undefined ? { href: safeHref } : {})}
     >
       {asChild ? children : (
         <>

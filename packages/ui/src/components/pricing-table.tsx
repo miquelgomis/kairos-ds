@@ -4,7 +4,7 @@ import * as React from "react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { revealPastStickyStart } from "../lib/sticky-focus.ts";
-import { formatCurrency } from "../lib/format.ts";
+import { formatCurrency, formatNumber } from "../lib/format.ts";
 import { CheckIcon, MinusIcon } from "../lib/icons.tsx";
 import { useLocale, useProvidedCurrency } from "./locale-provider.tsx";
 
@@ -70,12 +70,21 @@ export function usePricing() {
 /** Percentage saved by paying yearly instead of twelve monthly payments, rounded down. */
 export function pricingSavings(monthly: number, yearly: number): number {
   if (monthly <= 0) return 0;
-  return Math.max(0, Math.floor((1 - yearly / (monthly * 12)) * 100 + 1e-9));
+  const savings = Math.floor((1 - yearly / (monthly * 12)) * 100 + 1e-9);
+  return Number.isFinite(savings) ? Math.max(0, savings) : 0;
 }
 
 function formatMoney(value: number, currency: string, locale: string | undefined) {
+  // a missing or broken amount never prints as a price ("NaN €")
+  if (!Number.isFinite(value)) return "—";
   // whole prices drop their minor units: €20, not €20.00
-  return formatCurrency(value, currency, locale, Number.isInteger(value) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {});
+  const digits = Number.isInteger(value) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
+  try {
+    return formatCurrency(value, currency, locale, digits);
+  } catch {
+    // a code Intl refuses ("EURO") throws a RangeError: show the number and the code as given instead
+    return `${formatNumber(value, locale, { maximumFractionDigits: 2, ...digits })} ${currency}`.trim();
+  }
 }
 
 export interface PricingTableProps extends React.ComponentProps<"section"> {
@@ -283,6 +292,7 @@ export function PricingPrice({ monthly, yearly, unit, custom, note, className, .
   const { period, currency, locale, labels } = usePricing();
   const yearlyBilling = period === "yearly" && yearly !== undefined;
   const perMonth = yearlyBilling ? yearly / 12 : monthly;
+  const valid = Number.isFinite(perMonth) && (!yearlyBilling || Number.isFinite(yearly));
   return (
     <div data-slot="pricing-price" data-period={period} className={cn("grid gap-1", className)} {...props}>
       <p className="flex items-baseline gap-1.5">
@@ -294,7 +304,7 @@ export function PricingPrice({ monthly, yearly, unit, custom, note, className, .
       <p className="min-h-[1lh] text-caption text-muted-foreground">
         {note !== undefined
           ? note
-          : custom
+          : custom || !valid
           ? null
           : yearlyBilling
             ? labels.billedYearly(formatMoney(yearly, currency, locale))

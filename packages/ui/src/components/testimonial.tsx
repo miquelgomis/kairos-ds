@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { sanitizeImgElementSrc } from "../lib/url.ts";
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { Carousel, CarouselContent, CarouselControls, CarouselItem } from "./carousel.tsx";
 
@@ -57,6 +58,8 @@ export interface TestimonialAuthorProps extends React.ComponentProps<"figcaption
 }
 
 export function TestimonialAuthor({ name, jobTitle, avatarSrc, className, children, ...props }: TestimonialAuthorProps) {
+  // javascript:, data:text/html and other non-image URLs fall back to the initials.
+  const safeAvatar = sanitizeImgElementSrc(avatarSrc);
   return (
     <figcaption
       data-slot="testimonial-author"
@@ -64,7 +67,7 @@ export function TestimonialAuthor({ name, jobTitle, avatarSrc, className, childr
       {...props}
     >
       <Avatar size="lg">
-        {avatarSrc ? <AvatarImage src={avatarSrc} alt="" /> : null}
+        {safeAvatar ? <AvatarImage src={safeAvatar} alt="" /> : null}
         <AvatarFallback>{initialsOf(name)}</AvatarFallback>
       </Avatar>
       <span className="grid">

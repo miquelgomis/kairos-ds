@@ -3,6 +3,13 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
+
+/** javascript:, data:, vbscript: and other schemes are dropped; a child link (asChild) keeps its own. */
+function safeHrefProps(asChild: boolean, href: string | undefined) {
+  const safe = asChild ? href : (sanitizeUrl(href) ?? undefined);
+  return safe !== undefined ? { href: safe } : {};
+}
 
 export interface FooterProps extends React.ComponentProps<"footer"> {
   /** Constrain the content to a readable maximum width. Default true. */
@@ -110,7 +117,7 @@ export interface FooterLinkProps extends React.ComponentProps<"a"> {
   active?: boolean;
 }
 
-export function FooterLink({ asChild = false, active = false, className, ...props }: FooterLinkProps) {
+export function FooterLink({ asChild = false, active = false, href, className, ...props }: FooterLinkProps) {
   const Comp = asChild ? Slot : "a";
   return (
     <li>
@@ -125,6 +132,7 @@ export function FooterLink({ asChild = false, active = false, className, ...prop
           className,
         )}
         {...props}
+        {...safeHrefProps(asChild, href)}
       />
     </li>
   );
@@ -187,7 +195,7 @@ export interface FooterSocialLinkProps extends React.ComponentProps<"a"> {
   "aria-label": string;
 }
 
-export function FooterSocialLink({ asChild = false, className, ...props }: FooterSocialLinkProps) {
+export function FooterSocialLink({ asChild = false, href, className, ...props }: FooterSocialLinkProps) {
   const Comp = asChild ? Slot : "a";
   return (
     <Comp
@@ -199,6 +207,7 @@ export function FooterSocialLink({ asChild = false, className, ...props }: Foote
         className,
       )}
       {...props}
+      {...safeHrefProps(asChild, href)}
     />
   );
 }

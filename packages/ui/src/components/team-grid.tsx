@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { sanitizeImgElementSrc } from "../lib/url.ts";
 import { initialsOf } from "./avatar.tsx";
 
 export interface TeamGridProps extends React.ComponentProps<"ul"> {
@@ -40,7 +41,9 @@ export interface TeamMemberPhotoProps extends React.ComponentProps<"div"> {
 }
 
 /** A 4:5 portrait. */
-export function TeamMemberPhoto({ src, name, className, ...props }: TeamMemberPhotoProps) {
+export function TeamMemberPhoto({ src: srcProp, name, className, ...props }: TeamMemberPhotoProps) {
+  // javascript:, data:text/html and other non-image URLs fall back to the initials.
+  const src = sanitizeImgElementSrc(srcProp);
   return (
     <div
       data-slot="team-member-photo"

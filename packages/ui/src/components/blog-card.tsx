@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatDate, formatNumber } from "../lib/format.ts";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeImgElementSrc, sanitizeUrl } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface BlogCardProps extends React.ComponentProps<"article"> {
@@ -111,6 +112,8 @@ export interface BlogCardDateProps extends Omit<React.ComponentProps<"time">, "d
 export function BlogCardDate({ date, locale, className, children, ...props }: BlogCardDateProps) {
   const { locale: contextLocale, timeZone } = useLocale();
   const d = new Date(date);
+  // An unparseable date renders nothing rather than throwing and taking the list down.
+  if (Number.isNaN(d.getTime())) return children != null ? <span data-slot="blog-card-date" className={className}>{children}</span> : null;
   return (
     <time data-slot="blog-card-date" dateTime={d.toISOString()} className={className} {...props}>
       {children ?? formatDate(d, locale ?? contextLocale, { day: "numeric", month: "short", year: "numeric", timeZone: timeZone ?? "UTC" })}
@@ -156,7 +159,9 @@ const stretched = cn(
   "decoration-primary decoration-2 underline-offset-4 transition-colors motion-hover group-hover/blog-card:underline",
 );
 
-export function BlogCardTitle({ href, asChild = false, className, children, ...props }: BlogCardTitleProps) {
+export function BlogCardTitle({ href: hrefProp, asChild = false, className, children, ...props }: BlogCardTitleProps) {
+  // javascript:, data:, vbscript: and other schemes are dropped: the title shows without a link.
+  const href = sanitizeUrl(hrefProp);
   return (
     <h3 data-slot="blog-card-title" className={cn("font-display text-heading-3 text-pretty", className)} {...props}>
       {asChild ? <Slot className={stretched}>{children}</Slot> : href ? <a href={href} className={stretched}>{children}</a> : children}
@@ -174,9 +179,10 @@ export interface BlogCardAuthorProps extends React.ComponentProps<"div"> {
 }
 
 export function BlogCardAuthor({ name, avatarSrc, className, children, ...props }: BlogCardAuthorProps) {
+  const safeAvatar = sanitizeImgElementSrc(avatarSrc);
   return (
     <div data-slot="blog-card-author" className={cn("flex items-center gap-2 text-caption text-muted-foreground", className)} {...props}>
-      {avatarSrc ? <img src={avatarSrc} alt="" className="size-6 rounded-full object-cover" /> : null}
+      {safeAvatar ? <img src={safeAvatar} alt="" className="size-6 rounded-full object-cover" /> : null}
       <span className="text-foreground">{name}</span>
       {children}
     </div>

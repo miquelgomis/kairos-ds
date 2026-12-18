@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 
 export interface LogoCloudProps extends React.ComponentProps<"section"> {
   contained?: boolean;
@@ -61,7 +62,9 @@ export interface LogoCloudItemProps extends React.ComponentProps<"li"> {
  * page; they regain their colour on hover only when they link somewhere.
  * Give each image an alt naming the company.
  */
-export function LogoCloudItem({ href, asChild = false, className, children, ...props }: LogoCloudItemProps) {
+export function LogoCloudItem({ href: hrefProp, asChild = false, className, children, ...props }: LogoCloudItemProps) {
+  // javascript:, data:, vbscript: and other schemes are dropped: the logo shows without a link.
+  const href = sanitizeUrl(hrefProp);
   const inner = cn(
     "flex h-10 items-center justify-center text-muted-foreground opacity-80 grayscale",
     "[&_img]:h-full [&_img]:w-auto [&_img]:max-w-32 [&_img]:object-contain [&_svg]:h-full [&_svg]:w-auto [&_svg]:shrink-0",
