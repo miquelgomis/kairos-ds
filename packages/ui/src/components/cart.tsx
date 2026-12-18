@@ -4,7 +4,7 @@ import * as React from "react";
 import { ShoppingBagIcon } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
-import { sanitizeUrl } from "../lib/url.ts";
+import { sanitizeImgElementSrc, sanitizeUrl } from "../lib/url.ts";
 import {
   EmptyState,
   EmptyStateActions,
@@ -127,10 +127,14 @@ export function CartItem({ state = "idle", className, ...props }: CartItemProps)
   );
 }
 
-export function CartItemImage({ className, alt = "", ...props }: React.ComponentProps<"img">) {
+export function CartItemImage({ className, alt = "", src, ...props }: React.ComponentProps<"img">) {
+  // A javascript: or other unsafe src from product data never reaches the <img>: the tile stays empty instead.
+  const safeSrc = src === undefined ? undefined : sanitizeImgElementSrc(src);
   return (
     <div data-slot="cart-item-media" className="row-span-2 aspect-square overflow-hidden rounded-lg bg-foreground/10 [grid-area:media]">
-      <img data-slot="cart-item-image" alt={alt} loading="lazy" decoding="async" className={cn("size-full object-cover", className)} {...props} />
+      {safeSrc === null ? null : (
+        <img data-slot="cart-item-image" alt={alt} loading="lazy" decoding="async" className={cn("size-full object-cover", className)} src={safeSrc} {...props} />
+      )}
     </div>
   );
 }
@@ -265,7 +269,8 @@ export function CartSubtotal({ amount, itemCount, note, currency, locale: locale
         <dt className="flex flex-1 items-baseline gap-3 text-label">
           <span>
             {labels.subtotal}
-            {itemCount !== undefined ? (
+            {/* NaN, Infinity or a negative count is no number of items: print none rather than "NaN items". */}
+            {typeof itemCount === "number" && Number.isFinite(itemCount) && itemCount >= 0 ? (
               <span className="font-normal text-muted-foreground">{labels.items(itemCount)}</span>
             ) : null}
           </span>

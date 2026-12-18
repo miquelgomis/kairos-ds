@@ -4,7 +4,7 @@ import * as React from "react";
 import { Collapsible as CollapsiblePrimitive } from "radix-ui";
 import { cn } from "../lib/cn.ts";
 import { announce } from "../lib/announce.ts";
-import { formatList, formatNumber } from "../lib/format.ts";
+import { formatList, formatNumber, getCurrencyAffix, getDefaultCurrency } from "../lib/format.ts";
 import { ChevronDownIcon, CloseIcon, FilterIcon as FilterIconGlyph, SlidersIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
@@ -182,10 +182,12 @@ export interface FilterOptionProps extends Omit<React.ComponentProps<typeof Chec
 }
 
 /** A checkbox with its label and result count. */
-export function FilterOption({ label, count, swatch, icon, disabled, checked, id, labels: labelsProp, className, ...props }: FilterOptionProps) {
+export function FilterOption({ label, count: countProp, swatch, icon, disabled, checked, id, labels: labelsProp, className, ...props }: FilterOptionProps) {
   const labels = useFilterLabels(labelsProp);
   const autoId = React.useId();
   const inputId = id ?? autoId;
+  // NaN, Infinity or a negative count is no result count: print none rather than "NaN results".
+  const count = knownCount(countProp);
   const empty = count === 0 && !checked;
   return (
     <div data-slot="filter-option" data-empty={empty || undefined} className={cn("flex items-center gap-2.5", className)}>
@@ -229,6 +231,22 @@ export interface FilterPriceRangeProps extends PriceFormatOptions {
   labels?: Partial<FilterBarLabels>;
 }
 
+/** Whether Intl can format money in this code; "EURO" or "" can't. */
+function isCurrencyCode(code: string, locale: string): boolean {
+  if (!/^[A-Za-z]{3}$/.test(code.trim())) return false;
+  try {
+    new Intl.NumberFormat(locale, { style: "currency", currency: code.trim() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A count that is a real number of results (finite, not negative), else undefined so nothing is printed. */
+function knownCount(count: number | undefined): number | undefined {
+  return typeof count === "number" && Number.isFinite(count) && count >= 0 ? count : undefined;
+}
+
 /** A price range: a two-thumb slider on a ruler plus two exact inputs that stay in sync. */
 export function FilterPriceRange({
   min,
@@ -252,8 +270,9 @@ export function FilterPriceRange({
     onValueChange?.(next);
   };
   const fmt = (n: number) => formatPrice(n, { currency, locale, trimZeros: true });
-  const parts = new Intl.NumberFormat(locale, { style: "currency", currency: currency ?? "EUR" }).formatToParts(0);
-  const symbol = parts.find((p) => p.type === "currency")?.value ?? "";
+  // The same fallback formatPrice uses for a code Intl can't read ("EURO"): the locale's own currency, never a RangeError.
+  const code = currency ?? "EUR";
+  const symbol = getCurrencyAffix(isCurrencyCode(code, locale) ? code.trim() : getDefaultCurrency(locale), locale).symbol;
 
   const input = (index: 0 | 1, label: string) => (
     <label className="grid gap-1 text-caption text-muted-foreground">
@@ -669,7 +688,8 @@ export interface FilterBarProps extends Omit<React.ComponentProps<"div">, "defau
 
 const anyValue = "__any";
 
-function optionCount(count: number | undefined, results: string) {
+function optionCount(countProp: number | undefined, results: string) {
+  const count = knownCount(countProp);
   if (count === undefined) return null;
   return (
     <span data-slot="filter-bar-count" className="tabular-nums opacity-70">
@@ -818,7 +838,7 @@ export function FilterBar({
         <SelectContent align="start">
           <SelectItem value={anyValue}>{f.anyLabel ?? labels.any}</SelectItem>
           {f.options.map((o) => (
-            <SelectItem key={o.value} value={o.value} startIcon={o.icon} disabled={o.count === 0 && o.value !== v} endIcon={o.count !== undefined ? <span className="tabular-nums">{o.count}</span> : undefined}>
+            <SelectItem key={o.value} value={o.value} startIcon={o.icon} disabled={o.count === 0 && o.value !== v} endIcon={knownCount(o.count) !== undefined ? <span className="tabular-nums">{o.count}</span> : undefined}>
               {o.label}
             </SelectItem>
           ))}

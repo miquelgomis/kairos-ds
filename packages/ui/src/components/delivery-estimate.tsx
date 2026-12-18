@@ -29,7 +29,8 @@ const dayFormat: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric"
 
 function formatRange(from: Date, to: Date | undefined, locale: string, timeZone?: string) {
   const fmt = new Intl.DateTimeFormat(locale, { ...dayFormat, timeZone });
-  if (!to || !isValidDate(to) || to.toDateString() === from.toDateString()) return fmt.format(from);
+  // A "to" before "from" is no range anyone can arrive in: state the earliest day only, as for an invalid "to".
+  if (!to || !isValidDate(to) || to.getTime() < from.getTime() || to.toDateString() === from.toDateString()) return fmt.format(from);
   try {
     // ICU builds disagree on the spaces around the dash (thin, narrow no-break or plain), so
     // server and browser could render different text: settle on plain spaces.
