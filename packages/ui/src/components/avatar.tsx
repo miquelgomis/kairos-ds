@@ -131,21 +131,8 @@ export function AvatarFallback({ className, seed, muted = false, ...props }: Ava
   );
 }
 
-/** One or two letters for a brand: "Northwind Cloud" → "NC", "fieldkit" → "F". Punctuation is ignored. */
-export function monogramOf(name: string, letters: 1 | 2 = 2): string {
-  const clean = name.replace(/[^\p{L}\p{N}\s]/gu, " ").trim();
-  const initials = initialsOf(clean || name);
-  return letters === 1 ? initials.slice(0, 1) : initials;
-}
-
-/** Up to two initials from a display name: "Ana María López" → "AL". */
-export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "";
-  const first = words[0]!.charAt(0);
-  const last = words.length > 1 ? words[words.length - 1]!.charAt(0) : "";
-  return (first + last).toUpperCase();
-}
+// Pure, so they live in lib/initials.ts where Server Components can call them; re-exported for the /avatar entry.
+export { initialsOf, monogramOf } from "../lib/initials.ts";
 
 export interface AvatarGroupProps extends React.ComponentProps<"div"> {
   /** Show at most this many avatars; the rest collapse into a "+N" count. */

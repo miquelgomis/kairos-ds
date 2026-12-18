@@ -8,7 +8,8 @@ import { CircleCheckIcon, FlagIcon, LanguagesIcon, ThumbsDownIcon, ThumbsUpIcon 
 import { Slot } from "../lib/slot.tsx";
 import { toCount, toScore } from "../lib/review-figures.ts";
 import { sanitizeImgElementSrc, sanitizeUrl } from "../lib/url.ts";
-import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
+import { Avatar, AvatarFallback, AvatarImage } from "./avatar.tsx";
+import { initialsOf } from "../lib/initials.ts";
 import { LightboxCarousel, LightboxCarouselTrigger, type LightboxImage } from "./lightbox-carousel.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { useHydrationSafeTimeZone } from "./relative-time.tsx";

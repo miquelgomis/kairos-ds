@@ -10,7 +10,7 @@ export default defineMeta({
     "After a magic link, email verification or password reset email"
   ],
   avoid: [
-    "Codes typed on the page: use OtpVerification"
+    "Codes typed on the page alone: use OtpVerification (or both, when the email carries a link and a code)"
   ],
   parts: [
     {
@@ -118,6 +118,7 @@ export default defineMeta({
       }
     ],
     "notes": [
+      "Link and code in the same email (the usual pair): render MagicLinkSent, then OtpVerification channel=\"email\" with the same destination below it, and pass onResend only to MagicLinkSent so there is a single resend. Both finish the same sign-in.",
       "Resends are announced.",
       "Webmail links say they open in a new tab."
     ]

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  HoneypotField,
   Badge,
   Button,
   Card,
@@ -144,6 +145,28 @@ export function FieldDemo() {
       <FieldDescription>The agent gets read access only.</FieldDescription>
       <FieldError>Use the owner/name format, e.g. miquelgomis/kairos-ds.</FieldError>
     </Field>
+  );
+}
+
+export function HoneypotFieldDemo() {
+  const [sent, setSent] = useState<string | null>(null);
+  return (
+    <form
+      className="relative grid w-full max-w-sm gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const bot = String(new FormData(e.currentTarget).get("website") ?? "");
+        setSent(bot ? "Looks like a bot: answered as if sent." : "Sent. The trap stayed empty.");
+      }}
+    >
+      <HoneypotField />
+      <Field>
+        <FieldLabel>Email</FieldLabel>
+        <Input type="email" name="email" placeholder="you@example.com" />
+      </Field>
+      <Button type="submit">Send me a link</Button>
+      {sent ? <p className="text-body-sm text-muted-foreground" role="status">{sent}</p> : null}
+    </form>
   );
 }
 

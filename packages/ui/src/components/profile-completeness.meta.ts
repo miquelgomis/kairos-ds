@@ -29,8 +29,8 @@ export default defineMeta({
     { name: "labels", type: "Partial<ProfileCompletenessLabels>", description: "Every string, for translation: titles, steps left, the spoken meter value, done/to-do suffixes, the default action and Dismiss. title wins over labels.title. Defaults in defaultProfileCompletenessLabels." },
     {
       "name": "items",
-      "type": "{ id, label, done, actionLabel?, href?, onClick?, weight?, icon? }[]",
-      "description": "Steps."
+      "type": "{ id, label: ReactNode, done, actionLabel?, doneActionLabel?, href?, onClick?, weight?, icon? }[]",
+      "description": "Steps. A done item with doneActionLabel (\"Edit\", \"View\") keeps its href or onClick as a quiet button and is not struck through."
     },
     {
       "name": "title / description",

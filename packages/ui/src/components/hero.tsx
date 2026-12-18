@@ -5,7 +5,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
 
-export const heroVariants = cva("@container/hero relative isolate w-full overflow-hidden text-foreground", {
+export const heroVariants = cva(
+  [
+    "@container/hero relative isolate w-full overflow-hidden text-foreground",
+    // A search box's suggestions drop below the hero: while they are open the hero stops clipping
+    // downwards (still clips sideways) and rises over the next section.
+    "has-[[data-slot=search-autocomplete-popup][data-state=open]]:z-20 has-[[data-slot=search-autocomplete-popup][data-state=open]]:overflow-x-clip has-[[data-slot=search-autocomplete-popup][data-state=open]]:overflow-y-visible",
+  ],
+  {
   variants: {
     /**
      * centered: one column, centred text.
@@ -164,6 +171,12 @@ export function HeroTitle({ voice = "grotesk", as: Heading = "h1", className, ..
           : "@xl/hero:text-[3.4rem] @3xl/hero:text-display @6xl/hero:text-[5.25rem]",
         voice === "serif" && "font-semibold",
         "[&_mark]:rounded-xl [&_mark]:bg-highlight [&_mark]:px-[0.12em] [&_mark]:text-highlight-foreground [&_mark]:[box-decoration-break:clone]",
+        // The block hugs the letters: an inline background covers the whole font box (ascent + descent,
+        // ~1.25em in the display face), taller than this 0.95 leading, so it used to cover the line above.
+        // Trimmed to cap height and baseline, with a little room for descenders. Without text-box support
+        // the lines open up instead, only in titles that have a mark.
+        "[&_mark]:[text-box:trim-both_cap_alphabetic] [&_mark]:pt-[0.1em] [&_mark]:pb-[0.16em]",
+        "not-supports-[text-box:trim-both_cap_alphabetic]:has-[mark]:leading-[1.25]",
         className,
       )}
       {...props}

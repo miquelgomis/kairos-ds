@@ -49,6 +49,7 @@ export const demos: Record<string, { Demo: ComponentType; timed?: boolean }> = {
   card: { Demo: core.CardDemo },
   field: { Demo: core.FieldDemo },
   input: { Demo: core.InputDemo },
+  "honeypot-field": { Demo: core.HoneypotFieldDemo },
   textarea: { Demo: core.TextareaDemo },
   kbd: { Demo: core.KbdDemo },
   separator: { Demo: core.SeparatorDemo },

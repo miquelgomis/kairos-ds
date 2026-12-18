@@ -543,7 +543,8 @@ export function SearchAutocomplete({
       data-slot="search-autocomplete"
       data-state={open ? "open" : "closed"}
       data-status={status}
-      className={cn("relative w-full", className)}
+      // text-start: inside a centred hero the suggestions would inherit text-align: center.
+      className={cn("relative w-full text-start", className)}
       onSubmit={(event) => {
         if (!trimmed) {
           event.preventDefault();

@@ -26,7 +26,7 @@ export default defineMeta({
   accessibility: {
     role: "region (section) labelled by its heading when you add aria-labelledby",
     keyboard: [{ keys: "Tab", action: "Reaches the actions" }],
-    notes: ["In the highlight variant the primary button inverts to ink so it still reads as the one action.", "inverted is an ink slab with data-theme=dark; tokens inside keep their contrast.", "In the inverted variant use a secondary button for contrast, or keep the primary if it is the page's one ask."],
+    notes: ["In the highlight variant the primary button inverts to ink so it still reads as the one action.", "inverted is an ink slab with data-theme=dark: every token inside takes its dark-theme value (background turns dark, ai and the other accents lighten), so components keep their contrast. An illustration that must keep its own colours there should not read theme tokens: resolve them at :root into custom properties of its own and use those.", "In the inverted variant use a secondary button for contrast, or keep the primary if it is the page's one ask."],
   },
   registryDependencies: ["utils"],
   dependencies: ["class-variance-authority"],

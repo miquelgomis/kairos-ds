@@ -16,7 +16,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "./accordion.tsx";
-import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
+import { Avatar, AvatarFallback, AvatarImage } from "./avatar.tsx";
+import { initialsOf } from "../lib/initials.ts";
 import {
   CoverImagePicker,
   type CoverImagePickerLabels,

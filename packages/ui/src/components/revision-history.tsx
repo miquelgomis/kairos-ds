@@ -15,7 +15,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./alert-dialog.tsx";
-import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
+import { Avatar, AvatarFallback, AvatarImage } from "./avatar.tsx";
+import { initialsOf } from "../lib/initials.ts";
 import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";

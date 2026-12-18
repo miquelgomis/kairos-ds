@@ -6,7 +6,8 @@ import Mention from "@tiptap/extension-mention";
 import type { AnyExtension } from "@tiptap/react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
+import { Avatar, AvatarFallback, AvatarImage } from "./avatar.tsx";
+import { initialsOf } from "../lib/initials.ts";
 import {
   createSuggestionRenderer,
   suggestionListClasses,

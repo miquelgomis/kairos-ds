@@ -168,7 +168,8 @@ export function Field({ className, invalid = false, children, ...props }: FieldP
       <div
         data-slot="field"
         data-invalid={invalid || undefined}
-        className={cn("group/field grid gap-1.5 data-invalid:[&_[data-slot=label]]:text-destructive", className)}
+        // content-start: next to a taller field in the same row, the extra height stays below instead of stretching the control.
+        className={cn("group/field grid content-start gap-1.5 data-invalid:[&_[data-slot=label]]:text-destructive", className)}
         {...props}
       >
         {children}

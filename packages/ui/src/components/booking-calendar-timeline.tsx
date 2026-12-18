@@ -7,7 +7,7 @@ import { isRtl } from "../lib/direction.ts";
 import { formatCurrency, formatDate, formatDateRange } from "../lib/format.ts";
 import { revealPastStickyStart } from "../lib/sticky-focus.ts";
 import { addDays, nightsBetween, startOfDay } from "./availability-calendar.tsx";
-import { initialsOf } from "./avatar.tsx";
+import { initialsOf } from "../lib/initials.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { useHydratedNow } from "./relative-time.tsx";
 

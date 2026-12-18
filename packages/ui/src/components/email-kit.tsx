@@ -557,8 +557,30 @@ export function emailRichText(text: string, palette: EmailPalette): React.ReactN
   });
 }
 
+/**
+ * Rich text over mixed children: adjacent strings and numbers are joined first, so
+ * `Put **{name}** in` works when name is a string. The ** markers must wrap text, not elements.
+ */
+export function emailRichChildren(children: React.ReactNode, palette: EmailPalette): React.ReactNode[] {
+  const runs: React.ReactNode[] = [];
+  let text: string | null = null;
+  for (const child of React.Children.toArray(children)) {
+    if (typeof child === "string" || typeof child === "number") {
+      text = (text ?? "") + String(child);
+      continue;
+    }
+    if (text !== null) runs.push(text);
+    text = null;
+    runs.push(child);
+  }
+  if (text !== null) runs.push(text);
+  return runs.map((run, i) =>
+    typeof run === "string" ? <React.Fragment key={`t${i}`}>{emailRichText(run, palette)}</React.Fragment> : run,
+  );
+}
+
 export interface EmailTextProps {
-  /** Strings get **bold** and auto-linked URLs. */
+  /** Strings get **bold** and auto-linked URLs. Adjacent strings are joined, so `Put **{name}** in` works; the markers must wrap text, not elements. */
   children?: React.ReactNode;
   tone?: "default" | "muted";
   size?: "md" | "sm";
@@ -570,7 +592,7 @@ export interface EmailTextProps {
 export function EmailText({ children, tone = "default", size = "md", align, style }: EmailTextProps) {
   const { theme } = emailSettings();
   const p = theme.light;
-  const content = React.Children.toArray(children).flatMap((child) => (typeof child === "string" ? emailRichText(child, p) : [child]));
+  const content = emailRichChildren(children, p);
   return (
     <p
       className={tone === "muted" ? k.muted : k.fg}
@@ -610,20 +632,37 @@ export interface EmailButtonProps {
   /** Stretch to the column width. */
   fullWidth?: boolean;
   align?: "left" | "center" | "right";
-  /** Shows the URL under the button for clients that block it: "Button not working? Paste this link:". */
-  fallback?: string;
+  /**
+   * Shows the URL under the button for clients that block it. true uses the default label
+   * ("Button not working? Paste this link:"); a string is read as the label, unless it is a URL.
+   */
+  fallback?: boolean | string;
+  /** The text before the fallback URL. Setting it turns the fallback on. */
+  fallbackLabel?: string;
+}
+
+const DEFAULT_FALLBACK_LABEL = "Button not working? Paste this link:";
+
+/** The label to show before the fallback URL, or null for none. A URL passed as the label (a common mix-up) means "on". */
+function fallbackText(fallback: boolean | string | undefined, fallbackLabel: string | undefined): string | null {
+  const label = fallbackLabel?.trim();
+  if (label) return label;
+  if (fallback === true) return DEFAULT_FALLBACK_LABEL;
+  if (typeof fallback !== "string" || !fallback.trim()) return null;
+  return /^(https?:|mailto:|tel:|\/)/i.test(fallback.trim()) ? DEFAULT_FALLBACK_LABEL : fallback.trim();
 }
 
 /**
  * A bulletproof button: a padded link everywhere, a VML round rectangle in
  * Outlook for Windows. 44px tall, a pill like every Kairos button.
  */
-export function EmailButton({ href: hrefProp, children, variant = "primary", width, fullWidth = false, align, fallback }: EmailButtonProps) {
+export function EmailButton({ href: hrefProp, children, variant = "primary", width, fullWidth = false, align, fallback, fallbackLabel }: EmailButtonProps) {
   const { theme, dir } = emailSettings();
   // The Outlook (VML) copy is a raw string React can't guard: only http(s), mailto:, tel: and relative links.
   const href = sanitizeUrl(hrefProp) ?? "#";
   const p = theme.light;
   const label = textOf(children);
+  const fallbackCopy = fallbackText(fallback, fallbackLabel);
   const h = emailMetrics.buttonHeight;
   const w = fullWidth ? emailMetrics.width - 64 : (width ?? Math.max(140, Math.round(label.length * 9 + 56)));
   const primary = variant === "primary";
@@ -666,9 +705,9 @@ export function EmailButton({ href: hrefProp, children, variant = "primary", wid
               {label}
             </a>
             <Raw html="<!--<![endif]-->" />
-            {fallback ? (
+            {fallbackCopy && href !== "#" ? (
               <p data-k="button-fallback" className={k.muted} style={{ margin: "12px 0 0", fontSize: 13, lineHeight: "19px", color: p.muted, textAlign: start(dir) }}>
-                {fallback}{" "}
+                {fallbackCopy}{" "}
                 <a href={href} className={k.link} style={{ color: p.link, textDecoration: "underline", wordBreak: "break-all" }}>
                   {href}
                 </a>

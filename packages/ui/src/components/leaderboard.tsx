@@ -5,7 +5,8 @@ import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
 import { sanitizeUrl } from "../lib/url.ts";
 import { ArrowDownIcon, ArrowUpIcon } from "../lib/icons.tsx";
-import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
+import { Avatar, AvatarFallback, AvatarImage } from "./avatar.tsx";
+import { initialsOf } from "../lib/initials.ts";
 import { useLocale } from "./locale-provider.tsx";
 
 export interface LeaderboardEntry {

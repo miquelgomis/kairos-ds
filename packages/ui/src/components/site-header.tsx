@@ -178,7 +178,9 @@ export function SiteHeaderBrand({ asChild = false, className, ...props }: SiteHe
       data-slot="site-header-brand"
       className={cn(
         "focus-ring me-auto inline-flex shrink-0 items-center gap-2 rounded-md font-display text-heading-4 font-bold tracking-tight text-foreground",
-        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-7 [&_[data-icon]]:shrink-0 [&_img]:h-7 [&_img]:w-auto",
+        // An svg is sized like an img: 28px tall and as wide as its viewBox, so a horizontal lockup keeps its
+        // proportions (a square icon still comes out 28×28). A size-* or h-* class on the svg wins.
+        "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-']):not([class*='h-'])]:h-7 [&_svg:not([class*='size-']):not([class*='w-'])]:w-auto [&_[data-icon]]:shrink-0 [&_img]:h-7 [&_img]:w-auto",
         className,
       )}
       {...props}

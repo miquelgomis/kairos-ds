@@ -3,8 +3,13 @@ import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
 import { ChevronRightIcon, MoreHorizontalIcon } from "../lib/icons.tsx";
 
-export function Breadcrumb({ "aria-label": label = "Breadcrumb", ...props }: React.ComponentProps<"nav">) {
-  return <nav data-slot="breadcrumb" aria-label={label} {...props} />;
+export interface BreadcrumbProps extends React.ComponentProps<"nav"> {
+  /** inverse: on a dark surface (bg-ink, a dark hero). Links, the current page and separators switch to ink-foreground. */
+  tone?: "default" | "inverse";
+}
+
+export function Breadcrumb({ "aria-label": label = "Breadcrumb", tone = "default", className, ...props }: BreadcrumbProps) {
+  return <nav data-slot="breadcrumb" data-tone={tone} aria-label={label} className={cn("group/breadcrumb", className)} {...props} />;
 }
 
 export function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
@@ -12,7 +17,7 @@ export function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol
     <ol
       data-slot="breadcrumb-list"
       className={cn(
-        "flex flex-wrap items-center gap-1.5 text-body-sm break-words text-muted-foreground",
+        "flex flex-wrap items-center gap-1.5 text-body-sm break-words text-muted-foreground group-data-[tone=inverse]/breadcrumb:text-ink-foreground/75",
         // icons from any source sit at 16px, aligned with the label
         "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         "[&_[data-icon]]:pointer-events-none [&_[data-icon]]:shrink-0 [&_[data-icon]:not([class*='size-'])]:size-4",
@@ -38,7 +43,7 @@ export function BreadcrumbLink({ asChild = false, className, ...props }: Breadcr
     <Comp
       data-slot="breadcrumb-link"
       className={cn(
-        "inline-flex min-w-0 items-center gap-1.5 truncate rounded-xs transition-colors motion-hover hover:text-foreground",
+        "inline-flex min-w-0 items-center gap-1.5 truncate rounded-xs transition-colors motion-hover hover:text-foreground group-data-[tone=inverse]/breadcrumb:hover:text-ink-foreground",
         "underline decoration-transparent decoration-2 underline-offset-4 hover:decoration-primary",
         "focus-ring",
         className,
@@ -54,7 +59,7 @@ export function BreadcrumbPage({ className, ...props }: React.ComponentProps<"sp
     <span
       data-slot="breadcrumb-page"
       aria-current="page"
-      className={cn("inline-flex min-w-0 items-center gap-1.5 truncate font-semibold text-foreground", className)}
+      className={cn("inline-flex min-w-0 items-center gap-1.5 truncate font-semibold text-foreground group-data-[tone=inverse]/breadcrumb:text-ink-foreground", className)}
       {...props}
     />
   );
@@ -67,7 +72,7 @@ export function BreadcrumbSeparator({ children, className, ...props }: React.Com
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={cn("flex items-center text-muted-foreground/70 select-none [&>svg:not([class*='size-'])]:size-3.5 rtl:[&>svg]:rotate-180", className)}
+      className={cn("flex items-center text-muted-foreground/70 select-none group-data-[tone=inverse]/breadcrumb:text-ink-foreground/50 [&>svg:not([class*='size-'])]:size-3.5 rtl:[&>svg]:rotate-180", className)}
       {...props}
     >
       {children ?? <ChevronRightIcon />}

@@ -24,7 +24,20 @@ export interface ProgressProps extends Omit<React.ComponentProps<typeof Progress
   /** Override the printed value, e.g. "1,204 of 3,800 files". */
   valueText?: string;
   size?: "sm" | "md";
+  /**
+   * The bar's colour, for a value that is a grade rather than work in flight (a health or completeness score).
+   * critical is the darkest red, for "very bad". default is ink, turning green when complete.
+   */
+  tone?: "default" | "success" | "warning" | "destructive" | "critical";
 }
+
+const toneClass: Record<NonNullable<ProgressProps["tone"]>, string> = {
+  default: "bg-foreground data-[state=complete]:bg-success",
+  success: "bg-success",
+  warning: "bg-warning",
+  destructive: "bg-destructive",
+  critical: "bg-[color-mix(in_oklab,var(--color-destructive)_62%,var(--color-foreground))]",
+};
 
 const percent = (value: number, max: number) => Math.round((value / max) * 100);
 
@@ -46,6 +59,7 @@ export function Progress({
   showValue,
   valueText,
   size = "md",
+  tone = "default",
   className,
   "aria-label": ariaLabel,
   ...props
@@ -84,6 +98,7 @@ export function Progress({
       <ProgressPrimitive.Root
         data-slot="progress"
         data-size={size}
+        data-tone={tone}
         value={value}
         max={max}
         aria-labelledby={label != null && !ariaLabel ? labelId : undefined}
@@ -96,10 +111,9 @@ export function Progress({
         <ProgressPrimitive.Indicator
           data-slot="progress-indicator"
           className={cn(
-            "h-full rounded-full bg-foreground rtl:origin-right",
-            indeterminate
-              ? "w-1/3 animate-progress"
-              : "w-full origin-left transition-[scale] motion-layout data-[state=complete]:bg-success",
+            "h-full rounded-full rtl:origin-right",
+            toneClass[tone] ?? toneClass.default,
+            indeterminate ? "w-1/3 animate-progress" : "w-full origin-left transition-[scale,background-color] motion-layout",
           )}
           style={indeterminate ? undefined : { scale: `${pct / 100} 1` }}
         />

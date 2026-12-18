@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { sanitizeImgElementSrc } from "../lib/url.ts";
-import { initialsOf } from "./avatar.tsx";
+import { initialsOf } from "../lib/initials.ts";
 
 export interface TeamGridProps extends React.ComponentProps<"ul"> {
   /** Columns at full width. Default 4. */

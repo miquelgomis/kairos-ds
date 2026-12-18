@@ -3,7 +3,8 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { ChevronsUpDownIcon, GlobeIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from "../lib/icons.tsx";
-import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
+import { Avatar, AvatarFallback, AvatarImage } from "./avatar.tsx";
+import { initialsOf } from "../lib/initials.ts";
 import {
   DropdownMenu,
   DropdownMenuContent,

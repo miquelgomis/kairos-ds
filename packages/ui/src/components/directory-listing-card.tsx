@@ -6,7 +6,8 @@ import { CheckIcon } from "../lib/icons.tsx";
 import { Slot } from "../lib/slot.tsx";
 import { sanitizeUrl } from "../lib/url.ts";
 import { iconHostSm, iconHostXs } from "./icon.tsx";
-import { Avatar, AvatarFallback, AvatarImage, monogramOf, type AvatarProps } from "./avatar.tsx";
+import { Avatar, AvatarFallback, AvatarImage, type AvatarProps } from "./avatar.tsx";
+import { monogramOf } from "../lib/initials.ts";
 
 export type DirectoryListingLayout = "row" | "compact" | "card" | "mini";
 

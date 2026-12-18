@@ -3,6 +3,8 @@
 // from src/charts.ts, src/editor.ts, src/code.ts or src/dnd.ts instead
 // (@kairos-ds/ui/charts, /editor, /code, /dnd). test/entries.test.ts checks this.
 export { cn } from "./lib/cn.ts";
+// Explicit, so it wins over the copy re-exported by the "use client" avatar module: Server Components can call them.
+export { initialsOf, monogramOf } from "./lib/initials.ts";
 export { Slot, type SlotProps } from "./lib/slot.tsx";
 export type { ComponentMeta } from "./lib/meta.ts";
 
@@ -11,6 +13,7 @@ export * from "./components/button.tsx";
 export * from "./components/card.tsx";
 export * from "./components/field.tsx";
 export * from "./components/input.tsx";
+export * from "./components/honeypot-field.tsx";
 export * from "./components/kbd.tsx";
 export * from "./components/separator.tsx";
 export * from "./components/skeleton.tsx";

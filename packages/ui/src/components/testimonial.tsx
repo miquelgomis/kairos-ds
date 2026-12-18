@@ -3,7 +3,8 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { sanitizeImgElementSrc } from "../lib/url.ts";
-import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
+import { Avatar, AvatarFallback, AvatarImage } from "./avatar.tsx";
+import { initialsOf } from "../lib/initials.ts";
 import { Carousel, CarouselContent, CarouselControls, CarouselItem } from "./carousel.tsx";
 
 export interface TestimonialProps extends React.ComponentProps<"figure"> {

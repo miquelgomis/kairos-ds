@@ -4,7 +4,8 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatList } from "../lib/format.ts";
 import { CalendarIcon, GlobeIcon, MessageCircleIcon } from "../lib/icons.tsx";
-import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
+import { Avatar, AvatarFallback, AvatarImage } from "./avatar.tsx";
+import { initialsOf } from "../lib/initials.ts";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
 

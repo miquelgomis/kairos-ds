@@ -63,6 +63,7 @@ const libItems = [
   { name: "editor-context", file: "lib/editor-context.ts", target: "lib/kairos/editor-context.ts", dependencies: [] },
   { name: "object-url", file: "lib/object-url.ts", target: "lib/kairos/object-url.ts", dependencies: [] },
   { name: "omit", file: "lib/omit.ts", target: "lib/kairos/omit.ts", dependencies: [] },
+  { name: "initials", file: "lib/initials.ts", target: "lib/kairos/initials.ts", dependencies: [] },
   { name: "url", file: "lib/url.ts", target: "lib/kairos/url.ts", dependencies: [] },
   { name: "files", file: "lib/files.ts", target: "lib/kairos/files.ts", dependencies: [] },
   { name: "basic-markdown", file: "lib/basic-markdown.tsx", target: "lib/kairos/basic-markdown.tsx", dependencies: [], registryDependencies: ["utils"] },

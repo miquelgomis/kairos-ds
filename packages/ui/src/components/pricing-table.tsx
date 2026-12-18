@@ -29,6 +29,8 @@ export interface PricingTableLabels {
   billedYearly: (amount: string) => string;
   freeForever: string;
   billedMonthly: string;
+  /** Under a one-time price. */
+  oneTime: string;
   /** After a feature that is not included, for screen readers. */
   notIncludedFeature: string;
   /** Comparison cells, for screen readers. */
@@ -47,6 +49,7 @@ export const defaultPricingTableLabels: PricingTableLabels = {
   billedYearly: (amount) => `Billed yearly at ${amount}`,
   freeForever: "Free forever",
   billedMonthly: "Billed monthly",
+  oneTime: "One-time payment",
   notIncludedFeature: " (not included)",
   included: "Included",
   notIncluded: "Not included",
@@ -96,6 +99,8 @@ export interface PricingTableProps extends React.ComponentProps<"section"> {
   /** BCP 47 locale for number formatting. Defaults to the LocaleProvider's. */
   locale?: string;
   contained?: boolean;
+  /** No section padding: for a table inside another section (a column, a card, a dialog). */
+  bare?: boolean;
   /** Every string of the parts inside, for translation. Defaults in defaultPricingTableLabels. */
   labels?: Partial<PricingTableLabels>;
 }
@@ -108,6 +113,7 @@ export function PricingTable({
   currency: currencyProp,
   locale,
   contained = true,
+  bare = false,
   labels: labelsProp,
   className,
   children,
@@ -136,10 +142,11 @@ export function PricingTable({
       <section
         data-slot="pricing-table"
         data-period={period}
-        className={cn("@container/pricing w-full py-16 text-foreground @3xl/pricing:py-24", className)}
+        data-bare={bare ? "" : undefined}
+        className={cn("@container/pricing w-full text-foreground", !bare && "py-16 @3xl/pricing:py-24", className)}
         {...props}
       >
-        <div className={cn("grid gap-10 px-5 @3xl/pricing:gap-14 @3xl/pricing:px-8", contained && "mx-auto max-w-7xl")}>{children}</div>
+        <div className={cn("grid gap-10 @3xl/pricing:gap-14", !bare && "px-5 @3xl/pricing:px-8", contained && "mx-auto max-w-7xl")}>{children}</div>
       </section>
     </PricingContext>
   );
@@ -210,14 +217,30 @@ export function PricingPeriodToggle({
   );
 }
 
-export type PricingPlansProps = React.ComponentProps<"ul">;
+export interface PricingPlansProps extends React.ComponentProps<"ul"> {
+  /**
+   * grid: one column on phones, then as many as fit.
+   * carousel: one row that scrolls sideways with snap points, for a narrow column. Room is kept above for the Recommended sticker.
+   */
+  layout?: "grid" | "carousel";
+}
 
-/** The plan cards. One column on phones, then as many as fit. */
-export function PricingPlans({ className, ...props }: PricingPlansProps) {
+/** The plan cards. */
+export function PricingPlans({ layout = "grid", className, ...props }: PricingPlansProps) {
   return (
     <ul
       data-slot="pricing-plans"
-      className={cn("grid items-stretch gap-4 @2xl/pricing:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]", className)}
+      data-layout={layout}
+      className={cn(
+        layout === "carousel"
+          ? [
+              // pt-4 keeps the sticker (-top-3.5) inside the scroller, which clips both axes; pb-2 the card shadow.
+              "flex snap-x snap-mandatory scroll-px-1 items-stretch gap-4 overflow-x-auto overscroll-x-contain px-1 pt-4 pb-2",
+              "[&>li]:w-[min(18rem,85%)] [&>li]:shrink-0 [&>li]:snap-start",
+            ]
+          : "grid items-stretch gap-4 @2xl/pricing:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]",
+        className,
+      )}
       {...props}
     />
   );
@@ -273,7 +296,9 @@ export function PricingPlanDescription({ className, ...props }: React.ComponentP
 
 export interface PricingPriceProps extends React.ComponentProps<"div"> {
   /** Price per month when billed monthly. */
-  monthly: number;
+  monthly?: number;
+  /** A one-time price: no period, "One-time payment" beneath. Wins over monthly and yearly. */
+  once?: number;
   /** Price per year when billed yearly. Omit when the plan has one price. */
   yearly?: number;
   /** Unit after the price. Default "/ month". */
@@ -288,25 +313,30 @@ export interface PricingPriceProps extends React.ComponentProps<"div"> {
  * The price for the selected period. Yearly prices are shown per month, with
  * the yearly total beneath, so plans compare like for like.
  */
-export function PricingPrice({ monthly, yearly, unit, custom, note, className, ...props }: PricingPriceProps) {
+export function PricingPrice({ monthly, once, yearly, unit, custom, note, className, ...props }: PricingPriceProps) {
   const { period, currency, locale, labels } = usePricing();
-  const yearlyBilling = period === "yearly" && yearly !== undefined;
-  const perMonth = yearlyBilling ? yearly / 12 : monthly;
-  const valid = Number.isFinite(perMonth) && perMonth >= 0 && (!yearlyBilling || (Number.isFinite(yearly) && yearly >= 0));
+  const oneTime = custom === undefined && once !== undefined;
+  const yearlyBilling = !oneTime && period === "yearly" && yearly !== undefined;
+  const amount = oneTime ? once : yearlyBilling ? yearly / 12 : (monthly ?? NaN);
+  const valid = Number.isFinite(amount) && amount >= 0 && (!yearlyBilling || (Number.isFinite(yearly) && yearly >= 0));
+  // A one-time price has no unit unless one is passed ("/ seat").
+  const unitText = custom ? null : oneTime ? unit : (unit ?? labels.perMonth);
   return (
-    <div data-slot="pricing-price" data-period={period} className={cn("grid gap-1", className)} {...props}>
+    <div data-slot="pricing-price" data-period={oneTime ? "once" : period} className={cn("grid gap-1", className)} {...props}>
       <p className="flex items-baseline gap-1.5">
         <span className="font-display text-figure tracking-[-0.04em] tabular-nums @3xl/pricing:text-[3rem]">
-          {custom ?? formatMoney(perMonth, currency, locale)}
+          {custom ?? formatMoney(amount, currency, locale)}
         </span>
-        {custom ? null : <span className="text-body-sm text-muted-foreground">{unit ?? labels.perMonth}</span>}
+        {unitText != null && unitText !== false && valid ? <span className="text-body-sm text-muted-foreground">{unitText}</span> : null}
       </p>
       <p className="min-h-[1lh] text-caption text-muted-foreground">
         {note !== undefined
           ? note
           : custom || !valid
           ? null
-          : yearlyBilling
+          : oneTime
+            ? labels.oneTime
+            : yearlyBilling
             ? labels.billedYearly(formatMoney(yearly, currency, locale))
             : monthly === 0
               ? labels.freeForever

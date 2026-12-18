@@ -19,12 +19,13 @@ export default defineMeta({
   ],
   variants: [],
   props: [
+    { name: "tone", type: '"default" | "inverse"', default: '"default"', description: "On Breadcrumb: inverse for a dark surface (bg-ink, a dark hero); links, page and separators switch to ink-foreground." },
     { name: "asChild", type: "boolean", description: "On BreadcrumbLink: render your router's link." },
     { name: "children", type: "ReactNode", default: '"/"', description: "On BreadcrumbSeparator: a custom separator glyph." },
     { name: "label", type: "string", default: '"More levels"', description: "On BreadcrumbEllipsis: its accessible text." },
   ],
   states: [],
-  tokens: ["foreground", "muted-foreground", "primary", "ring", "text-body-sm"],
+  tokens: ["foreground", "muted-foreground", "ink-foreground", "primary", "ring", "text-body-sm"],
   motion: ["hover"],
   accessibility: {
     role: "navigation",

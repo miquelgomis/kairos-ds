@@ -10,10 +10,13 @@ import { useLocale } from "./locale-provider.tsx";
 
 export interface CompletenessItem {
   id: string;
-  label: string;
+  /** Text, or text with inline markup. */
+  label: React.ReactNode;
   done: boolean;
   /** "Add photo", "Verify". Pass href or onClick. */
   actionLabel?: string;
+  /** "Edit", "View": the action a done item keeps (same href or onClick), as a quiet button. Without it a done item has none. */
+  doneActionLabel?: string;
   href?: string;
   onClick?: () => void;
   /** Weight in the total. Default 1. */
@@ -117,29 +120,45 @@ export function ProfileCompleteness({ items, title: titleProp, description, onDi
             >
               {item.done ? <CheckIcon className="size-3.5" strokeWidth={2.25} /> : null}
             </span>
-            <span className={cn("min-w-0 flex-1", item.done && "text-muted-foreground line-through decoration-foreground/30")}>
+            <span className={cn("min-w-0 flex-1", item.done && "text-muted-foreground", item.done && !doneAction(item) && "line-through decoration-foreground/30")}>
               {item.label}
               <span className="sr-only">{` ${item.done ? l.done : l.todo}`}</span>
             </span>
-            {/* A javascript:, data: or vbscript: href never becomes a link. */}
-            {!item.done && (sanitizeUrl(item.href) || item.onClick) ? (
-              sanitizeUrl(item.href) ? (
-                <Button asChild variant="secondary" size="sm">
-                  <a href={sanitizeUrl(item.href) ?? undefined}>
-                    {item.icon}
-                    {item.actionLabel ?? l.add}
-                  </a>
-                </Button>
-              ) : (
-                <Button type="button" variant="secondary" size="sm" onClick={item.onClick}>
-                  {item.icon}
-                  {item.actionLabel ?? l.add}
-                </Button>
-              )
-            ) : null}
+            {item.done ? <ItemAction item={item} label={doneAction(item)} variant="ghost" /> : <ItemAction item={item} label={item.actionLabel ?? l.add} variant="secondary" />}
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/** The done item's action label, when it has one and somewhere to go. */
+function doneAction(item: CompletenessItem): string | undefined {
+  const label = item.doneActionLabel?.trim();
+  return label && (sanitizeUrl(item.href) || item.onClick) ? label : undefined;
+}
+
+/** A link or a button; nothing without a safe href or an onClick. A javascript:, data: or vbscript: href never becomes a link. */
+function ItemAction({ item, label, variant }: { item: CompletenessItem; label: string | undefined; variant: "secondary" | "ghost" }) {
+  const href = sanitizeUrl(item.href);
+  if (!label || (!href && !item.onClick)) return null;
+  // "Edit" alone is ambiguous in a list read aloud: a text label is added for screen readers.
+  // Only on a done item's action: pending actions keep their 0.4.20 names ("Add photo" already says what).
+  const named = variant === "ghost" && (typeof item.label === "string" || typeof item.label === "number") ? <span className="sr-only">{`: ${item.label}`}</span> : null;
+  const content = (
+    <>
+      {variant === "secondary" ? item.icon : null}
+      {label}
+      {named}
+    </>
+  );
+  return href ? (
+    <Button asChild variant={variant} size="sm" className="shrink-0">
+      <a href={href}>{content}</a>
+    </Button>
+  ) : (
+    <Button type="button" variant={variant} size="sm" className="shrink-0" onClick={item.onClick}>
+      {content}
+    </Button>
   );
 }
