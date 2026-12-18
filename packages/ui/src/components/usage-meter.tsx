@@ -34,7 +34,12 @@ const compactIn = (locale: string) => (n: number) => new Intl.NumberFormat(local
 /** Consumption against a limit: context window, token budget, spend. */
 export function UsageMeter({ label, value, max, locale = "en", format = compactIn(locale), warnAt = 0.8, labels: labelsProp, className, ...props }: UsageMeterProps) {
   const labels = { ...defaultUsageMeterLabels, ...labelsProp };
-  const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  // A value or limit that is not a number shows as a dash and never reaches the meter's ARIA as NaN.
+  const known = (n: number) => Number.isFinite(n);
+  const show = (n: number) => (known(n) ? format(n) : "–");
+  const ceiling = known(max) ? Math.max(0, max) : 0;
+  const now = known(value) ? Math.min(Math.max(value, 0), ceiling) : 0;
+  const ratio = known(value) && ceiling > 0 ? Math.min(1, Math.max(0, value / ceiling)) : 0;
   const level = ratio >= 1 ? "full" : ratio >= warnAt ? "warn" : "ok";
   const id = React.useId();
   return (
@@ -42,16 +47,16 @@ export function UsageMeter({ label, value, max, locale = "en", format = compactI
       <div className="flex items-baseline justify-between gap-3">
         <span id={id} className="text-label">{label}</span>
         <span className={cn("font-mono text-caption tabular-nums text-foreground", level === "full" && "text-destructive")}>
-          {format(value)} <span className="text-muted-foreground">/ {format(max)}</span>
+          {show(value)} <span className="text-muted-foreground">/ {show(max)}</span>
         </span>
       </div>
       <div
         role="meter"
         aria-labelledby={id}
         aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={Math.min(value, max)}
-        aria-valuetext={`${labels.value(format(value), format(max))}${level === "warn" ? labels.warn : level === "full" ? labels.full : ""}`}
+        aria-valuemax={ceiling}
+        aria-valuenow={now}
+        aria-valuetext={`${labels.value(show(value), show(max))}${level === "warn" ? labels.warn : level === "full" ? labels.full : ""}`}
         className="relative"
       >
         <div className="h-2.5 overflow-hidden rounded-full bg-foreground/15">

@@ -43,7 +43,7 @@ export default defineMeta({
       { keys: "Escape", action: "Cancel; focus returns to Restore to here" },
     ],
     notes: [
-      "Focus moves only in response to the person's own action, and always comes back.",
+      "Focus moves only in response to the person's own action, and always comes back, also when onRestore rejects.",
       "The restore result is announced.",
     ],
   },

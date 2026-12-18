@@ -102,6 +102,8 @@ export function Checkpoint({
       set("restored");
       announce(t.announceRestored);
     } catch {
+      // The confirm panel unmounts: focus goes back to "Restore to here", as on cancel.
+      returnFocus.current = true;
       set("idle");
       announce(t.announceFailed);
     }

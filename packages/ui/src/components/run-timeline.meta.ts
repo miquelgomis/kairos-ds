@@ -66,6 +66,7 @@ export default defineMeta({
       "The slider's aria-valuetext reads the timecode and the event under the playhead.",
       "Status is in text on every row; colour only reinforces it. Vermilion appears only on events waiting for a person.",
       "Never moves focus. In live runs only new decisions and failures are announced, politely.",
+      "A duration that is not a finite number counts as 1 ms; events whose `at` is not finite are left out, and a NaN event duration is not shown.",
     ],
   },
   registryDependencies: ["utils", "status", "time", "announce"],

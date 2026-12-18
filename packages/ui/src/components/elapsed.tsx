@@ -48,6 +48,20 @@ export function Elapsed({ since, until, format = "duration", className, ...props
   const now = useNow(end === undefined, format === "timecode" ? 100 : 1000);
   // A running interval reads 0 until the clock is known after hydration.
   const ms = (end ?? now ?? start) - start;
+  // An invalid date (new Date("x"), NaN) has no duration to show: a dash, never "NaN h NaN min".
+  if (!Number.isFinite(ms)) {
+    return (
+      <time
+        data-slot="elapsed"
+        data-invalid=""
+        suppressHydrationWarning
+        className={cn("font-mono text-caption tabular-nums text-muted-foreground slashed-zero", className)}
+        {...props}
+      >
+        –
+      </time>
+    );
+  }
   return (
     <time
       data-slot="elapsed"

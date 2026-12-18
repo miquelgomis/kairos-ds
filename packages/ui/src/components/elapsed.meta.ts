@@ -19,7 +19,7 @@ export default defineMeta({
   motion: [],
   accessibility: {
     keyboard: [],
-    notes: ["Never a live region: a ticking announcement would be noise.", "aria-label carries the spoken duration (\"1 minute 4 seconds\")."],
+    notes: ["Never a live region: a ticking announcement would be noise.", "aria-label carries the spoken duration (\"1 minute 4 seconds\").", "An invalid date shows a dash (data-invalid), never NaN."],
   },
   registryDependencies: ["utils", "time"],
   dependencies: [],

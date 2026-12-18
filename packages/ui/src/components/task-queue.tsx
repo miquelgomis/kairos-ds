@@ -157,7 +157,8 @@ export function TaskQueueItem({
   }, [status, label]);
 
   const active = status === "running" || status === "pending";
-  const pct = progress === undefined ? undefined : Math.round(Math.min(Math.max(progress, 0), 1) * 100);
+  // NaN progress is unknown progress: elapsed time instead of "NaN%".
+  const pct = progress === undefined || Number.isNaN(progress) ? undefined : Math.round(Math.min(Math.max(progress, 0), 1) * 100);
 
   return (
     <li
@@ -196,7 +197,7 @@ export function TaskQueueItem({
       <div className="flex items-center gap-1 font-mono text-caption tabular-nums text-muted-foreground">
         {status === "running" && pct !== undefined ? <span className="mr-1 text-foreground">{t.percent(pct, (n) => formatNumber(n, locale))}</span> : null}
         {status === "running" && pct === undefined && startedAt !== undefined ? <Elapsed since={startedAt} className="mr-1" /> : null}
-        {!active && status !== "waiting" && duration !== undefined ? <span className="mr-1">{t.duration(duration)}</span> : null}
+        {!active && status !== "waiting" && duration !== undefined && Number.isFinite(duration) ? <span className="mr-1">{t.duration(duration)}</span> : null}
         {active && onCancel ? (
           <button type="button" data-slot="task-queue-cancel" aria-label={t.cancel(label)} onClick={onCancel} className={iconButton}>
             <CloseIcon aria-hidden="true" />

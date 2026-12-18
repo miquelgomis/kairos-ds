@@ -52,6 +52,8 @@ export default defineMeta({
       "Streaming lines are not announced; completion is announced once (\"pnpm test finished with exit code 1\").",
       "ANSI colours never pass through: each maps to a semantic token, so output is legible in every theme.",
       "Exit status is text, not only colour.",
+      "OSC sequences (hyperlinks, titles) are removed from the view and from copied text; a line with carriage returns shows what a terminal would leave: the text after the last one.",
+      "maxLines is at least 1.",
     ],
   },
   registryDependencies: ["utils", "icons", "status", "time", "announce", "elapsed"],

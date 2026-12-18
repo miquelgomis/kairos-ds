@@ -46,3 +46,16 @@ export function sanitizeImageSrc(src: string | null | undefined): string | null 
   const safe = sanitizeUrl(value);
   return safe && !/^(mailto|tel):/i.test(safe) ? safe : null;
 }
+
+/**
+ * A URL safe to load in a frame or open in a new tab when nobody vouches for
+ * it (a page an agent built or opened): http(s), blob: or a relative path.
+ * data:, javascript:, mailto: and every other scheme come back null.
+ */
+export function sanitizeFrameUrl(url: string | null | undefined): string | null {
+  if (url == null) return null;
+  const value = url.trim();
+  if (/^blob:/i.test(value)) return /[\u0000-\u001f\u007f]/.test(value) ? null : value;
+  const safe = sanitizeUrl(value);
+  return safe && !/^(mailto|tel):/i.test(safe) ? safe : null;
+}

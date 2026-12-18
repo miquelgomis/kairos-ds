@@ -33,10 +33,19 @@ const sgrLevel: Record<number, TerminalLevel> = {
 const ESC = String.fromCharCode(27);
 const SGR = new RegExp(`${ESC}\\[([0-9;]*)m`, "g");
 const OTHER_ESCAPES = new RegExp(`${ESC}\\[[0-9;?]*[A-Za-ln-z]`, "g");
+// Operating system commands (OSC 8 hyperlinks, window titles): ESC ] … ended by BEL or ESC \\.
+const OSC = new RegExp(`${ESC}\\][^${String.fromCharCode(7)}${ESC}]*(?:${String.fromCharCode(7)}|${ESC}\\\\)`, "g");
 
 /** Strip every ANSI escape, for copying and for assistive tech. */
 export function stripAnsi(text: string): string {
-  return text.replace(SGR, "").replace(OTHER_ESCAPES, "");
+  return text.replace(OSC, "").replace(SGR, "").replace(OTHER_ESCAPES, "");
+}
+
+/** What a terminal leaves on a line with carriage returns (progress bars): the text after the last one. */
+function resolveCarriageReturns(text: string): string {
+  const line = text.replace(/\r+$/, "");
+  const at = line.lastIndexOf("\r");
+  return at === -1 ? line : line.slice(at + 1);
 }
 
 /**
@@ -48,7 +57,7 @@ export function parseAnsi(text: string, base: TerminalLevel = "default"): Segmen
   let level = base;
   let bold = false;
   let last = 0;
-  const clean = text.replace(OTHER_ESCAPES, "");
+  const clean = text.replace(OSC, "").replace(OTHER_ESCAPES, "");
   for (const match of clean.matchAll(SGR)) {
     if (match.index > last) segments.push({ text: clean.slice(last, match.index), level, bold });
     for (const code of (match[1] || "0").split(";").map(Number)) {
@@ -78,9 +87,13 @@ function toLines(output: string | readonly TerminalLine[] | undefined): { text: 
   if (output === undefined) return [];
   if (typeof output === "string") {
     if (output === "") return [];
-    return output.replace(/\n$/, "").split("\n").map((text) => ({ text, level: "default" }));
+    return output.replace(/\r?\n$/, "").split("\n").map((text) => ({ text: resolveCarriageReturns(text), level: "default" }));
   }
-  return output.map((line) => (typeof line === "string" ? { text: line, level: "default" } : { text: line.text, level: line.level ?? "default" }));
+  return output.map((line) =>
+    typeof line === "string"
+      ? { text: resolveCarriageReturns(line), level: "default" }
+      : { text: resolveCarriageReturns(line.text), level: line.level ?? "default" },
+  );
 }
 
 type Fmt = (n: number) => string;
@@ -164,7 +177,7 @@ export function Terminal({
   running: runningProp,
   startedAt,
   duration,
-  maxLines = 14,
+  maxLines: maxLinesProp = 14,
   defaultExpanded = false,
   copyable = true,
   labels: labelsProp,
@@ -180,6 +193,8 @@ export function Terminal({
     wording.current = { t, fmt };
   });
   const lines = React.useMemo(() => toLines(output), [output]);
+  // At least one line stays in view: 0 or a negative would fold nothing (slice(-0) is everything); NaN falls back to 14.
+  const maxLines = Number.isNaN(maxLinesProp) ? 14 : Math.max(1, Math.floor(maxLinesProp));
   const running = runningProp ?? exitCode === undefined;
   const [expanded, setExpanded] = React.useState(defaultExpanded);
   const [copied, setCopied] = React.useState(false);
@@ -247,7 +262,7 @@ export function Terminal({
             {running ? t.running : exitCode === undefined ? t.stoppedStatus : t.exit(exitCode, fmt)}
           </span>
           {running && startedAt !== undefined ? <Elapsed since={startedAt} className="max-sm:hidden" /> : null}
-          {!running && duration !== undefined ? <span className="font-mono max-sm:hidden">{t.duration(duration)}</span> : null}
+          {!running && duration !== undefined && Number.isFinite(duration) ? <span className="font-mono max-sm:hidden">{t.duration(duration)}</span> : null}
           {copyable ? (
             <button
               type="button"

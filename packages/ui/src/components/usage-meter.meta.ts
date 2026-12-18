@@ -24,7 +24,7 @@ export default defineMeta({
   accessibility: {
     role: "meter",
     keyboard: [],
-    notes: ["aria-valuetext reads \"48k of 200k, nearly full\"."],
+    notes: ["aria-valuetext reads \"48k of 200k, nearly full\".", "A value or max that is not a finite number shows as a dash; the meter's aria values stay numbers within 0…max."],
   },
   registryDependencies: ["utils"],
   dependencies: [],

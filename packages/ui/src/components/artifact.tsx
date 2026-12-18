@@ -9,6 +9,7 @@ import { StatusGlyph } from "../lib/status.tsx";
 import { Elapsed } from "./elapsed.tsx";
 import { formatNumber } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
+import { sanitizeFrameUrl } from "../lib/url.ts";
 
 export type ArtifactStatus = "generating" | "ready" | "failed";
 
@@ -199,18 +200,21 @@ export function ArtifactVersions({ count, value, onValueChange, className, ...pr
   const t = useArtifactLabels();
   const { locale } = useLocale();
   const fmt = (n: number) => formatNumber(n, locale);
-  if (count < 2) return null;
+  // Whole versions only, and the one shown always within 1…count: never "v99 of 3" or NaN.
+  const total = Number.isFinite(count) ? Math.floor(count) : 0;
+  if (total < 2) return null;
+  const current = Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 1), total) : 1;
   const btn =
     "inline-grid size-8 place-content-center rounded-full text-muted-foreground pressable hover:bg-accent hover:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50";
   return (
     <div data-slot="artifact-versions" role="group" aria-label={t.version} className={cn("flex items-center text-caption tabular-nums", className)} {...props}>
-      <button type="button" aria-label={t.previousVersion} disabled={value <= 1} onClick={() => onValueChange(value - 1)} className={btn}>
+      <button type="button" aria-label={t.previousVersion} disabled={current <= 1} onClick={() => onValueChange(current - 1)} className={btn}>
         <ChevronRightIcon aria-hidden="true" className="size-3.5 rotate-180 rtl:rotate-0" />
       </button>
       <span className="px-1 text-muted-foreground">
-        {t.versionOf(<span className="font-semibold text-foreground">{t.versionShort(value, fmt)}</span>, count, fmt)}
+        {t.versionOf(<span className="font-semibold text-foreground">{t.versionShort(current, fmt)}</span>, total, fmt)}
       </span>
-      <button type="button" aria-label={t.nextVersion} disabled={value >= count} onClick={() => onValueChange(value + 1)} className={btn}>
+      <button type="button" aria-label={t.nextVersion} disabled={current >= total} onClick={() => onValueChange(current + 1)} className={btn}>
         <ChevronRightIcon aria-hidden="true" className="size-3.5 rtl:rotate-180" />
       </button>
     </div>
@@ -300,12 +304,16 @@ export interface ArtifactDownloadProps extends Omit<ArtifactActionProps, "label"
   label?: string;
 }
 
-export function ArtifactDownload({ filename, data, href, type = "text/plain", label, onClick, ...props }: ArtifactDownloadProps) {
+export function ArtifactDownload({ filename, data, href: hrefProp, type = "text/plain", label, onClick, disabled, ...props }: ArtifactDownloadProps) {
   const t = useArtifactLabels();
+  // A URL from elsewhere is followed only when it is http(s), blob: or relative; with nothing safe to save, the action is off.
+  const href = hrefProp === undefined ? undefined : (sanitizeFrameUrl(hrefProp) ?? undefined);
+  const unusable = href === undefined && data === undefined;
   return (
     <ArtifactAction
       data-slot="artifact-download"
       label={label ?? t.download(filename)}
+      disabled={disabled ?? (unusable ? true : undefined)}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
@@ -334,8 +342,11 @@ export interface ArtifactOpenProps extends Omit<React.ComponentProps<"a">, "chil
 }
 
 /** Opens the artifact in a new tab. */
-export function ArtifactOpen({ href, label, ...props }: ArtifactOpenProps) {
+export function ArtifactOpen({ href: hrefProp, label, ...props }: ArtifactOpenProps) {
   const t = useArtifactLabels();
+  // data:, javascript: and other schemes never become a link: nothing is rendered.
+  const href = sanitizeFrameUrl(hrefProp);
+  if (href === null) return null;
   return (
     <ArtifactAction label={label ?? t.openInNewTab} asChild>
       <a data-slot="artifact-open" href={href} target="_blank" rel="noreferrer" {...props}>

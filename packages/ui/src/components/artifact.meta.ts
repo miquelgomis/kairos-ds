@@ -50,6 +50,8 @@ export default defineMeta({
       "Completion or failure of generation is announced once.",
       "Icon actions carry accessible names and a title tooltip.",
       "Actions are disabled, not hidden, while generating, so the layout does not jump.",
+      "ArtifactOpen renders only for http(s), blob: or relative hrefs, and ArtifactDownload follows only those (it is disabled when its href is refused and there is no data): data:, javascript: and other schemes never become a link.",
+      "ArtifactVersions keeps the shown version within 1…count, so a stale value never reads \"v99 of 3\".",
     ],
   },
   registryDependencies: ["utils", "icons", "slot", "status", "announce", "elapsed"],

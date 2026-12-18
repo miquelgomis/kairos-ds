@@ -48,7 +48,7 @@ export default defineMeta({
     keyboard: [{ keys: "Tab", action: "Reaches each task's Cancel or Retry button, labelled with the task name" }],
     notes: [
       "Transitions to done, failed or waiting are announced once; ticking time is never announced.",
-      "No spinner when progress is known: a determinate bar and a percentage.",
+      "No spinner when progress is known: a determinate bar and a percentage. NaN progress counts as unknown.",
     ],
   },
   registryDependencies: ["utils", "icons", "status", "time", "announce", "elapsed"],

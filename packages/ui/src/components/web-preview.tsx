@@ -7,6 +7,7 @@ import { ExternalLinkIcon, ReloadIcon } from "../lib/icons.tsx";
 import { Elapsed } from "./elapsed.tsx";
 import { formatNumber } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
+import { sanitizeFrameUrl } from "../lib/url.ts";
 
 
 export type WebPreviewDevice = "desktop" | "tablet" | "mobile";
@@ -21,6 +22,8 @@ export interface WebPreviewLabels {
   /** A device button's name; width is in pixels, formatted in the locale, or undefined for full width. */
   device: (name: string, width?: string) => string;
   openInNewTab: string;
+  /** Shown instead of the frame, and when a typed address is refused: only http(s), blob: and relative addresses load. */
+  blocked: string;
 }
 
 export const defaultWebPreviewLabels: WebPreviewLabels = {
@@ -31,6 +34,7 @@ export const defaultWebPreviewLabels: WebPreviewLabels = {
   devices: { desktop: "Desktop", tablet: "Tablet", mobile: "Mobile" },
   device: (name, width) => `${name}${width ? `, ${width} pixels` : ""}`,
   openInNewTab: "Open in new tab",
+  blocked: "This address can't be shown here. Only http and https pages load.",
 };
 
 function DeviceGlyph({ device }: { device: WebPreviewDevice }) {
@@ -107,6 +111,10 @@ export function WebPreview({
   // "src": loading since the src was set, an instant known once hydrated (the server render reads no clock).
   const [loadingFrom, setLoadingFrom] = React.useState<number | null | "src">("src");
   const urlId = React.useId();
+  const blockedId = React.useId();
+  // The page is not trusted by design: data:, javascript: and other schemes never reach the frame or the link.
+  const safeSrc = sanitizeFrameUrl(src);
+  const [refused, setRefused] = React.useState(false);
   // Render the frame after hydration: a server-rendered iframe can finish loading before React listens for onLoad.
   const mounted = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
 
@@ -116,9 +124,11 @@ export function WebPreview({
   if (src !== prevSrc) {
     setPrevSrc(src);
     setDraft(src);
+    setRefused(false);
     setLoadingFrom("src");
   }
-  const loadingSince = loadingFrom === "src" ? (srcSince ?? 0) : loadingFrom;
+  const loadingSince = safeSrc === null ? null : loadingFrom === "src" ? (srcSince ?? 0) : loadingFrom;
+  const blocked = safeSrc === null || refused;
 
   const width = deviceWidth[device];
 
@@ -126,7 +136,7 @@ export function WebPreview({
     <section
       data-slot="web-preview"
       data-device={device}
-      data-state={loadingSince === null ? "ready" : "loading"}
+      data-state={safeSrc === null ? "blocked" : loadingSince === null ? "ready" : "loading"}
       aria-label={title}
       className={cn("grid overflow-hidden rounded-2xl border border-border bg-card text-card-foreground", className)}
       {...props}
@@ -150,7 +160,8 @@ export function WebPreview({
           onSubmit={(event) => {
             event.preventDefault();
             const next = draft.trim();
-            if (next && next !== src) onNavigate?.(next);
+            if (next && next !== src && sanitizeFrameUrl(next) === null) setRefused(true);
+            else if (next && next !== src) onNavigate?.(next);
             else if (next === src) {
               setReloads((r) => r + 1);
               setLoadingFrom(Date.now());
@@ -162,7 +173,12 @@ export function WebPreview({
             id={urlId}
             value={draft}
             readOnly={!onNavigate}
-            onChange={(event) => setDraft(event.target.value)}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setRefused(false);
+            }}
+            aria-invalid={blocked || undefined}
+            aria-describedby={blocked ? blockedId : undefined}
             spellCheck={false}
             autoComplete="off"
             className={cn(
@@ -208,8 +224,9 @@ export function WebPreview({
             </ToggleGroupPrimitive.Item>
           ))}
         </ToggleGroupPrimitive.Root>
+        {safeSrc !== null ? (
         <a
-          href={src}
+          href={safeSrc}
           target="_blank"
           rel="noreferrer"
           aria-label={t.openInNewTab}
@@ -219,13 +236,19 @@ export function WebPreview({
         >
           <ExternalLinkIcon aria-hidden="true" className="size-4" />
         </a>
+        ) : null}
       </div>
+      {blocked ? (
+        <p id={blockedId} role="alert" data-slot="web-preview-blocked" className="border-b border-border px-3 py-2 text-caption text-destructive">
+          {t.blocked}
+        </p>
+      ) : null}
       <div data-slot="web-preview-stage" className="relative grid justify-items-center overflow-auto bg-foreground/5" style={{ height }}>
-        {mounted ? (
+        {mounted && safeSrc !== null ? (
           <iframe
             key={reloads}
             data-slot="web-preview-frame"
-            src={src}
+            src={safeSrc}
             title={title}
             sandbox={sandbox}
             onLoad={() => {

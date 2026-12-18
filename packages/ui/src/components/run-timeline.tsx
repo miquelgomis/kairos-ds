@@ -157,7 +157,8 @@ export function RunTimeline({
     wording.current = t;
   });
   const id = React.useId();
-  const total = Math.max(duration, 1);
+  // A run length that is not a number would spread NaN through the slider and every timecode.
+  const total = Number.isFinite(duration) ? Math.max(duration, 1) : 1;
   const [uncontrolled, setUncontrolled] = React.useState(defaultPosition ?? (live ? total : 0));
   const [following, setFollowing] = React.useState(live && positionProp === undefined && defaultPosition === undefined);
   const [hidden, setHidden] = React.useState<ReadonlySet<RunEventKind>>(() => new Set());
@@ -167,9 +168,10 @@ export function RunTimeline({
 
   // Once following, stay on the end, including after a live run finishes.
   const raw = positionProp ?? (following ? total : uncontrolled);
-  const position = Math.min(Math.max(raw, 0), total);
+  const position = Number.isNaN(raw) ? 0 : Math.min(Math.max(raw, 0), total);
 
-  const sorted = React.useMemo(() => [...events].sort((a, b) => a.at - b.at), [events]);
+  // An event without a real start (NaN, Infinity) has no place in time: it is left out.
+  const sorted = React.useMemo(() => events.filter((e) => Number.isFinite(e.at)).sort((a, b) => a.at - b.at), [events]);
   const visible = sorted.filter((e) => !hidden.has(e.kind));
   const present = kindOrder.filter((k) => sorted.some((e) => e.kind === k));
 
@@ -178,6 +180,7 @@ export function RunTimeline({
 
   const seek = React.useCallback(
     (next: number, opts: { scroll?: boolean; exact?: boolean } = {}) => {
+      if (Number.isNaN(next)) return;
       // Whole milliseconds, except an event's own start: rounding 100.4 down would land before the event.
       const clamped = Math.min(Math.max(opts.exact ? next : Math.round(next), 0), total);
       setFollowing(live && clamped >= total);
@@ -251,8 +254,10 @@ export function RunTimeline({
   };
 
   const pct = (ms: number) => `${(Math.min(Math.max(ms, 0), total) / total) * 100}%`;
+  const lengthOf = (e: RunEvent) => (e.duration !== undefined && Number.isFinite(e.duration) ? e.duration : undefined);
   const width = (e: RunEvent) => {
-    const end = e.duration !== undefined ? e.at + e.duration : statusOf(e) === "running" || statusOf(e) === "waiting" ? total : e.at;
+    const length = lengthOf(e);
+    const end = length !== undefined ? e.at + length : statusOf(e) === "running" || statusOf(e) === "waiting" ? total : e.at;
     return `max(2px, ${((Math.min(end, total) - e.at) / total) * 100}%)`;
   };
 
@@ -440,7 +445,7 @@ export function RunTimeline({
           const isCurrent = e === current;
           const state = isCurrent ? "current" : e.at > position ? "future" : "past";
           const detail = isCurrent ? renderDetail?.(e) ?? e.detail : undefined;
-          const length = e.duration;
+          const length = lengthOf(e);
           return (
             <li key={e.id} data-slot="run-timeline-event" data-kind={e.kind} data-status={status} data-state={state} className={cn("rounded-lg", isCurrent && "bg-foreground/10")}>
               <button
