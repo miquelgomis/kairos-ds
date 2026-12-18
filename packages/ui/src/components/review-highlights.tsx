@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
+import { toCount } from "../lib/review-figures.ts";
 import { MinusIcon, PlusIcon } from "../lib/icons.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { reviewChipClass } from "./review-list.tsx";
@@ -98,6 +99,8 @@ export function ReviewHighlights({
     onSelectedChange?.(list.includes(label) ? list.filter((l) => l !== label) : [...list, label]);
   };
   const mentionText = (n: number) => l.mentioned(formatNumber(n, locale), n, noun);
+  // Counts from data that aren't numbers (NaN, Infinity) are left out, negatives count 0: no "Summary from NaN reviews".
+  const basedOnCount = toCount(basedOn);
 
   return (
     <section data-slot="review-highlights" aria-labelledby={headingId} className={cn("grid gap-4", className)} {...props}>
@@ -111,10 +114,10 @@ export function ReviewHighlights({
           className={cn("grid gap-2 rounded-xl p-4 text-body-sm text-pretty", summaryBy === "ai" ? "border border-ai-border bg-ai-muted" : "bg-raised")}
         >
           <div className="max-w-prose">{summary}</div>
-          {summaryBy === "ai" || basedOn !== undefined ? (
+          {summaryBy === "ai" || basedOnCount !== undefined ? (
             <p className={cn("text-caption", summaryBy === "ai" ? "text-ai" : "text-muted-foreground")}>
               {summaryBy === "ai" ? l.aiSummary : l.summary}
-              {basedOn !== undefined ? l.basedOn(formatNumber(basedOn, locale), basedOn) : null}
+              {basedOnCount !== undefined ? l.basedOn(formatNumber(basedOnCount, locale), basedOnCount) : null}
               {summaryBy === "ai" ? l.aiDisclaimer : null}
             </p>
           ) : null}
@@ -122,6 +125,7 @@ export function ReviewHighlights({
       ) : null}
       <ul aria-label={l.topics} className="flex flex-wrap gap-2">
         {shown.map((t) => {
+          const count = toCount(t.count);
           const mark =
             t.sentiment === "positive" ? (
               <PlusIcon aria-hidden="true" className="size-3.5" />
@@ -132,9 +136,9 @@ export function ReviewHighlights({
             <>
               {t.icon ? <span aria-hidden="true" className="inline-flex">{t.icon}</span> : mark}
               <span>{t.label}</span>
-              <span aria-hidden="true" className="font-mono text-caption tabular-nums opacity-70">{formatNumber(t.count, locale)}</span>
+              {count !== undefined ? <span aria-hidden="true" className="font-mono text-caption tabular-nums opacity-70">{formatNumber(count, locale)}</span> : null}
               <span className="sr-only">
-                {`, ${mentionText(t.count)}`}
+                {count !== undefined ? `, ${mentionText(count)}` : ""}
                 {t.sentiment ? l.sentiment(t.sentiment) : ""}
               </span>
             </>

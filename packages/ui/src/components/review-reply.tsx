@@ -4,6 +4,7 @@ import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { formatDate, formatNumber, formatUnit, toIsoDate } from "../lib/format.ts";
+import { daysBetween } from "../lib/review-figures.ts";
 import { InfoIcon, ReplyIcon } from "../lib/icons.tsx";
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { Button } from "./button.tsx";
@@ -12,8 +13,6 @@ import { useLocale } from "./locale-provider.tsx";
 import { useHydrationSafeTimeZone } from "./relative-time.tsx";
 import { ReviewBody, reviewChipClass, type ReviewListLabelsInput } from "./review-list.tsx";
 import { Textarea } from "./textarea.tsx";
-
-const DAY = 86_400_000;
 
 export interface ReviewReplyLabels {
   /** Heading of a reply, when `title` is not given. */
@@ -103,7 +102,8 @@ export function ReviewReply({
   // An instant: the provider's zone, or UTC until hydration, so server and client agree.
   const timeZone = useHydrationSafeTimeZone();
   const l = { ...defaultReviewReplyLabels, ...labelsProp };
-  const days = reviewDate ? Math.max(0, Math.round((date.valueOf() - reviewDate.valueOf()) / DAY)) : undefined;
+  // Either date invalid: no "NaN days later", just the date (or nothing).
+  const days = daysBetween(reviewDate, date);
   const later = days === undefined ? null : days === 0 ? l.sameDay : l.later(formatUnit(days, "day", locale, { display: "long" }));
   return (
     <div data-slot="review-reply" className={cn("grid gap-2.5 rounded-xl bg-raised p-4", className)} {...props}>

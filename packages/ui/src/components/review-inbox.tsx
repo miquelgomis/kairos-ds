@@ -24,7 +24,12 @@ export type ReviewInboxFilter = "unanswered" | "low" | "all";
 /** Reply rate and median reply time of reviews as data. Pure, for dashboards and the inbox header. */
 export function getReplyStats(reviews: readonly ReviewData[]) {
   const replied = reviews.filter((r) => r.reply);
-  const hours = replied.map((r) => (r.reply!.date.valueOf() - r.date.valueOf()) / HOUR).sort((a, b) => a - b);
+  // A reply or review with an invalid date has no reply time; one dated before its review took no time.
+  const hours = replied
+    .map((r) => (r.reply!.date.valueOf() - r.date.valueOf()) / HOUR)
+    .filter((h) => Number.isFinite(h))
+    .map((h) => Math.max(0, h))
+    .sort((a, b) => a - b);
   const mid = Math.floor(hours.length / 2);
   const median = hours.length === 0 ? null : hours.length % 2 ? hours[mid]! : (hours[mid - 1]! + hours[mid]!) / 2;
   return { total: reviews.length, replied: replied.length, replyRate: reviews.length ? replied.length / reviews.length : 0, medianReplyHours: median };
@@ -173,7 +178,9 @@ export function ReviewInbox({
       ) : (
         <ul role="list" className="grid gap-3">
           {visible.map(({ review, target }) => {
-            const waitingDays = !review.reply && clientNow !== null ? Math.floor((clientNow - review.date.valueOf()) / (24 * HOUR)) : null;
+            // An invalid review date has no wait to show ("Waiting NaN days"); a future one waits 0 days.
+            const since = review.date.valueOf();
+            const waitingDays = !review.reply && clientNow !== null && Number.isFinite(since) ? Math.max(0, Math.floor((clientNow - since) / (24 * HOUR))) : null;
             const composing = openId === review.id;
             return (
               <li key={review.id} data-slot="review-inbox-item" data-state={review.reply ? "answered" : "unanswered"} className="grid gap-4 rounded-2xl border border-border bg-card p-4 text-card-foreground sm:p-5">

@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
 import { ClockIcon, CloseIcon, ExternalLinkIcon } from "../lib/icons.tsx";
+import { sanitizeImgElementSrc, sanitizeUrl } from "../lib/url.ts";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { useHydratedNow } from "./relative-time.tsx";
@@ -103,7 +104,12 @@ export function ReviewRequest({
   const headingId = React.useId();
   // The device clock is read after hydration, so server and client agree.
   const clientNow = useHydratedNow({ fixed: now });
-  const daysLeft = deadline && clientNow !== null ? Math.max(0, Math.ceil((deadline.valueOf() - clientNow) / DAY)) : null;
+  // An invalid deadline has no days left to state ("NaN days left"): the line is left out.
+  const deadlineMs = deadline ? deadline.valueOf() : NaN;
+  const daysLeft = Number.isFinite(deadlineMs) && clientNow !== null ? Math.max(0, Math.ceil((deadlineMs - clientNow) / DAY)) : null;
+  // URLs from data: an unsafe image (javascript:, data:text/html) is left out, and so is an unsafe external link.
+  const imageSrc = sanitizeImgElementSrc(item.image);
+  const externalHref = external ? sanitizeUrl(external.href) : null;
   const inline = variant === "inline";
 
   return (
@@ -122,8 +128,8 @@ export function ReviewRequest({
       {...props}
     >
       <div data-slot="review-request-item" className={cn("flex min-w-0 items-center gap-3", !inline && "pe-8", inline && "max-w-full")}>
-        {item.image ? (
-          <img src={item.image} alt={item.imageAlt ?? ""} className={cn("shrink-0 rounded-lg border border-border object-cover", inline ? "size-12" : "size-16")} />
+        {imageSrc ? (
+          <img src={imageSrc} alt={item.imageAlt ?? ""} className={cn("shrink-0 rounded-lg border border-border object-cover", inline ? "size-12" : "size-16")} />
         ) : null}
         <div className="grid min-w-0 gap-0.5">
           <p className="truncate text-label text-foreground">{item.title}</p>
@@ -157,12 +163,12 @@ export function ReviewRequest({
           </div>
         ) : null}
       </div>
-      {onWrite || external || onRemindLater ? (
+      {onWrite || externalHref || onRemindLater ? (
         <div data-slot="review-request-actions" className={cn("flex flex-wrap items-center gap-2", inline && "sm:ms-auto sm:justify-end")}>
           {onWrite ? <Button onClick={onWrite}>{writeLabel}</Button> : null}
-          {external ? (
+          {external && externalHref ? (
             <Button asChild variant={onWrite ? "outline" : "primary"}>
-              <a href={external.href} target="_blank" rel="noreferrer">
+              <a href={externalHref} target="_blank" rel="noreferrer">
                 {external.label}
                 <ExternalLinkIcon aria-hidden="true" />
                 <span className="sr-only">{l.opensInNewTab}</span>

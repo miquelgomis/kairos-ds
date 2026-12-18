@@ -51,6 +51,7 @@ const libItems = [
   { name: "status-page", file: "lib/status-page.ts", target: "lib/kairos/status-page.ts", dependencies: [] },
   { name: "sticky-core", file: "lib/sticky.ts", target: "lib/kairos/sticky.ts", dependencies: [] },
   { name: "review-jsonld", file: "lib/review-jsonld.ts", target: "lib/kairos/review-jsonld.ts", dependencies: [] },
+  { name: "review-figures", file: "lib/review-figures.ts", target: "lib/kairos/review-figures.ts", dependencies: [] },
   { name: "countries", file: "lib/countries.ts", target: "lib/kairos/countries.ts", dependencies: [] },
   { name: "flags", file: "lib/flags.ts", target: "lib/kairos/flags.ts", dependencies: [] },
   { name: "email-tokens", file: "lib/email-tokens.ts", target: "lib/kairos/email-tokens.ts", dependencies: [] },

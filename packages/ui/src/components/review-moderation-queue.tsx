@@ -190,8 +190,13 @@ export function ReviewModerationQueue({
     setSelected([]);
   };
 
-  const decide = async (ids: string[], decision: ModerationDecision, reason?: string) => {
+  // Ids with a decision on its way, read synchronously: a second key press (A, E) or menu pick before the first
+  // decision settles would otherwise call onDecision again for the same review.
+  const inFlight = React.useRef(new Set<string>());
+  const decide = async (idsProp: string[], decision: ModerationDecision, reason?: string) => {
+    const ids = idsProp.filter((id) => !inFlight.current.has(id));
     if (ids.length === 0) return;
+    for (const id of ids) inFlight.current.add(id);
     setBusy((b) => [...b, ...ids]);
     setFailed(false);
     try {
@@ -203,6 +208,7 @@ export function ReviewModerationQueue({
       // Nothing was applied: the items stay open and the queue says so.
       setFailed(true);
     } finally {
+      for (const id of ids) inFlight.current.delete(id);
       setBusy((b) => b.filter((id) => !ids.includes(id)));
     }
   };

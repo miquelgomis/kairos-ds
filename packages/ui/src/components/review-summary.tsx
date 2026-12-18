@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
+import { toCount } from "../lib/review-figures.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { Rating } from "./rating.tsx";
 
@@ -94,12 +95,14 @@ export function ReviewSummary<V extends number | string = number>({
   const noun = nounProp ?? l.noun;
   const plural = new Intl.PluralRules(locale).select(count) === "one" ? noun.one : noun.other;
   const figure = rated ? formatNumber(average, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : "—";
-  const rows: readonly ReviewSummaryBucket<V>[] =
+  const rawRows: readonly ReviewSummaryBucket<V>[] =
     // without buckets the values are star numbers, so V is number
     bucketsProp ??
     (distribution
       ? [5, 4, 3, 2, 1].map((star) => ({ value: star as V, label: l.stars(formatNumber(star, locale), star), count: distribution[star] ?? 0 }))
       : []);
+  // Bar counts from data: NaN, Infinity, negatives and fractions become whole counts from 0, never "NaN" or "-3" (or a bar wider than its track).
+  const rows = rawRows.map((r) => ({ ...r, count: toCount(r.count) ?? 0 }));
   const total = rows.reduce((sum, r) => sum + r.count, 0) || count;
   const isSelected = (v: V) => (Array.isArray(selected) ? (selected as readonly V[]).includes(v) : selected === v);
   const anySelected = Array.isArray(selected) ? selected.length > 0 : selected !== undefined;

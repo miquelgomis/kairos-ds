@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber, formatPercent } from "../lib/format.ts";
+import { toCount, toNonNegative, toRatio, toScore } from "../lib/review-figures.ts";
 import { BarChart } from "./bar-chart.tsx";
 import { LineChart } from "./line-chart.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -126,40 +127,48 @@ export function ReviewsStats({
     </Stat>
   );
 
+  // Figures from data are held to what they can be: an average within the scale, whole counts from 0, a reply rate
+  // within 0–100 %, a reply time from 0. One that isn't a number at all shows "—" with no delta, never "NaN" or "∞ days".
+  const clean = (fig: ReviewsStatFigure, norm: (n: unknown) => number | undefined) => ({ value: norm(fig.value), previous: norm(fig.previous) });
+  const avg = clean(average, (n) => toScore(n, scale));
+  const cnt = clean(count, toCount);
+  const rate = replyRate ? clean(replyRate, toRatio) : null;
+  const time = medianReplyHours ? clean(medianReplyHours, toNonNegative) : null;
+
   const tiles = [
     tile(
       "average",
       l.average,
       average,
-      `${one(average.value)}`,
-      average.previous !== undefined ? { value: average.value - average.previous, format: (n) => one(n) } : null,
+      avg.value === undefined ? "—" : one(avg.value),
+      avg.value !== undefined && avg.previous !== undefined ? { value: avg.value - avg.previous, format: (n) => one(n) } : null,
     ),
     tile(
       "count",
       l.reviews,
       count,
-      formatNumber(count.value, locale),
-      count.previous ? { value: (count.value - count.previous) / count.previous, format: (n) => formatPercent(n, locale, { maximumFractionDigits: 0 }) } : null,
+      cnt.value === undefined ? "—" : formatNumber(cnt.value, locale),
+      cnt.value !== undefined && cnt.previous ? { value: (cnt.value - cnt.previous) / cnt.previous, format: (n) => formatPercent(n, locale, { maximumFractionDigits: 0 }) } : null,
     ),
-    replyRate
+    replyRate && rate
       ? tile(
           "reply-rate",
           l.replyRate,
           replyRate,
-          formatPercent(replyRate.value, locale, { maximumFractionDigits: 0 }),
-          replyRate.previous !== undefined
-            ? { value: replyRate.value - replyRate.previous, format: (n) => l.points(formatNumber(Math.round(n * 100), locale)) }
+          rate.value === undefined ? "—" : formatPercent(rate.value, locale, { maximumFractionDigits: 0 }),
+          rate.value !== undefined && rate.previous !== undefined
+            ? { value: rate.value - rate.previous, format: (n) => l.points(formatNumber(Math.round(n * 100), locale)) }
             : null,
         )
       : null,
-    medianReplyHours
+    medianReplyHours && time
       ? tile(
           "reply-time",
           l.medianReplyTime,
           medianReplyHours,
-          formatReplyTime(medianReplyHours.value, locale),
-          medianReplyHours.previous !== undefined
-            ? { value: medianReplyHours.value - medianReplyHours.previous, format: (n) => formatReplyTime(n, locale), upIsGood: false }
+          time.value === undefined ? "—" : formatReplyTime(time.value, locale),
+          time.value !== undefined && time.previous !== undefined
+            ? { value: time.value - time.previous, format: (n) => formatReplyTime(n, locale), upIsGood: false }
             : null,
         )
       : null,

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
+import { toCount } from "../lib/review-figures.ts";
 import { sanitizeImgElementSrc } from "../lib/url.ts";
 import { LightboxCarousel, LightboxCarouselTrigger, type LightboxCarouselLabels, type LightboxImage } from "./lightbox-carousel.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -77,7 +78,8 @@ export function ReviewMedia({
     () => photos.map((p) => ({ ...p, caption: p.caption ?? p.credit })),
     [photos],
   );
-  const count = total ?? photos.length;
+  // The total from data can't be below the photos at hand, nor NaN or Infinity ("Open photo 1 of NaN").
+  const count = Math.max(photos.length, toCount(total) ?? 0);
   const shown = photos.slice(0, max);
   const hidden = count - shown.length;
   if (photos.length === 0) return null;

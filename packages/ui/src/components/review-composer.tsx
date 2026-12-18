@@ -4,7 +4,7 @@ import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
-import { sanitizeUrl } from "../lib/url.ts";
+import { sanitizeImgElementSrc, sanitizeUrl } from "../lib/url.ts";
 import { CircleCheckIcon, ExternalLinkIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { Field, FieldDescription, FieldError, FieldLabel, Label } from "./field.tsx";
@@ -202,6 +202,8 @@ export function ReviewComposer({
   const l = { ...defaultReviewComposerLabels, ...labelsProp, errors: { ...defaultReviewComposerLabels.errors, ...labelsProp?.errors } };
   // An unsafe scheme (javascript:, data:) drops the guidelines link.
   const guidelinesHref = guidelines ? sanitizeUrl(guidelines.href) : null;
+  // An unsafe subject image from data (javascript:, data:text/html) is left out.
+  const subjectImage = sanitizeImgElementSrc(subject?.image);
   const ratingLabels = ratingLabelsProp ?? l.ratingWords;
   const bodyPlaceholder = bodyPlaceholderProp ?? l.bodyPlaceholder;
   const moderationNote = moderationNoteProp ?? l.moderationNote;
@@ -307,7 +309,7 @@ export function ReviewComposer({
     >
       {subject ? (
         <div data-slot="review-composer-subject" className="flex items-center gap-3">
-          {subject.image ? <img src={subject.image} alt="" className="size-14 shrink-0 rounded-lg border border-border object-cover" /> : null}
+          {subjectImage ? <img src={subjectImage} alt="" className="size-14 shrink-0 rounded-lg border border-border object-cover" /> : null}
           <div className="grid min-w-0">
             <p className="truncate font-display text-heading-4">{subject.title}</p>
             {subject.subtitle ? <p className="truncate text-caption text-muted-foreground">{subject.subtitle}</p> : null}

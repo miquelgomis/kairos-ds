@@ -4,6 +4,7 @@ import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
+import { toCount } from "../lib/review-figures.ts";
 import { CircleCheckIcon, CloseIcon, ImageIcon, StarIcon } from "../lib/icons.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import type { ReviewData } from "./review-card.tsx";
@@ -141,13 +142,15 @@ export function ReviewFilters({
   photosFilter = true,
   verifiedFilter = true,
   verifiedLabel: verifiedLabelProp,
-  resultCount,
+  resultCount: resultCountProp,
   searchPlaceholder: searchPlaceholderProp,
   labels: labelsProp,
   className,
   ...props
 }: ReviewFiltersProps) {
   const { locale } = useLocale();
+  // Counts from data that aren't numbers (NaN, Infinity) are left out and negatives count 0: never "NaN reviews" or "-3".
+  const resultCount = toCount(resultCountProp);
   const l = { ...defaultReviewFiltersLabels, ...labelsProp, sort: { ...defaultReviewFiltersLabels.sort, ...labelsProp?.sort } };
   const sortOptions = sortOptionsProp ?? (labelsProp?.sort ? sortOptionsFrom(l.sort) : reviewSortOptions);
   const verifiedLabel = verifiedLabelProp ?? l.verified;
@@ -217,7 +220,7 @@ export function ReviewFilters({
       </div>
       <div role="group" aria-label={l.filter} className="flex flex-wrap items-center gap-2">
         {[5, 4, 3, 2, 1].map((star) => {
-          const n = ratingCounts?.[star];
+          const n = toCount(ratingCounts?.[star]);
           const pressed = value.ratings?.includes(star) ?? false;
           return (
             <button
@@ -247,24 +250,27 @@ export function ReviewFilters({
             {verifiedLabel}
           </button>
         ) : null}
-        {topics?.map((t) => (
-          <button
-            key={t.label}
-            type="button"
-            aria-pressed={value.topics?.includes(t.label) ?? false}
-            onClick={() => set({ topics: toggleIn(value.topics, t.label) as string[] })}
-            className={reviewChipClass}
-          >
-            {t.icon ? <span aria-hidden="true" className="inline-flex">{t.icon}</span> : null}
-            {t.label}
-            {t.count !== undefined ? (
-              <>
-                <span aria-hidden="true" className="font-mono text-caption tabular-nums opacity-70">{formatNumber(t.count, locale)}</span>
-                <span className="sr-only">{`, ${l.reviews(formatNumber(t.count, locale), t.count)}`}</span>
-              </>
-            ) : null}
-          </button>
-        ))}
+        {topics?.map((t) => {
+          const count = toCount(t.count);
+          return (
+            <button
+              key={t.label}
+              type="button"
+              aria-pressed={value.topics?.includes(t.label) ?? false}
+              onClick={() => set({ topics: toggleIn(value.topics, t.label) as string[] })}
+              className={reviewChipClass}
+            >
+              {t.icon ? <span aria-hidden="true" className="inline-flex">{t.icon}</span> : null}
+              {t.label}
+              {count !== undefined ? (
+                <>
+                  <span aria-hidden="true" className="font-mono text-caption tabular-nums opacity-70">{formatNumber(count, locale)}</span>
+                  <span className="sr-only">{`, ${l.reviews(formatNumber(count, locale), count)}`}</span>
+                </>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
       {resultCount !== undefined || active > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">

@@ -6,6 +6,8 @@ import { cn } from "../lib/cn.ts";
 import { formatDate, formatNumber, toIsoDate } from "../lib/format.ts";
 import { CircleCheckIcon, FlagIcon, LanguagesIcon, ThumbsDownIcon, ThumbsUpIcon } from "../lib/icons.tsx";
 import { Slot } from "../lib/slot.tsx";
+import { toCount, toScore } from "../lib/review-figures.ts";
+import { sanitizeImgElementSrc, sanitizeUrl } from "../lib/url.ts";
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { LightboxCarousel, LightboxCarouselTrigger, type LightboxImage } from "./lightbox-carousel.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -348,6 +350,8 @@ export interface ReviewSourceProps extends React.ComponentProps<"span"> {
 /** Where the review was first posted. Required wherever reviews are shown away from their source. */
 export function ReviewSource({ source, icon, href, labels: labelsProp, className, ...props }: ReviewSourceProps) {
   const labels = useReviewLabels(labelsProp);
+  // Source URLs come from platform data: javascript:, data: and other schemes drop the link, the text stays.
+  const safeHref = sanitizeUrl(href);
   const text = (
     <>
       {icon ? <span aria-hidden="true" className="inline-flex">{icon}</span> : null}
@@ -356,8 +360,8 @@ export function ReviewSource({ source, icon, href, labels: labelsProp, className
   );
   return (
     <span data-slot="review-source" className={cn("inline-flex items-center gap-1", reviewIconHost, className)} {...props}>
-      {href ? (
-        <a href={href} className="focus-ring inline-flex items-center gap-1 rounded-xs underline decoration-border underline-offset-4 hover:decoration-foreground">
+      {safeHref ? (
+        <a href={safeHref} className="focus-ring inline-flex items-center gap-1 rounded-xs underline decoration-border underline-offset-4 hover:decoration-foreground">
           {text}
         </a>
       ) : (
@@ -381,15 +385,19 @@ export function ReviewCategoryScores({ scores, scale = 5, locale: localeProp, la
   const labels = useReviewLabels(labelsProp);
   return (
     <dl data-slot="review-category-scores" className={cn("flex flex-wrap gap-x-4 gap-y-1 text-caption", className)} {...props}>
-      {scores.map((s) => (
-        <div key={s.label} className="flex items-baseline gap-1.5">
-          <dt className="text-muted-foreground">{s.label}</dt>
-          <dd className="font-mono text-foreground tabular-nums">
-            {formatNumber(s.value, locale, { maximumFractionDigits: 1 })}
-            <span className="sr-only">{labels.outOf(formatNumber(scale, locale))}</span>
-          </dd>
-        </div>
-      ))}
+      {scores.map((s) => {
+        // A score outside the scale is capped to it; one that is not a number shows "—" and is never stated.
+        const value = toScore(s.value, scale);
+        return (
+          <div key={s.label} className="flex items-baseline gap-1.5">
+            <dt className="text-muted-foreground">{s.label}</dt>
+            <dd className="font-mono text-foreground tabular-nums">
+              {value === undefined ? "—" : formatNumber(value, locale, { maximumFractionDigits: 1 })}
+              {value === undefined ? null : <span className="sr-only">{labels.outOf(formatNumber(scale, locale))}</span>}
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
@@ -404,10 +412,15 @@ export interface ReviewPhotosProps extends Omit<React.ComponentProps<"ul">, "chi
 }
 
 /** Thumbnails attached to one review; they open the full-screen viewer. */
-export function ReviewPhotos({ photos, label: labelProp, max = 4, labels: labelsProp, className, ...props }: ReviewPhotosProps) {
+const BLANK_IMAGE = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+export function ReviewPhotos({ photos: photosProp, label: labelProp, max = 4, labels: labelsProp, className, ...props }: ReviewPhotosProps) {
   const { locale } = useLocale();
   const labels = useReviewLabels(labelsProp);
   const label = labelProp ?? labels.photos;
+  // Photo URLs come from platform data: a src that is not a safe image URL (javascript:, data:text/html)
+  // becomes an empty image, in the thumbnails and in the viewer.
+  const photos = React.useMemo(() => photosProp.map((p) => ({ ...p, src: sanitizeImgElementSrc(p.src) ?? BLANK_IMAGE })), [photosProp]);
   if (photos.length === 0) return null;
   const shown = photos.slice(0, max);
   const rest = photos.length - shown.length;
@@ -596,6 +609,9 @@ export function ReviewHelpful({
   const { locale } = useLocale();
   const labels = useReviewLabels(labelsProp);
   const label = labelProp ?? labels.helpful;
+  // Vote counts from data: NaN, Infinity or negatives count as no votes instead of printing "NaN" or "-1".
+  const yesCount = toCount(yes) ?? 0;
+  const noCount = toCount(no) ?? 0;
   const [internal, setInternal] = React.useState(defaultVote);
   const vote = voteProp === undefined ? internal : voteProp;
   const set = (next: "yes" | "no") => {
@@ -623,8 +639,8 @@ export function ReviewHelpful({
   return (
     <div data-slot="review-helpful" role="group" aria-labelledby={labelId} className={cn("flex items-center gap-2", className)} {...props}>
       <span id={labelId} className="text-caption text-muted-foreground">{label}</span>
-      {button("yes", yes)}
-      {allowNo ? button("no", no) : null}
+      {button("yes", yesCount)}
+      {allowNo ? button("no", noCount) : null}
     </div>
   );
 }
