@@ -57,6 +57,8 @@ interface ApprovalContextValue {
   decidedBy?: string;
   titleId: string;
   descriptionId: string;
+  /** ApprovalDescription registers itself, so aria-describedby never points at a missing node. */
+  setHasDescription: (has: boolean) => void;
   decide: (decision: "approved" | "rejected") => void;
   labels: ApprovalLabels;
 }
@@ -69,7 +71,11 @@ function useApproval(part: string) {
   return ctx;
 }
 
-const toMs = (d?: Date | number) => (d === undefined ? undefined : typeof d === "number" ? d : d.getTime());
+// An invalid date (NaN, new Date("x")) counts as no date: it never reaches toISOString() or the record.
+const toMs = (d?: Date | number) => {
+  const ms = d === undefined ? undefined : typeof d === "number" ? d : d.getTime();
+  return ms !== undefined && Number.isFinite(ms) ? ms : undefined;
+};
 
 export interface ApprovalProps extends Omit<React.ComponentProps<"section">, "onChange"> {
   /** Controlled state. While "pending" the block is the pink moment; afterwards it collapses to a record. */
@@ -117,6 +123,7 @@ export function Approval({
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
   const ref = React.useRef<HTMLElement>(null);
+  const [hasDescription, setHasDescription] = React.useState(false);
 
   React.useEffect(() => {
     if (status !== "pending" || !announceRequest) return;
@@ -132,6 +139,7 @@ export function Approval({
       decidedBy,
       titleId,
       descriptionId,
+      setHasDescription,
       decide: (decision) => onDecision?.(decision),
       labels,
     }),
@@ -145,7 +153,8 @@ export function Approval({
         data-slot="approval"
         data-status={status}
         aria-labelledby={titleId}
-        aria-describedby={descriptionId}
+        // Only while the description is mounted and shown: it is hidden once decided.
+        aria-describedby={hasDescription && status === "pending" ? descriptionId : undefined}
         className={cn(
           "group/approval relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl border",
           "transition-[background-color,border-color,box-shadow,padding] motion-morph",
@@ -210,7 +219,11 @@ export function ApprovalTitle({ asChild = false, className, ...props }: Approval
 
 /** What happens on approve, and what happens on reject. */
 export function ApprovalDescription({ className, ...props }: React.ComponentProps<"p">) {
-  const { descriptionId, status } = useApproval("ApprovalDescription");
+  const { descriptionId, status, setHasDescription } = useApproval("ApprovalDescription");
+  React.useLayoutEffect(() => {
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, [setHasDescription]);
   return (
     <p
       data-slot="approval-description"

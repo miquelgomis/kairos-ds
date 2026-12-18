@@ -47,7 +47,11 @@ export type {
 /** Where a phone call stands. Declared here as well so the type and the <HumanCallStatus> part share one name. */
 export type HumanCallStatus = CallStatus;
 
-const toMs = (d?: Date | number) => (d === undefined ? undefined : typeof d === "number" ? d : d.getTime());
+// An invalid date (NaN, new Date("x")) counts as no date: it never reaches toISOString() or a timer.
+const toMs = (d?: Date | number) => {
+  const ms = d === undefined ? undefined : typeof d === "number" ? d : d.getTime();
+  return ms !== undefined && Number.isFinite(ms) ? ms : undefined;
+};
 
 /** "0:24", "12:05". */
 function formatClock(ms: number) {

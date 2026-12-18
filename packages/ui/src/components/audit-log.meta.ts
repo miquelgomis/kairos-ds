@@ -41,6 +41,7 @@ export default defineMeta({
       { keys: "Enter / Space", action: "Toggle an actor filter" },
     ],
     notes: [
+      "An entry with an invalid `at` (NaN, Invalid Date) shows no time instead of throwing. Alignment, padding and the search icon use logical sides, so the log mirrors in RTL.",
       "A real <table> with column headers; actor type is spoken after each name. Below 640px the rows render as cards (time, actor, action, outcome) with the headers kept for assistive tech.",
       "The visible count updates politely as filters change.",
       "Agents are marked with the green agent circle; system actors read in mono; people in the interface voice.",

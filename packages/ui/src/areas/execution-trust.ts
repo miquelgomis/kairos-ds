@@ -8,6 +8,8 @@ export * from "../components/checkpoint.tsx";
 export * from "../components/permission-request.tsx";
 export * from "../components/plan-review.tsx";
 export * from "../components/change-review.tsx";
+// The helper from lib/diff directly, so a Server Component can call it (not through the "use client" module).
+export { splitHunks, type ChangeHunk } from "../lib/diff.ts";
 export * from "../components/error-recovery.tsx";
 export * from "../components/confidence.tsx";
 export * from "../components/interrupt.tsx";

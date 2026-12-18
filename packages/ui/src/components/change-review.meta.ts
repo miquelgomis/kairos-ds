@@ -48,10 +48,11 @@ export default defineMeta({
     notes: [
       "Decisions are toggle buttons (aria-pressed); additions and removals are marked by DiffView without colour.",
       "Each file button reads its change kind and how many hunks are reviewed.",
-      "Built on parseUnifiedDiff and DiffView; splitHunks is exported.",
+      "Built on parseUnifiedDiff and DiffView; splitHunks is exported (server-safe, from lib/diff). A whole git patch works: headers before the first @@ are not a hunk, and a file with no lines (empty, binary) has no hunks.",
+      "Alignment and margins use logical sides, so the review mirrors in RTL.",
     ],
   },
-  registryDependencies: ["utils", "icons", "status", "announce", "button", "diff-view"],
+  registryDependencies: ["utils", "icons", "status", "announce", "button", "diff-view", "diff"],
   dependencies: [],
   example: `<ChangeReview files={[{ path: "src/session.ts", diff: patch }]} onApply={(decisions) => apply(decisions)} />`,
 });

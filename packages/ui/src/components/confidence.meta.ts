@@ -38,6 +38,7 @@ export default defineMeta({
   accessibility: {
     keyboard: [],
     notes: [
+      "A calibrated probability that is not a finite number shows no percentage, never \"NaN%\".",
       "The level is text; the bars are decorative.",
       "Low uses the warning tone, never pink: it informs, it does not demand a decision.",
     ],

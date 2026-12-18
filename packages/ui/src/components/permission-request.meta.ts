@@ -31,7 +31,7 @@ export default defineMeta({
   props: [
     { name: "status", type: "\"pending\" | \"allowed\" | \"denied\" | \"expired\"", description: "Controlled state." },
     { name: "onDecision", type: "(d: { allowed: boolean; grant?: \"once\" | \"session\" | \"always\" }) => void", description: "Called by Allow and Deny." },
-    { name: "grants", type: "PermissionGrant[]", default: "[\"once\", \"session\", \"always\"]", description: "Durations offered." },
+    { name: "grants", type: "PermissionGrant[]", default: "[\"once\", \"session\", \"always\"]", description: "Durations offered. With none, Allow is disabled." },
     { name: "labels", type: "Partial<PermissionRequestLabels>", description: "Every string of the parts, for translation: header, duration options and hint, Allow and Deny, and the record (outcome, by, after). Defaults in defaultPermissionRequestLabels." },
     { name: "grant / defaultGrant / onGrantChange", type: "PermissionGrant", description: "Chosen duration." },
     { name: "requestedAt / decidedAt / decidedBy", type: "Date | number / Date | number / string", description: "Timer and record, as in Approval." },
@@ -49,6 +49,7 @@ export default defineMeta({
       { keys: "Space", action: "Select the focused duration" },
     ],
     notes: [
+      "Allow only gives a grant from `grants`: a defaultGrant or grant outside the list falls back to the first one, and with grants={[]} Allow is disabled. An invalid requestedAt or decidedAt is treated as absent.",
       "Announced once as \"Decision needed: <title>\" and never steals focus (inherited from Approval).",
       "Choosing \"Always\" shows a one-line note on how to revoke it.",
       "The scope stays visible in the record, so the audit trail reads in place.",

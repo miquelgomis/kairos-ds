@@ -22,9 +22,13 @@ export default defineMeta({
   accessibility: {
     role: "figure",
     keyboard: [],
-    notes: ["Lines are <ins> and <del> with an sr-only \"Added:\"/\"Removed:\" prefix; line numbers are hidden from assistive tech."],
+    notes: [
+      "Lines are <ins> and <del> with an sr-only \"Added:\"/\"Removed:\" prefix; line numbers are hidden from assistive tech.",
+      "parseUnifiedDiff lives in lib/diff (no \"use client\"), so a Server Component can call it. It takes a bare hunk or a whole git patch: diff --git, index, ---/+++ headers are skipped, \"\\ No newline at end of file\" is not a line, and an empty diff gives no lines.",
+      "The number columns, margins and the accent bar use the start side, so the diff mirrors in RTL.",
+    ],
   },
-  registryDependencies: ["utils"],
+  registryDependencies: ["utils", "diff"],
   dependencies: [],
   example: `<DiffView file="src/auth.ts" lines={parseUnifiedDiff(patch)} />`,
 });

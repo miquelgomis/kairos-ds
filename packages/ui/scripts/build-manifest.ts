@@ -47,6 +47,7 @@ const libItems = [
   { name: "format", file: "lib/format.ts", target: "lib/kairos/format.ts", dependencies: [] },
   { name: "date-helpers", file: "lib/date-helpers.ts", target: "lib/kairos/date-helpers.ts", dependencies: [], registryDependencies: ["format"] },
   { name: "callhuman", file: "lib/callhuman.ts", target: "lib/kairos/callhuman.ts", dependencies: [] },
+  { name: "diff", file: "lib/diff.ts", target: "lib/kairos/diff.ts", dependencies: [] },
   { name: "status-page", file: "lib/status-page.ts", target: "lib/kairos/status-page.ts", dependencies: [] },
   { name: "sticky-core", file: "lib/sticky.ts", target: "lib/kairos/sticky.ts", dependencies: [] },
   { name: "review-jsonld", file: "lib/review-jsonld.ts", target: "lib/kairos/review-jsonld.ts", dependencies: [] },

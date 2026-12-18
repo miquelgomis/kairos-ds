@@ -32,6 +32,8 @@ export { formatDuration, formatTimecode, describeDuration } from "./lib/time.ts"
 export * from "./components/approval.tsx";
 export * from "./components/citation.tsx";
 export * from "./components/diff-view.tsx";
+// The parser from lib/diff directly, so a Server Component can call it (not through the "use client" module).
+export { parseUnifiedDiff, type DiffLine } from "./lib/diff.ts";
 export * from "./components/elapsed.tsx";
 export * from "./components/message.tsx";
 export * from "./components/prompt-input.tsx";

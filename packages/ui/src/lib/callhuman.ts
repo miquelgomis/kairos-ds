@@ -167,6 +167,15 @@ export function splitConfidential(text: string): ConfidentialSegment[] {
   return segments;
 }
 
+/**
+ * True when a [[ has no ]] after it, or a ]] has no [[ before it. Such a value
+ * would be sent unmarked, so it would be stored and shown: refuse it.
+ */
+export function hasUnbalancedConfidential(text: string): boolean {
+  const rest = text.replace(/\[\[[\s\S]*?\]\]/g, "");
+  return rest.includes("[[") || rest.includes("]]");
+}
+
 /** The text with every [[…]] value replaced, for logs and previews. */
 export function redactConfidential(text: string, placeholder = "[[REDACTED]]"): string {
   return text.replace(/\[\[[\s\S]*?\]\]/g, placeholder);

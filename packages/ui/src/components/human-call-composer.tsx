@@ -7,6 +7,7 @@ import { Button } from "./button.tsx";
 import { Field, FieldDescription, FieldError, FieldLabel, Label } from "./field.tsx";
 import {
   callHumanLanguages,
+  hasUnbalancedConfidential,
   isE164,
   normalizePhone,
   optionIds,
@@ -31,7 +32,7 @@ import { useLocale } from "./locale-provider.tsx";
 /* Pure helpers live in lib/callhuman.ts (server-safe).                  */
 /* ------------------------------------------------------------------ */
 
-export { callHumanLanguages, isE164, normalizePhone, optionIds, spokenLength, wrapConfidential } from "../lib/callhuman.ts";
+export { callHumanLanguages, hasUnbalancedConfidential, isE164, normalizePhone, optionIds, spokenLength, wrapConfidential } from "../lib/callhuman.ts";
 
 /* ------------------------------------------------------------------ */
 /* Component                                                            */
@@ -50,6 +51,8 @@ export interface HumanCallComposerLabels {
   messagePlaceholder: string;
   confidentialHint: string;
   messageRequired: string;
+  /** A [[ without its ]] (or the reverse), in the message or an option. */
+  unbalancedConfidential: string;
   overLimit: (used: number, limit: number, fmt: (n: number) => string) => string;
   count: (used: number, limit: number | undefined, fmt: (n: number) => string) => string;
   noOptions: string;
@@ -92,6 +95,7 @@ export const defaultHumanCallComposerLabels: HumanCallComposerLabels = {
   messagePlaceholder: "Hi Marta, the office order from Paperline is €212.40. Should I place it?",
   confidentialHint: "Select a code or PIN and mark it as confidential: it is spoken, never stored.",
   messageRequired: "Write what the person will hear.",
+  unbalancedConfidential: "Close every [[ with ]], so the confidential value is spoken but never stored.",
   overLimit: (used, limit, f) => `The call is ${f(used)} characters; the limit is ${f(limit)}.`,
   count: (used, limit, f) => (limit !== undefined ? `${f(used)} / ${f(limit)}` : `${f(used)} characters`),
   noOptions: "Add at least one option, or switch on Just notify.",
@@ -121,6 +125,11 @@ export const defaultHumanCallComposerLabels: HumanCallComposerLabels = {
   sendMessage: "Send message",
   placeCall: "Place call",
 };
+
+/** A whole number within the bounds the controls declare, or the fallback when it is not a number. */
+function clampWhole<T>(value: number | null | undefined, min: number, max: number, fallback: T): number | T {
+  return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
+}
 
 interface DraftOption {
   key: string;
@@ -189,9 +198,15 @@ export function HumanCallComposer({
     })),
   );
   const [answerMode, setAnswerMode] = React.useState<AnswerMode>(defaultValue?.answer_mode ?? "keypad");
-  const [language, setLanguage] = React.useState(defaultValue?.language ?? "en");
-  const [retries, setRetries] = React.useState<number | null>(defaultValue?.retries ?? null);
-  const [delayMinutes, setDelayMinutes] = React.useState<number | null>(Math.round((defaultValue?.retry_delay_seconds ?? 300) / 60));
+  // Only a language from the list is sent: an unknown one falls back to English, or the first offered.
+  const offered = (value: string | undefined) =>
+    value !== undefined && languages.some((l) => l.value === value) ? value : languages.some((l) => l.value === "en") ? "en" : (languages[0]?.value ?? "en");
+  const [language, setLanguage] = React.useState(() => offered(defaultValue?.language));
+  // Starting values are held to what the controls allow: 0–5 retries, 1–60 minutes apart.
+  const [retries, setRetries] = React.useState<number | null>(() => clampWhole(defaultValue?.retries, 0, 5, null));
+  const [delayMinutes, setDelayMinutes] = React.useState<number | null>(() =>
+    clampWhole(defaultValue?.retry_delay_seconds === undefined ? 5 : defaultValue.retry_delay_seconds / 60, 1, 60, 5),
+  );
   const [errors, setErrors] = React.useState<{ to?: string; message?: string; options?: string }>({});
   const [focusKey, setFocusKey] = React.useState<string | null>(null);
 
@@ -229,20 +244,26 @@ export function HumanCallComposer({
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // While your server places the call, a second submit (Enter in a field) would place a second one.
+    if (pending) return;
     const next: typeof errors = {
       to: validateTo(to),
       message: !message.trim()
         ? t.messageRequired
         : over
           ? t.overLimit(used, maxCharacters!, fmt)
-          : undefined,
+          : hasUnbalancedConfidential(message)
+            ? t.unbalancedConfidential
+            : undefined,
       options: notify
         ? undefined
         : options.length === 0
           ? t.noOptions
           : options.some((o) => !o.label.trim())
             ? t.optionWithoutLabel
-            : undefined,
+            : options.some((o) => hasUnbalancedConfidential(o.label) || hasUnbalancedConfidential(o.reply))
+              ? t.unbalancedConfidential
+              : undefined,
     };
     setErrors(next);
     if (next.to || next.message || next.options) {
@@ -261,9 +282,9 @@ export function HumanCallComposer({
             options: options.map((o, i) => ({ id: ids[i]!, label: optionLabels[i]!, ...(o.reply.trim() ? { reply: o.reply.trim() } : {}) })),
             answer_mode: answerMode,
           }),
-      language,
-      retries: effectiveRetries,
-      retry_delay_seconds: (delayMinutes ?? 5) * 60,
+      language: offered(language),
+      retries: clampWhole(effectiveRetries, 0, 5, 0),
+      retry_delay_seconds: clampWhole(delayMinutes, 1, 60, 5) * 60,
       ...(metadata ? { metadata } : {}),
     };
     onSubmit(payload);

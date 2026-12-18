@@ -138,7 +138,7 @@ export function AuditLog({
           {rows.length === entries.length ? l.entries(formatNumber(entries.length, locale)) : l.entriesOf(formatNumber(rows.length, locale), formatNumber(entries.length, locale))} · {l.appendOnly}
         </p>
         {filterable ? (
-          <div data-slot="audit-log-filter" className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto">
+          <div data-slot="audit-log-filter" className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto">
             {present.length > 1 ? (
               <div role="group" aria-label={l.actor} className="flex gap-1.5">
                 {present.map((t) => {
@@ -171,7 +171,7 @@ export function AuditLog({
               </div>
             ) : null}
             <span className="relative flex w-full min-w-0 items-center sm:w-48 sm:flex-none">
-              <SearchIcon aria-hidden="true" className="pointer-events-none absolute left-2.5 size-4 text-muted-foreground" />
+              <SearchIcon aria-hidden="true" className="pointer-events-none absolute start-2.5 size-4 text-muted-foreground" />
               <input
                 type="search"
                 aria-label={l.filterEntries}
@@ -179,7 +179,7 @@ export function AuditLog({
                 placeholder={l.filterPlaceholder}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                className={cn(controlClasses, "h-8 pr-2.5 pl-8")}
+                className={cn(controlClasses, "h-8 pe-2.5 ps-8")}
               />
             </span>
           </div>
@@ -187,13 +187,13 @@ export function AuditLog({
       </header>
       {/* Below sm the table becomes a stack of cards: actor and time, then the action, then the outcome. */}
       <div className="sm:overflow-x-auto">
-        <table data-slot="audit-log-table" aria-labelledby={titleId} className="w-full border-collapse text-left text-body-sm max-sm:block">
+        <table data-slot="audit-log-table" aria-labelledby={titleId} className="w-full border-collapse text-start text-body-sm max-sm:block">
           <thead className="max-sm:sr-only">
             <tr className="border-b border-border text-caption font-semibold text-muted-foreground">
-              <th scope="col" className="py-2 pr-3 font-semibold">#</th>
-              <th scope="col" className="py-2 pr-3 font-semibold">{l.time}</th>
-              <th scope="col" className="py-2 pr-3 font-semibold">{l.actor}</th>
-              <th scope="col" className="py-2 pr-3 font-semibold">{l.action}</th>
+              <th scope="col" className="py-2 pe-3 font-semibold">#</th>
+              <th scope="col" className="py-2 pe-3 font-semibold">{l.time}</th>
+              <th scope="col" className="py-2 pe-3 font-semibold">{l.actor}</th>
+              <th scope="col" className="py-2 pe-3 font-semibold">{l.action}</th>
               <th scope="col" className="py-2 font-semibold">{l.outcome}</th>
             </tr>
           </thead>
@@ -216,11 +216,12 @@ export function AuditLog({
                     "max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1.5 max-sm:rounded-xl max-sm:border max-sm:bg-card max-sm:px-3.5 max-sm:py-3",
                   )}
                 >
-                  <td className="py-2.5 pr-3 font-mono text-caption tabular-nums text-muted-foreground max-sm:hidden">{String(seq).padStart(4, "0")}</td>
-                  <td className="py-2.5 pr-3 font-mono text-caption tabular-nums whitespace-nowrap text-muted-foreground max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0 max-sm:text-right">
-                    <time dateTime={date.toISOString()} suppressHydrationWarning>{formatTime(date)}</time>
+                  <td className="py-2.5 pe-3 font-mono text-caption tabular-nums text-muted-foreground max-sm:hidden">{String(seq).padStart(4, "0")}</td>
+                  <td className="py-2.5 pe-3 font-mono text-caption tabular-nums whitespace-nowrap text-muted-foreground max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0 max-sm:text-end">
+                    {/* An invalid date shows no time rather than throwing. */}
+                    {Number.isFinite(date.getTime()) ? <time dateTime={date.toISOString()} suppressHydrationWarning>{formatTime(date)}</time> : null}
                   </td>
-                  <td className="py-2.5 pr-3 whitespace-nowrap max-sm:col-start-1 max-sm:row-start-1 max-sm:min-w-0 max-sm:truncate max-sm:p-0">
+                  <td className="py-2.5 pe-3 whitespace-nowrap max-sm:col-start-1 max-sm:row-start-1 max-sm:min-w-0 max-sm:truncate max-sm:p-0">
                     <span
                       className={cn(
                         "inline-flex items-center gap-1.5 font-medium",
@@ -232,9 +233,9 @@ export function AuditLog({
                     </span>
                     <span className="sr-only"> ({l.actorTypes[e.actor.type]})</span>
                   </td>
-                  <td className="py-2.5 pr-3 max-sm:col-span-2 max-sm:row-start-2 max-sm:p-0">
+                  <td className="py-2.5 pe-3 max-sm:col-span-2 max-sm:row-start-2 max-sm:p-0">
                     {e.action}
-                    {e.target ? <span className="ml-1.5 font-mono text-code break-all text-muted-foreground">{e.target}</span> : null}
+                    {e.target ? <span className="ms-1.5 font-mono text-code break-all text-muted-foreground">{e.target}</span> : null}
                     {e.detail ? <span className="block text-caption text-muted-foreground">{e.detail}</span> : null}
                   </td>
                   <td className="py-2.5 max-sm:col-span-2 max-sm:row-start-3 max-sm:p-0">

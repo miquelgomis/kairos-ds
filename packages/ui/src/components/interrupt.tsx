@@ -127,7 +127,13 @@ export function Interrupt({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || event.repeat) return;
       if (isEditable(event.target) && !ref.current?.contains(event.target as Node)) return;
-      if (document.querySelector("[role=dialog][data-state=open], [role=alertdialog][data-state=open], [role=menu][data-state=open]")) return;
+      // Escape belongs to whatever is open first: a dialog, a menu, a listbox or combobox popup, any popover.
+      if (
+        document.querySelector(
+          "[role=dialog][data-state=open], [role=alertdialog][data-state=open], [role=menu][data-state=open], [role=listbox][data-state=open], [role=combobox][aria-expanded=true], [data-radix-popper-content-wrapper]",
+        )
+      )
+        return;
       if (escapeAction === "pause" && status === "running") handlers.current.onPause?.();
       else handlers.current.onStop?.();
     };

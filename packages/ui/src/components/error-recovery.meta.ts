@@ -45,6 +45,7 @@ export default defineMeta({
       { keys: "Escape (instruction)", action: "Close the field; focus returns to Try differently" },
     ],
     notes: [
+      "aria-describedby points at ErrorRecoveryCause only while it is mounted and shown (it hides once resolved). Submitting the instruction returns focus to Try differently, as Escape and Cancel do.",
       "Announced once, politely; never takes focus by itself.",
       "Say when the cause is a guess. Never blame the person.",
     ],

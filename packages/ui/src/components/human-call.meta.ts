@@ -77,6 +77,7 @@ export default defineMeta({
       { keys: "Enter / Space", action: "Toggles the transcript; activates the buttons" },
     ],
     notes: [
+      "An invalid nextRetryAt, startedAt or connectedAt (NaN, Invalid Date) is treated as absent: no countdown or timer, never a RangeError.",
       "Never moves focus. Each status change is announced once, politely: \"Call to Marta Ruiz: Answered by voice: Approve\".",
       "Timers tick visually but are not announced; each <time> carries a spoken duration (\"24 seconds\").",
       "Confidential values are never rendered: the chip reads \"hidden value\" visually and \"confidential value, spoken but not stored\" to screen readers.",

@@ -50,6 +50,7 @@ export default defineMeta({
       { keys: "Enter", action: "Submits from any text field" },
     ],
     notes: [
+      "Submitting is ignored while pending, so Enter cannot place a second call. A [[ without its ]] (in the message, a label or a reply) is a validation error. defaultValue is held to the controls: retries 0–5, 1–60 minutes apart, and a language from the list (else English or the first offered).",
       "Errors are tied to their fields with aria-describedby and appear after a blur or a submit attempt; submit moves focus to the first invalid field.",
       "Mark as confidential keeps the selection (the button does not take focus on mouse down) and returns the caret to the message after wrapping.",
       "Option fields are named by key (\"Key 1 label\"), so the name follows the order after a move.",

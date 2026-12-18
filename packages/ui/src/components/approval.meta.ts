@@ -43,6 +43,7 @@ export default defineMeta({
     role: "region (section labelled by its title)",
     keyboard: [{ keys: "Tab", action: "Reaches Details, Approve and Reject in reading order" }],
     notes: [
+      "aria-describedby points at ApprovalDescription only while it is mounted and shown (it hides once decided). An invalid requestedAt or decidedAt (NaN, Invalid Date) is treated as absent: no time, no wait.",
       "Never moves focus: the person may be reading something else.",
       "ApprovalTitle is an h3; pick the level that fits the page outline with asChild.",
       "Announced once, politely, through the shared announcer.",

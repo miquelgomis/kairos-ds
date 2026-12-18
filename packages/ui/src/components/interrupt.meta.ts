@@ -40,11 +40,12 @@ export default defineMeta({
   accessibility: {
     role: "region named \"Agent controls\"",
     keyboard: [
-      { keys: "Escape (anywhere)", action: "Stop the agent (or pause, per escapeAction). Ignored while typing in another field or when a dialog or menu is open." },
+      { keys: "Escape (anywhere)", action: "Stop the agent (or pause, per escapeAction). Ignored while typing in another field or when a dialog, menu, listbox or popover is open." },
       { keys: "Enter (steer field)", action: "Send the instruction; focus returns to Steer" },
       { keys: "Escape (steer field)", action: "Close the field without stopping the agent" },
     ],
     notes: [
+      "Escape is left to whatever is open first: a dialog, alertdialog or menu, an open listbox or expanded combobox, or any open popover (Select, Popover, DropdownMenu, Tooltip).",
       "The shortcut is exposed with aria-keyshortcuts and a visible Kbd hint.",
       "Pause, resume and stop are announced; the paused state is the human moment and uses the moment frame.",
     ],

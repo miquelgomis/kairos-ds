@@ -62,7 +62,8 @@ export function Confidence({ level, reason, calibrated, variant = "inline", labe
       ))}
     </span>
   );
-  const pct = calibrated ? Math.round(Math.min(Math.max(calibrated.probability, 0), 1) * 100) : undefined;
+  // A probability that is not a number shows no number at all, never "NaN%".
+  const pct = calibrated && Number.isFinite(calibrated.probability) ? Math.round(Math.min(Math.max(calibrated.probability, 0), 1) * 100) : undefined;
 
   if (variant === "inline") {
     return (

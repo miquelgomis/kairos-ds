@@ -6,7 +6,8 @@ import { cn } from "../lib/cn.ts";
 import { CheckIcon, CloseIcon } from "../lib/icons.tsx";
 import { StatusGlyph } from "../lib/status.tsx";
 import { Button } from "./button.tsx";
-import { DiffView, parseUnifiedDiff, type DiffLine } from "./diff-view.tsx";
+import { DiffView } from "./diff-view.tsx";
+import { splitHunks } from "../lib/diff.ts";
 import { formatNumber } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
 
@@ -22,34 +23,8 @@ export interface ChangeFile {
   previousPath?: string;
 }
 
-export interface ChangeHunk {
-  /** `${path}#${index}`: the key used in decisions. */
-  key: string;
-  header: string;
-  lines: DiffLine[];
-  added: number;
-  removed: number;
-}
-
-/** Split a file's unified diff into hunks, each parsed with parseUnifiedDiff. */
-export function splitHunks(path: string, diff: string): ChangeHunk[] {
-  const chunks: string[] = [];
-  for (const line of diff.replace(/\n$/, "").split("\n")) {
-    if (line.startsWith("@@") || chunks.length === 0) chunks.push(line);
-    else chunks[chunks.length - 1] += `\n${line}`;
-  }
-  return chunks.map((chunk, i) => {
-    const lines = parseUnifiedDiff(chunk);
-    const header = chunk.startsWith("@@") ? chunk.split("\n")[0]!.replace(/@@ (.*?) @@.*/, "$1") : "";
-    return {
-      key: `${path}#${i}`,
-      header,
-      lines,
-      added: lines.filter((l) => l.type === "add").length,
-      removed: lines.filter((l) => l.type === "remove").length,
-    };
-  });
-}
+/* Pure helpers live in lib/diff.ts (server-safe). */
+export { splitHunks, type ChangeHunk } from "../lib/diff.ts";
 
 export type ChangeDecisions = Record<string, HunkDecision>;
 
@@ -206,7 +181,7 @@ export function ChangeReview({
           <span className="sr-only">{t.linesChanged(totalAdded, totalRemoved, fmt)}</span>{" "}
           {t.acceptedCount(accepted.length, allHunks.length, fmt)}
         </p>
-        <div className="flex gap-1 sm:ml-auto">
+        <div className="flex gap-1 sm:ms-auto">
           <Button size="sm" variant="ghost" onClick={() => decide(allHunks.map((h) => h.key), "accepted")}>{t.acceptAll}</Button>
           <Button size="sm" variant="ghost" onClick={() => decide(allHunks.map((h) => h.key), "rejected")}>{t.rejectAll}</Button>
         </div>
@@ -231,7 +206,7 @@ export function ChangeReview({
                     aria-current={isCurrent || undefined}
                     onClick={() => setSelected(file.path)}
                     className={cn(
-                      "group/file grid w-full grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg px-2.5 py-2 text-left",
+                      "group/file grid w-full grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-lg px-2.5 py-2 text-start",
                       "transition-colors motion-hover focus-ring",
                       // the file in view is the person's selection: the highlight pill
                       isCurrent ? "bg-highlight text-highlight-foreground" : "hover:bg-accent hover:text-accent-foreground",
@@ -317,9 +292,9 @@ export function ChangeReview({
                     decision === "accepted" ? "border-success" : decision === "rejected" ? "border-dashed border-border" : "border-transparent",
                   )}
                 >
-                  <div className="flex flex-wrap items-center gap-2 pl-1">
+                  <div className="flex flex-wrap items-center gap-2 ps-1">
                     <span className="min-w-0 truncate font-mono text-caption tabular-nums text-muted-foreground">{hunk.header || t.hunkShort(i + 1, fmt)}</span>
-                    <span className="ml-auto flex gap-1" role="group" aria-label={t.decisionFor(i + 1, fmt)}>
+                    <span className="ms-auto flex gap-1" role="group" aria-label={t.decisionFor(i + 1, fmt)}>
                       {(["accepted", "rejected"] as const).map((d) => (
                         <button
                           key={d}

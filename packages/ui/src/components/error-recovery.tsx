@@ -48,6 +48,8 @@ interface ErrorRecoveryContextValue {
   status: ErrorRecoveryStatus;
   titleId: string;
   causeId: string;
+  /** ErrorRecoveryCause registers itself, so aria-describedby never points at a missing node. */
+  setHasCause: (has: boolean) => void;
   labels: ErrorRecoveryLabels;
 }
 
@@ -88,12 +90,13 @@ export function ErrorRecovery({ status = "failed", announceFailure = true, label
   const titleId = `${id}-title`;
   const causeId = `${id}-cause`;
   const ref = React.useRef<HTMLElement>(null);
+  const [hasCause, setHasCause] = React.useState(false);
   React.useEffect(() => {
     if (status !== "failed" || !announceFailure) return;
     const title = ref.current?.querySelector(`[id="${titleId}"]`)?.textContent;
     announce(wording.current.announce(title ?? undefined));
   }, [status, announceFailure, titleId]);
-  const value = React.useMemo(() => ({ status, titleId, causeId, labels }), [status, titleId, causeId, labels]);
+  const value = React.useMemo(() => ({ status, titleId, causeId, setHasCause, labels }), [status, titleId, causeId, labels]);
   return (
     <ErrorRecoveryContext value={value}>
       <section
@@ -101,7 +104,8 @@ export function ErrorRecovery({ status = "failed", announceFailure = true, label
         data-slot="error-recovery"
         data-status={status}
         aria-labelledby={titleId}
-        aria-describedby={causeId}
+        // Only while the cause is mounted and shown: it is hidden once resolved.
+        aria-describedby={hasCause && status !== "resolved" ? causeId : undefined}
         className={cn(
           "grid gap-3 rounded-2xl border transition-[background-color,border-color,padding] motion-morph",
           // failed: a framed card that snaps in, outlined in the status colour (errors never spend pink)
@@ -150,7 +154,11 @@ export interface ErrorRecoveryCauseProps extends React.ComponentProps<"div"> {
 
 /** Why, as far as the agent can tell. Say when the cause is a guess. */
 export function ErrorRecoveryCause({ error, className, children, ...props }: ErrorRecoveryCauseProps) {
-  const { causeId, status } = useErrorRecovery("ErrorRecoveryCause");
+  const { causeId, status, setHasCause } = useErrorRecovery("ErrorRecoveryCause");
+  React.useLayoutEffect(() => {
+    setHasCause(true);
+    return () => setHasCause(false);
+  }, [setHasCause]);
   return (
     <div data-slot="error-recovery-cause" id={causeId} hidden={status === "resolved"} className={cn("grid max-w-prose gap-2 text-body-sm", className)} {...props}>
       {children ? <p className="text-pretty text-muted-foreground">{children}</p> : null}
@@ -264,6 +272,8 @@ export function ErrorRecoveryRetryWithChanges({
         event.preventDefault();
         if (!text.trim()) return;
         onSubmit(text.trim());
+        // The form unmounts with the focused field: hand focus back to the trigger, as Escape and Cancel do.
+        restore.current = true;
         setOpen(false);
         setText("");
       }}
