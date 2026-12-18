@@ -1,13 +1,25 @@
 "use client";
 
 import * as React from "react";
-import { defaultStatusPageLabels, mergeStatusLabels, type StatusPageLabels, type StatusPageLabelsInput } from "../lib/status-page.ts";
+import { defaultStatusPageLabels, mergeStatusLabels, statusPageLabelsEs, type StatusPageLabels, type StatusPageLabelsInput } from "../lib/status-page.ts";
 
 const StatusPageLabelsContext = React.createContext<StatusPageLabels>(defaultStatusPageLabels);
 
-/** Sets the copy for every status component below it. Partial sets merge over English. */
-export function StatusPageProvider({ labels, children }: { labels?: StatusPageLabelsInput; children?: React.ReactNode }) {
-  const value = React.useMemo(() => mergeStatusLabels(defaultStatusPageLabels, labels), [labels]);
+/** The copy sets that ship with Kairos, by name. A name crosses from a Server Component; label functions can't. */
+export type StatusPageLabelsPreset = "en" | "es";
+
+const presets: Record<StatusPageLabelsPreset, StatusPageLabels> = { en: defaultStatusPageLabels, es: statusPageLabelsEs };
+
+/**
+ * Sets the copy for every status component below it. Partial sets merge over English.
+ * From a Server Component pass a shipped set by name (`labels="es"`): sets with functions
+ * (statusPageLabelsEs) can only be passed from a client component.
+ */
+export function StatusPageProvider({ labels, children }: { labels?: StatusPageLabelsInput | StatusPageLabelsPreset; children?: React.ReactNode }) {
+  const value = React.useMemo(
+    () => (typeof labels === "string" ? (presets[labels] ?? defaultStatusPageLabels) : mergeStatusLabels(defaultStatusPageLabels, labels)),
+    [labels],
+  );
   return <StatusPageLabelsContext value={value}>{children}</StatusPageLabelsContext>;
 }
 

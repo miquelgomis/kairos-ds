@@ -9,6 +9,7 @@ import {
   formatMinutes,
   formatUptime,
   lastDays,
+  toDayRange,
   parseDay,
   statusSeverity,
   uptimeRatio,
@@ -73,8 +74,8 @@ export interface UptimeBarProps extends Omit<React.ComponentProps<"div">, "child
  */
 export function UptimeBar({
   days,
-  range = 90,
-  narrowRange = 30,
+  range: rangeProp = 90,
+  narrowRange: narrowRangeProp = 30,
   narrowBelow = 520,
   end,
   name,
@@ -91,6 +92,9 @@ export function UptimeBar({
 }: UptimeBarProps) {
   const { locale } = useLocale(localeProp);
   const labels = useStatusPageLabels(labelsProp);
+  // A range of days that can't be (NaN, 0, negative, Infinity) falls back to the default: no "NaN days ago" or "last 0 days".
+  const range = toDayRange(rangeProp, 90);
+  const narrowRange = toDayRange(narrowRangeProp, 30);
   const rootRef = React.useRef<HTMLDivElement>(null);
   const stripRef = React.useRef<HTMLDivElement>(null);
   const cardRef = React.useRef<HTMLDivElement>(null);
@@ -315,10 +319,12 @@ export function UptimeBar({
 function breakdownOf(d: DailyUptime): [ComponentStatus, number][] {
   if (d.breakdown) {
     return (Object.entries(d.breakdown) as [ComponentStatus, number][])
-      .filter(([s, m]) => s !== "operational" && m > 0)
+      .filter(([s, m]) => s !== "operational" && Number.isFinite(m) && m > 0)
       .sort((a, b) => statusSeverity[b[0]] - statusSeverity[a[0]]);
   }
-  if (d.worstStatus !== "operational" && d.worstStatus !== "unknown") return [[d.worstStatus, d.downtimeMinutes ?? 0]];
+  // Minutes that can't be (NaN, Infinity, negative) name the state without a duration: no "-5 min".
+  const minutes = d.downtimeMinutes;
+  if (d.worstStatus !== "operational" && d.worstStatus !== "unknown") return [[d.worstStatus, typeof minutes === "number" && Number.isFinite(minutes) && minutes > 0 ? minutes : 0]];
   return [];
 }
 

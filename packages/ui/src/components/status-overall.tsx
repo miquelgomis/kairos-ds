@@ -98,20 +98,29 @@ export function StatusOverall({
   }, [status, text, labels]);
 
   const [busy, setBusy] = React.useState(false);
+  // A rejected onRefresh is caught and said once (role="alert"); the interval stops until a manual refresh works,
+  // instead of failing again, unheard, every few seconds.
+  const [failed, setFailed] = React.useState(false);
+  const running = React.useRef(false);
   const refresh = React.useCallback(async () => {
-    if (!onRefresh) return;
+    if (!onRefresh || running.current) return;
+    running.current = true;
     setBusy(true);
     try {
       await onRefresh();
+      setFailed(false);
+    } catch {
+      setFailed(true);
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }, [onRefresh]);
   React.useEffect(() => {
-    if (!refreshInterval || !onRefresh) return;
+    if (!refreshInterval || !onRefresh || failed) return;
     const id = setInterval(() => void refresh(), refreshInterval);
     return () => clearInterval(id);
-  }, [refreshInterval, onRefresh, refresh]);
+  }, [refreshInterval, onRefresh, refresh, failed]);
 
   return (
     <section
@@ -152,6 +161,23 @@ export function StatusOverall({
                 disabled={busy}
               >
                 <ReloadIcon className="size-3.5" />
+              </button>
+            ) : null}
+          </p>
+        ) : null}
+        {failed ? (
+          <p role="alert" data-slot="status-overall-refresh-error" className="flex flex-wrap items-center gap-x-1 text-caption text-destructive">
+            {labels.refreshFailed}
+            {!Number.isFinite(updatedMs) ? (
+              <button
+                type="button"
+                data-slot="status-overall-refresh"
+                onClick={() => void refresh()}
+                aria-busy={busy || undefined}
+                disabled={busy}
+                className="ms-1 rounded-xs text-foreground underline underline-offset-4 focus-ring disabled:opacity-50"
+              >
+                {labels.refresh}
               </button>
             ) : null}
           </p>

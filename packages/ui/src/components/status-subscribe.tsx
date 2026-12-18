@@ -13,6 +13,7 @@ import { Input } from "./input.tsx";
 import { InputOTP, InputOTPGroup, InputOTPSlot, REGEXP_ONLY_DIGITS } from "./input-otp.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs.tsx";
 import { formatNumber } from "../lib/format.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 
 export type SubscribeChannel = "email" | "sms" | "webhook" | "slack" | "feed";
@@ -95,6 +96,8 @@ export interface StatusSubscribeLabels extends Record<SubscribeChannel, string> 
   confirm: string;
   resend: string;
   codeResent: string;
+  /** Shown when onResend rejects: no new code was sent. */
+  resendFailed: string;
   changeNumber: string;
   changeAddress: string;
   emailHint: string;
@@ -154,6 +157,7 @@ export const defaultStatusSubscribeLabels: StatusSubscribeLabels = {
   confirm: "Confirm",
   resend: "Send a new code",
   codeResent: "We sent a new code.",
+  resendFailed: "Could not send a new code. Try again.",
   changeNumber: "Change number",
   changeAddress: "Change address",
   emailHint: "Get an email when an incident is posted, updated or resolved, and before maintenance.",
@@ -199,6 +203,10 @@ export function StatusSubscribe({
 }: StatusSubscribeProps) {
   const labels = { ...defaultStatusSubscribeLabels, ...labelsProp };
   const smsNote = smsNoteProp ?? labels.smsNote;
+  // Links from config or data: javascript:, data: and other schemes drop the link.
+  const slackUrl = sanitizeUrl(slackHref);
+  const teamsUrl = sanitizeUrl(teamsHref);
+  const manageUrl = sanitizeUrl(manageHref);
   return (
     // grid-cols-1 is minmax(0, 1fr): the channel row scrolls inside a narrow parent instead of widening it.
     <div data-slot="status-subscribe" className={cn("grid grid-cols-1 gap-4", className)} {...props}>
@@ -231,16 +239,16 @@ export function StatusSubscribe({
               <div className="grid gap-3">
                 <p className="text-body-sm text-pretty text-muted-foreground">{labels.slackIntro}</p>
                 <div className="flex flex-wrap gap-2">
-                  {slackHref ? (
+                  {slackUrl ? (
                     <Button asChild variant="secondary">
-                      <a href={slackHref}>
+                      <a href={slackUrl}>
                         {labels.connectSlack} <ExternalLinkIcon />
                       </a>
                     </Button>
                   ) : null}
-                  {teamsHref ? (
+                  {teamsUrl ? (
                     <Button asChild variant="secondary">
-                      <a href={teamsHref}>
+                      <a href={teamsUrl}>
                         {labels.connectTeams} <ExternalLinkIcon />
                       </a>
                     </Button>
@@ -268,8 +276,8 @@ export function StatusSubscribe({
           </TabsContent>
         ))}
       </Tabs>
-      {manageHref ? (
-        <a href={manageHref} data-slot="status-subscribe-manage" className="w-fit rounded-xs text-caption text-muted-foreground underline decoration-border decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary focus-ring">
+      {manageUrl ? (
+        <a href={manageUrl} data-slot="status-subscribe-manage" className="w-fit rounded-xs text-caption text-muted-foreground underline decoration-border decoration-2 underline-offset-4 hover:text-foreground hover:decoration-primary focus-ring">
           {labels.manage}
         </a>
       ) : null}
@@ -305,6 +313,8 @@ function AddressForm({
   const [code, setCode] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
+  const [resending, setResending] = React.useState(false);
+  const resendRunning = React.useRef(false);
   const request: SubscribeRequest = { channel, address: address.trim(), componentIds: selected, fallbackEmail: channel === "webhook" && fallback.trim() ? fallback.trim() : undefined };
   const formId = React.useId();
 
@@ -365,6 +375,24 @@ function AddressForm({
     }
   };
 
+  // One resend at a time; a rejection says so instead of an unhandled rejection under "We sent a code".
+  const resend = async () => {
+    if (!onResend || resendRunning.current) return;
+    resendRunning.current = true;
+    setResending(true);
+    try {
+      await onResend(request);
+      setError(null);
+      announce(labels.codeResent);
+    } catch {
+      setError(labels.resendFailed);
+      announce(labels.resendFailed);
+    } finally {
+      resendRunning.current = false;
+      setResending(false);
+    }
+  };
+
   if (step === "done") {
     return (
       <div data-slot="status-subscribe-done" className="flex items-start gap-3 rounded-xl border border-border bg-background p-4 animate-snap-in">
@@ -415,7 +443,7 @@ function AddressForm({
             {labels.confirm}
           </Button>
           {onResend ? (
-            <Button type="button" variant="ghost" onClick={() => void Promise.resolve(onResend(request)).then(() => announce(labels.codeResent))}>
+            <Button type="button" variant="ghost" pending={resending} onClick={() => void resend()}>
               {labels.resend}
             </Button>
           ) : null}

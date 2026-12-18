@@ -108,7 +108,9 @@ export function StatusResponseTime({
   const range = rangeProp ?? inner;
   const points = byRange[range] ?? [];
   const hasP95 = showP95 ?? points.some((p) => p.p95 != null);
-  const rows = points.map((p) => ({ at: toMs(p.at), p50: p.p50, ...(hasP95 ? { p95: p.p95 ?? null } : {}) }));
+  // A latency is a number of ms from 0: NaN, Infinity and negatives are gaps (null), never "-5 ms" or "∞ ms".
+  const latency = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+  const rows = points.map((p) => ({ at: toMs(p.at), p50: latency(p.p50), ...(hasP95 ? { p95: latency(p.p95) } : {}) }));
   const spanMs = rows.length > 1 ? rows[rows.length - 1]!.at - rows[0]!.at : 0;
   const short = spanMs <= 36 * 3_600_000;
   const ms = (v: number) => formatUnit(v, "millisecond", locale, { maximumFractionDigits: 0 });

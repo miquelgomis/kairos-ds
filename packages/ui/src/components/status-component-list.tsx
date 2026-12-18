@@ -7,6 +7,7 @@ import {
   groupUptime,
   isStatusGroup,
   lastDays,
+  toDayRange,
   worstStatus,
   type StatusComponent,
   type StatusComponentGroup,
@@ -51,7 +52,7 @@ export interface StatusComponentListProps extends Omit<React.ComponentProps<"div
 export function StatusComponentList({
   items,
   showUptime = true,
-  range = 90,
+  range: rangeProp = 90,
   precision = 2,
   incidents,
   renderIncident,
@@ -66,6 +67,8 @@ export function StatusComponentList({
 }: StatusComponentListProps) {
   const { locale } = useLocale(localeProp);
   const labels = useStatusPageLabels(labelsProp);
+  // NaN, 0, negative or Infinity days fall back to the default range, for the bars and the group uptime alike.
+  const range = toDayRange(rangeProp, 90);
   // Only on mount: groups do not jump open or shut while someone reads.
   const [initial] = React.useState(
     () => defaultValue ?? items.filter(isStatusGroup).filter((g) => worstStatus(g.components.map((c) => c.status)) !== "operational").map((g) => g.id),

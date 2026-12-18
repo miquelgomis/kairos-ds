@@ -267,6 +267,14 @@ export function dayKey(date: Date): string {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
 
+/**
+ * A number of days to show: a whole number from 1 (rounded), or `fallback` for
+ * NaN, Infinity, 0 and negatives, so no strip reads "NaN days ago" or "last 0 days".
+ */
+export function toDayRange(range: unknown, fallback: number): number {
+  return typeof range === "number" && Number.isFinite(range) && Math.round(range) >= 1 ? Math.round(range) : fallback;
+}
+
 /** Pad or trim a day list to exactly `count` days ending on `end` (default: the last day given, or today). Missing days have no data. */
 export function lastDays(days: readonly DailyUptime[], count: number, end?: Date): DailyUptime[] {
   const byDay = new Map(days.map((d) => [d.date, d]));
@@ -374,6 +382,8 @@ export interface StatusPageLabels {
   legend: string;
   /** StatusOverall's refresh button. */
   refresh: string;
+  /** StatusOverall, when onRefresh rejects: what is on screen is the last status that loaded. */
+  refreshFailed: string;
   /** SystemStatusBanner's region name. */
   systemStatus: string;
 }
@@ -433,6 +443,7 @@ export const defaultStatusPageLabels: StatusPageLabels = {
   badgeOperational: "All systems normal",
   legend: "Legend",
   refresh: "Refresh",
+  refreshFailed: "Couldn't refresh. Showing the last status that loaded.",
   systemStatus: "System status",
 };
 
@@ -492,6 +503,7 @@ export const statusPageLabelsEs: StatusPageLabels = {
   badgeOperational: "Todo funciona con normalidad",
   legend: "Leyenda",
   refresh: "Actualizar",
+  refreshFailed: "No se pudo actualizar. Se muestra el último estado cargado.",
   systemStatus: "Estado del sistema",
 };
 

@@ -128,8 +128,9 @@ export function IncidentHistory({
   const titleId = React.useId();
   const Sub = `h${headingLevel + 1}` as "h3";
 
+  // An incident whose start isn't a real date has no day to file it under: it's left out instead of throwing.
   const filtered = incidents.filter(
-    (i) => (component === "all" || i.affected.some((a) => a.componentId === component)) && (impact === "all" || i.impact === impact),
+    (i) => Number.isFinite(toMs(i.startedAt)) && (component === "all" || i.affected.some((a) => a.componentId === component)) && (impact === "all" || i.impact === impact),
   );
   const byDay = new Map<string, Incident[]>();
   for (const i of [...filtered].sort((a, b) => toMs(b.startedAt) - toMs(a.startedAt))) {
