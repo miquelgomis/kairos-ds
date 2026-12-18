@@ -42,7 +42,7 @@ export default defineMeta({
       { keys: "Escape", action: "Close; focus returns to the thumbnail of the current image" },
       { keys: "Tab", action: "Cycles within the dialog (focus trapped)" },
     ],
-    notes: ["The caption region announces the image name, position and caption after each move.", "Only the current image and its neighbours load; the rest load when approached.", "Swipe is disabled while zoomed so a drag pans instead."],
+    notes: ["The caption region announces the image name, position and caption after each move.", "Only the current image and its neighbours load; the rest load when approached.", "Swipe is disabled while zoomed so a drag pans instead.", "Panning stops at the edges of the enlarged picture, so it never leaves the stage.", "An activeIndex past the end opens the last image; with no images the viewer stays closed. A maxZoom that is not a number falls back to 4."],
   },
   registryDependencies: ["utils", "slot", "icons", "button", "carousel", "dialog"],
   dependencies: ["embla-carousel-react", "radix-ui"],

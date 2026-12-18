@@ -9,22 +9,22 @@ export default defineMeta({
   use: ["Product galleries", "Property and portfolio photos", "Any carousel where seeing the other slides helps choose"],
   avoid: ["Fewer than three images: dots are enough", "Images that look alike at 64px: use numbers"],
   parts: [
-    { name: "CarouselThumbnails", slot: "carousel-thumbnails", description: "Draggable strip (its own Embla) holding the tab list." },
-    { name: "CarouselThumbnails (list)", slot: "carousel-thumbnails-list", description: "role=tablist." },
-    { name: "CarouselThumbnail", slot: "carousel-thumbnail", description: "A tab with the small image; framed in 2px foreground when current." },
+    { name: "CarouselThumbnails", slot: "carousel-thumbnails", description: "Draggable strip (its own Embla) holding the toolbar." },
+    { name: "CarouselThumbnails (list)", slot: "carousel-thumbnails-list", description: "role=toolbar." },
+    { name: "CarouselThumbnail", slot: "carousel-thumbnail", description: "A button with the small image, aria-current=true when current; framed in 2px foreground when current." },
   ],
   variants: [{ name: "orientation", values: ["horizontal", "vertical"], default: "horizontal", description: "Strip below the slide, or a column beside it." }],
   props: [
     { name: "index", type: "number", description: "CarouselThumbnail: the slide it selects." },
     { name: "src / alt", type: "string", description: "Thumbnail file and its name (describe the picture)." },
     { name: "children", type: "ReactNode", description: "Custom thumbnail content instead of src (a swatch, a video frame)." },
-    { name: "label", type: "string", default: "\"Choose image\"", description: "Name of the tab list." },
+    { name: "label", type: "string", default: "\"Choose image\"", description: "Name of the toolbar." },
   ],
-  states: ["data-state=active|inactive", "aria-selected", "data-orientation"],
+  states: ["data-state=active|inactive", "aria-current=true (current)", "data-orientation"],
   tokens: ["border", "foreground", "ring", "radius-lg"],
   motion: ["hover"],
   accessibility: {
-    role: "tablist / tab",
+    role: "toolbar / button (aria-current)",
     keyboard: [
       { keys: "Tab", action: "Lands on the current thumbnail" },
       { keys: "Left / Right (Up / Down when vertical)", action: "Select the previous / next image; mirrored in RTL" },

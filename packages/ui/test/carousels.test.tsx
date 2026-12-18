@@ -51,7 +51,7 @@ function slideIndex(el: HTMLElement) {
   return el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
 }
 function isTrack(el: HTMLElement) {
-  return el.parentElement?.getAttribute("data-slot") === "carousel-viewport" || el.getAttribute("role") === "tablist";
+  return el.parentElement?.getAttribute("data-slot") === "carousel-viewport" || el.getAttribute("role") === "toolbar";
 }
 function isSlide(el: HTMLElement) {
   return el.parentElement ? isTrack(el.parentElement) : false;
@@ -116,14 +116,15 @@ function DotsDemo({ variant }: { variant?: "dots" | "numbers" | "progress" }) {
 }
 
 describe("CarouselDots", () => {
-  it("is a tab list with one named tab per slide and a roving tab stop", async () => {
+  // Audit 09: the marks were tabs with no tab panel; they are now buttons in a toolbar with aria-current.
+  it("is a toolbar with one named mark per slide and a roving tab stop", async () => {
     render(<DotsDemo />);
     await flush();
-    const tabs = screen.getAllByRole("tab");
-    expect(screen.getByRole("tablist", { name: "Choose slide" })).toBeInTheDocument();
+    const toolbar = screen.getByRole("toolbar", { name: "Choose slide" });
+    const tabs = within(toolbar).getAllByRole("button");
     expect(tabs).toHaveLength(4);
     expect(tabs[0]).toHaveAccessibleName("Slide 1 of 4");
-    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[0]).toHaveAttribute("aria-current", "true");
     expect(tabs[0]).toHaveAttribute("tabindex", "0");
     expect(tabs[1]).toHaveAttribute("tabindex", "-1");
   });
@@ -132,18 +133,18 @@ describe("CarouselDots", () => {
     const user = userEvent.setup();
     render(<DotsDemo variant="numbers" />);
     await flush();
-    const tabs = screen.getAllByRole("tab");
-    tabs[0]!.focus();
+    const marks = () => within(screen.getByRole("toolbar")).getAllByRole("button");
+    marks()[0]!.focus();
     await user.keyboard("{ArrowRight}");
     await flush();
-    expect(screen.getAllByRole("tab")[1]).toHaveAttribute("aria-selected", "true");
-    expect(document.activeElement).toBe(screen.getAllByRole("tab")[1]);
+    expect(marks()[1]).toHaveAttribute("aria-current", "true");
+    expect(document.activeElement).toBe(marks()[1]);
     await user.keyboard("{End}");
     await flush();
-    expect(screen.getAllByRole("tab")[3]).toHaveAttribute("aria-selected", "true");
+    expect(marks()[3]).toHaveAttribute("aria-current", "true");
     await user.keyboard("{Home}");
     await flush();
-    expect(screen.getAllByRole("tab")[0]).toHaveAttribute("aria-selected", "true");
+    expect(marks()[0]).toHaveAttribute("aria-current", "true");
   });
 
   it("has no axe violations in each variant", async () => {
@@ -201,15 +202,16 @@ describe("CarouselThumbnails", () => {
       </Carousel>,
     );
     await flush();
-    expect(screen.getByRole("tablist", { name: "Choose image" })).toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Strap" }));
+    // Audit 09: thumbnails are buttons in a toolbar with aria-current, not tabs without panels.
+    expect(screen.getByRole("toolbar", { name: "Choose image" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Strap" }));
     await flush();
-    expect(screen.getByRole("tab", { name: "Strap" })).toHaveAttribute("aria-selected", "true");
-    screen.getByRole("tab", { name: "Strap" }).focus();
+    expect(screen.getByRole("button", { name: "Strap" })).toHaveAttribute("aria-current", "true");
+    screen.getByRole("button", { name: "Strap" }).focus();
     await user.keyboard("{ArrowLeft}");
     await flush();
-    expect(screen.getByRole("tab", { name: "Back" })).toHaveAttribute("aria-selected", "true");
-    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Back" }));
+    expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute("aria-current", "true");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Back" }));
     expect(await axeViolations(container)).toEqual([]);
   });
 });
@@ -518,7 +520,8 @@ describe("VerticalCarousel and CoverflowCarousel", () => {
     screen.getByRole("button", { name: "Next slide" }).focus();
     await user.keyboard("{ArrowDown}");
     await flush();
-    expect(screen.getByRole("tab", { name: "Slide 2 of 3" })).toHaveAttribute("aria-selected", "true");
+    // Audit 09: dots are buttons with aria-current
+    expect(screen.getByRole("button", { name: "Slide 2 of 3" })).toHaveAttribute("aria-current", "true");
     expect(await axeViolations(container)).toEqual([]);
   });
 

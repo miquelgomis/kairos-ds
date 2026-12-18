@@ -26,7 +26,7 @@ export default defineMeta({
     { name: "icon", type: "React.ElementType | React.ReactElement", description: "Alias of as." },
     { name: "name", type: "string", description: "Icon-font glyph name (Material Symbols ligature, e.g. \"home\")." },
     { name: "font", type: "string", description: "Class that selects the icon font, e.g. \"material-symbols-rounded\"." },
-    { name: "src", type: "string", description: "Image URL; rendered as <img> with alt=\"\" unless labelled." },
+    { name: "src", type: "string", description: "Image URL; rendered as <img> with alt=\"\" unless labelled, and then the label is its alt (no extra role or aria-label)." },
     { name: "asChild", type: "boolean", default: "false", description: "Style the single child element (inline SVG, SVGR import)." },
     { name: "label", type: "string", description: "Accessible name; without it the icon is aria-hidden." },
     { name: "iconHost / iconHostXs / iconHostSm / iconHostLg", type: "string", description: "Class recipes for components that host icons: size any svg or [data-icon] child without its own size-* class." },

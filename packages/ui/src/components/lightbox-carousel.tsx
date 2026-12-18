@@ -48,7 +48,7 @@ export interface LightboxCarouselLabels {
 
 export const defaultLightboxCarouselLabels: LightboxCarouselLabels = {
   label: "Image viewer",
-  description: "Use the arrow keys to move between images, plus and minus to zoom, Escape to close.",
+  description: "Use the arrow keys to move between images, plus and minus to zoom, 0 to reset the zoom, Escape to close. When zoomed, the arrow keys move the picture.",
   zoomOut: "Zoom out",
   zoom: "Zoom",
   zoomIn: "Zoom in",
@@ -91,19 +91,31 @@ export function LightboxCarousel({
   defaultActiveIndex = null,
   onActiveIndexChange,
   loop = true,
-  maxZoom = 4,
+  maxZoom: maxZoomProp = 4,
   children,
 }: LightboxCarouselProps) {
+  // NaN would leave Zoom in looking enabled and doing nothing, and + would scale by NaN
+  const maxZoom = Number.isFinite(maxZoomProp) ? Math.max(1, maxZoomProp) : 4;
   const { locale } = useLocale();
   const labels = { ...defaultLightboxCarouselLabels, ...labelsProp };
   const label = labelProp ?? labels.label;
   const [internal, setInternal] = React.useState<number | null>(defaultActiveIndex);
-  const active = activeProp === undefined ? internal : activeProp;
+  const requested = activeProp === undefined ? internal : activeProp;
+  // A stale index (the list shrank) opens the last image; no images, or no number, keeps the viewer closed.
+  const active =
+    requested === null || images.length === 0 || !Number.isFinite(requested)
+      ? null
+      : Math.max(0, Math.min(images.length - 1, Math.trunc(requested)));
   const triggers = React.useRef(new Map<number, HTMLElement>());
   const lastIndex = React.useRef(0);
   const [api, setApi] = React.useState<CarouselApi>();
   const [zoom, setZoom] = React.useState(1);
   const [pan, setPan] = React.useState({ x: 0, y: 0 });
+  // The picture shown, measured to keep a zoomed picture from being panned off the stage.
+  const imageRef = React.useRef<HTMLImageElement | null>(null);
+  React.useLayoutEffect(() => {
+    if (active !== null) lastIndex.current = active;
+  }, [active]);
 
   const setActive = React.useCallback(
     (next: number | null) => {
@@ -147,10 +159,11 @@ export function LightboxCarousel({
 
   const zoomTo = React.useCallback(
     (next: number) => {
+      if (!Number.isFinite(next)) return;
       const clamped = Math.max(1, Math.min(maxZoom, next));
       setZoom(clamped);
       if (clamped === 1) setPan({ x: 0, y: 0 });
-      else setPan((p) => ({ x: (p.x * clamped) / Math.max(zoom, 1), y: (p.y * clamped) / Math.max(zoom, 1) }));
+      else setPan((p) => boundPan({ x: (p.x * clamped) / Math.max(zoom, 1), y: (p.y * clamped) / Math.max(zoom, 1) }, clamped, imageRef.current));
     },
     [maxZoom, zoom],
   );
@@ -168,6 +181,9 @@ export function LightboxCarousel({
     zoomRef.current = zoom;
   });
   const watchDrag = React.useCallback(() => zoomRef.current === 1, []);
+  const panBy = React.useCallback((dx: number, dy: number) => {
+    setPan((p) => boundPan({ x: p.x + dx, y: p.y + dy }, zoomRef.current, imageRef.current));
+  }, []);
   // Where Embla starts: the image that opened the viewer, captured when it opens.
   const [openedAt, setOpenedAt] = React.useState(active ?? 0);
   const [prevActive, setPrevActive] = React.useState(active);
@@ -192,10 +208,10 @@ export function LightboxCarousel({
       event.preventDefault();
       event.stopPropagation();
       const d = 60;
-      setPan((p) => ({
-        x: p.x + (event.key === "ArrowLeft" ? d : event.key === "ArrowRight" ? -d : 0),
-        y: p.y + (event.key === "ArrowUp" ? d : event.key === "ArrowDown" ? -d : 0),
-      }));
+      panBy(
+        event.key === "ArrowLeft" ? d : event.key === "ArrowRight" ? -d : 0,
+        event.key === "ArrowUp" ? d : event.key === "ArrowDown" ? -d : 0,
+      );
     }
   };
 
@@ -267,7 +283,8 @@ export function LightboxCarousel({
                     index={i}
                     zoom={i === index ? zoom : 1}
                     pan={i === index ? pan : { x: 0, y: 0 }}
-                    onPan={setPan}
+                    onPan={panBy}
+                    imageRef={i === index ? imageRef : undefined}
                     onZoom={zoomTo}
                     maxZoom={maxZoom}
                     near={Math.abs(i - index) <= 1 || (loop && Math.abs(i - index) === images.length - 1)}
@@ -343,13 +360,25 @@ interface LightboxSlideProps {
   index: number;
   zoom: number;
   pan: { x: number; y: number };
-  onPan: React.Dispatch<React.SetStateAction<{ x: number; y: number }>>;
+  onPan: (dx: number, dy: number) => void;
   onZoom: (zoom: number) => void;
   maxZoom: number;
   near: boolean;
+  /** Given to the slide on show, so the viewer can measure its picture. */
+  imageRef?: React.RefObject<HTMLImageElement | null>;
 }
 
-function LightboxSlide({ image, index, zoom, pan, onPan, onZoom, maxZoom, near }: LightboxSlideProps) {
+/**
+ * Keeps a zoomed picture over the stage: it may move only as far as its
+ * enlarged edges reach, so it never slides out of sight.
+ */
+function boundPan(pan: { x: number; y: number }, zoom: number, image: HTMLImageElement | null) {
+  const maxX = Math.max(0, ((zoom - 1) * (image?.offsetWidth ?? 0)) / 2);
+  const maxY = Math.max(0, ((zoom - 1) * (image?.offsetHeight ?? 0)) / 2);
+  return { x: Math.max(-maxX, Math.min(maxX, pan.x)), y: Math.max(-maxY, Math.min(maxY, pan.y)) };
+}
+
+function LightboxSlide({ image, index, zoom, pan, onPan, onZoom, maxZoom, near, imageRef }: LightboxSlideProps) {
   // Once near, the image stays mounted.
   const [seen, setSeen] = React.useState(near);
   if (near && !seen) setSeen(true);
@@ -380,7 +409,7 @@ function LightboxSlide({ image, index, zoom, pan, onPan, onZoom, maxZoom, near }
       onZoom(pinch.current.zoom * (dist / pinch.current.dist));
       return;
     }
-    if (zoom > 1) onPan((p) => ({ x: p.x + event.clientX - prev.x, y: p.y + event.clientY - prev.y }));
+    if (zoom > 1) onPan(event.clientX - prev.x, event.clientY - prev.y);
   };
 
   const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -416,7 +445,7 @@ function LightboxSlide({ image, index, zoom, pan, onPan, onZoom, maxZoom, near }
           onWheel={(event) => {
             if (!event.ctrlKey && zoom === 1) return;
             if (event.ctrlKey) onZoom(zoom * (event.deltaY < 0 ? 1.1 : 0.9));
-            else onPan((p) => ({ x: p.x - event.deltaX, y: p.y - event.deltaY }));
+            else onPan(-event.deltaX, -event.deltaY);
           }}
           className={cn(
             "grid size-full place-items-center",
@@ -425,6 +454,7 @@ function LightboxSlide({ image, index, zoom, pan, onPan, onZoom, maxZoom, near }
         >
           {seen ? (
             <img
+              ref={imageRef}
               src={image.src}
               srcSet={image.srcSet}
               alt={image.alt}

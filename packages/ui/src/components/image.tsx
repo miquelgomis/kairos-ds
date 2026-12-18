@@ -101,10 +101,11 @@ export function Image({
     [onStatusChange, sourceKey],
   );
 
-  // Images that finished before hydration never fire onLoad: read their state from the element.
+  // Images that finished (or failed) before hydration never fire onLoad or onError: read their state from the element.
   const imgRef = React.useCallback(
     (node: HTMLImageElement | null) => {
       if (node?.complete && node.naturalWidth > 0) update("loaded");
+      else if (node?.complete && node.getAttribute("src")) update("error");
       if (typeof ref === "function") ref(node);
       else if (ref) ref.current = node;
     },

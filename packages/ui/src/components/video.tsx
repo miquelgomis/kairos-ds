@@ -66,6 +66,8 @@ export interface VideoLabels {
   playlist: string;
   /** Spoken position of a playlist row: "Video 2 of 3". */
   itemOf: (n: number, total: number) => string;
+  /** Shown when there is no video to play (no src, an empty playlist). */
+  empty: string;
 }
 
 /** One video of a playlist: the shared playlist item plus a poster and its own captions. */
@@ -94,6 +96,7 @@ export const defaultVideoLabels: VideoLabels = {
   shuffle: "Shuffle",
   playlist: "Playlist",
   itemOf: (n, total) => `Video ${n} of ${total}`,
+  empty: "Nothing to play yet",
 };
 
 export interface VideoProps extends Omit<React.ComponentProps<"video">, "controls" | "src" | "title"> {
@@ -142,7 +145,9 @@ export interface VideoProps extends Omit<React.ComponentProps<"video">, "control
   onShuffleChange?: (on: boolean) => void;
 }
 
-const validItem = (t: unknown): t is VideoPlaylistItem => !!t && typeof t === "object" && typeof (t as VideoPlaylistItem).src === "string";
+// An item without a file (src "") has nothing to play: it is left out, as tracks are.
+const validItem = (t: unknown): t is VideoPlaylistItem =>
+  !!t && typeof t === "object" && typeof (t as VideoPlaylistItem).src === "string" && (t as VideoPlaylistItem).src.trim() !== "";
 
 const roundedClass = { none: "rounded-none", md: "rounded-md", lg: "rounded-lg", xl: "rounded-xl", "2xl": "rounded-2xl", "3xl": "rounded-3xl" } as const;
 
@@ -241,6 +246,14 @@ export function Video({
   const [time, setTime] = React.useState(0);
   const [duration, setDuration] = React.useState(0);
   const [muted, setMuted] = React.useState(autoPlay || Boolean(mutedProp));
+  // muted is controlled like on a <video>: a new value from the parent mutes or unmutes after mount too.
+  const [prevMutedProp, setPrevMutedProp] = React.useState(mutedProp);
+  if (mutedProp !== prevMutedProp) {
+    setPrevMutedProp(mutedProp);
+    if (mutedProp !== undefined) setMuted(mutedProp);
+  }
+  // Nothing to play: no src, no sources, or a playlist with no playable item.
+  const empty = !src && !sources?.some((s) => Boolean(s.src));
   const [fullscreen, setFullscreen] = React.useState(false);
   const custom = controls === "custom";
 
@@ -340,7 +353,7 @@ export function Video({
 
   const toggle = () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || empty) return;
     if (video.paused) Promise.resolve().then(() => video.play()).catch(() => {});
     else video.pause();
   };
@@ -387,12 +400,12 @@ export function Video({
       role={custom ? "group" : undefined}
       aria-label={custom ? t.player(title || undefined) : undefined}
       data-slot="video"
-      data-state={playing ? "playing" : "paused"}
+      data-state={empty ? "empty" : playing ? "playing" : "paused"}
       data-controls={controls}
       onKeyDown={
         custom
           ? (event) => {
-              if (event.defaultPrevented) return;
+              if (event.defaultPrevented || empty) return;
               const target = event.target as HTMLElement;
               const onSlider = target.getAttribute("type") === "range";
               const onButton = target.tagName === "BUTTON";
@@ -493,7 +506,12 @@ export function Video({
             </span>
           </div>
         ) : null}
-        {custom && !started ? (
+        {custom && empty ? (
+          <p data-slot="video-empty" className="absolute inset-0 m-auto grid place-content-center px-4 text-center text-body-sm text-ink-foreground/80">
+            {t.empty}
+          </p>
+        ) : null}
+        {custom && !started && !empty ? (
           <button
             type="button"
             data-slot="video-play-overlay"
@@ -517,15 +535,15 @@ export function Video({
           )}
         >
           {skipShown ? (
-            <VideoButton label={t.previous} onClick={goPrevious}>
+            <VideoButton label={t.previous} onClick={goPrevious} disabled={empty}>
               <SkipBackIcon className="size-4" />
             </VideoButton>
           ) : null}
-          <VideoButton label={playing ? t.pause : t.play} onClick={toggle}>
+          <VideoButton label={playing ? t.pause : t.play} onClick={toggle} disabled={empty}>
             {playing ? <PauseIcon className="size-4" /> : <PlayIcon className="size-4" />}
           </VideoButton>
           {skipShown ? (
-            <VideoButton label={t.next} onClick={goNext} disabled={!queue.hasNext}>
+            <VideoButton label={t.next} onClick={goNext} disabled={empty || !queue.hasNext}>
               <SkipForwardIcon className="size-4" />
             </VideoButton>
           ) : null}
@@ -582,10 +600,10 @@ export function Video({
               <CaptionsIcon className="size-4" />
             </VideoButton>
           ) : null}
-          <VideoButton label={muted ? t.unmute : t.mute} onClick={toggleMute}>
+          <VideoButton label={muted ? t.unmute : t.mute} onClick={toggleMute} disabled={empty}>
             {muted ? <VolumeOffIcon className="size-4" /> : <VolumeIcon className="size-4" />}
           </VideoButton>
-          <VideoButton label={fullscreen ? t.exitFullScreen : t.fullScreen} onClick={toggleFullscreen}>
+          <VideoButton label={fullscreen ? t.exitFullScreen : t.fullScreen} onClick={toggleFullscreen} disabled={empty}>
 
             {fullscreen ? <MinimizeIcon className="size-4" /> : <MaximizeIcon className="size-4" />}
           </VideoButton>

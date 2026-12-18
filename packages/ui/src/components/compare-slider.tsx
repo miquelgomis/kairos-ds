@@ -44,7 +44,9 @@ export function CompareSlider({
   ...props
 }: CompareSliderProps) {
   const [internal, setInternal] = React.useState(defaultValue);
-  const value = valueProp ?? internal;
+  const raw = valueProp ?? internal;
+  // NaN or out of range never reaches the picture or the screen reader: both read the same clamped value.
+  const value = Number.isFinite(raw) ? Math.max(0, Math.min(100, raw)) : 50;
   const frame = React.useRef<HTMLDivElement>(null);
   const input = React.useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = React.useState(false);

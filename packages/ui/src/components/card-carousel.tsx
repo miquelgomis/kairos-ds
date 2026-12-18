@@ -57,13 +57,19 @@ export function useReadingDirection(direction?: "ltr" | "rtl") {
   return [direction ?? detected, ref] as const;
 }
 
+/** A usable count of cards: finite and above zero, else undefined (the smaller breakpoint's count applies). */
+function cards(value: number | undefined): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
 function perViewVars(perView: CardsPerView): React.CSSProperties {
   const value = typeof perView === "number" ? { base: perView } : perView;
-  const base = value.base ?? 1;
-  const sm = value.sm ?? base;
-  const md = value.md ?? sm;
-  const lg = value.lg ?? md;
-  const xl = value.xl ?? lg;
+  // 0, negative or NaN would divide the row by nothing: fall back instead
+  const base = cards(value.base) ?? 1;
+  const sm = cards(value.sm) ?? base;
+  const md = cards(value.md) ?? sm;
+  const lg = cards(value.lg) ?? md;
+  const xl = cards(value.xl) ?? lg;
   return {
     "--cc-base": base,
     "--cc-sm": sm,

@@ -157,7 +157,9 @@ export function mediaClock(seconds: number): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
-const validTrack = (t: unknown): t is AudioTrack => !!t && typeof t === "object" && typeof (t as AudioTrack).src === "string";
+// A track without a file (src "") has nothing to play: it is left out, like a lone src="".
+const validTrack = (t: unknown): t is AudioTrack =>
+  !!t && typeof t === "object" && typeof (t as AudioTrack).src === "string" && (t as AudioTrack).src.trim() !== "";
 
 /**
  * An audio player on a native <audio> element: one track or a playlist, with
@@ -682,6 +684,9 @@ export function AudioPlayer({
             setPlaying(true);
             setFailed(false);
             resume.current = true;
+            // The file plays, so it is not broken: a later network error stays on this track.
+            skipBroken.current = false;
+            skips.current = 0;
             onPlay?.(track, queue.index);
           }}
           onPause={() => {
@@ -691,6 +696,7 @@ export function AudioPlayer({
           }}
           onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
           onLoadedMetadata={(e) => {
+            skipBroken.current = false;
             if (!Number.isNaN(e.currentTarget.duration)) setMediaDuration(e.currentTarget.duration);
           }}
           onDurationChange={(e) => {

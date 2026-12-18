@@ -101,7 +101,7 @@ function isKeyboardFocus(target: Element): boolean {
  * a running slideshow does not re-render.
  */
 export function useAutoplay({
-  delay,
+  delay: delayProp,
   onAdvance,
   defaultPlaying = true,
   playing: playingProp,
@@ -111,6 +111,8 @@ export function useAutoplay({
   suspended = false,
   scopeRef,
 }: UseAutoplayOptions): AutoplayState {
+  // 0 would advance every frame and NaN never: fall back to the carousel's default time
+  const delay = Number.isFinite(delayProp) && delayProp > 0 ? delayProp : 6000;
   const reduced = useReducedMotion(scopeRef);
   const [internal, setInternal] = React.useState(defaultPlaying);
   const playing = playingProp ?? internal;

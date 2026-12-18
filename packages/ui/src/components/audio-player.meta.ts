@@ -73,7 +73,7 @@ export default defineMeta({
       "The current playlist row has aria-current and is announced as \"Track 2 of 3\".",
       "Transport and scrubber stay left to right in right-to-left pages, as media controls do; titles and the playlist follow the page.",
       "No autoplay. While it plays, the Media Session API gives the lock screen and media keys the title, cover, play, pause, previous and next.",
-      "A broken file shows an error; it is skipped only when the person pressed next or the previous track ended.",
+      "A broken file shows an error; it is skipped only when the person pressed next or the previous track ended. A file that already loaded or played is not broken: a later network error stays on that track. Playlist entries with an empty src are left out.",
       "Lyrics are a list named \"Lyrics\" with one Tab stop (the active line); the active line has aria-current and is not announced on every change (no live region). The active line is found by binary search and the panel re-renders only when it changes.",
       "The active line scrolls to the centre of the panel, smoothly or instantly under prefers-reduced-motion; after the person scrolls the lyrics, auto-scroll waits 4 seconds. Lyrics follow the page direction (RTL included).",
     ],

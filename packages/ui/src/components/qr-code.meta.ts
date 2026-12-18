@@ -15,7 +15,7 @@ export default defineMeta({
     { name: "caption", slot: "qr-code-caption", description: "The value and extra content." },
   ],
   variants: [
-    { name: "ecc", values: ["L", "M", "Q", "H"], default: "M", description: "Recovery 7, 15, 25, 30%. A logo forces H." },
+    { name: "ecc", values: ["L", "M", "Q", "H"], default: "M", description: "Recovery 7, 15, 25, 30%: the minimum. When a higher level fits in the same version it is used for free (data-ecc shows it). A logo forces H." },
   ],
   props: [
     { name: "value", type: "string", description: "Text or URL to encode." },
@@ -34,7 +34,7 @@ export default defineMeta({
   accessibility: {
     role: "img",
     keyboard: [],
-    notes: ["The svg is role=img with a name; the value is also printed as text for people who cannot scan.", "A value too long for a QR code (about 2,300 bytes at M) never throws: only the text fallback renders.", "Always dark on light: scanners read inverted codes poorly, so the tile is a light-theme subtree in dark mode."],
+    notes: ["The svg is role=img with a name; the value is also printed as text for people who cannot scan.", "A value too long for a QR code (about 2,300 bytes at M) never throws: only the text fallback renders.", "Always dark on light: scanners read inverted codes poorly, so the tile is a light-theme subtree in dark mode.", "A negative or non-numeric margin falls back to the standard 4-module quiet zone, and a size that is not a positive number to 176."],
   },
   registryDependencies: [],
   dependencies: [],

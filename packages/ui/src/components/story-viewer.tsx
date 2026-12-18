@@ -38,6 +38,14 @@ export const defaultStoryViewerLabels: StoryViewerLabels = {
   position: (current, total) => `${current} of ${total}`,
 };
 
+/** A button or link of the author's (header, footer), not one of the two tap zones. */
+function isOwnControl(target: Element): boolean {
+  const control = target.closest("button, a[href], [role=button], [role=link], summary");
+  if (!control) return false;
+  const slot = control.getAttribute("data-slot");
+  return slot !== "story-viewer-previous" && slot !== "story-viewer-next";
+}
+
 const StoryViewerContext = React.createContext<StoryViewerContextValue | null>(null);
 const StoryIndexContext = React.createContext(0);
 
@@ -92,9 +100,21 @@ export function StoryViewer({
   const labels = { ...defaultStoryViewerLabels, ...labelsProp };
   const ref = React.useRef<HTMLElement>(null);
   const [internal, setInternal] = React.useState(defaultIndex);
-  const index = indexProp ?? internal;
   const [count, setCount] = React.useState(0);
+  // A stale or out-of-range index (the list shrank, a NaN) shows the nearest story, never none.
+  const requested = indexProp ?? internal;
+  const index = count > 0 ? Math.max(0, Math.min(count - 1, Number.isFinite(requested) ? Math.trunc(requested) : 0)) : 0;
   const [done, setDone] = React.useState(false);
+  // onComplete fires once per arrival at the end; moving to another story arms it again.
+  const completed = React.useRef(false);
+  React.useEffect(() => {
+    completed.current = false;
+  }, [index]);
+  const complete = React.useCallback(() => {
+    if (completed.current) return;
+    completed.current = true;
+    onComplete?.();
+  }, [onComplete]);
 
   const goTo = React.useCallback(
     (target: number) => {
@@ -106,13 +126,16 @@ export function StoryViewer({
   );
 
   const next = React.useCallback(() => {
-    if (index >= count - 1) onComplete?.();
+    if (index >= count - 1) complete();
     else goTo(index + 1);
-  }, [index, count, goTo, onComplete]);
+  }, [index, count, goTo, complete]);
   const prev = React.useCallback(() => goTo(index - 1), [goTo, index]);
 
+  const storyDuration = durations?.[index];
+  const fallbackDuration = Number.isFinite(duration) && duration > 0 ? duration : 5000;
   const autoplay = useAutoplay({
-    delay: durations?.[index] ?? duration,
+    // 0 or NaN would race through the stories or stall them: use the default time instead
+    delay: storyDuration !== undefined && Number.isFinite(storyDuration) && storyDuration > 0 ? storyDuration : fallbackDuration,
     playing,
     defaultPlaying,
     onPlayingChange,
@@ -123,7 +146,7 @@ export function StoryViewer({
       if (index >= count - 1) {
         setDone(true);
         autoplay.setPlaying(false);
-        onComplete?.();
+        complete();
       } else goTo(index + 1);
     },
   });
@@ -140,6 +163,9 @@ export function StoryViewer({
   const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented) return;
+    const target = event.target as Element;
+    // A reply field in the footer types its own spaces, letters and arrows.
+    if (target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
     const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
     if (event.key === (rtl ? "ArrowRight" : "ArrowLeft")) {
       event.preventDefault();
@@ -147,7 +173,10 @@ export function StoryViewer({
     } else if (event.key === (rtl ? "ArrowLeft" : "ArrowRight")) {
       event.preventDefault();
       next();
-    } else if ((event.key === " " || event.key === "k") && !(event.target as Element).closest("[data-autoplay-toggle]")) {
+    } else if (event.key === " " && isOwnControl(target)) {
+      // Space activates a link or button in the header or footer; the tap zones still pause
+      return;
+    } else if ((event.key === " " || event.key === "k") && !target.closest("[data-autoplay-toggle]")) {
       event.preventDefault();
       autoplay.toggle();
     }

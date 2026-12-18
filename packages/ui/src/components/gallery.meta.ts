@@ -45,6 +45,8 @@ export default defineMeta({
     notes: [
       "The lightbox title is the image's alt text; moving between images is announced politely (\"Image 3 of 12: …\").",
       "Neighbouring images are preloaded.",
+      "A thumbnail with empty alt text is named by its position (\"Image 2 of 5\"), so the button that opens it is never nameless.",
+      "An activeIndex past the end shows the last image; with no images the lightbox stays closed.",
     ],
   },
   registryDependencies: ["utils", "icons", "aspect-ratio", "box", "grid", "dialog", "image"],

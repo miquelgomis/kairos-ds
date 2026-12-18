@@ -99,10 +99,14 @@ export interface QrMatrix {
 /**
  * Encode text (UTF-8, byte mode) as a QR symbol. Picks the smallest version
  * that fits; when `boostEcc` is on (default) it raises the error correction
- * level as far as it fits in that version for free.
+ * level as far as it fits in that version for free. Versions outside 1–40
+ * are clamped (a maxVersion below minVersion is raised to it); the only
+ * RangeError left is "text too long".
  */
 export function encodeQr(text: string, ecc: QrErrorCorrection = "M", options: { minVersion?: number; maxVersion?: number; boostEcc?: boolean } = {}): QrMatrix {
-  const { minVersion = 1, maxVersion = 40, boostEcc = false } = options;
+  const { boostEcc = true } = options;
+  const minVersion = qrVersion(options.minVersion, 1);
+  const maxVersion = Math.max(minVersion, qrVersion(options.maxVersion, 40));
   const bytes = Array.from(new TextEncoder().encode(text));
 
   let version = minVersion;
@@ -336,8 +340,24 @@ function penaltyScore(modules: boolean[][], size: number): number {
   return result;
 }
 
+/** A QR version, 1–40; anything else (0, 41, NaN) is clamped or replaced by the fallback. */
+function qrVersion(value: number | undefined, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(1, Math.min(40, Math.trunc(value))) : fallback;
+}
+
+/** A quiet zone in modules: negative or NaN would crop the code or break the viewBox, so it falls back to 4. */
+function quietZone(margin: number): number {
+  return Number.isFinite(margin) && margin >= 0 ? margin : 4;
+}
+
+/** A pixel size: anything not a positive number falls back. */
+function pixels(size: number, fallback: number): number {
+  return Number.isFinite(size) && size > 0 ? size : fallback;
+}
+
 /** One SVG path for all dark modules (with the quiet zone offset). */
 export function qrPath(matrix: QrMatrix, margin = 4): string {
+  margin = quietZone(margin);
   let d = "";
   matrix.modules.forEach((row, y) => {
     let x = 0;
@@ -356,7 +376,9 @@ export function qrPath(matrix: QrMatrix, margin = 4): string {
 
 /** A standalone SVG document (for downloads). Black on white, as scanners expect. */
 export function qrToSvgString(text: string, options: { ecc?: QrErrorCorrection; margin?: number; size?: number } = {}): string {
-  const { ecc = "M", margin = 4, size = 512 } = options;
+  const { ecc = "M" } = options;
+  const margin = quietZone(options.margin ?? 4);
+  const size = pixels(options.size ?? 512, 512);
   const matrix = encodeQr(text, ecc);
   const dim = matrix.size + margin * 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${size}" height="${size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${qrPath(matrix, margin)}" fill="#000"/></svg>`;
@@ -396,8 +418,10 @@ export interface QrCodeProps extends Omit<React.ComponentProps<"figure">, "child
  * A scannable QR code as crisp SVG, always dark on a light tile (scanners
  * read inverted codes poorly), with the value as a text fallback.
  */
-export function QrCode({ value, ecc = "M", size = 176, margin = 4, label, showValue, logo, caption, labels, className, ...props }: QrCodeProps) {
+export function QrCode({ value, ecc = "M", size: sizeProp = 176, margin: marginProp = 4, label, showValue, logo, caption, labels, className, ...props }: QrCodeProps) {
   const t = { ...defaultQrCodeLabels, ...labels };
+  const size = pixels(sizeProp, 176);
+  const margin = quietZone(marginProp);
   const level = logo ? "H" : ecc;
   // Too long for any QR version at this level: no code, only the text fallback (never a thrown RangeError).
   const matrix = React.useMemo(() => {

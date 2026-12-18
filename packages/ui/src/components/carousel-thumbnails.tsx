@@ -16,15 +16,17 @@ const ThumbnailsContext = React.createContext<ThumbnailsContextValue | null>(nul
 export interface CarouselThumbnailsProps extends React.ComponentProps<"div"> {
   /** Strip direction. "vertical" sits beside the main slide (product pages on desktop). Default "horizontal". */
   orientation?: "horizontal" | "vertical";
-  /** Name of the tab list. Default "Choose image". */
+  /** Name of the strip. Default "Choose image". */
   label?: string;
 }
 
 /**
  * A strip of thumbnails kept in step with the main `<Carousel>` it sits in.
  * The strip scrolls on its own (drag or wheel) and follows the main slide, so
- * the current thumbnail is always in view. Thumbnails are tabs: arrow keys
- * move and select, Home and End jump to the ends.
+ * the current thumbnail is always in view. Thumbnails are buttons in a
+ * toolbar, the current one marked aria-current (no tab panel stands behind
+ * them, so they are not tabs): arrow keys move and select, Home and End jump
+ * to the ends.
  */
 export function CarouselThumbnails({
   orientation = "horizontal",
@@ -70,7 +72,7 @@ export function CarouselThumbnails({
         {...props}
       >
         <div
-          role="tablist"
+          role="toolbar"
           aria-label={label}
           aria-orientation={orientation}
           data-slot="carousel-thumbnails-list"
@@ -149,8 +151,7 @@ export function CarouselThumbnail({ index, src, alt, className, children, onClic
         return () => ctx.register(index, null);
       }}
       type="button"
-      role="tab"
-      aria-selected={current}
+      aria-current={current ? "true" : undefined}
       aria-label={alt}
       tabIndex={current ? 0 : -1}
       data-slot="carousel-thumbnail"
@@ -163,10 +164,10 @@ export function CarouselThumbnail({ index, src, alt, className, children, onClic
       onKeyDown={handleKeyDown}
       className={cn(
         "pressable relative size-16 shrink-0 cursor-pointer overflow-hidden rounded-lg bg-foreground/10 outline-none focus-ring",
-        "opacity-60 transition-opacity motion-hover hover:opacity-100 aria-selected:opacity-100",
+        "opacity-60 transition-opacity motion-hover hover:opacity-100 aria-[current=true]:opacity-100",
         // the current thumbnail gets a 2px foreground frame, inside its edge so nothing shifts
         "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-border after:content-['']",
-        "aria-selected:after:border-2 aria-selected:after:border-foreground",
+        "aria-[current=true]:after:border-2 aria-[current=true]:after:border-foreground",
         "[&>img]:size-full [&>img]:object-cover",
         className,
       )}

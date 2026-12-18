@@ -117,9 +117,14 @@ export function Gallery({
     wording.current = { t, position };
   });
   const [uncontrolled, setUncontrolled] = React.useState<number | null>(null);
-  const active = activeProp !== undefined ? activeProp : uncontrolled;
   const [announcement, setAnnouncement] = React.useState("");
   const count = images.length;
+  const requested = activeProp !== undefined ? activeProp : uncontrolled;
+  // A stale index (the list shrank) shows the last image; no images, or no number, keeps the lightbox closed.
+  const active =
+    requested === null || count === 0 || !Number.isFinite(requested)
+      ? null
+      : Math.max(0, Math.min(count - 1, Math.trunc(requested)));
 
   const setActive = React.useCallback(
     (index: number | null) => {
@@ -191,6 +196,8 @@ export function Gallery({
                 type="button"
                 data-slot="gallery-trigger"
                 aria-haspopup="dialog"
+                // an empty alt (a decorative picture) would leave the button nameless
+                aria-label={image.alt?.trim() ? undefined : position(index)}
                 onClick={() => {
                   setAnnouncement("");
                   setActive(index);

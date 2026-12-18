@@ -14,16 +14,17 @@ export interface CarouselDotsProps extends Omit<React.ComponentProps<"div">, "ch
    * Default "dots".
    */
   variant?: CarouselDotsVariant;
-  /** Name for each tab. Default `Slide ${n} of ${count}`. */
+  /** Name for each mark. Default `Slide ${n} of ${count}`. */
   getLabel?: (index: number, count: number) => string;
-  /** Name of the tab list. Default "Choose slide". */
+  /** Name of the group of marks. Default "Choose slide". */
   label?: string;
 }
 
 /**
- * Where you are, and a way to jump. The marks are tabs in a tab list: Tab
- * lands on the current one, arrow keys move and select, Home and End go to
- * the ends. Reads the snap count from the parent `<Carousel>`, so with several
+ * Where you are, and a way to jump. The marks are buttons in a toolbar, the
+ * current one marked aria-current (there is no tab panel behind them, so they
+ * are not tabs): Tab lands on the current one, arrow keys move and select,
+ * Home and End go to the ends. Reads the snap count from the parent `<Carousel>`, so with several
  * cards per view there is one mark per page, not per card.
  */
 export function CarouselDots({
@@ -60,7 +61,7 @@ export function CarouselDots({
 
   return (
     <div
-      role="tablist"
+      role="toolbar"
       aria-label={label}
       aria-orientation={orientation}
       data-slot="carousel-dots"
@@ -87,8 +88,7 @@ export function CarouselDots({
               refs.current[i] = node;
             }}
             type="button"
-            role="tab"
-            aria-selected={current}
+            aria-current={current ? "true" : undefined}
             aria-label={variant === "numbers" ? undefined : getLabel(i, count)}
             tabIndex={current ? 0 : -1}
             data-slot="carousel-dot"
@@ -98,7 +98,7 @@ export function CarouselDots({
               "group/dot relative grid shrink-0 cursor-pointer place-items-center rounded-full outline-none focus-ring",
               variant === "dots" && (orientation === "vertical" ? "h-5 w-6" : "h-6 w-5"),
               variant === "numbers" &&
-                "h-8 min-w-8 px-1.5 text-label tabular-nums text-muted-foreground transition-colors motion-hover hover:text-foreground aria-selected:text-foreground",
+                "h-8 min-w-8 px-1.5 text-label tabular-nums text-muted-foreground transition-colors motion-hover hover:text-foreground aria-[current=true]:text-foreground",
               variant === "progress" && "flex-1 self-stretch",
             )}
           >
@@ -108,8 +108,8 @@ export function CarouselDots({
                 className={cn(
                   // inactive marks stay visible on card in dark; the current one is the pink pill, like the tab mark
                   "block rounded-full bg-foreground/25 transition-[width,height,background-color] motion-morph group-hover/dot:bg-foreground/50",
-                  orientation === "vertical" ? "w-2 h-2 group-aria-selected/dot:h-5" : "h-2 w-2 group-aria-selected/dot:w-5",
-                  "group-aria-selected/dot:bg-primary",
+                  orientation === "vertical" ? "w-2 h-2 group-aria-[current=true]/dot:h-5" : "h-2 w-2 group-aria-[current=true]/dot:w-5",
+                  "group-aria-[current=true]/dot:bg-primary",
                 )}
               />
             ) : null}
@@ -119,7 +119,7 @@ export function CarouselDots({
                 <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-2 bottom-0 h-[3px] origin-center scale-x-0 rounded-full bg-primary transition-[scale] motion-release group-aria-selected/dot:scale-x-100"
+                  className="absolute inset-x-2 bottom-0 h-[3px] origin-center scale-x-0 rounded-full bg-primary transition-[scale] motion-release group-aria-[current=true]/dot:scale-x-100"
                 />
               </>
             ) : null}

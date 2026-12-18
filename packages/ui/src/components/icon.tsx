@@ -148,7 +148,10 @@ export function Icon({
   };
 
   if (src) {
-    return <img {...(shared as React.ComponentProps<"img">)} src={src} alt={label ?? ""} className={cn(shared.className, "object-contain")} />;
+    // An <img> is already an image: its alt is the one name, without a role or aria-label repeating it.
+    const { role: _role, "aria-label": _name, ...unnamed } = shared as React.ComponentProps<"img">;
+    const imgProps = label ? unnamed : (shared as React.ComponentProps<"img">);
+    return <img {...imgProps} src={src} alt={label ?? ""} className={cn(shared.className, "object-contain")} />;
   }
   if (name !== undefined || font) {
     // The glyph sits in its own span sized to the box (100cqmin), not to the font's own CSS: icon

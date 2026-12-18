@@ -40,7 +40,7 @@ export default defineMeta({
     notes: [
       "Write alt for what the image means in context; \"\" only when it adds nothing.",
       "On error the broken <img> is hidden and the fallback carries the alt text as role=img.",
-      "Images that loaded before hydration are detected from the element, so they never stay on the skeleton.",
+      "Images that loaded or failed before hydration are detected from the element, so they never stay on the skeleton: a failed one shows the fallback.",
     ],
   },
   registryDependencies: ["utils", "slot", "icons", "aspect-ratio", "figure", "skeleton"],
