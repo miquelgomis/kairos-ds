@@ -29,10 +29,10 @@ export function TypographyList({ variant = "disc", spacing = "md", size = "md", 
         "group/typography-list text-foreground",
         sizeClass[size],
         spacingClass[spacing],
-        variant === "disc" && "list-disc pl-[1.5em] marker:text-muted-foreground",
-        variant === "decimal" && "list-decimal pl-[1.75em] marker:font-semibold marker:tabular-nums marker:text-muted-foreground",
-        variant === "dash" && "list-['–__'] pl-[1.25em] marker:text-muted-foreground",
-        (variant === "icon" || variant === "none") && "list-none pl-0",
+        variant === "disc" && "list-disc ps-[1.5em] marker:text-muted-foreground",
+        variant === "decimal" && "list-decimal ps-[1.75em] marker:font-semibold marker:tabular-nums marker:text-muted-foreground",
+        variant === "dash" && "list-['–__'] ps-[1.25em] marker:text-muted-foreground",
+        (variant === "icon" || variant === "none") && "list-none ps-0",
         className,
       )}
       {...props}
@@ -47,7 +47,7 @@ export interface TypographyListItemProps extends React.ComponentProps<"li"> {
 
 export function TypographyListItem({ icon, className, children, ...props }: TypographyListItemProps) {
   if (icon === undefined) {
-    return <li data-slot="typography-list-item" className={cn("pl-[0.25em]", className)} {...props}>{children}</li>;
+    return <li data-slot="typography-list-item" className={cn("ps-[0.25em]", className)} {...props}>{children}</li>;
   }
   return (
     <li data-slot="typography-list-item" className={cn("flex items-start gap-2.5", className)} {...props}>
@@ -123,7 +123,7 @@ export function TypographyDescriptionDetails({ className, ...props }: React.Comp
       className={cn(
         "min-w-0 text-foreground",
         "group-data-[layout=stacked]/dl:text-muted-foreground",
-        "group-data-[layout=leader]/dl:shrink-0 group-data-[layout=leader]/dl:text-right group-data-[layout=leader]/dl:tabular-nums",
+        "group-data-[layout=leader]/dl:shrink-0 group-data-[layout=leader]/dl:text-end group-data-[layout=leader]/dl:tabular-nums",
         className,
       )}
       {...props}

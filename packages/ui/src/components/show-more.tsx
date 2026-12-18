@@ -36,20 +36,52 @@ export function ShowMore({
   const [uncontrolled, setUncontrolled] = React.useState(defaultExpanded);
   const expanded = expandedProp ?? uncontrolled;
   const [overflows, setOverflows] = React.useState(false);
+  // 0, negative, fractional or NaN would leave an invalid -webkit-line-clamp that clips nothing.
+  const clampLines = Number.isFinite(lines) ? Math.max(1, Math.floor(lines)) : 3;
+  // Set when the focused button is about to unmount, so focus moves to the text instead of body.
+  const restoreFocus = React.useRef(false);
 
   React.useLayoutEffect(() => {
     const el = textRef.current;
     if (!el) return;
     const measure = () => {
-      if (expanded) return; // keep the last measurement while open
-      setOverflows(el.scrollHeight - el.clientHeight > 1);
+      if (!expanded) {
+        setOverflows(el.scrollHeight - el.clientHeight > 1);
+        return;
+      }
+      // Expanded: clamp for a moment (before paint) to learn whether the text would overflow.
+      const { display, webkitBoxOrient, webkitLineClamp, overflow } = el.style;
+      el.style.display = "-webkit-box";
+      el.style.webkitBoxOrient = "vertical";
+      el.style.webkitLineClamp = String(clampLines);
+      el.style.overflow = "hidden";
+      const result = el.scrollHeight - el.clientHeight > 1;
+      Object.assign(el.style, { display, webkitBoxOrient, webkitLineClamp, overflow });
+      setOverflows(result);
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [expanded, lines, children]);
+  }, [expanded, clampLines, children]);
+
+  const showButton = overflows;
+  React.useLayoutEffect(() => {
+    if (showButton || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    const el = textRef.current;
+    if (!el) return;
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+    el.focus();
+  }, [showButton]);
+
+  const buttonRef = React.useCallback((node: HTMLButtonElement | null) => {
+    if (!node) return;
+    return () => {
+      if (node.ownerDocument.activeElement === node) restoreFocus.current = true;
+    };
+  }, []);
 
   const toggle = () => {
     const next = !expanded;
@@ -65,12 +97,13 @@ export function ShowMore({
         id={`${id}-text`}
         data-slot="show-more-content"
         className={cn("w-full text-pretty", clamped && "overflow-hidden", clamped && overflows && "[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5lh),transparent)]")}
-        style={clamped ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines } : undefined}
+        style={clamped ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: clampLines } : undefined}
       >
         {children}
       </div>
-      {overflows || expanded ? (
+      {showButton ? (
         <button
+          ref={buttonRef}
           type="button"
           data-slot="show-more-trigger"
           aria-expanded={expanded}

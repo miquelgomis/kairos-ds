@@ -1,5 +1,5 @@
 import * as React from "react";
-import { isExternalUrl } from "../lib/url.ts";
+import { isExternalUrl, sanitizeUrl } from "../lib/url.ts";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
@@ -57,7 +57,9 @@ export interface LinkLabels {
 export const defaultLinkLabels: LinkLabels = { opensInNewTab: ", opens in a new tab" };
 
 /** A link styled for running text, standalone use or metadata. Works with next/link through asChild. */
-export function Link({ variant, underline, external, showExternalIcon = true, asChild = false, href, target, rel, labels, className, children, ...props }: LinkProps) {
+export function Link({ variant, underline, external, showExternalIcon = true, asChild = false, href: hrefProp, target, rel, labels, className, children, ...props }: LinkProps) {
+  // javascript:, data:, vbscript: and other schemes are dropped: the anchor renders without a destination.
+  const href = sanitizeUrl(hrefProp) ?? undefined;
   const isExternal = external ?? isAbsolute(href);
   const linkProps = {
     "data-slot": "link",

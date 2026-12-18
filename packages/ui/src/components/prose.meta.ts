@@ -22,9 +22,11 @@ export default defineMeta({
   motion: [],
   accessibility: {
     keyboard: [],
-    notes: ["Links inside are underlined and get a visible focus ring.", "Heading levels come from the content; keep them in order in the source."],
+    notes: ["Links inside are underlined and get a visible focus ring.", "Heading levels come from the content; keep them in order in the source.", "Prose only styles: it does not sanitize. HTML from a CMS, an import, Markdown or any author you do not fully trust must go through a sanitizer (DOMPurify or similar) before dangerouslySetInnerHTML, or onerror handlers and javascript: links run."],
   },
   registryDependencies: ["utils", "slot"],
   dependencies: ["class-variance-authority"],
-  example: `<Prose as="article" dangerouslySetInnerHTML={{ __html: post.html }} />`,
+  example: `import DOMPurify from "isomorphic-dompurify";
+// Prose styles HTML but never sanitizes it: clean anything you did not write yourself.
+<Prose as="article" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(post.html) }} />`,
 });

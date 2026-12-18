@@ -17,7 +17,7 @@ export default defineMeta({
 
   ],
   props: [
-    { name: "lines", type: "number", default: "3", description: "Lines while collapsed." },
+    { name: "lines", type: "number", default: "3", description: "Lines while collapsed. Rounded down, at least 1; a non-finite value falls back to 3." },
     { name: "moreLabel / lessLabel", type: "string", default: "\"Read more\" / \"Show less\"", description: "" },
     { name: "expanded / defaultExpanded / onExpandedChange", type: "boolean / boolean / function", description: "State." },
   ],
@@ -29,7 +29,7 @@ export default defineMeta({
     keyboard: [
       { keys: "Enter / Space", action: "Expands or collapses" },
     ],
-    notes: ["The button has aria-expanded and aria-controls; focus stays on it.", "The full text is in the DOM, so screen readers and find-in-page reach it even while clamped.", "Measured with a ResizeObserver: no button when the text fits."],
+    notes: ["The button has aria-expanded and aria-controls; focus stays on it. If the text stops overflowing and the focused button goes away, focus moves to the text, never to the page body.", "The full text is in the DOM, so screen readers and find-in-page reach it even while clamped.", "Measured with a ResizeObserver: no button when the text fits, expanded or not (defaultExpanded on short text shows no Show less)."],
   },
   registryDependencies: ["icons"],
   dependencies: [],

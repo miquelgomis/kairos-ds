@@ -31,6 +31,7 @@ export default defineMeta({
     notes: [
       "Links are underlined by default in text: colour alone does not distinguish them (WCAG 1.4.1).",
       "Links that open a new tab end with a visually hidden \", opens in a new tab\".",
+      "href goes through sanitizeUrl: javascript:, data:, vbscript: and other schemes are dropped, so a link built from user data never points at them.",
     ],
   },
   registryDependencies: ["utils", "slot", "icons"],

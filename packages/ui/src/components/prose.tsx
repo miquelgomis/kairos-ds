@@ -8,6 +8,10 @@ import { Slot } from "../lib/slot.tsx";
  * help articles, changelogs. Rhythm comes from em-based margins, so the three
  * sizes stay in proportion. Anything inside `.not-prose` is left alone, so
  * components can sit in the middle of an article.
+ *
+ * Prose only styles; it never sanitizes. Run HTML you did not write (CMS,
+ * imports, Markdown output) through a sanitizer such as DOMPurify before
+ * passing it to dangerouslySetInnerHTML.
  */
 export const proseVariants = cva(
   [
@@ -29,10 +33,10 @@ export const proseVariants = cva(
     "[&_kbd:not(.not-prose_*)]:rounded-sm [&_kbd:not(.not-prose_*)]:border [&_kbd:not(.not-prose_*)]:border-input [&_kbd:not(.not-prose_*)]:shadow-xs [&_kbd:not(.not-prose_*)]:px-[0.35em] [&_kbd:not(.not-prose_*)]:font-mono [&_kbd:not(.not-prose_*)]:text-[0.8em]",
     "[&_mark:not(.not-prose_*)]:rounded-xs [&_mark:not(.not-prose_*)]:bg-highlight [&_mark:not(.not-prose_*)]:px-[0.1em] [&_mark:not(.not-prose_*)]:text-highlight-foreground",
     // lists
-    "[&_ul:not(.not-prose_*)]:list-disc [&_ol:not(.not-prose_*)]:list-decimal [&_:is(ul,ol):not(.not-prose_*)]:pl-[1.5em]",
-    "[&_li:not(.not-prose_*)]:pl-[0.25em] [&_li+li:not(.not-prose_*)]:mt-[0.4em] [&_li>:is(ul,ol):not(.not-prose_*)]:mt-[0.4em]",
+    "[&_ul:not(.not-prose_*)]:list-disc [&_ol:not(.not-prose_*)]:list-decimal [&_:is(ul,ol):not(.not-prose_*)]:ps-[1.5em]",
+    "[&_li:not(.not-prose_*)]:ps-[0.25em] [&_li+li:not(.not-prose_*)]:mt-[0.4em] [&_li>:is(ul,ol):not(.not-prose_*)]:mt-[0.4em]",
     "[&_li:not(.not-prose_*)]:marker:text-muted-foreground [&_ol>li:not(.not-prose_*)]:marker:font-semibold [&_ol>li:not(.not-prose_*)]:marker:tabular-nums",
-    "[&_dt:not(.not-prose_*)]:font-semibold [&_dd:not(.not-prose_*)]:mt-[0.25em] [&_dd:not(.not-prose_*)]:pl-[1.5em] [&_dd:not(.not-prose_*)]:text-muted-foreground",
+    "[&_dt:not(.not-prose_*)]:font-semibold [&_dd:not(.not-prose_*)]:mt-[0.25em] [&_dd:not(.not-prose_*)]:ps-[1.5em] [&_dd:not(.not-prose_*)]:text-muted-foreground",
     // blocks
     "[&_blockquote:not(.not-prose_*)]:border-s-2 [&_blockquote:not(.not-prose_*)]:border-foreground [&_blockquote:not(.not-prose_*)]:ps-[1em] [&_blockquote:not(.not-prose_*)]:text-[1.125em] [&_blockquote:not(.not-prose_*)]:text-foreground",
     "[&_pre:not(.not-prose_*)]:overflow-x-auto [&_pre:not(.not-prose_*)]:rounded-xl [&_pre:not(.not-prose_*)]:bg-ink [&_pre:not(.not-prose_*)]:p-4 [&_pre:not(.not-prose_*)]:font-mono [&_pre:not(.not-prose_*)]:text-code [&_pre:not(.not-prose_*)]:text-ink-foreground",
@@ -41,8 +45,8 @@ export const proseVariants = cva(
     "[&_figcaption:not(.not-prose_*)]:mt-[0.75em] [&_figcaption:not(.not-prose_*)]:text-caption [&_figcaption:not(.not-prose_*)]:text-muted-foreground",
     // tables
     "[&_table:not(.not-prose_*)]:w-full [&_table:not(.not-prose_*)]:border-collapse [&_table:not(.not-prose_*)]:text-[0.875em]",
-    "[&_th:not(.not-prose_*)]:border-b [&_th:not(.not-prose_*)]:border-rule [&_th:not(.not-prose_*)]:py-[0.5em] [&_th:not(.not-prose_*)]:pr-[1em] [&_th:not(.not-prose_*)]:text-start [&_th:not(.not-prose_*)]:font-semibold",
-    "[&_td:not(.not-prose_*)]:border-b [&_td:not(.not-prose_*)]:border-border [&_td:not(.not-prose_*)]:py-[0.5em] [&_td:not(.not-prose_*)]:pr-[1em] [&_td:not(.not-prose_*)]:align-top",
+    "[&_th:not(.not-prose_*)]:border-b [&_th:not(.not-prose_*)]:border-rule [&_th:not(.not-prose_*)]:py-[0.5em] [&_th:not(.not-prose_*)]:pe-[1em] [&_th:not(.not-prose_*)]:text-start [&_th:not(.not-prose_*)]:font-semibold",
+    "[&_td:not(.not-prose_*)]:border-b [&_td:not(.not-prose_*)]:border-border [&_td:not(.not-prose_*)]:py-[0.5em] [&_td:not(.not-prose_*)]:pe-[1em] [&_td:not(.not-prose_*)]:align-top",
   ],
   {
     variants: {
