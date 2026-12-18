@@ -1,6 +1,6 @@
 {
   "name": "@kairos-ds/ui",
-  "version": "0.4.19",
+  "version": "0.4.20",
   "description": "Kairos components: a shadcn-compatible core plus agent-activity and human-decision components. Readable by people and by agents.",
   "license": "MIT",
   "author": {
