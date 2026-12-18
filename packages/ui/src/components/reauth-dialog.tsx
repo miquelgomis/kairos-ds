@@ -56,6 +56,8 @@ export interface ReauthDialogLabels {
   confirmed: string;
   usePasskey: string;
   confirm: string;
+  /** Shown when onConfirm throws without a message. */
+  error: string;
 }
 
 export const defaultReauthDialogLabels: ReauthDialogLabels = {
@@ -72,6 +74,7 @@ export const defaultReauthDialogLabels: ReauthDialogLabels = {
   confirmed: "Confirmed.",
   usePasskey: "Use passkey",
   confirm: "Confirm",
+  error: "Something went wrong. Try again.",
 };
 
 /**
@@ -129,6 +132,12 @@ export function ReauthDialog({
         announce(l.confirmed);
         setOpen(false);
       }
+    } catch (cause) {
+      // The dialog stays open and says why; never "Confirmed" after a failure.
+      const message = cause instanceof Error && cause.message ? cause.message : l.error;
+      setError(message);
+      setValue("");
+      announce(message, "assertive");
     } finally {
       setPending(false);
     }

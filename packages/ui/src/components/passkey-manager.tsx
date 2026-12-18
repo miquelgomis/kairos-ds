@@ -67,6 +67,8 @@ export interface PasskeyManagerLabels {
   confirmBody: string;
   confirm: string;
   removed: (name: string) => string;
+  /** Shown when onRename or onRemove throws without a message. */
+  error: string;
 }
 
 export const defaultPasskeyManagerLabels: PasskeyManagerLabels = {
@@ -90,6 +92,7 @@ export const defaultPasskeyManagerLabels: PasskeyManagerLabels = {
   confirmBody: "You won't be able to sign in with it. The passkey stays on the device until you delete it there too.",
   confirm: "Remove passkey",
   removed: (name) => `${name} removed.`,
+  error: "Something went wrong. Try again.",
 };
 
 /** Passkeys and security keys on an account: add, rename, remove, with created and last-used dates. */
@@ -126,8 +129,13 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
     const name = draft.trim();
     setEditing(null);
     if (save && name && name !== key.name) {
-      await onRename?.(key.id, name);
-      announce(l.renamed(name));
+      setError(null);
+      try {
+        await onRename?.(key.id, name);
+        announce(l.renamed(name));
+      } catch (cause) {
+        setError(cause instanceof Error && cause.message ? cause.message : l.error);
+      }
     }
     requestAnimationFrame(() => renameRefs.current.get(key.id)?.focus());
   };
@@ -252,8 +260,13 @@ export function PasskeyManager({ passkeys, onAdd, onRename, onRemove, canRemoveL
               variant="destructive"
               onClick={async () => {
                 if (!removing) return;
-                await onRemove?.(removing.id);
-                announce(l.removed(removing.name));
+                setError(null);
+                try {
+                  await onRemove?.(removing.id);
+                  announce(l.removed(removing.name));
+                } catch (cause) {
+                  setError(cause instanceof Error && cause.message ? cause.message : l.error);
+                }
               }}
             >
               {l.confirm}

@@ -79,7 +79,8 @@ export default defineMeta({
     "keyboard": [],
     "notes": [
       "Status text is a polite live region.",
-      "Dates and sizes go through the locale."
+      "Dates and sizes go through the locale.",
+      "A failed request shows its message; a javascript: or data: href becomes no link."
     ]
   },
   registryDependencies: [

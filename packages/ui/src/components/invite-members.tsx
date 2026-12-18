@@ -60,6 +60,10 @@ export interface InviteMembersLabels {
   people: (n: number, count: string) => string;
   send: string;
   sendMany: (count: string) => string;
+  /** Announced when the form is sent without a role. */
+  roleRequired: string;
+  /** Shown when onInvite throws without a message. */
+  error: string;
   /** Passed to the role picker. */
   roleSelect?: Partial<RoleSelectLabels>;
 }
@@ -84,6 +88,8 @@ export const defaultInviteMembersLabels: InviteMembersLabels = {
   people: (n, count) => `${count} ${n === 1 ? "person" : "people"}`,
   send: "Send invite",
   sendMany: (count) => `Send ${count} invites`,
+  roleRequired: "Choose a role.",
+  error: "Something went wrong. Try again.",
 };
 
 /**
@@ -129,6 +135,15 @@ export function InviteMembers({
           if (!emails.length) announce(l.addOne, "assertive");
           return;
         }
+        // Enter submits the form even when the button is disabled: check the seats and the role here too.
+        if (overSeats) {
+          announce(l.overSeats(formatNumber(emails.length, locale), formatNumber(seatsLeft, locale), formatNumber(emails.length - seatsLeft, locale)), "assertive");
+          return;
+        }
+        if (!role) {
+          announce(l.roleRequired, "assertive");
+          return;
+        }
         setPending(true);
         setError(null);
         try {
@@ -141,6 +156,10 @@ export function InviteMembers({
             setEmails([]);
             setMessage("");
           }
+        } catch (cause) {
+          const text = cause instanceof Error && cause.message ? cause.message : l.error;
+          setError(text);
+          announce(text, "assertive");
         } finally {
           setPending(false);
         }

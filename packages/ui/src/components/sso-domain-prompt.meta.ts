@@ -81,7 +81,8 @@ export default defineMeta({
     ],
     "notes": [
       "The redirect is announced with the provider's name.",
-      "A manual link is offered if the redirect stalls."
+      "A manual link is offered if the redirect stalls, only for a safe URL.",
+      "One lookup at a time: Enter while it runs is ignored."
     ]
   },
   registryDependencies: [

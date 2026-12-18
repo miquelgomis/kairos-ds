@@ -80,7 +80,8 @@ export default defineMeta({
       }
     ],
     "notes": [
-      "Never reveals whether an account exists."
+      "Never reveals whether an account exists.",
+      "With `sent` controlled, \"Use a different email\" shows only when sentProps.onChangeEmail is given."
     ]
   },
   registryDependencies: [

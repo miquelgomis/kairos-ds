@@ -111,7 +111,8 @@ export default defineMeta({
     ],
     "notes": [
       "The confirm button stays disabled until the text matches.",
-      "The dialog can't be dismissed while the action runs."
+      "The dialog can't be dismissed while the action runs.",
+      "A failed onConfirm keeps the dialog open and says why."
     ]
   },
   registryDependencies: [

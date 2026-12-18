@@ -106,7 +106,8 @@ export default defineMeta({
     ],
     "notes": [
       "Switches are announced.",
-      "Hotkeys ignore Alt so text entry isn't hijacked."
+      "Hotkeys ignore Alt so text entry isn't hijacked.",
+      "A value that matches no organization shows \"Choose organization\", never the first one as current."
     ]
   },
   registryDependencies: [

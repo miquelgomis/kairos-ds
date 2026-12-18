@@ -84,11 +84,13 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
   const [error, setError] = React.useState<string | null>(null);
   const [touched, setTouched] = React.useState(false);
   const [detection, setDetection] = React.useState<SsoDetection | null>(null);
+  const detecting = React.useRef(false);
   const problem = !value.trim()
     ? mode === "email" ? l.emptyEmail : l.emptySlug
     : mode === "email" && !isEmail(value) ? l.invalidEmail : null;
 
   if (state === "redirecting" && detection) {
+    const manualHref = sanitizeUrl(detection.redirectUrl);
     return (
       <div data-slot="sso-domain-prompt" data-state="redirecting" role="status" className={cn("grid justify-items-center gap-4 text-center", className)}>
         <span aria-hidden="true" className="grid size-14 place-items-center rounded-2xl bg-foreground/10 [&_svg]:size-6"><KeyIcon /></span>
@@ -99,8 +101,8 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
         <div aria-hidden="true" className="relative h-1 w-40 overflow-hidden rounded-full bg-foreground/15">
           <span className="absolute inset-y-0 left-0 w-1/3 animate-progress rounded-full bg-foreground" />
         </div>
-        {detection.redirectUrl ? (
-          <a href={detection.redirectUrl} className="rounded-xs text-body-sm underline decoration-primary decoration-2 underline-offset-4 focus-ring">
+        {manualHref ? (
+          <a href={manualHref} className="rounded-xs text-body-sm underline decoration-primary decoration-2 underline-offset-4 focus-ring">
             {l.notMoving(detection.provider)}
           </a>
         ) : null}
@@ -121,6 +123,9 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
           announce(problem, "assertive");
           return;
         }
+        // Enter submits the form even while the button is busy: one lookup at a time.
+        if (detecting.current) return;
+        detecting.current = true;
         setState("detecting");
         setError(null);
         try {
@@ -144,6 +149,9 @@ export function SsoDomainPrompt({ mode = "email", slugSuffix, onSubmit, redirect
         } catch {
           setError(l.unreachable);
           setState("error");
+          announce(l.unreachable, "assertive");
+        } finally {
+          detecting.current = false;
         }
       }}
       className={cn("grid gap-4", className)}

@@ -85,6 +85,8 @@ export interface EditableFieldRowLabels {
   /** Announced after a save; `field` is the label, or labels.field when the label is not text. */
   saved: (field: string) => string;
   field: string;
+  /** Shown when onSave throws without a message. */
+  error: string;
 }
 
 export const defaultEditableFieldRowLabels: EditableFieldRowLabels = {
@@ -96,6 +98,7 @@ export const defaultEditableFieldRowLabels: EditableFieldRowLabels = {
   save: "Save",
   saved: (field) => `${field} saved.`,
   field: "Field",
+  error: "Something went wrong. Try again.",
 };
 
 /**
@@ -164,6 +167,11 @@ export function EditableFieldRow({
         announce(t.saved(typeof label === "string" ? label : t.field));
         setOpen(false);
       }
+    } catch (cause) {
+      // The editor stays open and says why.
+      const message = cause instanceof Error && cause.message ? cause.message : t.error;
+      setError(message);
+      announce(message, "assertive");
     } finally {
       setPending(false);
     }

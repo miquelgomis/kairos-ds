@@ -67,6 +67,8 @@ export interface PermissionsMatrixLabels {
   discarded: string;
   save: string;
   saved: string;
+  /** Shown when onSave throws without a message. */
+  error: string;
   /** One review line; `role` is styled, `permissions` a locale list. */
   change: (role: React.ReactNode, granted: boolean, permissions: string) => React.ReactNode;
   /** Passed to the CheckboxMatrix. */
@@ -84,6 +86,7 @@ export const defaultPermissionsMatrixLabels: PermissionsMatrixLabels = {
   discarded: "Changes discarded.",
   save: "Save permissions",
   saved: "Permissions saved.",
+  error: "Something went wrong. Try again.",
   change: (role, granted, permissions) => (
     <>
       {role} {granted ? "gains" : "loses"} {permissions}
@@ -138,6 +141,7 @@ export function PermissionsMatrix({
   const value = valueProp ?? internal;
   const [baseline, setBaseline] = React.useState<CheckboxMatrixValue>(savedValue ?? value);
   const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
   // A new saved value from outside becomes the baseline.
   const [syncedSaved, setSyncedSaved] = React.useState(savedValue);
   if (savedValue !== syncedSaved) {
@@ -203,6 +207,7 @@ export function PermissionsMatrix({
                 size="sm"
                 disabled={saving}
                 onClick={() => {
+                  setError(null);
                   commit(baseline);
                   onDiscard?.();
                   announce(l.discarded);
@@ -216,10 +221,14 @@ export function PermissionsMatrix({
                 pending={saving}
                 onClick={async () => {
                   setSaving(true);
+                  setError(null);
                   try {
                     await onSave(value, changes);
                     setBaseline(value);
                     announce(l.saved);
+                  } catch (cause) {
+                    // The changes stay to review and save again.
+                    setError(cause instanceof Error && cause.message ? cause.message : l.error);
                   } finally {
                     setSaving(false);
                   }
@@ -229,6 +238,11 @@ export function PermissionsMatrix({
               </Button>
             </div>
           </div>
+          {error ? (
+            <p role="alert" data-slot="permissions-matrix-error" className="text-body-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
           <ul className="grid gap-1 text-body-sm">
             {groupChanges(changes).map(({ role, granted, permissions }) => (
               <li key={`${role}-${granted}`} className="flex gap-2">

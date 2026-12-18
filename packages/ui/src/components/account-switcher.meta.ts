@@ -80,7 +80,8 @@ export default defineMeta({
       }
     ],
     "notes": [
-      "The current account is marked with a named check."
+      "The current account is marked with a named check.",
+      "A value that matches no account shows \"Choose an account\", never the first one as current."
     ]
   },
   registryDependencies: [

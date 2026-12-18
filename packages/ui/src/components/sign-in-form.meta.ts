@@ -135,7 +135,8 @@ export default defineMeta({
     "notes": [
       "autocomplete=\"username webauthn\" lets browsers offer passkeys from the email field.",
       "Validation errors are spoken and focus moves to the first wrong field.",
-      "The server error never says which field was wrong."
+      "The server error never says which field was wrong.",
+      "A second submit while one is pending (Enter in a field) is ignored."
     ]
   },
   registryDependencies: [

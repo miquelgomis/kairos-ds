@@ -3,7 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatNumber, formatRelativeTime } from "../lib/format.ts";
+import { formatNumber, formatRelativeTime, isValidDate } from "../lib/format.ts";
 import { LaptopIcon, MonitorIcon, SmartphoneIcon, TabletIcon } from "../lib/icons.tsx";
 import {
   AlertDialog,
@@ -70,6 +70,8 @@ export interface SessionListLabels {
   cancel: string;
   confirm: string;
   signedOutOthers: string;
+  /** Shown when onRevoke or onRevokeOthers throws without a message. */
+  error: string;
 }
 
 export const defaultSessionListLabels: SessionListLabels = {
@@ -87,6 +89,7 @@ export const defaultSessionListLabels: SessionListLabels = {
   cancel: "Cancel",
   confirm: "Sign out others",
   signedOutOthers: "Signed out of all other sessions.",
+  error: "Something went wrong. Try again.",
 };
 
 const kindIcons = { desktop: MonitorIcon, laptop: LaptopIcon, mobile: SmartphoneIcon, tablet: TabletIcon, other: MonitorIcon } as const;
@@ -109,6 +112,8 @@ export function SessionList({
   const { locale, timeZone } = useLocale();
   const [busy, setBusy] = React.useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const failure = (cause: unknown) => setError(cause instanceof Error && cause.message ? cause.message : t.error);
   // "Active now" and "Last active 2 days ago" need the clock, read after hydration so server and
   // client agree and the server render reads none (Next.js cannot prerender one that does).
   const now = useHydratedNow();
@@ -117,9 +122,12 @@ export function SessionList({
 
   const revoke = async (session: AccountSession) => {
     setBusy(session.id);
+    setError(null);
     try {
       await onRevoke?.(session.id);
       announce(t.signedOutOf(session.device));
+    } catch (cause) {
+      failure(cause);
     } finally {
       setBusy(null);
     }
@@ -130,7 +138,9 @@ export function SessionList({
       <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
         {sorted.map((s) => {
           const Icon = kindIcons[s.kind ?? "desktop"];
-          const active = s.current || (now !== null && now - s.lastActiveAt.getTime() < activeWindow);
+          // An invalid date shows no "Last active" rather than breaking the list.
+          const known = isValidDate(s.lastActiveAt);
+          const active = s.current || (known && now !== null && now - s.lastActiveAt.getTime() < activeWindow);
           const meta = [s.browser && s.os ? t.browserOn(s.browser, s.os) : (s.browser ?? s.os), s.location].filter(Boolean).join(" · ");
           return (
             <li key={s.id} data-slot="session" data-current={s.current || undefined} className="flex items-start gap-3 p-4 sm:items-center">
@@ -150,11 +160,11 @@ export function SessionList({
                         <span aria-hidden="true" className="size-1.5 rounded-full bg-success" />
                         {t.activeNow}
                       </span>
-                    ) : (
+                    ) : known ? (
                       <time dateTime={s.lastActiveAt.toISOString()} suppressHydrationWarning>
                         {t.lastActive(now === null ? formatHydrationSafeDate(s.lastActiveAt, locale, timeZone) : formatRelativeTime(s.lastActiveAt, locale, { now }))}
                       </time>
-                    )}
+                    ) : null}
                   </span>
                   {showIp && s.ip ? <span className="font-mono">{s.ip}</span> : null}
                 </span>
@@ -176,6 +186,11 @@ export function SessionList({
           );
         })}
       </ul>
+      {error ? (
+        <p role="alert" data-slot="session-list-error" className="text-body-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
       {onRevokeOthers && others > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-body-sm text-muted-foreground">{t.hint}</p>
@@ -195,8 +210,13 @@ export function SessionList({
             <AlertDialogAction
               variant="destructive"
               onClick={async () => {
-                await onRevokeOthers?.();
-                announce(t.signedOutOthers);
+                setError(null);
+                try {
+                  await onRevokeOthers?.();
+                  announce(t.signedOutOthers);
+                } catch (cause) {
+                  failure(cause);
+                }
               }}
             >
               {t.confirm}

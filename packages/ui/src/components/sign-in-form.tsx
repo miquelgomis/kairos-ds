@@ -32,9 +32,13 @@ export function useAuthSubmit<T>(
   // A new array with the same codes is the same list: keep run stable.
   const silentKey = JSON.stringify(silent);
   const silentCodes = React.useMemo(() => JSON.parse(silentKey) as string[], [silentKey]);
+  // Enter submits the form even while the button is busy: a second run while one is in flight is dropped.
+  const busy = React.useRef(false);
   const run = React.useCallback(
     async (values: T): Promise<boolean> => {
       if (!handler) return true;
+      if (busy.current) return false;
+      busy.current = true;
       setPending(true);
       setError(null);
       try {
@@ -51,6 +55,7 @@ export function useAuthSubmit<T>(
         announce(message, "assertive");
         return false;
       } finally {
+        busy.current = false;
         setPending(false);
       }
     },

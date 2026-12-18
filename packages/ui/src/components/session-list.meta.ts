@@ -80,7 +80,8 @@ export default defineMeta({
     ],
     "notes": [
       "Buttons are named with the device.",
-      "Relative times through the locale."
+      "Relative times through the locale.",
+      "An invalid lastActiveAt shows no time instead of breaking the list; a failed sign-out shows its message."
     ]
   },
   registryDependencies: [

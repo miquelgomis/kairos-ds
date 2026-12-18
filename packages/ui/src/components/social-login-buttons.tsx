@@ -127,6 +127,8 @@ export interface SocialLoginButtonsLabels {
   lastUsed: string;
   /** Name of an icon-only button for the last-used provider. */
   withLastUsed: (text: string) => string;
+  /** Shown when onSelect throws without a message. */
+  error: string;
 }
 
 export const defaultSocialLoginButtonsLabels: SocialLoginButtonsLabels = {
@@ -134,6 +136,7 @@ export const defaultSocialLoginButtonsLabels: SocialLoginButtonsLabels = {
   continueWith: (name) => `Continue with ${name}`,
   lastUsed: "Last used",
   withLastUsed: (text) => `${text} (last used)`,
+  error: "Something went wrong. Try again.",
 };
 
 /**
@@ -156,16 +159,23 @@ export function SocialLoginButtons({
   const [pendingState, setPendingState] = React.useState<string | null>(null);
   const baseId = React.useId();
   const pendingId = pendingProp !== undefined ? pendingProp : pendingState;
+  const [error, setError] = React.useState<string | null>(null);
 
   const select = async (id: string) => {
-    const result = onSelect?.(id);
-    if (result && typeof (result as Promise<unknown>).then === "function") {
-      setPendingState(id);
-      try {
-        await result;
-      } finally {
-        setPendingState((current) => (current === id ? null : current));
+    setError(null);
+    try {
+      const result = onSelect?.(id);
+      if (result && typeof (result as Promise<unknown>).then === "function") {
+        setPendingState(id);
+        try {
+          await result;
+        } finally {
+          setPendingState((current) => (current === id ? null : current));
+        }
       }
+    } catch (cause) {
+      // A provider flow that fails to start says so under the buttons.
+      setError(cause instanceof Error && cause.message ? cause.message : l.error);
     }
   };
 
@@ -242,6 +252,11 @@ export function SocialLoginButtons({
           </div>
         );
       })}
+      {error ? (
+        <p role="alert" data-slot="social-login-error" className="basis-full text-center text-body-sm text-destructive sm:col-span-2">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

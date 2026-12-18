@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 
 export interface AccountHomeProps extends React.ComponentProps<"div"> {
   /** "Ines Rocha". Rendered as the page's h1. */
@@ -95,8 +96,10 @@ export interface AccountHomeTileProps extends Omit<React.ComponentProps<"a">, "t
 }
 
 /** One shortcut tile: icon, title, one line of description. A whole-card link; a compact row on phones. */
-export function AccountHomeTile({ icon, title, description, badge, asChild = false, className, children, ...props }: AccountHomeTileProps) {
+export function AccountHomeTile({ icon, title, description, badge, asChild = false, href, className, children, ...props }: AccountHomeTileProps) {
   const Comp = asChild ? Slot : "a";
+  // A javascript:, data: or vbscript: href never becomes a link.
+  const safeHref = sanitizeUrl(href) ?? undefined;
   const content = (
     <>
       {icon ? (
@@ -122,6 +125,7 @@ export function AccountHomeTile({ icon, title, description, badge, asChild = fal
           "transition-[translate,box-shadow,border-color] motion-hover hover:-translate-y-0.5 hover:border-foreground hover:shadow-md active:translate-y-0 active:shadow-xs",
           className,
         )}
+        href={safeHref}
         {...props}
       >
         {asChild && React.isValidElement(children) ? React.cloneElement(children, undefined, content) : content}

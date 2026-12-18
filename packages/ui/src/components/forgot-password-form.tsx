@@ -39,7 +39,7 @@ export interface ForgotPasswordFormProps extends Omit<React.ComponentProps<"form
    */
   onSubmit?: (email: string) => AuthResult | Promise<AuthResult>;
   defaultEmail?: string;
-  /** Show the sent state yourself. */
+  /** Show the sent state yourself. Then "Use a different email" shows only with sentProps.onChangeEmail, where you clear `sent`. */
   sent?: boolean;
   /** "Back to sign in" link. */
   back?: React.ReactNode;
@@ -66,8 +66,16 @@ export function ForgotPasswordForm({ onSubmit, defaultEmail = "", sent: sentProp
           email={email.trim()}
           purpose="reset"
           onResend={onSubmit ? async () => (await onSubmit(email.trim())) ?? undefined : undefined}
-          onChangeEmail={() => setSent(false)}
           {...sentProps}
+          // With `sent` controlled only the app can leave the sent state: offer the action only when it listens (sentProps.onChangeEmail).
+          onChangeEmail={
+            sentProp === undefined
+              ? () => {
+                  setSent(false);
+                  sentProps?.onChangeEmail?.();
+                }
+              : sentProps?.onChangeEmail
+          }
         />
         {back ? <div className="text-center text-body-sm">{back}</div> : null}
       </div>

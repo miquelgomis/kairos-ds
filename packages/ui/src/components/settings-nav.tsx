@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { ChevronLeftIcon, ChevronRightIcon, SearchIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { Button } from "./button.tsx";
 
 export interface SettingsNavItem {
@@ -111,13 +112,15 @@ export function SettingsNav({ groups, value, onValueChange, searchable, renderLi
                 "aria-current": current ? ("page" as const) : undefined,
                 className: classes,
               };
+              // A javascript:, data: or vbscript: href never becomes a link: the item is a button instead.
+              const href = sanitizeUrl(item.href);
               return (
                 <li key={item.id}>
-                  {item.href ? (
+                  {href ? (
                     renderLink ? (
-                      renderLink({ ...common, href: item.href, onClick: () => onValueChange?.(item.id), children: inner })
+                      renderLink({ ...common, href, onClick: () => onValueChange?.(item.id), children: inner })
                     ) : (
-                      <a {...common} href={item.href} onClick={() => onValueChange?.(item.id)}>
+                      <a {...common} href={href} onClick={() => onValueChange?.(item.id)}>
                         {inner}
                       </a>
                     )

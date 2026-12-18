@@ -46,6 +46,8 @@ export interface ConnectedAccountsLabels {
   disconnectName: (name: string) => string;
   connect: string;
   connectName: (name: string) => string;
+  /** Shown when onConnect or onDisconnect throws without a message. */
+  error: string;
 }
 
 export const defaultConnectedAccountsLabels: ConnectedAccountsLabels = {
@@ -59,6 +61,7 @@ export const defaultConnectedAccountsLabels: ConnectedAccountsLabels = {
   disconnectName: (name) => `Disconnect ${name}`,
   connect: "Connect",
   connectName: (name) => `Connect ${name}`,
+  error: "Something went wrong. Try again.",
 };
 
 /**
@@ -70,13 +73,18 @@ export function ConnectedAccounts({ accounts, onConnect, onDisconnect, hasPasswo
   const l = { ...defaultConnectedAccountsLabels, ...labelsProp };
   const timeZone = useHydrationSafeTimeZone();
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [failed, setFailed] = React.useState<{ id: string; message: string } | null>(null);
   const signInMethods = accounts.filter((a) => a.connected && a.signIn !== false).length + (hasPassword ? 1 : 0);
 
   const run = async (account: ConnectedAccount, connect: boolean) => {
     setBusy(account.id);
+    setFailed(null);
     try {
       await (connect ? onConnect : onDisconnect)?.(account.id);
       announce(connect ? l.connectedAnnouncement(account.name) : l.disconnectedAnnouncement(account.name));
+    } catch (cause) {
+      // A failed connect or disconnect says so next to the account; never announces success.
+      setFailed({ id: account.id, message: cause instanceof Error && cause.message ? cause.message : l.error });
     } finally {
       setBusy(null);
     }
@@ -102,6 +110,11 @@ export function ConnectedAccounts({ accounts, onConnect, onDisconnect, hasPasswo
               {isLast ? (
                 <span id={guardId} className="text-caption text-muted-foreground">
                   {l.onlyWay}
+                </span>
+              ) : null}
+              {failed?.id === a.id ? (
+                <span role="alert" data-slot="connected-account-error" className="text-caption text-destructive">
+                  {failed.message}
                 </span>
               ) : null}
             </div>

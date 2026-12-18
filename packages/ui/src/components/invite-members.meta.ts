@@ -98,7 +98,8 @@ export default defineMeta({
     ],
     "notes": [
       "Refused addresses are announced with the reason.",
-      "Seat count is a polite live region."
+      "Seat count is a polite live region.",
+      "Submitting with Enter checks the seats and the role too; a failed onInvite shows its message."
     ]
   },
   registryDependencies: [

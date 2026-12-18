@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber, formatPercent } from "../lib/format.ts";
 import { CheckIcon, CloseIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
 
@@ -120,10 +121,11 @@ export function ProfileCompleteness({ items, title: titleProp, description, onDi
               {item.label}
               <span className="sr-only">{` ${item.done ? l.done : l.todo}`}</span>
             </span>
-            {!item.done && (item.href || item.onClick) ? (
-              item.href ? (
+            {/* A javascript:, data: or vbscript: href never becomes a link. */}
+            {!item.done && (sanitizeUrl(item.href) || item.onClick) ? (
+              sanitizeUrl(item.href) ? (
                 <Button asChild variant="secondary" size="sm">
-                  <a href={item.href}>
+                  <a href={sanitizeUrl(item.href) ?? undefined}>
                     {item.icon}
                     {item.actionLabel ?? l.add}
                   </a>

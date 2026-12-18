@@ -65,7 +65,7 @@ export interface OtpVerificationLabels {
   /** `time` arrives formatted in the locale. */
   locked: (time: string) => string;
   accepted: string;
-  /** Shown when onVerify throws without an Error. */
+  /** Shown when onVerify throws without an Error message. */
   failed: string;
   /** `count` arrives formatted in the locale. */
   triesLeft: (n: number, count: string) => string;
@@ -73,6 +73,8 @@ export interface OtpVerificationLabels {
   checking: string;
   newCodeSent: (destination: string | undefined) => string;
   sendNewCode: string;
+  /** Shown when onResend throws without a message. */
+  resendFailed: string;
   /** `seconds` is the styled countdown. */
   newCodeIn: (seconds: React.ReactNode) => React.ReactNode;
   useAnotherMethod: string;
@@ -95,6 +97,7 @@ export const defaultOtpVerificationLabels: OtpVerificationLabels = {
   checking: "Checking the code…",
   newCodeSent: (destination) => `New code sent${destination ? ` to ${destination}` : ""}.`,
   sendNewCode: "Send a new code",
+  resendFailed: "We couldn't send a new code. Try again.",
   newCodeIn: (seconds) => <>New code in {seconds} s</>,
   useAnotherMethod: "Use another method",
 };
@@ -130,6 +133,7 @@ export function OtpVerification({
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [verified, setVerified] = React.useState(false);
+  const [resendError, setResendError] = React.useState<string | null>(null);
   const { remaining, ready, start } = useResendCooldown(cooldown, { startOnMount: channel !== "app" });
   // The clock is read after hydration, and again when the lock runs out.
   const hydratedNow = useHydratedNow();
@@ -159,7 +163,8 @@ export function OtpVerification({
         announce(l.accepted);
       }
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : l.failed;
+      // An Error without a message still says something.
+      const message = cause instanceof Error && cause.message ? cause.message : l.failed;
       setError(message);
       setCode("");
       announce(message, "assertive");
@@ -245,7 +250,14 @@ export function OtpVerification({
             data-state={ready ? "ready" : "cooling"}
             disabled={!ready || locked}
             onClick={async () => {
-              await onResend();
+              setResendError(null);
+              try {
+                await onResend();
+              } catch (cause) {
+                // No cooldown and no "sent" after a failure: say so and let them try again.
+                setResendError(cause instanceof Error && cause.message ? cause.message : l.resendFailed);
+                return;
+              }
               start();
               announce(l.newCodeSent(destination));
             }}
@@ -258,6 +270,11 @@ export function OtpVerification({
           <Button type="button" variant="link" onClick={onUseAnotherMethod} className="text-body-sm">
             {l.useAnotherMethod}
           </Button>
+        ) : null}
+        {resendError ? (
+          <p role="alert" data-slot="otp-verification-resend-error" className="basis-full text-center text-destructive">
+            {resendError}
+          </p>
         ) : null}
       </div>
     </form>

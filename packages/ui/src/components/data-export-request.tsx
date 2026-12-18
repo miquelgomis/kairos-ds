@@ -3,8 +3,9 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
-import { formatBytes, formatDate, formatDateTime, formatRelativeTime } from "../lib/format.ts";
+import { formatBytes, formatDate, formatDateTime, formatRelativeTime, isValidDate } from "../lib/format.ts";
 import { DownloadIcon, FileArchiveIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { Badge } from "./badge.tsx";
 import { Button } from "./button.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -59,6 +60,8 @@ export interface DataExportRequestLabels {
   request: string;
   requestNew: string;
   earlier: string;
+  /** Shown when onRequest throws without a message. */
+  error: string;
 }
 
 export const defaultDataExportRequestLabels: DataExportRequestLabels = {
@@ -77,6 +80,7 @@ export const defaultDataExportRequestLabels: DataExportRequestLabels = {
   request: "Request export",
   requestNew: "Request a new export",
   earlier: "Earlier exports",
+  error: "Something went wrong. Try again.",
 };
 
 /**
@@ -101,22 +105,28 @@ export function DataExportRequest({
   // "Requested 3 minutes ago" needs the clock: the date until hydration, so the server render reads none.
   const now = useHydratedNow();
   const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
   const status: DataExportStatus = current?.status ?? "idle";
 
   const request = async () => {
     setPending(true);
+    setError(null);
     try {
       await onRequest?.();
       announce(l.requested);
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message ? cause.message : l.error);
     } finally {
       setPending(false);
     }
   };
 
-  const download = (item: DataExport) =>
-    item.href ? (
+  const download = (item: DataExport) => {
+    // A javascript: or data: href never becomes a link: the button asks onDownload instead.
+    const href = sanitizeUrl(item.href);
+    return href ? (
       <Button asChild variant="primary">
-        <a href={item.href} download>
+        <a href={href} download>
           <DownloadIcon />
           {l.download(item.size ? formatBytes(item.size, locale) : undefined)}
         </a>
@@ -127,6 +137,7 @@ export function DataExportRequest({
         {l.download(item.size ? formatBytes(item.size, locale) : undefined)}
       </Button>
     );
+  };
 
   return (
     <div data-slot="data-export-request" data-status={status} className={cn("grid gap-4", className)} {...props}>
@@ -170,6 +181,11 @@ export function DataExportRequest({
             </Button>
           ) : null}
         </div>
+        {error ? (
+          <p role="alert" data-slot="data-export-error" className="text-body-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
       </div>
       {history.length ? (
         <div className="grid gap-2">
@@ -177,7 +193,7 @@ export function DataExportRequest({
           <ul className="divide-y divide-border rounded-2xl border border-border">
             {history.map((item) => (
               <li key={item.id} data-slot="data-export-item" data-status={item.status} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-body-sm">
-                <time dateTime={item.requestedAt.toISOString()} className="min-w-0 flex-1">
+                <time dateTime={isValidDate(item.requestedAt) ? item.requestedAt.toISOString() : undefined} className="min-w-0 flex-1">
                   {formatDate(item.requestedAt, locale, { dateStyle: "medium", timeZone })}
                 </time>
                 {item.size ? <span className="font-mono text-caption text-muted-foreground tabular-nums">{formatBytes(item.size, locale)}</span> : null}

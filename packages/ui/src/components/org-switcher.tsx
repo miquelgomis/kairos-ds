@@ -47,6 +47,8 @@ export interface OrgSwitcherLabels {
   group: (noun: string) => string;
   current: string;
   create: (noun: string) => string;
+  /** The trigger when `value` matches no organization (still loading, just left). */
+  choose: (noun: string) => string;
 }
 
 export const defaultOrgSwitcherLabels: OrgSwitcherLabels = {
@@ -58,6 +60,7 @@ export const defaultOrgSwitcherLabels: OrgSwitcherLabels = {
   group: (noun) => `${noun[0]?.toUpperCase()}${noun.slice(1)}s`,
   current: "Current",
   create: (noun) => `Create ${noun}`,
+  choose: (noun) => `Choose ${noun}`,
 };
 
 function OrgLogo({ org, className }: { org: Organization; className?: string }) {
@@ -108,7 +111,8 @@ export function OrgSwitcher({
   const [open, setOpen] = React.useState(false);
   // The platform is read after hydration, so server and client agree.
   const mac = React.useSyncExternalStore(noopSubscribe, isMac, () => false);
-  const current = organizations.find((o) => o.id === value) ?? organizations[0];
+  // A value that matches no organization shows none as current, never the first one.
+  const current = organizations.find((o) => o.id === value);
   const listId = React.useId();
 
 
@@ -139,7 +143,7 @@ export function OrgSwitcher({
     return () => window.removeEventListener("keydown", onKey);
   }, [hotkeys, organizations, select]);
 
-  if (!current) return null;
+  if (!organizations.length) return null;
   const showSearch = searchable ?? organizations.length > 5;
 
   return (
@@ -150,17 +154,21 @@ export function OrgSwitcher({
           role="combobox"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
-          aria-label={l.trigger(noun, current.name)}
+          aria-label={current ? l.trigger(noun, current.name) : l.choose(noun)}
           data-slot="org-switcher-trigger"
           className={cn(
             "flex min-w-0 items-center gap-2.5 rounded-xl p-1.5 pe-2 text-left pressable focus-ring hover:bg-accent hover:text-accent-foreground data-[state=open]:bg-accent",
             className,
           )}
         >
-          <OrgLogo org={current} />
+          {current ? (
+            <OrgLogo org={current} />
+          ) : (
+            <span aria-hidden="true" data-slot="org-switcher-logo" className="size-7 shrink-0 rounded-lg border-2 border-dashed border-foreground/25" />
+          )}
           <span className="grid min-w-0 flex-1">
-            <span className="truncate text-label">{current.name}</span>
-            {current.plan ? <span className="truncate text-caption text-muted-foreground">{current.plan}</span> : null}
+            <span className={cn("truncate text-label", !current && "text-muted-foreground")}>{current ? current.name : l.choose(noun)}</span>
+            {current?.plan ? <span className="truncate text-caption text-muted-foreground">{current.plan}</span> : null}
           </span>
           <ChevronsUpDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
         </button>
@@ -172,13 +180,13 @@ export function OrgSwitcher({
             <CommandEmpty>{l.empty(noun)}</CommandEmpty>
             <CommandGroup heading={l.group(noun)}>
               {organizations.map((org, i) => (
-                <CommandItem key={org.id} value={`${org.name} ${org.id}`} onSelect={() => select(org)} data-state={org.id === current.id ? "active" : undefined}>
+                <CommandItem key={org.id} value={`${org.name} ${org.id}`} onSelect={() => select(org)} data-state={org.id === current?.id ? "active" : undefined}>
                   <OrgLogo org={org} className="size-6 rounded-md" />
                   <span className="grid min-w-0 flex-1">
                     <span className="truncate">{org.name}</span>
                     {org.role ? <span className="truncate text-caption text-muted-foreground">{org.role}</span> : null}
                   </span>
-                  {org.id === current.id ? <CheckIcon aria-label={l.current} className="text-primary" /> : null}
+                  {org.id === current?.id ? <CheckIcon aria-label={l.current} className="text-primary" /> : null}
                   {hotkeys && i < 9 ? (
                     <CommandShortcut className="ml-0 pl-1">{mac ? `⇧⌘${i + 1}` : `Ctrl+Shift+${i + 1}`}</CommandShortcut>
                   ) : null}

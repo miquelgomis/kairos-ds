@@ -4,6 +4,7 @@ import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { ExternalLinkIcon, MailIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { Button } from "./button.tsx";
 import { useHydratedNow } from "./relative-time.tsx";
 
@@ -86,6 +87,8 @@ export interface MagicLinkSentLabels {
   /** Announced after a resend. */
   sentAgain: (email: string) => string;
   changeEmail: string;
+  /** Shown when onResend throws without a message. */
+  error: string;
 }
 
 export const defaultMagicLinkSentLabels: MagicLinkSentLabels = {
@@ -103,6 +106,7 @@ export const defaultMagicLinkSentLabels: MagicLinkSentLabels = {
   resendIn: (seconds) => <>send again in {seconds} s</>,
   sentAgain: (email) => `Sent again to ${email}.`,
   changeEmail: "Use a different email",
+  error: "Something went wrong. Try again.",
 };
 
 /**
@@ -147,6 +151,10 @@ export function MagicLinkSent({
         start();
         announce(labels.sentAgain(email));
       }
+    } catch (cause) {
+      const message = cause instanceof Error && cause.message ? cause.message : labels.error;
+      setError(message);
+      announce(message, "assertive");
     } finally {
       setPending(false);
     }
@@ -168,16 +176,20 @@ export function MagicLinkSent({
       </div>
       {mailApps.length ? (
         <div data-slot="magic-link-sent-apps" className="flex flex-wrap justify-center gap-2">
-          {mailApps.map((app) => (
-            <Button key={app.name} asChild variant="outline" size="md">
-              <a href={app.href} target="_blank" rel="noreferrer">
-                {app.icon}
-                {labels.open(app.name)}
-                <ExternalLinkIcon className="text-muted-foreground" />
-                <span className="sr-only">{labels.newTab}</span>
-              </a>
-            </Button>
-          ))}
+          {mailApps.map((app) => {
+            // A javascript: or data: href never becomes a link.
+            const href = sanitizeUrl(app.href);
+            return href ? (
+              <Button key={app.name} asChild variant="outline" size="md">
+                <a href={href} target="_blank" rel="noreferrer">
+                  {app.icon}
+                  {labels.open(app.name)}
+                  <ExternalLinkIcon className="text-muted-foreground" />
+                  <span className="sr-only">{labels.newTab}</span>
+                </a>
+              </Button>
+            ) : null;
+          })}
         </div>
       ) : null}
       <div className="grid justify-items-center gap-1 text-body-sm text-muted-foreground">

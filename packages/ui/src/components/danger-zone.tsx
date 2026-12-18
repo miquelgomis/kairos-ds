@@ -96,12 +96,15 @@ export interface DangerConfirmLabels {
   /** `text` is the styled word to type. */
   typeToConfirm: (text: React.ReactNode) => React.ReactNode;
   cancel: string;
+  /** Shown when onConfirm throws without a message. */
+  error: string;
 }
 
 export const defaultDangerConfirmLabels: DangerConfirmLabels = {
   done: (action) => `${action}: done.`,
   typeToConfirm: (text) => <>Type {text} to confirm</>,
   cancel: "Cancel",
+  error: "Something went wrong. Try again.",
 };
 
 /**
@@ -127,6 +130,7 @@ export function DangerConfirm({
   const [open, setOpen] = React.useState(false);
   const [typed, setTyped] = React.useState("");
   const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
   const matches = !confirmText || typed.trim() === confirmText;
 
   return (
@@ -135,6 +139,7 @@ export function DangerConfirm({
       onOpenChange={(next) => {
         if (pending) return;
         setOpen(next);
+        setError(null);
         if (!next) setTyped("");
       }}
     >
@@ -152,11 +157,15 @@ export function DangerConfirm({
             event.preventDefault();
             if (!matches || pending) return;
             setPending(true);
+            setError(null);
             try {
               await onConfirm?.();
               announce(l.done(confirmLabel));
               setOpen(false);
               setTyped("");
+            } catch (cause) {
+              // The dialog stays open and says why: never "done" after a failure.
+              setError(cause instanceof Error && cause.message ? cause.message : l.error);
             } finally {
               setPending(false);
             }
@@ -184,6 +193,11 @@ export function DangerConfirm({
               </FieldLabel>
               <Input autoComplete="off" autoCapitalize="none" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} />
             </Field>
+          ) : null}
+          {error ? (
+            <p role="alert" data-slot="danger-confirm-error" className="text-body-sm text-destructive">
+              {error}
+            </p>
           ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>{l.cancel}</AlertDialogCancel>
@@ -214,6 +228,8 @@ export interface PendingDeletionLabels {
   changeMind: string;
   cancel: string;
   cancelled: string;
+  /** Shown when onCancel throws without a message. */
+  error: string;
 }
 
 export const defaultPendingDeletionLabels: PendingDeletionLabels = {
@@ -222,6 +238,7 @@ export const defaultPendingDeletionLabels: PendingDeletionLabels = {
   changeMind: "Until then you can change your mind and keep everything.",
   cancel: "Cancel deletion",
   cancelled: "Deletion cancelled.",
+  error: "Something went wrong. Try again.",
 };
 
 /** The grace period: "Your account will be deleted on 14 Jan 2027 · Cancel deletion". */
@@ -231,6 +248,7 @@ export function PendingDeletion({ date, onCancel, subject: subjectProp, labels: 
   const subject = subjectProp ?? l.subject;
   const timeZone = useHydrationSafeTimeZone();
   const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
   return (
     <div data-slot="pending-deletion" role="status" className={cn("flex flex-wrap items-center gap-3 rounded-2xl border border-destructive/50 bg-card p-4", className)} {...props}>
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-destructive text-destructive-foreground"><ClockIcon /></span>
@@ -245,9 +263,12 @@ export function PendingDeletion({ date, onCancel, subject: subjectProp, labels: 
           pending={pending}
           onClick={async () => {
             setPending(true);
+            setError(null);
             try {
               await onCancel();
               announce(l.cancelled);
+            } catch (cause) {
+              setError(cause instanceof Error && cause.message ? cause.message : l.error);
             } finally {
               setPending(false);
             }
@@ -255,6 +276,11 @@ export function PendingDeletion({ date, onCancel, subject: subjectProp, labels: 
         >
           {l.cancel}
         </Button>
+      ) : null}
+      {error ? (
+        <p role="alert" data-slot="pending-deletion-error" className="basis-full text-body-sm text-destructive">
+          {error}
+        </p>
       ) : null}
     </div>
   );

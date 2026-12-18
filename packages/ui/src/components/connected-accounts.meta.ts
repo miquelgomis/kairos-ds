@@ -63,7 +63,8 @@ export default defineMeta({
     "role": "list",
     "keyboard": [],
     "notes": [
-      "The guard explains itself and is linked to the disabled button."
+      "The guard explains itself and is linked to the disabled button.",
+      "A failed connect or disconnect shows its message on that account."
     ]
   },
   registryDependencies: [

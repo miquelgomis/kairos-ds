@@ -74,6 +74,8 @@ export interface MembersListLabels {
   transferOwnership: string;
   remove: string;
   noMatch: (query: string) => string;
+  /** Shown when onRoleChange or onResendInvite throws without a message. */
+  error: string;
   /** Passed to the inline role pickers. */
   roleSelect?: Partial<RoleSelectLabels>;
 }
@@ -103,6 +105,7 @@ export const defaultMembersListLabels: MembersListLabels = {
   transferOwnership: "Transfer ownership",
   remove: "Remove from team",
   noMatch: (query) => `No one matches “${query}”.`,
+  error: "Something went wrong. Try again.",
 };
 
 /**
@@ -134,6 +137,17 @@ export function MembersList({
   const active = members.filter((m) => (m.status ?? "active") === "active").length;
   const pending = members.length - active;
   const roleLabel = (value: string) => roles.find((r) => r.value === value)?.label ?? value;
+  const [failed, setFailed] = React.useState<{ id: string; message: string } | null>(null);
+  // A role change or resend that fails says so on the member's row; never announces success.
+  const attempt = async (id: string, action: () => void | Promise<void>, done: string) => {
+    setFailed(null);
+    try {
+      await action();
+      announce(done);
+    } catch (cause) {
+      setFailed({ id, message: cause instanceof Error && cause.message ? cause.message : l.error });
+    }
+  };
 
   return (
     <div data-slot="members-list" className={cn("grid gap-3", className)} {...props}>
@@ -181,6 +195,11 @@ export function MembersList({
                   {!invite && m.lastActiveAt ? <span suppressHydrationWarning>{l.activeAgo(ago(m.lastActiveAt))}</span> : null}
                   {!invite && m.lastActiveAt === null ? <span>{l.neverSignedIn}</span> : null}
                 </span>
+                {failed?.id === m.id ? (
+                  <span role="alert" data-slot="member-error" className="text-caption text-destructive">
+                    {failed.message}
+                  </span>
+                ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:ps-[3.25rem]">
                 {m.sso ? <Badge variant="outline">{l.sso}</Badge> : null}
@@ -201,10 +220,7 @@ export function MembersList({
                       value={m.role}
                       aria-label={l.roleFor(display)}
                       labels={l.roleSelect}
-                      onValueChange={async (role) => {
-                        await onRoleChange?.(m.id, role);
-                        announce(l.roleChanged(display, roleLabel(role)));
-                      }}
+                      onValueChange={(role) => void attempt(m.id, () => onRoleChange?.(m.id, role), l.roleChanged(display, roleLabel(role)))}
                     />
                   ) : (
                     <span className="inline-flex h-8 items-center px-3 text-body-sm text-muted-foreground">{roleLabel(m.role)}</span>
@@ -222,10 +238,7 @@ export function MembersList({
                         <>
                           {onResendInvite ? (
                             <DropdownMenuItem
-                              onSelect={async () => {
-                                await onResendInvite(m.id);
-                                announce(l.inviteResent(m.email));
-                              }}
+                              onSelect={() => void attempt(m.id, () => onResendInvite(m.id), l.inviteResent(m.email))}
                             >
                               {l.resendInvite}
                             </DropdownMenuItem>
