@@ -155,7 +155,8 @@ describe("0.4.7 fixes", () => {
     );
     const [over, nan] = screen.getAllByRole("meter");
     expect(over!.getAttribute("aria-valuenow")).toBe("100");
-    expect(nan!.getAttribute("aria-valuenow")).toBe("0");
+    // Since the 0.4.18 audit, NaN is no reading: no aria-valuenow rather than a false 0.
+    expect(nan!.hasAttribute("aria-valuenow")).toBe(false);
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
     expect(container.innerHTML).not.toContain("NaN");
   });

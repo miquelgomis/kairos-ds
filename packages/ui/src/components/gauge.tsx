@@ -69,7 +69,7 @@ export function Gauge({
   // NaN or Infinity would break the arc: read as the minimum. aria-valuenow stays inside the range.
   const value = Number.isFinite(valueProp) ? valueProp : min;
   // …but the figure and the spoken value say there's no reading, rather than presenting the minimum as one.
-  const missing = !Number.isFinite(valueProp);
+  const missing = !Number.isFinite(valueProp) || !Number.isFinite(min) || !Number.isFinite(max) || max <= min;
   const now = Math.min(Math.max(value, Math.min(min, max)), Math.max(min, max));
   const span = max - min || 1;
   const ratio = Math.max(0, Math.min(1, (value - min) / span));
@@ -103,7 +103,7 @@ export function Gauge({
       aria-label={label}
       aria-valuemin={min}
       aria-valuemax={max}
-      aria-valuenow={now}
+      aria-valuenow={missing ? undefined : now}
       aria-valuetext={missing ? (labels?.noData ?? defaultGaugeLabels.noData) : `${fmt(value)}${statusText ? `, ${statusText}` : ""}`}
       className={cn("relative mx-auto grid w-full justify-items-center", sizes[size], className)}
       {...props}

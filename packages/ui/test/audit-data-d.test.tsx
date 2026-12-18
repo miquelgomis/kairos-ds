@@ -24,3 +24,27 @@ describe("NaN is no data, never no change", () => {
     expect(meter.textContent).toContain("—");
   });
 });
+
+import { ProgressRing } from "../src/components/progress-ring.tsx";
+
+describe("ProgressRing and Gauge never invent a reading", () => {
+  it("ProgressRing with max 0 or NaN is no data, not 5% or 0%", () => {
+    render(
+      <>
+        <ProgressRing label="A" value={5} max={0} />
+        <ProgressRing label="B" value={Number.NaN} />
+      </>,
+    );
+    for (const bar of screen.getAllByRole("progressbar")) {
+      expect(bar).toHaveAttribute("aria-valuetext", "No data");
+      expect(bar).not.toHaveAttribute("aria-valuenow");
+    }
+  });
+
+  it("Gauge with an empty range is no data", () => {
+    render(<Gauge label="Load" value={0} max={0} />);
+    const meter = screen.getByRole("meter");
+    expect(meter).toHaveAttribute("aria-valuetext", "No data");
+    expect(meter).not.toHaveAttribute("aria-valuenow");
+  });
+});

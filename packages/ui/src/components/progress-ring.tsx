@@ -9,6 +9,8 @@ import { useLocale } from "./locale-provider.tsx";
 export interface ProgressRingProps extends Omit<React.ComponentProps<"div">, "children"> {
   /** Current amount. */
   value: number;
+  /** Words for translation. */
+  labels?: Partial<ProgressRingLabels>;
   /** Amount that fills the ring. Default 100. */
   max?: number;
   /** What it measures, read first: "Profile complete", "Storage used". */
@@ -29,6 +31,13 @@ export interface ProgressRingProps extends Omit<React.ComponentProps<"div">, "ch
   role?: "progressbar" | "meter";
 }
 
+export interface ProgressRingLabels {
+  /** Read and shown (as —) when the value or max can't be read. */
+  noData: string;
+}
+
+export const defaultProgressRingLabels: ProgressRingLabels = { noData: "No data" };
+
 const px = { sm: 32, md: 48, lg: 80 } as const;
 
 /**
@@ -46,6 +55,7 @@ export function ProgressRing({
   children,
   valueText,
   role = "progressbar",
+  labels,
   className,
   style,
   ...props
@@ -54,22 +64,24 @@ export function ProgressRing({
   const d = typeof size === "number" ? size : px[size];
   const stroke = thickness ?? Math.max(3, Math.round(d / 9));
   const r = (d - stroke) / 2;
-  // Like Progress: a max that isn't a positive number is 100; the value is a number within 0…max.
-  const max = Number.isFinite(maxProp) && maxProp > 0 ? maxProp : 100;
-  const value = Number.isFinite(valueProp) ? Math.min(Math.max(valueProp, 0), max) : 0;
+  // A value or max that can't be read (NaN, Infinity, a max of 0 or less) is no reading: the ring is
+  // empty, shows "—" and has no aria-valuenow, instead of inventing 0% or a max of 100.
+  const missing = !Number.isFinite(valueProp) || !Number.isFinite(maxProp) || maxProp <= 0;
+  const max = missing ? 100 : maxProp;
+  const value = missing ? 0 : Math.min(Math.max(valueProp, 0), max);
   const ratio = value / max;
-  const share = formatPercent(ratio, locale, { maximumFractionDigits: 0 });
+  const share = missing ? "—" : formatPercent(ratio, locale, { maximumFractionDigits: 0 });
   const printed = showValue ?? d >= 48;
   return (
     <div
       data-slot="progress-ring"
-      data-state={ratio >= 1 ? "complete" : "progress"}
+      data-state={missing ? "empty" : ratio >= 1 ? "complete" : "progress"}
       role={role}
       aria-label={label}
       aria-valuemin={0}
-      aria-valuemax={max}
-      aria-valuenow={value}
-      aria-valuetext={valueText ?? share}
+      aria-valuemax={missing ? undefined : max}
+      aria-valuenow={missing ? undefined : value}
+      aria-valuetext={valueText ?? (missing ? (labels?.noData ?? defaultProgressRingLabels.noData) : share)}
       className={cn("relative inline-grid shrink-0 place-items-center", className)}
       style={{ width: d, height: d, ...style }}
       {...props}
