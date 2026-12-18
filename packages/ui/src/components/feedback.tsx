@@ -115,6 +115,8 @@ export function Feedback({
   // Failures so far on this form: the error remounts on each one, so it is spoken again.
   const [failures, setFailures] = React.useState(0);
   const formId = React.useId();
+  // Bumped on every rating change: a send still pending for an earlier rating no longer speaks for this one.
+  const ratingRun = React.useRef(0);
   const offered = value === "down" ? reasons : value === "up" ? positiveReasons : [];
 
   const rate = (next: Exclude<FeedbackValue, null>) => {
@@ -124,6 +126,8 @@ export function Feedback({
     setChosen([]);
     setComment("");
     setFailures(0);
+    setPending(false);
+    ratingRun.current += 1;
     const hasForm = result !== null && (result === "down" ? reasons : positiveReasons).length > 0;
     setStage(hasForm ? "form" : "rating");
     announce(
@@ -161,7 +165,10 @@ export function Feedback({
           onSubmit={(event) => {
             event.preventDefault();
             if (pending) return;
+            const run = ratingRun.current;
             const done = (ok: boolean) => {
+              // The rating changed while this was sending: its outcome is not about the current rating.
+              if (run !== ratingRun.current) return;
               setPending(false);
               if (ok) {
                 setFailures(0);

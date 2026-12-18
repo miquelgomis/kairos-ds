@@ -411,6 +411,11 @@ export function PromptInput({
   });
   const [uncontrolled, setUncontrolled] = React.useState(defaultValue);
   const value = valueProp ?? uncontrolled;
+  // The text as it is now, read when an async send settles (it may have been edited meanwhile).
+  const currentValue = React.useRef(value);
+  React.useLayoutEffect(() => {
+    currentValue.current = value;
+  });
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [attachments, setAttachmentsState] = React.useState<PromptAttachment[]>([]);
@@ -564,11 +569,13 @@ export function PromptInput({
       return;
     }
     const message: PromptMessage = { text: prompt, attachments: latest.current };
-    const clear = () => {
-      setValue("");
+    const sentValue = value;
+    const sentIds = new Set(message.attachments.map((a) => a.id));
+    const clear = (settledLater = false) => {
+      // After an async send, a draft typed or files added while it was pending were never sent: keep them.
+      if (!settledLater || currentValue.current === sentValue) setValue("");
       // Previews now belong to the sent message: do not revoke them.
-      latest.current = [];
-      setAttachments(() => []);
+      setAttachments((list) => (settledLater ? list.filter((a) => !sentIds.has(a.id)) : []));
       setRejections([]);
     };
     const fail = () => {
@@ -577,7 +584,14 @@ export function PromptInput({
       announce(text, "assertive");
     };
     setSendError(null);
-    const result = onSend ? onSend(message) : message.attachments.length ? onSubmit?.(prompt, message) : onSubmit?.(prompt);
+    let result: unknown;
+    try {
+      result = onSend ? onSend(message) : message.attachments.length ? onSubmit?.(prompt, message) : onSubmit?.(prompt);
+    } catch {
+      // A handler that throws before returning failed like one that rejects: keep the message and say so.
+      fail();
+      return;
+    }
     if (typeof result === "object" && result !== null && typeof (result as PromiseLike<unknown>).then === "function") {
       // Keep the message until the send is known to have worked.
       sendingRef.current = true;
@@ -585,7 +599,7 @@ export function PromptInput({
       Promise.resolve(result as PromiseLike<unknown>)
         .then(
           (resolved) => {
-            if (resolved !== false) clear();
+            if (resolved !== false) clear(true);
           },
           fail,
         )

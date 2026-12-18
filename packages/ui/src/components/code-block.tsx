@@ -153,14 +153,14 @@ export function parseLineRanges(input: string | readonly number[] | undefined, m
   if (!input) return lines;
   const max = Math.min(maxLine, MAX_LINE_NUMBER);
   if (typeof input !== "string") {
-    for (const n of input) if (n <= max) lines.add(n);
+    for (const n of input) if (Number.isInteger(n) && n >= 1 && n <= max) lines.add(n);
     return lines;
   }
   for (const part of input.split(",")) {
     const [a, b] = part.trim().split("-").map((s) => Number.parseInt(s, 10));
     if (a === undefined || Number.isNaN(a)) continue;
     const end = b === undefined || Number.isNaN(b) ? a : b;
-    for (let n = Math.min(a, end), last = Math.min(Math.max(a, end), max); n <= last; n++) lines.add(n);
+    for (let n = Math.max(1, Math.min(a, end)), last = Math.min(Math.max(a, end), max); n <= last; n++) lines.add(n);
   }
   return lines;
 }
@@ -239,7 +239,7 @@ export function CodeBlock({
   language = "text",
   filename,
   showLineNumbers = false,
-  startingLineNumber = 1,
+  startingLineNumber: startProp = 1,
   highlightLines,
   wrap: wrapProp,
   defaultWrap = false,
@@ -261,8 +261,15 @@ export function CodeBlock({
   const source = code.endsWith("\n") ? code.slice(0, -1) : code;
   const { tokens, state } = useTokens(source, language);
   const lines = source.split("\n");
+  // NaN, Infinity, negatives and fractions would print as line numbers: start at a whole line number ≥ 1.
+  const startingLineNumber = Number.isFinite(startProp) && startProp >= 1 ? Math.floor(startProp) : 1;
   const lastNumber = startingLineNumber + lines.length - 1;
-  const marked = React.useMemo(() => parseLineRanges(highlightLines, lastNumber), [highlightLines, lastNumber]);
+  // Only lines that are shown are announced as highlighted.
+  const marked = React.useMemo(() => {
+    const set = parseLineRanges(highlightLines, lastNumber);
+    for (const n of set) if (n < startingLineNumber) set.delete(n);
+    return set;
+  }, [highlightLines, lastNumber, startingLineNumber]);
   const captionId = React.useId();
   const markedId = React.useId();
 

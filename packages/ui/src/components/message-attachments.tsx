@@ -338,7 +338,7 @@ function MediaTile({ item, layout, label, overlay, className, onOpen, onRetry }:
             </span>
           </span>
         ) : null}
-        {video && item.duration !== undefined ? (
+        {video && item.duration !== undefined && Number.isFinite(item.duration) && item.duration >= 0 ? (
           <span aria-hidden="true" className="absolute right-1.5 bottom-1.5 rounded-full bg-popover px-2 font-mono text-caption leading-5 text-popover-foreground tabular-nums">
             {formatClock(item.duration)}
           </span>
@@ -588,7 +588,8 @@ export function MessageAudio({ item, onRetry, labels, className, ...props }: Mes
   const ref = React.useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = React.useState(false);
   const [time, setTime] = React.useState(0);
-  const [duration, setDuration] = React.useState(item.duration ?? 0);
+  // A duration from data that is NaN, Infinity or negative is unknown (0) until the file's metadata says otherwise.
+  const [duration, setDuration] = React.useState(() => (item.duration !== undefined && Number.isFinite(item.duration) && item.duration > 0 ? item.duration : 0));
   const status = item.status ?? "sent";
   const title = item.alt || (/^(voice|recording|audio)/i.test(item.name) ? t.voiceMessage : item.name);
   return (
@@ -607,7 +608,7 @@ export function MessageAudio({ item, onRetry, labels, className, ...props }: Mes
         ref={ref}
         src={item.url}
         preload="metadata"
-        onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && setDuration(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => Number.isFinite(e.currentTarget.duration) && e.currentTarget.duration > 0 && setDuration(e.currentTarget.duration)}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
@@ -641,7 +642,7 @@ export function MessageAudio({ item, onRetry, labels, className, ...props }: Mes
               value={Math.min(time, duration || 0)}
               disabled={!duration || status !== "sent"}
               aria-label={t.seek(title)}
-              aria-valuetext={t.seekValue(time, duration, fmt)}
+              aria-valuetext={duration ? t.seekValue(time, duration, fmt) : undefined}
               onChange={(e) => {
                 const next = Number(e.target.value);
                 setTime(next);
@@ -658,7 +659,7 @@ export function MessageAudio({ item, onRetry, labels, className, ...props }: Mes
             />
             <span className="shrink-0 font-mono text-caption text-muted-foreground tabular-nums" aria-hidden="true">
               {playing || time > 0 ? `${formatClock(time)} / ` : ""}
-              {formatClock(duration)}
+              {duration ? formatClock(duration) : "—"}
             </span>
           </span>
         )}

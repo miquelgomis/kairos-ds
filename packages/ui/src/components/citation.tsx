@@ -37,7 +37,10 @@ export interface CitationProps extends Omit<React.ComponentProps<"a">, "children
 export function Citation({ index, href, title, source, quote, labels: labelsProp, className, ...props }: CitationProps) {
   const t = { ...defaultCitationLabels, ...labelsProp };
   const { locale } = useLocale();
-  const number = formatNumber(index, locale);
+  // The index comes from a model or a search: NaN, Infinity, 0, negatives and fractions are shown as "—", never as a footnote number.
+  const valid = Number.isInteger(index) && index >= 1;
+  const shown = valid ? index : "—";
+  const number = valid ? formatNumber(index, locale) : "—";
   // Citations come from a model or a search: a javascript: or data: URL is never followed.
   const safeHref = sanitizeUrl(href);
   let host = source;
@@ -65,7 +68,7 @@ export function Citation({ index, href, title, source, quote, labels: labelsProp
           )}
           {...props}
         >
-          {index}
+          {shown}
         </a>
       </HoverCardPrimitive.Trigger>
       <HoverCardPrimitive.Portal>
@@ -75,7 +78,7 @@ export function Citation({ index, href, title, source, quote, labels: labelsProp
           className={cn(popoverSurface, anchoredMotion, "grid w-80 gap-2 p-4")}
         >
           <span className="flex items-center gap-2 text-caption text-muted-foreground">
-            <span className="font-mono text-ai">[{index}]</span>
+            <span className="font-mono text-ai">[{shown}]</span>
             {host}
           </span>
           <span className="font-display text-heading-4">{title}</span>
