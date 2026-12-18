@@ -34,7 +34,7 @@ export function AccordionTrigger({ className, children, icon, startIcon, asChild
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(
-          "group/accordion-trigger flex flex-1 items-center justify-between gap-4 rounded-md py-4 text-left text-label text-foreground",
+          "group/accordion-trigger flex flex-1 items-center justify-between gap-4 rounded-md py-4 text-start text-label text-foreground",
           "transition-colors motion-hover hover:text-foreground/80",
           "focus-ring",
           "disabled:pointer-events-none disabled:opacity-50",

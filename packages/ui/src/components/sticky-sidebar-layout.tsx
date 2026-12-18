@@ -194,6 +194,21 @@ export function StickySidebarLayoutAside({
 }: StickySidebarLayoutAsideProps) {
   const { side, collapse, breakpoint, label, asideId } = useLayout("StickySidebarLayoutAside");
   const bp = wide[breakpoint];
+  // collapse="sheet": the children live in one place at a time, the sheet while it is open
+  // and the column otherwise, so ids, labels and form state are never duplicated.
+  const [sheetOpen, setSheetOpen] = React.useState(false);
+  const barRef = React.useRef<HTMLDivElement | null>(null);
+  // Widened past the breakpoint while the sheet is open: the trigger bar hides, so the
+  // sheet closes and the content returns to the column.
+  React.useEffect(() => {
+    const bar = barRef.current;
+    if (!sheetOpen || !bar || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (getComputedStyle(bar).display === "none") setSheetOpen(false);
+    });
+    ro.observe(bar);
+    return () => ro.disconnect();
+  }, [sheetOpen]);
   const column = (
     <aside
       id={asideId}
@@ -212,20 +227,21 @@ export function StickySidebarLayoutAside({
       )}
       {...props}
     >
-      {children}
+      {collapse === "sheet" && sheetOpen ? null : children}
     </aside>
   );
   if (collapse !== "sheet") return column;
   return (
     <>
       <div
+        ref={barRef}
         data-slot="sticky-sidebar-layout-bar"
         className={cn(
           "sticky top-(--k-aside-top) z-sticky order-first flex justify-start",
           bp.hideWide,
         )}
       >
-        <Sheet>
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetTrigger asChild>
             <Button variant="secondary" size="sm" className="shadow-sm" aria-haspopup="dialog">
               {triggerIcon ?? <SlidersIcon />}

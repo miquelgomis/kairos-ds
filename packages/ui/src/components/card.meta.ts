@@ -36,7 +36,7 @@ export default defineMeta({
   ],
   props: [
     { name: "asChild", type: "boolean", default: "false", description: "Render the child element (e.g. <a>) as the card." },
-    { name: "CardMedia.ratio", type: "number", default: "16 / 9", description: "Width over height of the media box." },
+    { name: "CardMedia.ratio", type: "number", default: "16 / 9", description: "Width over height of the media box. A non-positive or non-finite ratio falls back to 16 / 9." },
     { name: "CardMedia.fill", type: "boolean", default: "false", description: "Cover the whole card behind the content (overlay layout)." },
     { name: "CardMedia.scrim", type: "boolean", default: "true", description: "With fill: a tonal scrim so overlaid text keeps its contrast." },
     { name: "CardMedia.inset", type: "boolean", default: "false", description: "Keep the card padding around the media instead of bleeding." },
@@ -45,8 +45,12 @@ export default defineMeta({
   tokens: ["card", "card-foreground", "border", "input", "muted", "foreground", "muted-foreground", "background", "ring", "radius-2xl", "shadow-sm", "shadow-md", "font-display"],
   motion: ["hover", "release", "reveal", "layout"],
   accessibility: {
-    keyboard: [{ keys: "Tab", action: "Focuses the card when it is rendered as a link (interactive + asChild)" }],
+    keyboard: [
+      { keys: "Tab", action: "Focuses the card when it is rendered as a link (interactive + asChild) or is interactive with onClick" },
+      { keys: "Enter / Space", action: "Activates an interactive card with onClick (it is a role=button div)" },
+    ],
     notes: [
+      "interactive with onClick and no asChild makes the card a button (role=button, tabIndex 0, Enter and Space): prefer asChild with an <a> for navigation.",
       "CardTitle is a div: wrap its text in a heading of the right level for the page outline.",
       "A whole-card link reads its full text as the link name: keep cards short, or link only the title.",
       "Images in CardMedia need alt text, or alt=\"\" when the title already says it.",

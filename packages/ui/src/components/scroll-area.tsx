@@ -75,15 +75,30 @@ export interface ScrollAreaProps extends React.ComponentProps<typeof ScrollAreaP
 
 /**
  * A scroll container with thin, quiet scrollbars that keep native scrolling.
- * The viewport is focusable so keyboard users can scroll it with arrow keys.
+ * While its content overflows, the viewport is a named, focusable region so
+ * keyboard users can scroll it with arrow keys; when everything fits it is no tab stop.
  */
 export function ScrollArea({ orientation = "vertical", viewportProps, className, children, ...props }: ScrollAreaProps) {
-  const { className: viewportClassName, ...viewport } = viewportProps ?? {};
+  const { className: viewportClassName, ref: viewportRef, ...viewport } = viewportProps ?? {};
+  const innerRef = React.useRef<HTMLDivElement | null>(null);
+  const setRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      innerRef.current = node;
+      if (typeof viewportRef === "function") viewportRef(node);
+      else if (viewportRef) viewportRef.current = node;
+    },
+    [viewportRef],
+  );
+  const region = useScrollRegion(innerRef, {
+    label: viewport["aria-label"],
+    axis: orientation === "horizontal" ? "x" : orientation === "vertical" ? "y" : "both",
+  });
   return (
     <ScrollAreaPrimitive.Root data-slot="scroll-area" className={cn("relative overflow-hidden", className)} {...props}>
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        tabIndex={0}
+        ref={setRef}
+        {...region}
         className={cn(
           "size-full rounded-[inherit] outline-none",
           "focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring",

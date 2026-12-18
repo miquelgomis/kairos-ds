@@ -86,7 +86,7 @@ export function AppShellSkipLink({ href = "#main", className, children = "Skip t
       data-slot="app-shell-skip-link"
       href={href}
       className={cn(
-        "sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-max focus:rounded-full focus:bg-highlight focus:px-4 focus:py-2",
+        "sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-max focus:rounded-full focus:bg-highlight focus:px-4 focus:py-2",
         "focus:text-label focus:text-highlight-foreground focus:shadow-md focus-ring",
         className,
       )}
@@ -131,7 +131,7 @@ export function AppShellSidebar({ asChild = false, className, ...props }: Region
     <Comp
       data-slot="app-shell-sidebar"
       className={cn(
-        "[grid-area:sidebar] hidden w-(--app-shell-sidebar-width) min-w-0 flex-col overflow-y-auto overscroll-contain border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
+        "[grid-area:sidebar] hidden w-(--app-shell-sidebar-width) min-w-0 flex-col overflow-y-auto overscroll-contain border-e border-sidebar-border bg-sidebar text-sidebar-foreground",
         "group-data-[breakpoint=md]/app-shell:md:flex group-data-[breakpoint=lg]/app-shell:lg:flex",
         "sticky group-data-[header=full]/app-shell:top-(--app-shell-header-height) group-data-[header=full]/app-shell:h-[calc(var(--app-shell-height)-var(--app-shell-header-height))]",
         "group-data-[header=inset]/app-shell:top-0 group-data-[header=inset]/app-shell:h-(--app-shell-height)",
@@ -174,7 +174,7 @@ export function AppShellAside({ asChild = false, showFrom = "lg", className, ...
       data-slot="app-shell-aside"
       data-show-from={showFrom}
       className={cn(
-        "[grid-area:aside] hidden w-(--app-shell-aside-width) min-w-0 flex-col overflow-y-auto overscroll-contain border-l border-border",
+        "[grid-area:aside] hidden w-(--app-shell-aside-width) min-w-0 flex-col overflow-y-auto overscroll-contain border-s border-border",
         "data-[show-from=md]:md:flex data-[show-from=lg]:lg:flex data-[show-from=xl]:xl:flex data-[show-from=2xl]:2xl:flex",
         "sticky group-data-[header=full]/app-shell:top-(--app-shell-header-height) group-data-[header=full]/app-shell:h-[calc(var(--app-shell-height)-var(--app-shell-header-height))]",
         "group-data-[header=inset]/app-shell:top-0 group-data-[header=inset]/app-shell:h-(--app-shell-height)",

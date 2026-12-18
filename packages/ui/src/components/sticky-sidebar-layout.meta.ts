@@ -51,7 +51,7 @@ export default defineMeta({
     notes: [
       "Columns are placed with grid lines, never by reordering the DOM: write the aside where it belongs in reading order (before main for a summary people read first, after it otherwise).",
       "A tall aside scrolls inside itself while it sticks (max-height is the visible height under the header), so nothing is ever out of reach.",
-      "In sheet mode the aside content renders in the sheet when it opens; ids inside it should not be relied on twice.",
+      "In sheet mode the aside content renders in one place at a time: in the sheet while it is open, in the column otherwise, so ids and labels are never duplicated (uncontrolled state inside remounts when it moves; keep filter state in the parent).",
     ],
   },
   registryDependencies: ["utils", "box", "button", "sheet"],

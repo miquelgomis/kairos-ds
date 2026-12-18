@@ -651,7 +651,10 @@ describe("EmptyState", () => {
 });
 
 describe("ScrollArea", () => {
+  // The viewport is only a tab stop while it overflows (audit 10 · Layout): stub an overflow.
   it("has a focusable viewport", async () => {
+    const scrollHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 500 });
     const user = userEvent.setup();
     const { container } = render(
       <ScrollArea className="h-20" viewportProps={{ "aria-label": "Log" }}>
@@ -661,6 +664,8 @@ describe("ScrollArea", () => {
     await user.tab();
     expect(container.querySelector("[data-slot=scroll-area-viewport]")).toHaveFocus();
     expect(await axeViolations(container)).toEqual([]);
+    if (scrollHeight) Object.defineProperty(HTMLElement.prototype, "scrollHeight", scrollHeight);
+    else delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
   });
 });
 

@@ -52,6 +52,30 @@ export interface CardProps extends React.ComponentProps<"div">, VariantProps<typ
 /** A bounded surface that groups one subject: a run, a product, an article, a plan. */
 export function Card({ className, variant, size, interactive, orientation = "vertical", asChild = false, ...props }: CardProps) {
   const Comp = asChild ? Slot : "div";
+  // An interactive <div> with onClick (only possible from client code) acts as a button:
+  // a tab stop, announced as a button, activated with Enter and Space.
+  const buttonLike = Boolean(interactive) && !asChild && typeof props.onClick === "function";
+  const buttonProps: React.ComponentProps<"div"> = buttonLike
+    ? {
+        role: props.role ?? "button",
+        tabIndex: props.tabIndex ?? 0,
+        onKeyDown: (event) => {
+          props.onKeyDown?.(event);
+          if (event.defaultPrevented || event.target !== event.currentTarget) return;
+          if (event.key === "Enter") {
+            event.preventDefault();
+            event.currentTarget.click();
+          } else if (event.key === " ") {
+            event.preventDefault();
+          }
+        },
+        onKeyUp: (event) => {
+          props.onKeyUp?.(event);
+          if (event.defaultPrevented || event.target !== event.currentTarget) return;
+          if (event.key === " ") event.currentTarget.click();
+        },
+      }
+    : {};
   return (
     <Comp
       data-slot="card"
@@ -61,6 +85,7 @@ export function Card({ className, variant, size, interactive, orientation = "ver
       data-interactive={interactive || undefined}
       className={cn(cardVariants({ variant, size, interactive }), className)}
       {...props}
+      {...buttonProps}
     />
   );
 }
@@ -68,7 +93,7 @@ export function Card({ className, variant, size, interactive, orientation = "ver
 const inset = "px-(--card-pad-x,var(--card-pad))";
 
 export interface CardMediaProps extends React.ComponentProps<"div"> {
-  /** Width / height. Default 16/9. Ignored when fill is set. */
+  /** Width / height. Default 16/9 (also used when the ratio is not a positive finite number). Ignored when fill is set. */
   ratio?: number;
   /** Cover the whole card, behind the content (overlay layout). */
   fill?: boolean;
@@ -106,7 +131,7 @@ export function CardMedia({ ratio = 16 / 9, fill = false, scrim = true, inset: p
               ],
         className,
       )}
-      style={fill ? style : { aspectRatio: String(ratio), ...style }}
+      style={fill ? style : { aspectRatio: String(typeof ratio === "number" && ratio > 0 && Number.isFinite(ratio) ? ratio : 16 / 9), ...style }}
       {...props}
     />
   );
