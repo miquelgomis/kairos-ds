@@ -75,8 +75,8 @@ export function pricingSavings(monthly: number, yearly: number): number {
 }
 
 function formatMoney(value: number, currency: string, locale: string | undefined) {
-  // a missing or broken amount never prints as a price ("NaN €")
-  if (!Number.isFinite(value)) return "—";
+  // a missing, broken or negative amount never prints as a price ("NaN €", "-20 €")
+  if (!Number.isFinite(value) || value < 0) return "—";
   // whole prices drop their minor units: €20, not €20.00
   const digits = Number.isInteger(value) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
   try {
@@ -114,10 +114,10 @@ export function PricingTable({
   ...props
 }: PricingTableProps) {
   const labels = React.useMemo(() => ({ ...defaultPricingTableLabels, ...labelsProp }), [labelsProp]);
-  const { locale: contextLocale } = useLocale();
+  // useLocale validates the override: a tag Intl can't read falls back instead of throwing a RangeError.
+  const { locale: resolvedLocale } = useLocale(locale);
   const providedCurrency = useProvidedCurrency();
   const currency = currencyProp ?? providedCurrency ?? "EUR";
-  const resolvedLocale = locale ?? contextLocale;
   const [uncontrolled, setUncontrolled] = React.useState<BillingPeriod>(defaultPeriod);
   const period = periodProp ?? uncontrolled;
   const setPeriod = React.useCallback(
@@ -292,7 +292,7 @@ export function PricingPrice({ monthly, yearly, unit, custom, note, className, .
   const { period, currency, locale, labels } = usePricing();
   const yearlyBilling = period === "yearly" && yearly !== undefined;
   const perMonth = yearlyBilling ? yearly / 12 : monthly;
-  const valid = Number.isFinite(perMonth) && (!yearlyBilling || Number.isFinite(yearly));
+  const valid = Number.isFinite(perMonth) && perMonth >= 0 && (!yearlyBilling || (Number.isFinite(yearly) && yearly >= 0));
   return (
     <div data-slot="pricing-price" data-period={period} className={cn("grid gap-1", className)} {...props}>
       <p className="flex items-baseline gap-1.5">

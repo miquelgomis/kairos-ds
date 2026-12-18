@@ -110,13 +110,14 @@ export interface BlogCardDateProps extends Omit<React.ComponentProps<"time">, "d
 }
 
 export function BlogCardDate({ date, locale, className, children, ...props }: BlogCardDateProps) {
-  const { locale: contextLocale, timeZone } = useLocale();
+  // useLocale validates the override: a tag Intl can't read falls back instead of throwing a RangeError.
+  const { locale: resolvedLocale, timeZone } = useLocale(locale);
   const d = new Date(date);
   // An unparseable date renders nothing rather than throwing and taking the list down.
   if (Number.isNaN(d.getTime())) return children != null ? <span data-slot="blog-card-date" className={className}>{children}</span> : null;
   return (
     <time data-slot="blog-card-date" dateTime={d.toISOString()} className={className} {...props}>
-      {children ?? formatDate(d, locale ?? contextLocale, { day: "numeric", month: "short", year: "numeric", timeZone: timeZone ?? "UTC" })}
+      {children ?? formatDate(d, resolvedLocale, { day: "numeric", month: "short", year: "numeric", timeZone: timeZone ?? "UTC" })}
     </time>
   );
 }
@@ -139,7 +140,9 @@ export const defaultBlogCardReadingTimeLabels: BlogCardReadingTimeLabels = {
 export function BlogCardReadingTime({ minutes, labels, className, children, ...props }: BlogCardReadingTimeProps) {
   const { locale } = useLocale();
   const readingTime = labels?.readingTime ?? defaultBlogCardReadingTimeLabels.readingTime;
-  const n = Math.max(1, Math.round(minutes));
+  // Minutes that aren't a number (NaN, Infinity) state no reading time: no "NaN min read" or "∞ min read".
+  if (!Number.isFinite(minutes) && children == null) return null;
+  const n = Number.isFinite(minutes) ? Math.max(1, Math.round(minutes)) : 1;
   return (
     <span data-slot="blog-card-reading-time" className={className} {...props}>
       {children ?? readingTime(formatNumber(n, locale), n)}
