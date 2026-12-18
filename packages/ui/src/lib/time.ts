@@ -3,8 +3,12 @@
  * (T+00:03.9), human-facing durations as words a person would say ("38 s").
  */
 
-/** "T+00:03.9" (tenths), or "T+1:02:03.9" past an hour. */
+/** Shown in place of a time that isn't a finite number (NaN, Infinity), so nothing fake is printed. */
+const UNKNOWN = "—";
+
+/** "T+00:03.9" (tenths), or "T+1:02:03.9" past an hour. A non-finite time prints "—". */
 export function formatTimecode(ms: number): string {
+  if (!Number.isFinite(ms)) return UNKNOWN;
   const clamped = Math.max(0, ms);
   const tenths = Math.floor((clamped % 1000) / 100);
   const totalSeconds = Math.floor(clamped / 1000);
@@ -15,8 +19,9 @@ export function formatTimecode(ms: number): string {
   return h > 0 ? `T+${h}:${pad(m)}:${pad(s)}.${tenths}` : `T+${pad(m)}:${pad(s)}.${tenths}`;
 }
 
-/** "0.4 s", "38 s", "1 min 04 s", "2 h 05 min". */
+/** "0.4 s", "38 s", "1 min 04 s", "2 h 05 min". A non-finite duration prints "—". */
 export function formatDuration(ms: number): string {
+  if (!Number.isFinite(ms)) return UNKNOWN;
   const clamped = Math.max(0, ms);
   if (clamped < 10_000) return `${(Math.floor(clamped / 100) / 10).toFixed(1)} s`;
   const totalSeconds = Math.floor(clamped / 1000);
@@ -26,8 +31,9 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
 }
 
-/** Spoken form for assistive tech: "1 minute 4 seconds". */
+/** Spoken form for assistive tech: "1 minute 4 seconds". A non-finite duration reads "unknown duration". */
 export function describeDuration(ms: number): string {
+  if (!Number.isFinite(ms)) return "unknown duration";
   const totalSeconds = Math.max(0, Math.round(ms / 1000));
   const h = Math.floor(totalSeconds / 3600);
   const m = Math.floor(totalSeconds / 60) % 60;
@@ -38,5 +44,5 @@ export function describeDuration(ms: number): string {
 
 /** ISO 8601 duration for <time dateTime>. */
 export function isoDuration(ms: number): string {
-  return `PT${(Math.max(0, ms) / 1000).toFixed(1)}S`;
+  return `PT${(Number.isFinite(ms) ? Math.max(0, ms) / 1000 : 0).toFixed(1)}S`;
 }
