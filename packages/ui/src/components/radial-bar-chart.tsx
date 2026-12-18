@@ -97,7 +97,8 @@ export function RadialBarChart<T extends object>({
   const id = React.useId().replace(/:/g, "");
   const [active, setActive] = React.useState<number | null>(null);
   const rows = data as unknown as Record<string, unknown>[];
-  const shared = max ?? Math.max(0, ...rows.map((r) => Number(r[value]) || 0));
+  const read = (v: unknown) => (v === null || v === undefined || v === "" ? Number.NaN : Number(v));
+  const shared = max ?? Math.max(0, ...rows.map((r) => read(r[value])).filter((v) => Number.isFinite(v)));
   const rings = React.useMemo(() => {
     const resolved = resolveSeries(
       Object.fromEntries(rows.map((r) => [String(r[index]), { label: series?.[String(r[index])]?.label ?? (indexFormatter ? indexFormatter(r[index]) : String(r[index])), tone: series?.[String(r[index])]?.tone }])),
@@ -105,9 +106,13 @@ export function RadialBarChart<T extends object>({
     );
     return rows.map((r, i) => {
       const s = resolved[i]!;
-      const v = Number(r[value]) || 0;
-      const m = maxKey ? Number(r[maxKey]) || shared : shared;
-      return { ...s, value: v, max: m, ratio: m > 0 ? Math.max(0, Math.min(1, v / m)) : 0 };
+      // A row's own limit of 0, or one that can't be read, isn't replaced by the shared maximum: that ring
+      // has no share. A value that can't be read is no reading either, never a 0.
+      const raw = read(r[value]);
+      const m = maxKey ? read(r[maxKey]) : shared;
+      const known = Number.isFinite(raw) && Number.isFinite(m) && m > 0;
+      const v = Number.isFinite(raw) ? raw : 0;
+      return { ...s, value: v, max: Number.isFinite(m) ? m : 0, known, ratio: known ? Math.max(0, Math.min(1, v / m)) : 0 };
     });
   }, [rows, index, value, maxKey, shared, series, texture, indexFormatter]);
 
@@ -135,18 +140,18 @@ export function RadialBarChart<T extends object>({
   const lead = activeRing ?? rings[0];
   const summary =
     ariaLabel ??
-    l.summary(l.kind ?? l.chart, label, rings.map((r) => l.ring(r.label, fmt(r.value), fmt(r.max), pct(r.ratio))));
+    l.summary(l.kind ?? l.chart, label, rings.map((r) => (r.known ? l.ring(r.label, fmt(r.value), fmt(r.max), pct(r.ratio)) : `${r.label}: ${l.noData}`)));
 
   return (
     <ChartFrame
       data-slot="radial-bar-chart"
       summary={summary}
       tableCaption={label ?? summary}
-      table={{ columns: [...l.columns], rows: rings.map((r) => [r.label, fmt(r.value), fmt(r.max), pct(r.ratio)]) }}
+      table={{ columns: [...l.columns], rows: rings.map((r) => [r.label, r.known ? fmt(r.value) : "—", r.known ? fmt(r.max) : "—", r.known ? pct(r.ratio) : "—"]) }}
       height="auto"
       legend={
         legend !== false ? (
-          <ChartLegendList layout="column" activeKey={activeRing?.key ?? null} items={rings.map((r) => ({ key: r.key, label: r.label, color: r.color, pattern: r.pattern, value: fmt(r.value), share: pct(r.ratio) }))} />
+          <ChartLegendList layout="column" activeKey={activeRing?.key ?? null} items={rings.map((r) => ({ key: r.key, label: r.label, color: r.color, pattern: r.pattern, value: r.known ? fmt(r.value) : "—", share: r.known ? pct(r.ratio) : "—" }))} />
         ) : null
       }
       legendPosition={legend === "bottom" ? "bottom" : "side"}
@@ -156,7 +161,7 @@ export function RadialBarChart<T extends object>({
       points={tooltip ? rings.length : 0}
       activeIndex={active}
       onActiveIndexChange={setActive}
-      describePoint={(i) => `${l.point(rings[i]!.label, fmt(rings[i]!.value), fmt(rings[i]!.max), pct(rings[i]!.ratio))} ${l.position(i + 1, rings.length)}`}
+      describePoint={(i) => `${rings[i]!.known ? l.point(rings[i]!.label, fmt(rings[i]!.value), fmt(rings[i]!.max), pct(rings[i]!.ratio)) : `${rings[i]!.label}: ${l.noData}.`} ${l.position(i + 1, rings.length)}`}
       keyboardTooltip={null}
       labels={labelsProp}
       {...props}

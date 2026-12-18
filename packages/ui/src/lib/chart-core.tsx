@@ -550,12 +550,15 @@ export function describeChart({ kind: kindProp, label, data, index, series, form
     let hi: Record<string, unknown> | undefined;
     let lo: Record<string, unknown> | undefined;
     for (const row of data) {
-      const v = Number(row[key]);
+      // A gap (null, undefined, "") is no value, not a zero.
+      const raw = row[key];
+      if (raw === null || raw === undefined || raw === "") continue;
+      const v = Number(raw);
       if (!Number.isFinite(v)) continue;
       if (!hi || v > Number(hi[key])) hi = row;
       if (!lo || v < Number(lo[key])) lo = row;
     }
-    if (!hi || !lo) return "";
+    if (!hi || !lo) return l.noData;
     const h = l.highest(name(hi), format(Number(hi[key])));
     return hi === lo ? h : `${h}, ${l.lowest(name(lo), format(Number(lo[key])))}`;
   };

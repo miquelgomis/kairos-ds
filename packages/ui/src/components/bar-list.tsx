@@ -82,8 +82,10 @@ export function BarList({
     () => (sort === "none" ? [...items] : [...items].sort((a, b) => (sort === "descending" ? b.value - a.value : a.value - b.value))),
     [items, sort],
   );
-  const max = Math.max(0, ...sorted.map((i) => i.value));
-  const total = sorted.reduce((a, i) => a + i.value, 0);
+  // Values that can't be read (NaN, Infinity) and negatives add nothing to the bars' scale or the total.
+  const usable = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
+  const max = Math.max(0, ...sorted.map((i) => usable(i.value)));
+  const total = sorted.reduce((a, i) => a + usable(i.value), 0);
   const shown = limit && !expanded ? sorted.slice(0, limit) : sorted;
   const hasIcons = items.some((i) => i.icon != null);
   const color = chartTones[tone];
@@ -92,7 +94,7 @@ export function BarList({
     <div data-slot="bar-list" className={cn("grid gap-2", className)}>
       <ul className="grid gap-1" {...props}>
         {shown.map((item) => {
-          const width = max > 0 ? (item.value / max) * 100 : 0;
+          const width = max > 0 ? (usable(item.value) / max) * 100 : 0;
           const body = (
             <>
               <span
@@ -109,10 +111,10 @@ export function BarList({
               </span>
               <span className="relative flex shrink-0 items-baseline gap-2 pe-1">
                 <span data-slot="bar-list-value" className="font-mono text-code tabular-nums text-foreground">
-                  {fmt(item.value)}
+                  {Number.isFinite(item.value) ? fmt(item.value) : "—"}
                 </span>
                 {showShare ? (
-                  <span className="w-11 text-end font-mono text-caption tabular-nums text-muted-foreground">{formatPercent(total ? item.value / total : 0, locale)}</span>
+                  <span className="w-11 text-end font-mono text-caption tabular-nums text-muted-foreground">{Number.isFinite(item.value) && total ? formatPercent(usable(item.value) / total, locale) : "—"}</span>
                 ) : null}
               </span>
             </>

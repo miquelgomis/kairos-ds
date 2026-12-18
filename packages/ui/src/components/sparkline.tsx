@@ -45,10 +45,18 @@ export function Sparkline({
   ...props
 }: SparklineProps) {
   const fmt = useChartFormatter(valueFormatter, format);
-  const values = React.useMemo(
-    () => (data as readonly unknown[]).map((d) => (typeof d === "number" ? d : Number((d as Record<string, unknown>)[dataKey ?? "value"]))).map((v) => (Number.isFinite(v) ? v : 0)),
+  const raw = React.useMemo(
+    () =>
+      (data as readonly unknown[]).map((d) => {
+        const v = typeof d === "number" ? d : (d as Record<string, unknown> | null)?.[dataKey ?? "value"];
+        // A gap (null, undefined, "") is no value, not a zero.
+        return v === null || v === undefined || v === "" ? Number.NaN : Number(v);
+      }),
     [data, dataKey],
   );
+  // The drawing keeps every point (a gap sits at 0); the spoken summary only uses real readings.
+  const values = React.useMemo(() => raw.map((v) => (Number.isFinite(v) ? v : 0)), [raw]);
+  const known = React.useMemo(() => raw.filter((v) => Number.isFinite(v)), [raw]);
   const w = 100;
   const h = 28;
   const pad = 2;
@@ -61,12 +69,12 @@ export function Sparkline({
   const lastColor = highlight ? chartTones.highlight : color;
 
   const summary = React.useMemo(() => {
-    if (!values.length) return `${label ?? "Trend"}: no data`;
-    const first = values[0]!;
-    const last = values[values.length - 1]!;
+    if (!known.length) return `${label ?? "Trend"}: no data`;
+    const first = known[0]!;
+    const last = known[known.length - 1]!;
     const change = last > first ? "up" : last < first ? "down" : "flat";
-    return `${label ?? "Trend"}: ${values.length} points, ${change} from ${fmt(first)} to ${fmt(last)}, high ${fmt(Math.max(...values))}, low ${fmt(Math.min(...values))}`;
-  }, [values, label, fmt]);
+    return `${label ?? "Trend"}: ${known.length} points, ${change} from ${fmt(first)} to ${fmt(last)}, high ${fmt(Math.max(...known))}, low ${fmt(Math.min(...known))}`;
+  }, [known, label, fmt]);
 
   const line = values.map((v, i) => `${i ? "L" : "M"}${xOf(i).toFixed(2)} ${yOf(v).toFixed(2)}`).join(" ");
   const last = values.length ? { x: xOf(values.length - 1), y: yOf(values[values.length - 1]!) } : null;
