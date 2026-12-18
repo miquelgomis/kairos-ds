@@ -23,7 +23,7 @@ export default defineMeta({
   props: [
     { name: "icon", type: "ReactNode", description: "Decorative icon before the message. Any icon source: lucide, heroicons, an inline SVG, an icon font span with data-icon, an <img>." },
     { name: "label", type: "string", default: "\"Promotion\"", description: "Landmark name." },
-    { name: "labels", type: "PromoBannerCode: Partial<PromoBannerCodeLabels>", description: "On PromoBannerCode, every string, for translation: the button name and the copied announcement. PromoBannerDismiss takes aria-label. Defaults in defaultPromoBannerCodeLabels." },
+    { name: "labels", type: "PromoBannerCode: Partial<PromoBannerCodeLabels>", description: "On PromoBannerCode, every string, for translation: the button name, the copied announcement and copyFailed (said when the clipboard refuses). PromoBannerDismiss takes aria-label. Defaults in defaultPromoBannerCodeLabels." },
   ],
   states: ["data-variant", "data-tone", "data-state=idle|copied (code)"],
   tokens: ["raised", "border", "foreground", "ink", "ink-foreground", "highlight", "highlight-foreground"],
@@ -31,7 +31,7 @@ export default defineMeta({
   accessibility: {
     role: "complementary",
     keyboard: [{ keys: "Enter / Space", action: "Copy the code, follow the link or dismiss" }],
-    notes: ["Copying is confirmed visually and announced once.", "No auto-rotation, no pulsing, no countdown pressure."],
+    notes: ["Copying is confirmed visually and announced once, only when the clipboard accepted it; if it refuses or is missing, copyFailed is announced and the code stays visible to copy by hand.", "PromoBannerAction drops a javascript:, data: or vbscript: href.", "No auto-rotation, no pulsing, no countdown pressure."],
   },
   registryDependencies: ["utils", "slot", "icons", "announce"],
   dependencies: [],

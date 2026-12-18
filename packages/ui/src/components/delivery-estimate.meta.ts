@@ -30,7 +30,7 @@ export default defineMeta({
   motion: [],
   accessibility: {
     keyboard: [],
-    notes: ["Dates are <time> elements.", "The countdown updates silently every 30 s; it is not a live region, so it never interrupts.", "The countdown starts after hydration to avoid server/client mismatch."],
+    notes: ["Dates are <time> elements.", "The countdown updates silently every 30 s; it is not a live region, so it never interrupts.", "The countdown starts after hydration to avoid server/client mismatch.", "An invalid from date renders nothing; an invalid to shows the single day; an invalid cutoff shows no countdown. None throws."],
   },
   registryDependencies: ["utils", "locale-provider"],
   dependencies: ["lucide-react"],

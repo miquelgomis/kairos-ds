@@ -42,6 +42,7 @@ export default defineMeta({
       "Ranges read \"€40.00 to €120.00\"; the visual dash is hidden.",
       "Sale prices stay in foreground; the discount is an inverted pill, never pink: pink is the shopper's action.",
       "formatPrice() and discountPercent() are exported for use outside the component.",
+      "Never throws on bad input: a currency that isn't ISO 4217 (\"EURO\") falls back to the LocaleProvider's, else the locale's own, with a warning; a malformed locale to en-US; a NaN or infinite amount shows \"—\" instead of \"€NaN\".",
     ],
   },
   registryDependencies: ["utils", "locale-provider"],

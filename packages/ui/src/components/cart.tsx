@@ -4,6 +4,7 @@ import * as React from "react";
 import { ShoppingBagIcon } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import {
   EmptyState,
   EmptyStateActions,
@@ -145,6 +146,8 @@ export interface CartItemTitleProps extends React.ComponentProps<"p"> {
 
 export function CartItemTitle({ href, asChild = false, className, children, ...props }: CartItemTitleProps) {
   const { titleId, setTitle } = React.useContext(CartItemContext);
+  // a catalogue or CMS URL: javascript:, data: and vbscript: render the title without a link
+  const safeHref = href ? sanitizeUrl(href) : null;
   const ref = React.useRef<HTMLParagraphElement>(null);
   React.useLayoutEffect(() => {
     const text = ref.current?.textContent?.trim();
@@ -159,7 +162,7 @@ export function CartItemTitle({ href, asChild = false, className, children, ...p
       className={cn("truncate text-label text-foreground [&_a]:underline-offset-4 [&_a:hover]:underline [&_a]:focus-ring [&_a]:rounded-xs", className)}
       {...props}
     >
-      {href ? <a href={href}>{children}</a> : children}
+      {safeHref ? <a href={safeHref}>{children}</a> : children}
     </Comp>
   );
 }

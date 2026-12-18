@@ -5,6 +5,7 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { CheckIcon, CloseIcon, CopyIcon } from "../lib/icons.tsx";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 
 export interface PromoBannerProps extends React.ComponentProps<"aside"> {
   /**
@@ -82,12 +83,13 @@ export interface PromoBannerActionProps extends React.ComponentProps<"a"> {
   asChild?: boolean;
 }
 
-/** A link to the offer. Use asChild for your router's Link. */
-export function PromoBannerAction({ asChild = false, className, ...props }: PromoBannerActionProps) {
+/** A link to the offer. Use asChild for your router's Link. A javascript:, data: or vbscript: href is dropped. */
+export function PromoBannerAction({ asChild = false, href, className, ...props }: PromoBannerActionProps) {
   const Comp = asChild ? Slot : "a";
   return (
     <Comp
       data-slot="promo-banner-action"
+      href={href === undefined ? undefined : (sanitizeUrl(href) ?? undefined)}
       className={cn(
         "focus-ring rounded-xs font-medium underline decoration-current/40 underline-offset-4 transition-colors motion-hover hover:decoration-current",
         className,
@@ -109,11 +111,14 @@ export interface PromoBannerCodeLabels {
   copy: (code: string) => string;
   /** Announced after copying. */
   copied: (code: string) => string;
+  /** Announced when the clipboard refuses or is missing: the shopper copies it by hand. */
+  copyFailed: (code: string) => string;
 }
 
 export const defaultPromoBannerCodeLabels: PromoBannerCodeLabels = {
   copy: (code) => `Copy code ${code}`,
   copied: (code) => `Code ${code} copied.`,
+  copyFailed: (code) => `Couldn't copy. Select ${code} and copy it by hand.`,
 };
 
 /** A discount code that copies itself. The confirmation is spoken and shown, then fades back. */
@@ -135,9 +140,13 @@ export function PromoBannerCode({ code, labels: labelsProp, className, onClick, 
         onClick?.(event);
         if (event.defaultPrevented) return;
         try {
-          await navigator.clipboard?.writeText(code);
+          if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+          await navigator.clipboard.writeText(code);
         } catch {
-          // clipboard unavailable: the code is still visible to copy by hand
+          // clipboard refused or missing: never claim it was copied; the code stays visible to copy by hand
+          setCopied(false);
+          announce(labels.copyFailed(code), "assertive");
+          return;
         }
         setCopied(true);
         announce(labels.copied(code));

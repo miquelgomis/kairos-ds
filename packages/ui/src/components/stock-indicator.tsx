@@ -62,10 +62,15 @@ export function StockIndicator({
   children,
   ...props
 }: StockIndicatorProps) {
-  const status = statusProp ?? resolveStockStatus(quantity, lowThreshold);
+  // A quantity that isn't a finite number (NaN from a failed parse) is no stock data at all: with no
+  // explicit status there is nothing true to say, so nothing is shown rather than "In stock".
+  const known = quantity === undefined || (typeof quantity === "number" && Number.isFinite(quantity));
+  if (!known && statusProp === undefined) return null;
+  const count = known ? quantity : undefined;
+  const status = statusProp ?? resolveStockStatus(count, lowThreshold);
   // gauge: 5 ticks; stock above twice the threshold fills them all
   const filled =
-    status === "out" ? 0 : quantity === undefined ? (status === "low" ? 1 : 5) : Math.max(1, Math.min(5, Math.ceil((quantity / (lowThreshold * 2)) * 5)));
+    status === "out" ? 0 : count === undefined ? (status === "low" ? 1 : 5) : Math.max(1, Math.min(5, Math.ceil((count / (lowThreshold * 2)) * 5)));
 
   return (
     <p
@@ -108,7 +113,7 @@ export function StockIndicator({
         />
       )}
       <span data-slot="stock-indicator-label" className={cn(status === "out" && "text-muted-foreground")}>
-        {children ?? defaultCopy(status, quantity)}
+        {children ?? defaultCopy(status, count)}
       </span>
     </p>
   );

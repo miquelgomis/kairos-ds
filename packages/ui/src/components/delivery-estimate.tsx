@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { toIsoDate } from "../lib/format.ts";
+import { isValidDate, toIsoDate } from "../lib/format.ts";
 import { TruckIcon } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { useLocale } from "./locale-provider.tsx";
@@ -29,10 +29,15 @@ const dayFormat: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric"
 
 function formatRange(from: Date, to: Date | undefined, locale: string, timeZone?: string) {
   const fmt = new Intl.DateTimeFormat(locale, { ...dayFormat, timeZone });
-  if (!to || to.toDateString() === from.toDateString()) return fmt.format(from);
-  // ICU builds disagree on the spaces around the dash (thin, narrow no-break or plain), so
-  // server and browser could render different text: settle on plain spaces.
-  return fmt.formatRange(from, to).replace(/[\u2009\u202f]/g, " ");
+  if (!to || !isValidDate(to) || to.toDateString() === from.toDateString()) return fmt.format(from);
+  try {
+    // ICU builds disagree on the spaces around the dash (thin, narrow no-break or plain), so
+    // server and browser could render different text: settle on plain spaces.
+    return fmt.formatRange(from, to).replace(/[\u2009\u202f]/g, " ");
+  } catch {
+    // engines that refuse a range ending before it starts: show the first day only
+    return fmt.format(from);
+  }
 }
 
 function formatCountdown(ms: number) {
@@ -73,8 +78,12 @@ export function DeliveryEstimate({
 }: DeliveryEstimateProps) {
   const labels = { arrives: "Arrives", orderWithin: "Order within", ...labelsProp };
   const ctx = useLocale(locale);
-  const now = useNow(Boolean(cutoff));
-  const remaining = cutoff && now !== null ? cutoff.getTime() - now : null;
+  // an Invalid Date (or anything but a Date) never reaches Intl, which would throw a RangeError in render
+  const validCutoff = cutoff && isValidDate(cutoff) ? cutoff : undefined;
+  const now = useNow(Boolean(validCutoff));
+  const remaining = validCutoff && now !== null ? validCutoff.getTime() - now : null;
+  // without a real earliest date there is no estimate to state: render nothing rather than invent one
+  if (!isValidDate(from)) return null;
 
   return (
     <div

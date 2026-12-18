@@ -43,6 +43,7 @@ export default defineMeta({
       "One link per card (the title), stretched with ::after so the whole card is clickable without nesting interactive elements.",
       "Hover-only affordances also appear on keyboard focus and are always visible on touch screens.",
       "The secondary image is decorative; the primary carries the alt text.",
+      "ProductCardTitle renders its text without a link when href is javascript:, data: or vbscript:.",
     ],
   },
   registryDependencies: ["utils", "slot", "aspect-ratio", "badge", "rating"],

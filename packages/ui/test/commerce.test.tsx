@@ -298,6 +298,8 @@ describe("PromoBanner", () => {
     );
     expect(screen.getByRole("complementary", { name: "Promotion" })).toBeInTheDocument();
     const code = screen.getByRole("button", { name: "Copy code LEDGER10" });
+    // Only a clipboard that accepts the code turns it "copied" (audit 16 MEDIA 1): jsdom has none, so stub one.
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
     code.focus();
     await userEvent.keyboard("{Enter}");
     expect(code).toHaveAttribute("data-state", "copied");

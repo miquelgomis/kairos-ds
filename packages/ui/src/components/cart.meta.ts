@@ -43,6 +43,7 @@ export default defineMeta({
       "Removing a line leaves CartItemRemoved, whose Undo receives focus because the pressed button no longer exists.",
       "Quantity and remove buttons name the product: \"Remove Field Notebook\".",
       "The free-shipping meter has a text equivalent; reaching it changes the sentence, not the page colour.",
+      "CartItemTitle renders its text without a link when href is javascript:, data: or vbscript:.",
     ],
   },
   registryDependencies: ["utils", "locale-provider", "slot", "empty-state", "price", "quantity-input"],

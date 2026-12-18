@@ -5,7 +5,19 @@ import useEmblaCarousel from "embla-carousel-react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
 import { ChevronLeftIcon, ChevronRightIcon } from "../lib/icons.tsx";
+import { sanitizeImageSrc } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
+
+/**
+ * Catalogue and CMS image URLs: javascript:, data:text/html and other schemes never reach the <img>.
+ * An SVG data: URL is kept, since an SVG loaded as an image runs no script.
+ */
+function galleryImageSrc(src: string | undefined): string | undefined {
+  if (typeof src !== "string") return undefined;
+  const value = src.trim();
+  if (/^data:image\/svg\+xml[;,]/i.test(value)) return value;
+  return sanitizeImageSrc(value) ?? undefined;
+}
 
 export interface ProductGalleryImage {
   src: string;
@@ -252,7 +264,7 @@ export function ProductGalleryMain({ className, ...props }: React.ComponentProps
                 }}
               >
                 <img
-                  src={image.src}
+                  src={galleryImageSrc(image.src)}
                   srcSet={image.srcSet}
                   alt={image.alt}
                   draggable={false}
@@ -264,7 +276,7 @@ export function ProductGalleryMain({ className, ...props }: React.ComponentProps
                   <img
                     data-slot="product-gallery-zoom"
                     data-state={magnified ? "on" : "off"}
-                    src={image.zoomSrc ?? image.src}
+                    src={galleryImageSrc(image.zoomSrc ?? image.src)}
                     alt=""
                     aria-hidden="true"
                     draggable={false}
@@ -395,7 +407,7 @@ export function ProductGalleryThumbnails({ className, ...props }: React.Componen
               "data-[state=active]:after:border-foreground data-[state=inactive]:opacity-70 hover:opacity-100",
             )}
           >
-            <img src={image.thumbSrc ?? image.src} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+            <img src={galleryImageSrc(image.thumbSrc ?? image.src)} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
           </button>
         );
       })}

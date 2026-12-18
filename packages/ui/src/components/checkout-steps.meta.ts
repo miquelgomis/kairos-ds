@@ -27,7 +27,7 @@ export default defineMeta({
   accessibility: {
     role: "navigation",
     keyboard: [{ keys: "Tab / Enter", action: "Reach and open a completed step" }],
-    notes: ["Steps ahead are never interactive.", "Each indicator states its status in text for screen readers (from Stepper)."],
+    notes: ["Steps ahead are never interactive.", "A current id that matches no step marks no step as current or complete, and the compact line is not shown.", "Each indicator states its status in text for screen readers (from Stepper)."],
   },
   registryDependencies: ["utils", "stepper"],
   dependencies: [],

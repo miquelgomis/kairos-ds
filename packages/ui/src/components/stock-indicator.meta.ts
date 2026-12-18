@@ -27,7 +27,7 @@ export default defineMeta({
   states: ["data-status", "data-variant"],
   tokens: ["success", "warning", "muted-foreground", "foreground"],
   motion: [],
-  accessibility: { keyboard: [], notes: ["Colour is decorative; the text always states the status.", "resolveStockStatus() is exported."] },
+  accessibility: { keyboard: [], notes: ["Colour is decorative; the text always states the status.", "resolveStockStatus() is exported.", "A quantity that isn't a finite number (NaN) is treated as unknown: without an explicit status nothing renders, never \"In stock\"."] },
   registryDependencies: ["utils"],
   dependencies: [],
   example: `<StockIndicator quantity={3} />\n<StockIndicator quantity={14} variant="gauge" />\n<StockIndicator status="preorder">Ships 12 January</StockIndicator>`,

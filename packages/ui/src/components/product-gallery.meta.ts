@@ -44,6 +44,7 @@ export default defineMeta({
       "Inactive slides are aria-hidden; the counter announces \"Image 2 of 5\" politely.",
       "Swipe is handled by Embla and paused while zoomed, so panning does not change slides.",
       "Arrow buttons are pointer affordances (tabIndex -1); the keyboard uses the viewport and thumbnails.",
+      "An image src, zoomSrc or thumbSrc that is not http(s), relative, blob: or an image data: URL (raster or SVG) is not loaded.",
     ],
   },
   registryDependencies: ["utils", "icons"],

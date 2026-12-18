@@ -67,15 +67,18 @@ export function CheckoutSteps({
 }: CheckoutStepsProps) {
   const labels = { ...defaultCheckoutStepsLabels, ...labelsProp };
   const label = labelProp ?? labels.title;
-  const currentIndex = Math.max(0, steps.findIndex((s) => s.id === current));
-  const currentStep = steps[currentIndex];
+  // An id that matches no step marks none as current (and none complete) rather than claiming step 1.
+  const currentIndex = steps.findIndex((s) => s.id === current);
+  const currentStep = currentIndex >= 0 ? steps[currentIndex] : undefined;
   return (
     <nav data-slot="checkout-steps" aria-label={label} className={cn("w-full", className)} {...props}>
-      <p data-slot="checkout-steps-compact" className="flex items-baseline gap-2 text-body-sm sm:hidden">
-        <span className="text-caption text-muted-foreground tabular-nums">{labels.position(currentIndex + 1, steps.length)}</span>
-        <span aria-hidden="true" className="text-muted-foreground">·</span>
-        <span className="font-semibold">{currentStep?.label}</span>
-      </p>
+      {currentStep ? (
+        <p data-slot="checkout-steps-compact" className="flex items-baseline gap-2 text-body-sm sm:hidden">
+          <span className="text-caption text-muted-foreground tabular-nums">{labels.position(currentIndex + 1, steps.length)}</span>
+          <span aria-hidden="true" className="text-muted-foreground">·</span>
+          <span className="font-semibold">{currentStep.label}</span>
+        </p>
+      ) : null}
       <Stepper
         value={currentIndex + 1}
         onValueChange={onStepChange ? (step) => onStepChange(steps[step - 1]!.id) : undefined}

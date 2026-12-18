@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatNumber } from "../lib/format.ts";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import { resolveAspectRatio, type AspectRatioValue } from "./aspect-ratio.tsx";
 import { Badge } from "./badge.tsx";
 import { Rating, type RatingProps } from "./rating.tsx";
@@ -170,6 +171,8 @@ export interface ProductCardTitleProps extends React.ComponentProps<"h3"> {
 export function ProductCardTitle({ href, asChild = false, className, children, ...props }: ProductCardTitleProps) {
   const { variant } = React.useContext(ProductCardContext);
   const Comp = asChild ? Slot : "h3";
+  // a catalogue or CMS URL: javascript:, data: and vbscript: render the title without a link
+  const safeHref = href ? sanitizeUrl(href) : null;
   return (
     <Comp
       data-slot="product-card-title"
@@ -185,7 +188,7 @@ export function ProductCardTitle({ href, asChild = false, className, children, .
       )}
       {...props}
     >
-      {href ? <a href={href}>{children}</a> : children}
+      {safeHref ? <a href={safeHref}>{children}</a> : children}
     </Comp>
   );
 }

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { getDefaultCurrency } from "../lib/format.ts";
 import { useLocale, useProvidedCurrency } from "./locale-provider.tsx";
 
 export interface PriceFormatOptions {
@@ -23,9 +24,50 @@ const formatters = new Map<string, Intl.NumberFormat>();
 /** The same default LocaleProvider uses: a fixed tag keeps server and client output identical. */
 const DEFAULT_LOCALE = "en-US";
 
-/** Formats an amount of money with Intl.NumberFormat. Formatters are cached per option set. */
+const warnedPriceOptions = new Set<string>();
+
+function warnOnce(message: string) {
+  if (warnedPriceOptions.has(message)) return;
+  warnedPriceOptions.add(message);
+  console.warn(message);
+}
+
+/** Whether Intl can format money in this currency code (three letters, ISO 4217). */
+function isUsableCurrency(code: unknown): code is string {
+  if (typeof code !== "string" || !/^[A-Za-z]{3}$/.test(code.trim())) return false;
+  try {
+    new Intl.NumberFormat(DEFAULT_LOCALE, { style: "currency", currency: code.trim() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function usableLocale(locale: string): string {
+  try {
+    Intl.NumberFormat.supportedLocalesOf(locale);
+    return locale;
+  } catch {
+    warnOnce(`formatPrice: "${String(locale)}" isn't a BCP 47 locale; using ${DEFAULT_LOCALE}.`);
+    return DEFAULT_LOCALE;
+  }
+}
+
+/**
+ * Formats an amount of money with Intl.NumberFormat. Formatters are cached per option set.
+ * Never throws: a currency that isn't ISO 4217 ("EURO") falls back to the locale's own, as
+ * LocaleProvider does, with a warning; a malformed locale falls back to en-US; an amount that
+ * isn't a finite number (NaN, Infinity) renders as "—" rather than an invented price.
+ */
 export function formatPrice(amount: number, options: PriceFormatOptions = {}): string {
-  const { currency = "EUR", locale = DEFAULT_LOCALE, currencyDisplay = "symbol", trimZeros = false } = options;
+  if (typeof amount !== "number" || !Number.isFinite(amount)) return "\u2014";
+  const { currency: currencyOption = "EUR", locale: localeOption = DEFAULT_LOCALE, currencyDisplay = "symbol", trimZeros = false } = options;
+  const locale = usableLocale(localeOption);
+  let currency = currencyOption;
+  if (!isUsableCurrency(currency)) {
+    currency = getDefaultCurrency(locale);
+    warnOnce(`formatPrice: "${String(currencyOption)}" isn't an ISO 4217 currency code; using ${currency}.`);
+  }
   const whole = trimZeros && Number.isInteger(amount);
   const key = [locale, currency, currencyDisplay, whole].join("|");
   let formatter = formatters.get(key);
@@ -125,7 +167,8 @@ export function Price({
   const resolvedLocale = useLocale(locale).locale;
   // The prop, else the nearest LocaleProvider's currency, else formatPrice's EUR.
   const providedCurrency = useProvidedCurrency();
-  const currency = currencyProp ?? providedCurrency;
+  // A currency prop Intl can't read ("EURO") gives way to the provider's, then to formatPrice's fallback.
+  const currency = currencyProp !== undefined && isUsableCurrency(currencyProp) ? currencyProp : (providedCurrency ?? currencyProp);
   const fmt = (n: number) => (freeLabel && n === 0 ? labels.free : formatPrice(n, { currency, locale: resolvedLocale, currencyDisplay, trimZeros }));
   const onSale = compareAt !== undefined && compareAt > amount;
   const isRange = maxAmount !== undefined && maxAmount > amount;

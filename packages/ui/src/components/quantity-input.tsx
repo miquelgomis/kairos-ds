@@ -94,7 +94,10 @@ export function QuantityInput({
   const label = labelProp ?? t.quantity;
   const field = useFieldControl({ id });
   const [internal, setInternal] = React.useState(defaultValue ?? min);
-  const value = valueProp ?? internal;
+  const raw = valueProp ?? internal;
+  // NaN or Infinity (a failed parse upstream) never reaches aria-valuenow or the field: show the minimum,
+  // the same value an uncontrolled input starts at.
+  const value = typeof raw === "number" && Number.isFinite(raw) ? raw : min;
   const [draft, setDraft] = React.useState<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
 

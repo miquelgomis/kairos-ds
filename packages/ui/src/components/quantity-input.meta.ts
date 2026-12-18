@@ -46,6 +46,7 @@ export default defineMeta({
     notes: [
       "The text input is the single tab stop (APG spinbutton); the − and + buttons are pointer affordances with their own labels.",
       "Typing is committed on Enter or blur and clamped to min/max, so the value can never be invalid.",
+      "A value or defaultValue that isn't a finite number (NaN) shows and announces the minimum, never \"NaN\".",
       "Inside a Field the FieldLabel names it; otherwise label + itemName do.",
     ],
   },
