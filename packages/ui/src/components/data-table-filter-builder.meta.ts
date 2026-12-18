@@ -96,5 +96,5 @@ export default defineMeta({
     "data-table-faceted-filter"
   ],
   "dependencies": [],
-  "example": "<DataTableFilterBuilder />\n<DataTableFilterChips />"
+  "example": "const table = useDataTableEngine({ columns, data, getRowId: (r) => r.id });\n\n<DataTableProvider table={table}>\n  <DataTableFilterBuilder />\n  <DataTableFilterChips />\n</DataTableProvider>"
 });

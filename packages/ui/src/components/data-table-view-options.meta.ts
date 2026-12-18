@@ -95,5 +95,5 @@ export default defineMeta({
     "data-table-core"
   ],
   "dependencies": [],
-  "example": "<DataTableViewOptions groupable exportFilename=\"orders.csv\" />"
+  "example": "const table = useDataTableEngine({ columns, data, getRowId: (r) => r.id });\n\n<DataTableProvider table={table}>\n  <DataTableViewOptions groupable exportFilename=\"orders.csv\" />\n</DataTableProvider>"
 });

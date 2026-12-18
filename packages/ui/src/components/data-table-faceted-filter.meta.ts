@@ -100,5 +100,5 @@ export default defineMeta({
     "data-table-core"
   ],
   "dependencies": [],
-  "example": "<DataTableFacetedFilter column=\"status\" />"
+  "example": "const table = useDataTableEngine({ columns, data, getRowId: (r) => r.id });\n\n<DataTableProvider table={table}>\n  <DataTableFacetedFilter column=\"status\" />\n</DataTableProvider>"
 });

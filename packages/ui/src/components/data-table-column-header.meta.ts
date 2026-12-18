@@ -112,5 +112,5 @@ export default defineMeta({
     "data-table-faceted-filter"
   ],
   "dependencies": [],
-  "example": "<DataTableColumnHeader column=\"total\" />\n<DataTableColumnResizer column=\"total\" />"
+  "example": "const table = useDataTableEngine({ columns, data, getRowId: (r) => r.id });\n\n<DataTableProvider table={table}>\n  <DataTableColumnHeader column=\"total\" />\n  <DataTableColumnResizer column=\"total\" />\n</DataTableProvider>"
 });
