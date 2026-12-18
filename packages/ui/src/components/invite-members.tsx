@@ -25,7 +25,7 @@ export interface InviteMembersProps extends Omit<React.ComponentProps<"form">, "
   defaultRole?: string;
   /** Send the invites. Return a string to show an error. */
   onInvite?: (values: InviteValues) => void | string | Promise<void | string>;
-  /** Seats still free on the plan. Warns when the list is longer. */
+  /** Seats still free on the plan. Warns when the list is longer. NaN or a negative count is read as 0 seats (blocks sending); Infinity as no limit. */
   seatsLeft?: number;
   /** Company domains: other addresses get a warning, not a block. */
   allowedDomains?: readonly string[];
@@ -101,7 +101,7 @@ export function InviteMembers({
   roles,
   defaultRole,
   onInvite,
-  seatsLeft,
+  seatsLeft: seatsLeftProp,
   allowedDomains,
   existing = [],
   withMessage = true,
@@ -117,6 +117,13 @@ export function InviteMembers({
   const [message, setMessage] = React.useState("");
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // A corrupt count (NaN, negative) never lets invites through or prints "NaN"; Infinity means no limit.
+  const seatsLeft =
+    seatsLeftProp === undefined || seatsLeftProp === Number.POSITIVE_INFINITY
+      ? undefined
+      : Number.isFinite(seatsLeftProp)
+        ? Math.max(0, Math.floor(seatsLeftProp))
+        : 0;
   const known = React.useMemo(() => new Set(existing.map((e) => e.toLowerCase())), [existing]);
 
   const outside = allowedDomains?.length

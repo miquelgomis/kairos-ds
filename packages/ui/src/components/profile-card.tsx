@@ -13,6 +13,11 @@ export interface ProfileStat {
   value: React.ReactNode;
 }
 
+/** A number that isn't finite (NaN, Infinity) is a broken figure, not a fact: it prints "—". */
+function statValue(value: React.ReactNode): React.ReactNode {
+  return typeof value === "number" && !Number.isFinite(value) ? "—" : value;
+}
+
 export interface ProfileCardProps extends Omit<React.ComponentProps<"article">, "title" | "about"> {
   name: string;
   avatarSrc?: string;
@@ -104,7 +109,7 @@ export function ProfileCard({
           <dl data-slot="profile-card-stats" className="grid grid-cols-3 gap-4 sm:grid-cols-1 sm:gap-0 sm:divide-y sm:divide-border">
             {stats.map((s) => (
               <div key={s.label} className="grid gap-0.5 sm:py-2.5 sm:first:pt-0 sm:last:pb-0">
-                <dd className="font-display text-heading-4 tabular-nums">{s.value}</dd>
+                <dd className="font-display text-heading-4 tabular-nums">{statValue(s.value)}</dd>
                 <dt className="text-caption text-muted-foreground">{s.label}</dt>
               </div>
             ))}
@@ -117,7 +122,7 @@ export function ProfileCard({
               <dl data-slot="profile-card-stats" className="flex flex-wrap gap-x-8 gap-y-2">
                 {stats.map((s) => (
                   <div key={s.label} className="grid gap-0.5">
-                    <dd className="font-display text-heading-4 tabular-nums">{s.value}</dd>
+                    <dd className="font-display text-heading-4 tabular-nums">{statValue(s.value)}</dd>
                     <dt className="text-caption text-muted-foreground">{s.label}</dt>
                   </div>
                 ))}

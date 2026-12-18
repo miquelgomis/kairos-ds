@@ -54,6 +54,8 @@ export interface SettingsCardLabels {
   discard: string;
   saving: string;
   save: string;
+  /** Shown when onSave rejects without an Error message of its own. */
+  error: string;
 }
 
 export const defaultSettingsCardLabels: SettingsCardLabels = {
@@ -61,7 +63,22 @@ export const defaultSettingsCardLabels: SettingsCardLabels = {
   discard: "Discard",
   saving: "Saving…",
   save: "Save",
+  error: "Couldn't save. Try again.",
 };
+
+/** Calls save now and routes a throw or a rejection to onError instead of leaving it unhandled. */
+function runSave(save: () => void | Promise<void>, onError: (cause: unknown) => void) {
+  try {
+    Promise.resolve(save()).catch(onError);
+  } catch (cause) {
+    onError(cause);
+  }
+}
+
+/** The rejection's own message, else the fallback label. */
+function saveErrorMessage(cause: unknown, fallback: string): string {
+  return cause instanceof Error && cause.message ? cause.message : fallback;
+}
 
 /**
  * The panel inside a section. With onSave it is a form with its own Save:
@@ -70,6 +87,7 @@ export const defaultSettingsCardLabels: SettingsCardLabels = {
 export function SettingsCard({ dirty = false, saving = false, onSave, onDiscard, saveLabel: saveLabelProp, hint, labels: labelsProp, className, children, ...props }: SettingsCardProps) {
   const l = { ...defaultSettingsCardLabels, ...labelsProp };
   const saveLabel = saveLabelProp ?? l.save;
+  const [error, setError] = React.useState<string | null>(null);
   const body = <div data-slot="settings-card-content" className="grid gap-5 p-4 sm:p-5">{children}</div>;
   const surface = "overflow-hidden rounded-2xl border border-border bg-card";
   if (!onSave) {
@@ -87,7 +105,10 @@ export function SettingsCard({ dirty = false, saving = false, onSave, onDiscard,
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (dirty && !saving) void onSave();
+        if (!dirty || saving) return;
+        setError(null);
+        // A rejected save stays dirty and says why in an alert, never an unhandled rejection.
+        runSave(onSave, (cause) => setError(saveErrorMessage(cause, l.error)));
       }}
       className={cn(surface, className)}
       {...props}
@@ -107,6 +128,11 @@ export function SettingsCard({ dirty = false, saving = false, onSave, onDiscard,
             hint
           )}
         </p>
+        {error ? (
+          <p role="alert" data-slot="settings-card-error" className="min-w-0 basis-full text-body-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
         <div className="flex gap-2">
           {dirty && onDiscard ? (
             <Button type="button" variant="ghost" size="sm" onClick={onDiscard} disabled={saving}>
@@ -126,7 +152,8 @@ export interface UnsavedChangesBarProps extends React.ComponentProps<"div"> {
   /** Show the bar. */
   open: boolean;
   saving?: boolean;
-  onSave?: () => void;
+  /** Save everything. A rejection is shown in an alert and the bar stays open. */
+  onSave?: () => void | Promise<void>;
   onDiscard?: () => void;
   /** Wins over labels.message. */
   message?: React.ReactNode;
@@ -140,6 +167,8 @@ export interface UnsavedChangesBarLabels {
   region: string;
   discard: string;
   save: string;
+  /** Shown when onSave rejects without an Error message of its own. */
+  error: string;
 }
 
 export const defaultUnsavedChangesBarLabels: UnsavedChangesBarLabels = {
@@ -147,13 +176,20 @@ export const defaultUnsavedChangesBarLabels: UnsavedChangesBarLabels = {
   region: "Unsaved changes",
   discard: "Discard",
   save: "Save changes",
+  error: "Couldn't save. Try again.",
 };
 
 /** A page-level bar pinned to the bottom while any section has unsaved changes. */
 export function UnsavedChangesBar({ open, saving, onSave, onDiscard, message: messageProp, labels: labelsProp, className, ...props }: UnsavedChangesBarProps) {
   const l = { ...defaultUnsavedChangesBarLabels, ...labelsProp };
   const message = messageProp ?? l.message;
+  const [error, setError] = React.useState<string | null>(null);
   if (!open) return null;
+  const save = () => {
+    if (!onSave) return;
+    setError(null);
+    runSave(onSave, (cause) => setError(saveErrorMessage(cause, l.error)));
+  };
   return (
     <div
       data-slot="unsaved-changes-bar"
@@ -166,6 +202,11 @@ export function UnsavedChangesBar({ open, saving, onSave, onDiscard, message: me
       {...props}
     >
       <p className="text-body-sm">{message}</p>
+      {error ? (
+        <p role="alert" data-slot="unsaved-changes-bar-error" className="min-w-0 basis-full text-body-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
       <div className="flex gap-2">
         {onDiscard ? (
           <Button type="button" variant="ghost" size="sm" onClick={onDiscard} disabled={saving}>
@@ -173,7 +214,7 @@ export function UnsavedChangesBar({ open, saving, onSave, onDiscard, message: me
           </Button>
         ) : null}
         {onSave ? (
-          <Button type="button" size="sm" onClick={onSave} pending={saving}>
+          <Button type="button" size="sm" onClick={save} pending={saving}>
             {l.save}
           </Button>
         ) : null}
