@@ -59,3 +59,15 @@ export function sanitizeFrameUrl(url: string | null | undefined): string | null 
   const safe = sanitizeUrl(value);
   return safe && !/^(mailto|tel):/i.test(safe) ? safe : null;
 }
+
+/**
+ * For an <img> element only: what sanitizeImageSrc allows, plus SVG data:
+ * URLs, since an SVG loaded as an image runs no script. Never use it for a
+ * frame, an object or a link.
+ */
+export function sanitizeImgElementSrc(src: string | null | undefined): string | null {
+  if (typeof src !== "string") return null;
+  const value = src.trim();
+  if (/^data:image\/svg\+xml[;,]/i.test(value)) return value;
+  return sanitizeImageSrc(value);
+}

@@ -193,7 +193,8 @@ export default defineMeta({
       "Exceptions show an icon and hazard stripes, never colour alone.",
       "Live mode announces only stage, exception or ETA changes through the shared polite region, never position ticks.",
       "Times say Estimated unless the ETA is confirmed; relative times render after mount to avoid hydration mismatch.",
-      "Only the final completed stage spends the highlight colour."
+      "Only the final completed stage spends the highlight colour.",
+      "An unknown current marks no stage as current, and with nothing done there is no headline (never the first stage as the status)."
     ]
   },
   "registryDependencies": [

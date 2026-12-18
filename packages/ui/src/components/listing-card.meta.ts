@@ -131,7 +131,8 @@ export default defineMeta({
     "notes": [
       "Arrow buttons are named with the place; position is announced politely (\"Photo 2 of 6\").",
       "Photos other than the current one are hidden from assistive tech.",
-      "Struck prices read as \"Was …\"."
+      "Struck prices read as \"Was …\".",
+      "href and image src go through sanitizeUrl / sanitizeImgElementSrc (SVG data images kept): javascript:, vbscript: and data:text/html are dropped (unsafe photos are left out)."
     ]
   },
   "registryDependencies": [

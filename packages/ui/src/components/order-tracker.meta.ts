@@ -155,7 +155,8 @@ export default defineMeta({
       "Builds on ProcessTracker: stages are an ordered list with aria-current=\"step\" and text states.",
       "The stops bar is decorative; the sentence above it carries the count.",
       "Live updates announce only stage and ETA changes.",
-      "Delivered is the human moment: only that marker uses the highlight."
+      "Delivered is the human moment: only that marker uses the highlight.",
+      "An unknown current marks no stage as current and shows no status headline."
     ]
   },
   "registryDependencies": [

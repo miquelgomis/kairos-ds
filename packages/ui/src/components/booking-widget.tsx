@@ -142,13 +142,18 @@ export function BookingWidget({
   const labels = { ...defaultBookingWidgetLabels, ...labelsProp };
   const ctx = useLocale(localeProp);
   // An invalid check-in or checkout (Invalid Date, NaN) is read as not picked: the widget renders, never throws.
-  const dates = toValidRange(datesProp);
+  // So is a reversed range (checkout on or before check-in): no negative nights, no total, no Reserve.
+  const validDates = toValidRange(datesProp);
+  const dates = validDates?.from && validDates.to && validDates.to.valueOf() <= validDates.from.valueOf() ? undefined : validDates;
   const currency = currencyProp ?? ctx.currency;
   const money = (n: number) => formatStayMoney(n, currency, ctx.locale);
+  // A price that isn't a finite number (NaN, Infinity) is never printed: no "$NaN".
+  const priceOk = Number.isFinite(nightlyPrice);
   const [openPanel, setOpenPanel] = React.useState<"dates" | "guests" | null>(null);
-  const nights = dates?.from && dates.to ? nightsBetween(dates.from, dates.to) : 0;
+  const nights = dates?.from && dates.to ? Math.max(0, nightsBetween(dates.from, dates.to)) : 0;
   const subtotal = staySubtotal ?? nightlyPrice * nights;
   const { total } = computeBookingTotal({ nightly: subtotal / Math.max(nights, 1), nights: Math.max(nights, 1), fees });
+  const breakdownOk = Number.isFinite(subtotal) && Number.isFinite(total) && fees.every((f) => Number.isFinite(f.amount));
   const blockedInside = React.useMemo(() => {
     if (!dates?.from || !dates.to || !getDay) return false;
     for (let i = 0; i < nights; i++) {
@@ -174,14 +179,18 @@ export function BookingWidget({
     >
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={titleId} className="flex flex-wrap items-baseline gap-x-1.5">
-          {compareAtPrice !== undefined && compareAtPrice > nightlyPrice ? (
+          {priceOk && compareAtPrice !== undefined && Number.isFinite(compareAtPrice) && compareAtPrice > nightlyPrice ? (
             <s className="text-body text-muted-foreground">
               <span className="sr-only">{labels.was} </span>
               {money(compareAtPrice)}
             </s>
           ) : null}
-          <span className="font-display text-heading-3 tabular-nums">{money(nightlyPrice)}</span>
-          <span className="text-body-sm text-muted-foreground">/ {labels.night}</span>
+          {priceOk ? (
+            <>
+              <span className="font-display text-heading-3 tabular-nums">{money(nightlyPrice)}</span>
+              <span className="text-body-sm text-muted-foreground">/ {labels.night}</span>
+            </>
+          ) : null}
         </h2>
         {rating ? (
           <p className="flex items-center gap-1 text-body-sm">
@@ -251,7 +260,7 @@ export function BookingWidget({
         {nights && instantBook ? <p className="sr-only">{labels.instantBook}</p> : null}
       </div>
 
-      {nights && !error ? (
+      {nights && !error && breakdownOk ? (
         <div data-slot="booking-widget-breakdown" className="flex flex-col gap-3">
           <dl className="flex flex-col gap-2.5 text-body-sm">
             <div className="flex justify-between gap-4">
@@ -313,6 +322,9 @@ export function BookingWidgetBar({
   const ctx = useLocale(locale);
   const currency = currencyProp ?? ctx.currency;
   const money = (n: number) => formatStayMoney(n, currency, ctx.locale);
+  // NaN or Infinity is never printed: a bad total falls back to the nightly price, a bad nightly price shows no price.
+  const shown = total !== undefined && Number.isFinite(total) ? total : Number.isFinite(nightlyPrice) ? nightlyPrice : null;
+  const showsTotal = shown !== null && shown === total;
   return (
     <div
       data-slot="booking-widget-bar"
@@ -325,10 +337,12 @@ export function BookingWidgetBar({
       {...props}
     >
       <div className="min-w-0">
-        <p className="text-body-sm">
-          <span className="font-display text-heading-4 tabular-nums">{money(total ?? nightlyPrice)}</span>{" "}
-          <span className="text-muted-foreground">{total !== undefined && nights ? labels.priceFor(nights) : `/ ${labels.night}`}</span>
-        </p>
+        {shown !== null ? (
+          <p className="text-body-sm">
+            <span className="font-display text-heading-4 tabular-nums">{money(shown)}</span>{" "}
+            <span className="text-muted-foreground">{showsTotal && nights ? labels.priceFor(nights) : `/ ${labels.night}`}</span>
+          </p>
+        ) : null}
         {datesText ? (
           onDatesClick ? (
             <button type="button" onClick={onDatesClick} className="truncate text-caption font-semibold underline underline-offset-2 focus-ring rounded-xs">

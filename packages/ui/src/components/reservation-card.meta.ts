@@ -117,7 +117,8 @@ export default defineMeta({
     ],
     "notes": [
       "Status is a text badge; the request status uses the highlight because the host must decide.",
-      "Cancelled dates are struck through and stated in the badge."
+      "Cancelled dates are struck through and stated in the badge.",
+      "href and image go through sanitizeUrl / sanitizeImgElementSrc (SVG data images kept); an unsafe href renders the title as plain text."
     ]
   },
   "registryDependencies": [

@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { formatCurrency, formatDateRange } from "../lib/format.ts";
+import { formatCurrency, formatDateRange, isValidDate } from "../lib/format.ts";
+import { sanitizeImgElementSrc, sanitizeUrl } from "../lib/url.ts";
 import { Avatar, AvatarFallback, AvatarImage, initialsOf } from "./avatar.tsx";
 import { Badge } from "./badge.tsx";
 import { useLocale } from "./locale-provider.tsx";
@@ -92,7 +93,7 @@ export interface ReservationCardProps extends Omit<React.ComponentProps<"article
 export function ReservationCard({
   title,
   location,
-  image,
+  image: imageProp,
   imageAlt = "",
   checkIn,
   checkOut,
@@ -104,7 +105,7 @@ export function ReservationCard({
   guest,
   amount,
   currency: currencyProp,
-  href,
+  href: hrefProp,
   actions,
   tracker,
   labels: labelsProp,
@@ -118,6 +119,9 @@ export function ReservationCard({
   const timeZone = useHydrationSafeTimeZone();
   const currency = currencyProp ?? ctx.currency;
   const person = perspective === "host" ? guest : host;
+  // Backend data: a javascript:, data: or vbscript: address is never followed or loaded.
+  const href = sanitizeUrl(hrefProp) ?? undefined;
+  const image = sanitizeImgElementSrc(imageProp) ?? undefined;
   return (
     <article
       data-slot="reservation-card"
@@ -161,7 +165,7 @@ export function ReservationCard({
             <div>
               <dt className="sr-only">{labels.dates}</dt>
               <dd className={cn("font-semibold tabular-nums", status === "cancelled" && "line-through decoration-foreground/40")}>
-                <time dateTime={checkIn.toISOString()}>{formatDateRange(checkIn, checkOut, ctx.locale, { day: "numeric", month: "short", timeZone }).replace(/\s/g, " ")}</time>
+                <time dateTime={isValidDate(checkIn) ? checkIn.toISOString() : undefined}>{formatDateRange(checkIn, checkOut, ctx.locale, { day: "numeric", month: "short", timeZone }).replace(/\s/g, " ")}</time>
               </dd>
             </div>
             {guests ? (

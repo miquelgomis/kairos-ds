@@ -5,6 +5,7 @@ import { cn } from "../lib/cn.ts";
 import { formatCurrency, formatNumber } from "../lib/format.ts";
 import { ChevronLeftIcon, ChevronRightIcon, StarIcon } from "../lib/icons.tsx";
 import { Slot } from "../lib/slot.tsx";
+import { sanitizeImgElementSrc, sanitizeUrl } from "../lib/url.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { WishlistButton, type WishlistButtonProps } from "./wishlist-button.tsx";
 
@@ -40,7 +41,13 @@ export interface ListingCardMediaProps extends React.ComponentProps<"div"> {
  * The photo strip inside the card: swipe or scroll, arrow buttons on hover
  * and focus, dots for position. Badges and the favourite heart go in as children.
  */
-export function ListingCardMedia({ images, ratio = 20 / 19, href, name, labels, className, children, style, ...props }: ListingCardMediaProps) {
+export function ListingCardMedia({ images: imagesProp, ratio = 20 / 19, href: hrefProp, name, labels, className, children, style, ...props }: ListingCardMediaProps) {
+  // Catalogue data: a javascript:, data:text/html or vbscript: address is never followed or loaded.
+  const href = sanitizeUrl(hrefProp) ?? undefined;
+  const images = imagesProp.flatMap((img) => {
+    const src = sanitizeImgElementSrc(img.src);
+    return src ? [{ ...img, src }] : [];
+  });
   const l = { previous: "Previous photo", next: "Next photo", photo: (i: number, n: number) => `Photo ${i} of ${n}`, ...labels };
   const track = React.useRef<HTMLDivElement>(null);
   const [index, setIndex] = React.useState(0);
@@ -184,7 +191,8 @@ export interface ListingCardTitleProps extends React.ComponentProps<"h3"> {
 }
 
 /** The place name. With `href`, a stretched link makes the whole card clickable. */
-export function ListingCardTitle({ href, className, children, ...props }: ListingCardTitleProps) {
+export function ListingCardTitle({ href: hrefProp, className, children, ...props }: ListingCardTitleProps) {
+  const href = sanitizeUrl(hrefProp) ?? undefined;
   return (
     <h3 data-slot="listing-card-title" className={cn("min-w-0 truncate text-label", className)} {...props}>
       {href ? (

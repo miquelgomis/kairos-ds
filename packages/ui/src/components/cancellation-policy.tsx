@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
-import { formatCurrency, formatDate, formatPercent } from "../lib/format.ts";
+import { formatCurrency, formatDate, formatPercent, isValidDate } from "../lib/format.ts";
 import { useLocale } from "./locale-provider.tsx";
 import { useHydratedNow, useHydrationSafeTimeZone } from "./relative-time.tsx";
 
@@ -84,7 +84,11 @@ export function CancellationPolicy({
   const now = useHydratedNow({ fixed: nowProp });
 
   // Tiers in order, then the no-refund stretch up to check-in if the last tier ends earlier.
-  const steps = [...tiers].sort((a, b) => a.until.valueOf() - b.until.valueOf());
+  // A tier without a valid date or share is dropped, and a share is held to 0–100%: never NaN% or more than was paid.
+  const steps = tiers
+    .filter((t) => isValidDate(t.until) && Number.isFinite(t.refund))
+    .map((t) => ({ ...t, refund: Math.min(1, Math.max(0, t.refund)) }))
+    .sort((a, b) => a.until.valueOf() - b.until.valueOf());
   const last = steps[steps.length - 1];
   const rows: (RefundTier & { start?: Date; tail?: boolean })[] = steps.map((t, i) => ({ ...t, start: steps[i - 1]?.until }));
   if (!last || last.until < checkIn || last.refund > 0) rows.push({ until: checkIn, refund: 0, start: last?.until, tail: true });
@@ -97,6 +101,8 @@ export function CancellationPolicy({
     r.label ?? (r.refund >= 1 ? labels.fullRefund : r.refund <= 0 ? labels.noRefund : labels.partialRefund(formatPercent(r.refund, ctx.locale)));
   const h = orientation === "horizontal";
   const auto = orientation === "auto";
+  // Without a valid check-in there is no ladder to draw.
+  if (!isValidDate(checkIn)) return null;
 
   return (
     <div data-slot="cancellation-policy" className={cn("@container", className)} {...props}>
@@ -147,7 +153,7 @@ export function CancellationPolicy({
                 <p className="text-caption text-muted-foreground tabular-nums">
                   {r.tail ? (r.start ? labels.after(when(r.start)) : labels.checkIn) : labels.until(when(r.until))}
                 </p>
-                {total !== undefined ? (
+                {total !== undefined && Number.isFinite(total) ? (
                   <p className="text-caption tabular-nums">{labels.youGetBack(formatCurrency(total * r.refund, currency, ctx.locale))}</p>
                 ) : null}
                 {r.description ? <p className="mt-0.5 text-caption text-pretty text-muted-foreground">{r.description}</p> : null}

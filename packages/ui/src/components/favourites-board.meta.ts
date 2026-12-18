@@ -88,7 +88,8 @@ export default defineMeta({
     ],
     "notes": [
       "Delete asks first and says what goes with it.",
-      "Saving and removing are announced (\"Saved to Summer in Mallorca.\")."
+      "Saving and removing are announced (\"Saved to Summer in Mallorca.\").",
+      "List href and photos go through sanitizeUrl / sanitizeImgElementSrc (SVG data images kept); unsafe photos are left out of the mosaic."
     ]
   },
   "registryDependencies": [

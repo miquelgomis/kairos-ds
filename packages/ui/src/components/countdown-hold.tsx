@@ -3,6 +3,7 @@
 import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
+import { isValidDate } from "../lib/format.ts";
 import { ClockIcon } from "../lib/icons.tsx";
 import { Button } from "./button.tsx";
 import { useHydratedNow } from "./relative-time.tsx";
@@ -71,6 +72,8 @@ export function CountdownHold({
   const fired = React.useRef<{ warn: boolean; done: boolean }>({ warn: false, done: false });
   // Keyed on the instant, not the Date object: apps often build a fresh Date from the same timestamp on every render.
   const deadline = expiresAt.valueOf();
+  // An Invalid Date (or a non-date) has no countdown: nothing is shown and onExpire never fires.
+  const validDeadline = isValidDate(expiresAt);
 
   React.useEffect(() => {
     fired.current = { warn: false, done: false };
@@ -78,7 +81,7 @@ export function CountdownHold({
     return () => clearInterval(id);
   }, [deadline]);
 
-  const left = now === null ? null : split(deadline - now);
+  const left = now === null || !validDeadline ? null : split(deadline - now);
   const expired = left !== null && left.total === 0;
   const warning = left !== null && !expired && left.total <= warnAt;
   const clock = left === null ? "--:--" : `${String(left.m).padStart(2, "0")}:${String(left.s).padStart(2, "0")}`;
@@ -97,6 +100,8 @@ export function CountdownHold({
   });
 
   const state = expired ? "expired" : warning ? "warning" : "holding";
+
+  if (!validDeadline) return null;
 
   if (expired) {
     return (

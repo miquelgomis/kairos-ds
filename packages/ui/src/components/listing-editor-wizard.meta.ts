@@ -110,6 +110,7 @@ export default defineMeta({
     "notes": [
       "The step heading takes focus on arrival and the step is announced (\"Step 2 of 5: …\").",
       "Validation errors are announced assertively and linked to Next.",
+      "If onSaveExit or onFinish rejects, the wizard stays on the step and shows and announces labels.saveFailed / labels.finishFailed.",
       "The progress bar is a progressbar with a text value."
     ]
   },

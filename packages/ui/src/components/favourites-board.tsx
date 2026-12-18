@@ -4,6 +4,7 @@ import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { CheckIcon, MoreHorizontalIcon, PlusIcon } from "../lib/icons.tsx";
+import { sanitizeImgElementSrc, sanitizeUrl } from "../lib/url.ts";
 import { Button } from "./button.tsx";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./dialog.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown-menu.tsx";
@@ -62,7 +63,9 @@ export const defaultFavouritesLabels: FavouritesBoardLabels = {
 };
 
 /** One photo, one big and two small, or four in a square. */
-function Mosaic({ photos, className }: { photos: readonly string[]; className?: string }) {
+function Mosaic({ photos: photosProp, className }: { photos: readonly string[]; className?: string }) {
+  // Only photos a browser can safely load: javascript: or data:text/html never reach an src.
+  const photos = photosProp.flatMap((p) => sanitizeImgElementSrc(p) ?? []);
   const n = photos.length >= 4 ? 4 : photos.length >= 3 ? 3 : Math.min(photos.length, 1);
   const shown = photos.slice(0, n);
   return (
@@ -165,46 +168,49 @@ export function FavouritesBoard({ lists, onCreate, onRename, onDelete, onShare, 
   const [dialog, setDialog] = React.useState<{ kind: "create" | "rename" | "delete"; list?: Wishlist } | null>(null);
   return (
     <div data-slot="favourites-board" className={cn("grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4", className)} {...props}>
-      {lists.map((list) => (
-        <article key={list.id} data-slot="favourites-board-list" className="group/list relative flex flex-col gap-2">
-          <Mosaic photos={list.photos} className="transition-[translate,box-shadow] motion-hover group-hover/list:-translate-y-0.5 group-hover/list:shadow-md" />
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h3 className="truncate text-label">
-                {list.href ? (
-                  <a href={list.href} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-ring">
-                    {list.name}
-                  </a>
-                ) : (
-                  list.name
-                )}
-              </h3>
-              <p className="truncate text-caption text-muted-foreground">{list.meta ?? labels.saved(list.count)}</p>
+      {lists.map((list) => {
+        const href = sanitizeUrl(list.href) ?? undefined;
+        return (
+          <article key={list.id} data-slot="favourites-board-list" className="group/list relative flex flex-col gap-2">
+            <Mosaic photos={list.photos} className="transition-[translate,box-shadow] motion-hover group-hover/list:-translate-y-0.5 group-hover/list:shadow-md" />
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="truncate text-label">
+                  {href ? (
+                    <a href={href} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-ring">
+                      {list.name}
+                    </a>
+                  ) : (
+                    list.name
+                  )}
+                </h3>
+                <p className="truncate text-caption text-muted-foreground">{list.meta ?? labels.saved(list.count)}</p>
+              </div>
+              {onRename || onDelete || onShare ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" aria-label={labels.options(list.name)} className="pressable focus-ring relative z-[1] grid size-8 shrink-0 place-content-center rounded-full transition-colors motion-hover hover:bg-accent">
+                      <MoreHorizontalIcon className="size-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {onShare ? <DropdownMenuItem onSelect={() => onShare(list.id)}>{labels.share}</DropdownMenuItem> : null}
+                    {onRename ? <DropdownMenuItem onSelect={() => setDialog({ kind: "rename", list })}>{labels.rename}</DropdownMenuItem> : null}
+                    {onDelete ? (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: "delete", list })}>
+                          {labels.remove}
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : null}
             </div>
-            {onRename || onDelete || onShare ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" aria-label={labels.options(list.name)} className="pressable focus-ring relative z-[1] grid size-8 shrink-0 place-content-center rounded-full transition-colors motion-hover hover:bg-accent">
-                    <MoreHorizontalIcon className="size-4" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {onShare ? <DropdownMenuItem onSelect={() => onShare(list.id)}>{labels.share}</DropdownMenuItem> : null}
-                  {onRename ? <DropdownMenuItem onSelect={() => setDialog({ kind: "rename", list })}>{labels.rename}</DropdownMenuItem> : null}
-                  {onDelete ? (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem variant="destructive" onSelect={() => setDialog({ kind: "delete", list })}>
-                        {labels.remove}
-                      </DropdownMenuItem>
-                    </>
-                  ) : null}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
-          </div>
-        </article>
-      ))}
+          </article>
+        );
+      })}
       {onCreate ? (
         <button
           type="button"

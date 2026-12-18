@@ -364,7 +364,8 @@ export function ProcessTracker({
       ? (exception.title ?? labels.exception[exception.kind])
       : isComplete
         ? finalStage?.label
-        : (stages[currentIndex]?.label ?? stages[lastDone]?.label ?? stages[0]?.label));
+        : // No current stage (an unknown or missing `current`) and nothing done: no headline, never the first stage as if it were the status.
+          (stages[currentIndex]?.label ?? stages[lastDone]?.label));
 
   // Live mode: speak only when the stage, the exception or the ETA changes.
   const spoken =
@@ -450,6 +451,9 @@ export interface ProcessTrackerStatusProps extends React.ComponentProps<"h2"> {
 /** The headline sentence in words, in the biggest type of the tracker. */
 export function ProcessTrackerStatus({ as: Comp = "h2", className, children, ...props }: ProcessTrackerStatusProps) {
   const { prefix, headline, variant, complete, exception } = useProcessTracker();
+  const content = children ?? headline;
+  // Nothing to say (no current stage yet): no empty heading.
+  if (content === undefined || content === null || content === "") return null;
   return (
     <Comp
       data-slot={`${prefix}-status`}
@@ -461,7 +465,7 @@ export function ProcessTrackerStatus({ as: Comp = "h2", className, children, ...
       )}
       {...props}
     >
-      {children ?? headline}
+      {content}
     </Comp>
   );
 }

@@ -21,6 +21,10 @@ export interface ListingEditorWizardLabels {
   finish: string;
   saveExit: string;
   saved: string;
+  /** Shown and announced when onSaveExit rejects: the person stays in the wizard. */
+  saveFailed: string;
+  /** Shown and announced when onFinish rejects. */
+  finishFailed: string;
   progress: (step: number, total: number) => string;
 }
 
@@ -30,6 +34,8 @@ export const defaultWizardLabels: ListingEditorWizardLabels = {
   finish: "Publish",
   saveExit: "Save & exit",
   saved: "Saved",
+  saveFailed: "Couldn't save your draft. Try again.",
+  finishFailed: "Couldn't publish. Try again.",
   progress: (s, t) => `Step ${s} of ${t}`,
 };
 
@@ -121,6 +127,9 @@ export function ListingEditorWizard({
       setBusy("finish");
       try {
         await onFinish?.();
+      } catch {
+        setError(labels.finishFailed);
+        announce(labels.finishFailed, "assertive");
       } finally {
         setBusy(null);
       }
@@ -163,6 +172,10 @@ export function ListingEditorWizard({
                   try {
                     await onSaveExit();
                     announce(labels.saved);
+                  } catch {
+                    // A rejected save never reads as saved: say so and stay on the step.
+                    setError(labels.saveFailed);
+                    announce(labels.saveFailed, "assertive");
                   } finally {
                     setBusy(null);
                   }

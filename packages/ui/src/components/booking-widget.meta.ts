@@ -146,7 +146,8 @@ export default defineMeta({
     "notes": [
       "The dates button is described by the error (a role=alert line) and carries data-invalid; a button can't take aria-invalid.",
       "With no dates, the action opens the calendar instead of failing.",
-      "Prices use Intl currency formatting from the locale."
+      "Prices use Intl currency formatting from the locale.",
+      "A reversed range (checkout on or before check-in) reads as no dates: no total and no Reserve. A non-finite price or fee is never printed (no NaN)."
     ]
   },
   "registryDependencies": [

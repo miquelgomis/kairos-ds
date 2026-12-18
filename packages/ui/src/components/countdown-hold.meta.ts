@@ -94,7 +94,8 @@ export default defineMeta({
     ],
     "notes": [
       "The clock is role=timer (not a live region); it is announced only at the warning threshold and at expiry.",
-      "Renders --:-- until mounted so server and client agree."
+      "Renders --:-- until mounted so server and client agree.",
+      "An invalid expiresAt renders nothing and never calls onExpire."
     ]
   },
   "registryDependencies": [
