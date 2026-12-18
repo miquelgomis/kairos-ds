@@ -114,7 +114,8 @@ export interface IncidentComposerLabels {
   messageFallback: string;
   newStatus: (component: string) => string;
   notAffected: string;
-  errors: Record<"title" | "message" | "window" | "windowOrder", string>;
+  /** submit: shown when onSubmit rejects; the draft stays in the form. */
+  errors: Record<"title" | "message" | "window" | "windowOrder" | "submit", string>;
 }
 
 export const defaultIncidentComposerLabels: IncidentComposerLabels = {
@@ -163,6 +164,7 @@ export const defaultIncidentComposerLabels: IncidentComposerLabels = {
     message: "Write what people see and what you are doing about it.",
     window: "Set when the window starts and ends.",
     windowOrder: "The window has to end after it starts.",
+    submit: "Could not publish. Your draft is still here: try again.",
   },
 };
 
@@ -305,6 +307,7 @@ export function IncidentComposer({
     }
     setPending(true);
     try {
+      // A rejected onSubmit (the server refused) keeps the draft and says so, instead of failing silently.
       await onSubmit?.({
         kind,
         id: incident?.id,
@@ -321,6 +324,8 @@ export function IncidentComposer({
         autoComplete: kind === "maintenance" ? autoComplete : undefined,
         restoreComponents: stage === "resolved" ? restore : undefined,
       });
+    } catch {
+      setErrors({ submit: t.errors.submit });
     } finally {
       setPending(false);
     }
@@ -499,6 +504,11 @@ export function IncidentComposer({
           </div>
         </div>
 
+        {errors.submit ? (
+          <p role="alert" data-slot="incident-composer-submit-error" className="text-body-sm font-medium text-destructive">
+            {errors.submit}
+          </p>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" pending={pending}>
             {submitLabel}

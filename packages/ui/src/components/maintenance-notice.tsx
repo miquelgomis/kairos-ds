@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { CalendarIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import {
   formatSpan,
   icsDataUrl,
@@ -67,21 +68,26 @@ export function MaintenanceNotice({
   const phase = maintenancePhase(m, now);
   const start = toMs(m.scheduledFor);
   const end = toMs(m.scheduledUntil);
+  // An unparseable or inverted window (ends before it starts) is shown as no window at all:
+  // no times, no countdown, no calendar file, rather than a RangeError or "3:00 – 2:00 AM".
+  const validWindow = Number.isFinite(start) && Number.isFinite(end) && end >= start;
+  // javascript:, data:, vbscript: and other schemes are dropped from the title link and the calendar file.
+  const href = sanitizeUrl(m.href) ?? undefined;
   const names = React.useMemo(() => new Map(components.map((c) => [c.id, c.name])), [components]);
   const Heading = `h${headingLevel}` as "h3";
 
   const fmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short", timeZone });
   const utc = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC", hourCycle: "h23" });
-  const windowText = fmt.formatRange(start, end);
-  const windowUtc = `${utc.formatRange(start, end)} UTC`;
+  const windowText = validWindow ? fmt.formatRange(start, end) : "";
+  const windowUtc = validWindow ? `${utc.formatRange(start, end)} UTC` : "";
 
   // The clock only stamps DTSTAMP: the first reading after hydration is kept, so the link is
   // rebuilt once when the clock becomes known, not on every tick.
   const [stamp, setStamp] = React.useState(now);
   if (stamp === null && now !== null) setStamp(now);
   const ics = React.useMemo(
-    () => (calendar === false ? null : icsDataUrl(maintenanceToIcs(m, { extraDescription: m.affected.map((a) => names.get(a.componentId) ?? a.componentId).join(", ") || undefined, now: stamp ?? start, ...calendar }))),
-    [m, calendar, names, stamp, start],
+    () => (calendar === false || !validWindow ? null : icsDataUrl(maintenanceToIcs({ ...m, href }, { extraDescription: m.affected.map((a) => names.get(a.componentId) ?? a.componentId).join(", ") || undefined, now: stamp ?? start, ...calendar }))),
+    [m, href, validWindow, calendar, names, stamp, start],
   );
 
   return (
@@ -98,8 +104,8 @@ export function MaintenanceNotice({
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <Heading data-slot="maintenance-notice-title" className="flex min-w-0 items-start gap-2 font-display text-heading-4 text-balance">
           <ComponentStatusGlyph status="maintenance" className="mt-1" />
-          {m.href ? (
-            <a href={m.href} className="rounded-xs underline decoration-border decoration-2 underline-offset-4 hover:decoration-primary focus-ring">
+          {href ? (
+            <a href={href} className="rounded-xs underline decoration-border decoration-2 underline-offset-4 hover:decoration-primary focus-ring">
               {m.title}
             </a>
           ) : (
@@ -115,14 +121,16 @@ export function MaintenanceNotice({
         </span>
       </div>
 
-      <p data-slot="maintenance-notice-window" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm">
-        <time dateTime={new Date(start).toISOString()} title={windowUtc} className="tabular-nums" suppressHydrationWarning>
-          {windowText}
-        </time>
-        <span className="text-caption text-muted-foreground">{labels.duration(formatSpan(end - start, locale))}</span>
-      </p>
+      {validWindow ? (
+        <p data-slot="maintenance-notice-window" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm">
+          <time dateTime={new Date(start).toISOString()} title={windowUtc} className="tabular-nums" suppressHydrationWarning>
+            {windowText}
+          </time>
+          <span className="text-caption text-muted-foreground">{labels.duration(formatSpan(end - start, locale))}</span>
+        </p>
+      ) : null}
 
-      {phase !== "completed" ? (
+      {phase !== "completed" && validWindow ? (
         <p data-slot="maintenance-notice-countdown" className="text-caption font-semibold text-foreground" aria-live="off" suppressHydrationWarning>
           {phase === "scheduled" ? (
             <>

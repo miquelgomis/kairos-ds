@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatDateTime } from "../lib/format.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import {
   formatSpan,
   formatUtc,
@@ -41,6 +42,8 @@ export function StatusTime({ date, locale: localeProp, options, className, ...pr
   const { locale } = useLocale(localeProp);
   const timeZone = useHydrationSafeTimeZone();
   const ms = toMs(date);
+  // An unparseable date shows nothing rather than throwing a RangeError.
+  if (!Number.isFinite(ms)) return null;
   return (
     <time
       data-slot="status-time"
@@ -112,16 +115,23 @@ export function IncidentCard({
   const labels = useStatusPageLabels(labelsProp);
   const active = isActiveIncident(incident);
   const now = useNow(active, 60_000, nowProp);
-  const href = hrefProp ?? incident.href;
+  // javascript:, data:, vbscript: and other schemes are dropped: the title shows without a link.
+  const href = sanitizeUrl(hrefProp ?? incident.href);
   const latest = [...incident.updates].sort((a, b) => toMs(b.at) - toMs(a.at))[0];
   const stage = latest?.status === "update" ? incident.status : (latest?.status ?? incident.status);
   const start = toMs(incident.startedAt);
   // "Ongoing for 2 h" needs the clock: blank until hydrated, so the server render reads none.
-  const spanText = active
-    ? now === null
-      ? ""
-      : labels.ongoingFor(formatSpan(now - start, locale))
-    : labels.resolvedAfter(formatSpan(toMs(incident.resolvedAt ?? latest?.at ?? start) - start, locale));
+  // An unparseable start or end gives no span rather than "NaN min".
+  const end = toMs(incident.resolvedAt ?? latest?.at ?? start);
+  const spanText = !Number.isFinite(start)
+    ? ""
+    : active
+      ? now === null
+        ? ""
+        : labels.ongoingFor(formatSpan(now - start, locale))
+      : Number.isFinite(end)
+        ? labels.resolvedAfter(formatSpan(end - start, locale))
+        : "";
   const names = new Map(components.map((c) => [c.id, c.name]));
   const Heading = `h${headingLevel}` as "h3";
   const impactStatus = impactToStatus(incident.impact);

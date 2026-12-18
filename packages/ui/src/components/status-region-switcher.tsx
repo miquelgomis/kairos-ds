@@ -113,10 +113,12 @@ export function StatusRegionSwitcher({
               {glyph(r)}
             </>
           );
+          // javascript:, data:, vbscript: and other schemes are dropped: that region becomes a button.
+          const href = sanitizeUrl(r.href);
           return (
             <li key={r.id} data-status={r.status}>
-              {r.href ? (
-                <a href={r.href} aria-current={current ? "page" : undefined} className={cls} onClick={() => choose(r.id)}>
+              {href ? (
+                <a href={href} aria-current={current ? "page" : undefined} className={cls} onClick={() => choose(r.id)}>
                   {inner}
                 </a>
               ) : (

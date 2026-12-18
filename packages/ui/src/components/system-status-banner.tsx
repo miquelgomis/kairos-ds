@@ -4,6 +4,7 @@ import * as React from "react";
 import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { ArrowRightIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import {
   formatSpan,
   impactToStatus,
@@ -72,7 +73,7 @@ export function SystemStatusBanner({
   maintenances = [],
   title,
   description,
-  href,
+  href: hrefProp,
   maintenanceLead = 24 * 3_600_000,
   dismissible = true,
   storageKey,
@@ -84,6 +85,8 @@ export function SystemStatusBanner({
 }: SystemStatusBannerProps) {
   const { locale } = useLocale(localeProp);
   const labels = useStatusPageLabels(labelsProp);
+  // javascript:, data:, vbscript: and other schemes are dropped: no link is shown.
+  const href = sanitizeUrl(hrefProp);
   // Null until hydrated: the server render reads no clock, so it shows incidents and running
   // maintenance as declared, and the countdown to planned work appears once the clock is known.
   const now = useNow(true, 30_000, nowProp);

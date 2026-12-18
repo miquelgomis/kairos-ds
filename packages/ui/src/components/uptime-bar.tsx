@@ -3,6 +3,7 @@
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
 import { formatDate } from "../lib/format.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import {
   daysWithIncidents,
   formatMinutes,
@@ -19,6 +20,18 @@ import {
 import { useStatusPageLabels } from "./status-page-provider.tsx";
 import { useLocale } from "./locale-provider.tsx";
 import { ComponentStatusGlyph, statusBarClasses } from "./status-legend.tsx";
+
+/**
+ * A day as the bar can state it: a ratio that is not a number (NaN, Infinity)
+ * is no data, and one outside 0–1 is held to it, so the bar never claims
+ * "NaN%" or "150.00%" uptime.
+ */
+function honestDay(d: DailyUptime): DailyUptime {
+  const r = d.uptimeRatio;
+  if (r == null) return d;
+  if (typeof r !== "number" || !Number.isFinite(r)) return { ...d, uptimeRatio: null };
+  return r < 0 || r > 1 ? { ...d, uptimeRatio: Math.min(1, Math.max(0, r)) } : d;
+}
 
 export type UptimeIncidentRef = Pick<Incident, "id" | "title"> & Partial<Pick<Incident, "href" | "impact">>;
 
@@ -99,7 +112,7 @@ export function UptimeBar({
   }, [narrowBelow]);
 
   const count = narrow && !expanded ? Math.min(narrowRange, range) : range;
-  const all = React.useMemo(() => lastDays(days, range, end), [days, range, end]);
+  const all = React.useMemo(() => lastDays(days.map(honestDay), range, end), [days, range, end]);
   const visible = all.slice(all.length - count);
   const ratio = uptimeRatio(visible);
   const troubled = daysWithIncidents(visible).length;
@@ -366,8 +379,8 @@ function DayCard({
               <li key={inc.id} className="text-body-sm">
                 {renderIncident ? (
                   renderIncident(inc)
-                ) : inc.href ? (
-                  <a href={inc.href} className="rounded-xs underline decoration-border decoration-2 underline-offset-4 hover:decoration-primary focus-ring">
+                ) : sanitizeUrl(inc.href) ? (
+                  <a href={sanitizeUrl(inc.href) ?? undefined} className="rounded-xs underline decoration-border decoration-2 underline-offset-4 hover:decoration-primary focus-ring">
                     {inc.title}
                   </a>
                 ) : (

@@ -5,6 +5,7 @@ import { announce } from "../lib/announce.ts";
 import { cn } from "../lib/cn.ts";
 import { formatDateTime } from "../lib/format.ts";
 import { ArrowRightIcon, ReloadIcon } from "../lib/icons.tsx";
+import { sanitizeUrl } from "../lib/url.ts";
 import {
   formatUtc,
   impactToStatus,
@@ -84,7 +85,10 @@ export function StatusOverall({
   const open = incidents
     .filter(isActiveIncident)
     .sort((a, b) => statusSeverity[impactToStatus(b.impact)] - statusSeverity[impactToStatus(a.impact)] || toMs(b.startedAt) - toMs(a.startedAt))[0];
-  const href = open ? (incidentHref ? incidentHref(open) : open.href) : undefined;
+  // javascript:, data:, vbscript: and other schemes are dropped: no link is shown.
+  const href = open ? sanitizeUrl(incidentHref ? incidentHref(open) : open.href) : null;
+  // An unparseable updatedAt shows no "Last updated" line rather than throwing.
+  const updatedMs = updatedAt != null ? toMs(updatedAt) : Number.NaN;
 
   // Speak changes, not the first render: a page that loads broken is read, not shouted.
   const previous = React.useRef(status);
@@ -129,13 +133,13 @@ export function StatusOverall({
           {text}
         </Heading>
         {description ? <p data-slot="status-overall-description" className="text-body-sm text-pretty text-muted-foreground">{description}</p> : null}
-        {updatedAt != null ? (
+        {Number.isFinite(updatedMs) ? (
           <p data-slot="status-overall-updated" className="flex flex-wrap items-center gap-x-1 text-caption text-muted-foreground">
             {labels.lastUpdated}{" "}
             <RelativeTime
-              date={toMs(updatedAt)}
+              date={updatedMs}
               locale={locale}
-              title={`${formatDateTime(toMs(updatedAt), locale, { dateStyle: "medium", timeStyle: "short", timeZone })} · ${formatUtc(updatedAt, locale)}`}
+              title={`${formatDateTime(updatedMs, locale, { dateStyle: "medium", timeStyle: "short", timeZone })} · ${formatUtc(updatedMs, locale)}`}
             />
             {onRefresh ? (
               <button

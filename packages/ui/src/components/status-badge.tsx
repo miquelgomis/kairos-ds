@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn.ts";
+import { sanitizeUrl } from "../lib/url.ts";
 import {
   type ComponentStatus,
   type StatusPageLabelsInput,
@@ -22,7 +23,9 @@ export interface StatusBadgeProps extends React.ComponentProps<"a"> {
  * A small pill for footers, user menus and help panels: the system state as
  * glyph and words, linking to the status page. Quiet when all is well.
  */
-export function StatusBadge({ status, children, asChild = false, href, labels: labelsProp, className, ...props }: StatusBadgeProps) {
+export function StatusBadge({ status, children, asChild = false, href: hrefProp, labels: labelsProp, className, ...props }: StatusBadgeProps) {
+  // javascript:, data:, vbscript: and other schemes are dropped: the badge renders without a link.
+  const href = sanitizeUrl(hrefProp) ?? undefined;
   const labels = useStatusPageLabels(labelsProp);
   const text = children ?? (status === "operational" ? labels.badgeOperational : labels.overall[status]);
   const classes = cn(
